@@ -1,4 +1,5 @@
 import type { KeywordRow, QuoteRawRow } from '../../types/dashboard';
+import { sourceLabel } from '../../utils/quoteOrigin';
 
 /** 견적 표에서 값이 없는 칸 */
 export const CUSTOMER_FALLBACK = '–';
@@ -51,7 +52,7 @@ export const quoteDetails = (r: QuoteRawRow): [string, string][] =>
     [
       ['번호', String(r.sno ?? '')],
       ['사이트', !r.site ? '아이티켓' : r.site === 'phone' ? '전화문의' : r.site],
-      ['유입경로', [r.source, r.sourceDetail].filter(Boolean).join(' - ')],
+      ['유입경로', [sourceLabel(r.source), r.sourceDetail].filter(Boolean).join(' - ')],
       ['문의 유형', r.inquiryType || INQUIRY_WEB],
       ['이메일', r.email || ''],
       ['전화번호', r.phone || ''],

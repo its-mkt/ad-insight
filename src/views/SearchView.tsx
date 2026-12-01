@@ -13,7 +13,7 @@ import { View } from '../components/common/View';
 import { ViewNote } from '../components/common/Note';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { KpiCard, KpiDetailItems, KpiSpendQuoteDetail, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
-import { originGroupCounts } from '../utils/quoteOrigin';
+import { originGroupCounts, SOURCE_UNTRACKED_LABEL } from '../utils/quoteOrigin';
 import { MultiChart } from '../components/charts/MultiChart';
 import { ChartTableToggle } from '../components/common/SegmentedControl';
 import { useChartTableMode } from '../hooks/useChartTableMode';
@@ -268,7 +268,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   const repKeyOf = (r: QuoteRawRow) => r.salesRep || '';
   const breakdowns = [
     { title: '카테고리', rows: breakdownOf(result.quotes, catKeyOf, '기타') },
-    { title: '유입 매체', rows: breakdownOf(result.quotes.filter((r) => !r.inquiryType), (r) => (r.source === '미수집' ? '' : r.source), '미수집') },
+    { title: '유입 매체', rows: breakdownOf(result.quotes.filter((r) => !r.inquiryType), (r) => (r.source === '미수집' ? '' : r.source), SOURCE_UNTRACKED_LABEL) },
     { title: '문의 유형', rows: breakdownOf(result.quotes, (r) => r.inquiryType || INQUIRY_WEB, '기타') },
     { title: '담당자', rows: breakdownOf(result.quotes, repKeyOf, '미지정') },
   ];

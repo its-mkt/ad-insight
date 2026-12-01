@@ -5,6 +5,7 @@ import { AccordionChevron } from '../common/AccordionChevron';
 import { SortableTh } from '../common/SortableTh';
 import { Th } from '../common/Th';
 import { CUSTOMER_FALLBACK, QUOTE_CHIP_LABELS, QUOTE_WIDE_LABEL, quoteDetails } from './searchHelpers';
+import { sourceLabel } from '../../utils/quoteOrigin';
 
 interface SearchQuoteDetailRowProps {
   /** 펼친 견적 */
@@ -124,7 +125,7 @@ export const SearchQuoteTable: React.FC<SearchQuoteTableProps> = ({ quotes, limi
                 <td className="search-ellipsis" title={r.subject}>{r.subject || CUSTOMER_FALLBACK}</td>
                 <td className="search-ellipsis">{[r.company, r.name].filter(Boolean).join(' · ') || CUSTOMER_FALLBACK}</td>
                 <td className="search-ellipsis">{r.category || CUSTOMER_FALLBACK}</td>
-                <td className="search-ellipsis">{r.inquiryType || r.source || CUSTOMER_FALLBACK}</td>
+                <td className="search-ellipsis">{r.inquiryType || sourceLabel(r.source)}</td>
                 <td className="search-ellipsis">{r.salesRep || CUSTOMER_FALLBACK}</td>
               </tr>
               {isOpen && (

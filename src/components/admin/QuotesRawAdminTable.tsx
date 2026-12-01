@@ -2,6 +2,7 @@ import React, { useCallback, useContext, useEffect, useMemo, useState } from 're
 import type { QuoteRawRow } from '../../types/dashboard';
 import { EXTERNAL_LINKS } from '../../utils/constants';
 import { fmt, parseCatParts, quoteKey, sourceColorVar } from '../../utils/format';
+import { sourceLabel } from '../../utils/quoteOrigin';
 import { downloadCsv, toCsv } from '../../utils/csv';
 import type { DayRange } from '../../utils/dayRange';
 import { QUOTE_PHONE_SHEET, QUOTE_SITES } from '../../utils/constants';
@@ -516,7 +517,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
                         className={`qr-src${q.source?.includes('광고') ? ' ad' : ''}`}
                         style={{ color: `var(${sourceColorVar(q.source)})` }}
                       >
-                        {q.source || '미수집'}
+                        {sourceLabel(q.source)}
                       </span>
                       {q.sourceDetail ? (
                         <span className="qr-src-detail">{q.sourceDetail}</span>

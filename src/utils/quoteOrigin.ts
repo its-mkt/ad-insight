@@ -22,3 +22,7 @@ export const originGroupCounts = (rows: QuoteRawRow[], site: SiteId = 'itket'): 
   });
   return ORIGIN_GROUPS.map((k): [string, number] => [k, counts[k] ?? 0]);
 };
+
+/** 유입경로가 기록되지 않은 견적의 화면 이름 — 데이터 값은 '미수집'(또는 빈 값)이고 화면에서만 바꿔 보여 준다 */
+export const SOURCE_UNTRACKED_LABEL = '수집 불가';
+export const sourceLabel = (source?: string): string => (!source || source === '미수집' ? SOURCE_UNTRACKED_LABEL : source);
