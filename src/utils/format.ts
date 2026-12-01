@@ -393,16 +393,29 @@ export function buildSourceShareData(
   quotesMonthly?: QuoteRow[],
   /** 이 달(YYYY-MM)까지만 센다 — 누적 수치가 선택한 달 이후를 포함하지 않게 */
   lastMonth?: string
-): { bySource: Record<string, number>; topSourceKey: string; items: SourceShareItem[] } {
+): {
+  bySource: Record<string, number>;
+  topSourceKey: string;
+  items: SourceShareItem[];
+  /** 집계에서 뺀 견적 수 — phone: 전화문의 시트 건(문의 방법이라 유입 매체가 아님), site: 사이트 견적 중 경로 미수집 */
+  excluded: { phone: number; site: number };
+} {
+  // 매체 합계가 총 견적수보다 작은 것은 의도된 동작이다 — 경로가 비었거나 '미수집'인 견적은 분자·분모 모두에서 뺀다
   const bySource: Record<string, number> = {};
+  const excluded = { phone: 0, site: 0 };
   const withinPeriod = (date: string) => date.startsWith(yearPrefix) && (!lastMonth || date.slice(0, 7) <= lastMonth);
-  const rawFiltered = quotesRaw.filter(
-    (r) => r.date && withinPeriod(r.date) && r.source && r.source !== '미수집'
-  );
+  const inPeriod = quotesRaw.filter((r) => r.date && withinPeriod(r.date));
+  const isTracked = (r: QuoteRawRow) => !!r.source && r.source !== '미수집';
+  const rawFiltered = inPeriod.filter(isTracked);
 
   if (rawFiltered.length > 0) {
     rawFiltered.forEach((r) => {
       bySource[r.source] = (bySource[r.source] || 0) + 1;
+    });
+    inPeriod.forEach((r) => {
+      if (isTracked(r)) return;
+      if (r.inquiryType) excluded.phone += 1;
+      else excluded.site += 1;
     });
   } else if (quotesMonthly?.length) {
     quotesMonthly
@@ -428,7 +441,7 @@ export function buildSourceShareData(
       })
     : [];
 
-  return { bySource, topSourceKey, items };
+  return { bySource, topSourceKey, items, excluded };
 }
 
 /** 현재 기간 항목에 비교 기간의 점유율·건수를 붙인다. 현재 기간에 없는 매체는 목록에 올리지 않는다 */

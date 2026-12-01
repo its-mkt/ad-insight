@@ -708,6 +708,12 @@ span.seg,
     margin-bottom: 0;
     display: flex;
     flex-direction: column;
+
+    // 카드 하단 안내 문구(ViewNote)는 카드 맨 아래에 붙여, 높이가 다른 옆 카드와 줄을 맞춘다
+    > .quote-src-note {
+      margin-top: auto;
+      padding-top: 0.75rem;
+    }
   }
 }
 

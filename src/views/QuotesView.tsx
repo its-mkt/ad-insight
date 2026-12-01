@@ -20,7 +20,7 @@ import { quoteInsights, INSIGHT_FOOT_QUOTE } from '../utils/insights';
 import { quoteDetailsPending } from '../utils/quoteStats';
 import { cmpCaptionOf, inDayRange, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
 import { QuoteListTable } from '../components/quotes/QuoteListTable';
-import { originGroupCounts, originOf } from '../utils/quoteOrigin';
+import { originGroupCounts, originOf, PHONE_ORIGIN_GROUP } from '../utils/quoteOrigin';
 import { TrendTable } from '../components/quotes/TrendTable';
 import { SourceShareTable } from '../components/quotes/SourceShareTable';
 import { ChartTableToggle } from '../components/common/SegmentedControl';
@@ -179,12 +179,21 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
   const curSiteDetail = siteBreak(quotesRaw.filter((r) => r.date?.slice(0, 7) === curM));
   const allSiteDetail = siteBreak(quotesRaw);
 
-  const { items: srcItems } = buildSourceShareData(
+  const { items: srcItems, excluded: srcExcluded } = buildSourceShareData(
     quotesRaw,
     allPeriod || yearTotal ? yr : curM, // 월·일 기간을 고르면 그 달, 연도 합계·전체 기간이면 누적
     quotes,
     allPeriod ? undefined : curM
   );
+  // 유입 매체 비중 안내 — 매체 합계가 총 견적수보다 적은 이유(뺀 건수)를 함께 보여 준다
+  const srcTracked = sumBy(srcItems, (s) => s.count ?? 0);
+  const srcExcludedParts = [
+    srcExcluded.phone ? `${PHONE_ORIGIN_GROUP} ${fmt(srcExcluded.phone)}건(문의 방법)` : '',
+    srcExcluded.site ? `경로 미수집 ${fmt(srcExcluded.site)}건` : '',
+  ].filter(Boolean);
+  const srcNote = srcExcludedParts.length
+    ? `※ 총 ${fmt(srcTracked + srcExcluded.phone + srcExcluded.site)}건 중 유입경로가 확인된 ${fmt(srcTracked)}건만 집계 · 제외: ${srcExcludedParts.join(', ')} (2026.10.12부터 추적)`
+    : '※ 유입경로가 확인된 건만 집계 (2026.10.12부터 추적)';
 
   // 카테고리는 분류표 1차 기준 (2차는 1차에 합산). 최다 카테고리는 '기타'를 빼고 고른다
   // 선택한 달까지만 본다 — 비중의 분모인 누적 견적(1~선택 월)과 기간을 맞춘다
@@ -398,13 +407,13 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
       ))}
 
       <div className="grid grid-4">
-        <Card name="quotes-src" id="quotes-src" title="유입 매체 비중" subtitle={`(${listPeriod} · ${fmt(sumBy(srcItems, (s) => s.count ?? 0))}건)`}>
+        <Card name="quotes-src" id="quotes-src" title="유입 매체 비중" subtitle={`(${listPeriod} · ${fmt(srcTracked)}건)`}>
           {mode === 'chart' ? (
             <SourceBarChart id="chSrc" colorTop={5} items={srcItems} emptyMessage="취합된 실제 유입 매체 데이터가 없습니다." />
           ) : (
             <SourceShareTable items={srcItems} emptyMessage="취합된 실제 유입 매체 데이터가 없습니다." />
           )}
-          <ViewNote>※ 유입경로가 확인된 건만 집계 (2026.10.12부터 추적)</ViewNote>
+          <ViewNote>{srcNote}</ViewNote>
         </Card>
         <Card name="quotes-origin" id="quotes-origin" title="접수처 비중" subtitle={`(${listPeriod} · ${fmt(listRows.length)}건)`}>
           {mode === 'chart' ? (
