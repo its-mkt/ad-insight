@@ -5,7 +5,7 @@ import { rowsByPeriod, cat1Of, pctLabel, ctrText, fmt, fmtWon, isOpenPeriod, mLa
 import { compareMonthsOf, dotYm, monthsUpTo, periodStartsOf, yearRangeLabel, yearsOf, ymLabel } from '../utils/allPeriod';
 import { quoteSeriesOf, spendSeriesOf } from '../utils/chartSeries';
 import { monthOfDay, monthsOfRange, rangeLabel, type DayRange, type MonthToDateCompare } from '../utils/dayRange';
-import { parseScope, resultAdGroups, searchDashboard, type SearchTab } from '../utils/search';
+import { parseScope, refineQueryByCategory, resultAdGroups, searchDashboard, type SearchTab } from '../utils/search';
 import { campaignBuckets } from '../utils/keywordGroups';
 import { mediaKo } from '../utils/constants';
 import { adStatKey, groupAdsByAdgroup, type AdStat } from '../utils/creativeImage';
@@ -22,7 +22,7 @@ import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { TabBar, TabButton } from '../components/common/TabButton';
-import { LIST_LIMIT, ShowMoreButton } from '../components/common/MoreButton';
+import { LIST_LIMIT, MoreButton, ShowMoreButton } from '../components/common/MoreButton';
 import { useSort } from '../hooks/useSort';
 import { KeywordAccordionTable } from '../components/keywords/KeywordAccordionTable';
 import { AdCreativesList } from '../components/keywords/AdCreativesList';
@@ -88,9 +88,29 @@ export const SearchView: React.FC<SearchViewProps> = ({
     () => (dayRange ? monthsOfRange(dayRange) : allPeriod ? null : yearTotal ? monthsUpTo(selectedMonth) : [selectedMonth]),
     [dayRange, allPeriod, yearTotal, selectedMonth]
   );
-  const result = useMemo(
+  const baseResult = useMemo(
     () => (query ? searchDashboard(data, categoryMap, query, months, dayRange, dayCovered) : null),
     [data, categoryMap, query, months, dayRange, dayCovered]
+  );
+  // KPI 위 카테고리 탭 — 견적이 여러 카테고리에 걸친 글자 검색("서버", "HP")만. 많은 순, 건수는 지금 기간 견적
+  const catTabs = useMemo((): [string, number][] => {
+    if (!baseResult || parseScope(query)) return [];
+    const counts = new Map<string, number>();
+    baseResult.quotes.forEach((r) => {
+      const k = cat1Of(r.category || '기타');
+      counts.set(k, (counts.get(k) || 0) + 1);
+    });
+    const tabs = [...counts.entries()].filter(([k]) => refineQueryByCategory(query, k)).sort((a, b) => b[1] - a[1]);
+    return tabs.length >= 2 ? tabs : [];
+  }, [baseResult, query]);
+  const [catTab, setCatTab] = useState<string | null>(null);
+  // 기간을 바꿔 그 카테고리 견적이 없어지면 전체로 돌아간다
+  const activeCat = catTab && catTabs.some(([k]) => k === catTab) ? catTab : null;
+  // 탭을 고르면 화면 전체(KPI·추이·목록·AI 분석)를 그 카테고리로 좁힌 검색어로 다시 집계한다 — 한 화면에는 늘 기준 하나
+  const scopedQuery = (activeCat && refineQueryByCategory(query, activeCat)) || query;
+  const result = useMemo(
+    () => (activeCat ? searchDashboard(data, categoryMap, scopedQuery, months, dayRange, dayCovered) : baseResult),
+    [activeCat, data, categoryMap, scopedQuery, months, dayRange, dayCovered, baseResult]
   );
   // 추이 차트는 한 달을 골라도 그 해 1월~기준월 흐름을 보여 준다
   const chartMonths = useMemo(
@@ -99,15 +119,15 @@ export const SearchView: React.FC<SearchViewProps> = ({
   );
   const chartResult = useMemo(
     // 추이는 달마다 한 달 전체로 그린다 — 진행 중인 달 비교용 data 는 전달이 동기간 값으로 바뀌어 있어 원본(monthly)을 쓴다
-    () => (query && !allPeriod && !yearTotal ? searchDashboard(monthly ?? data, categoryMap, query, chartMonths) : result),
-    [data, monthly, categoryMap, query, allPeriod, yearTotal, chartMonths, result]
+    () => (query && !allPeriod && !yearTotal ? searchDashboard(monthly ?? data, categoryMap, scopedQuery, chartMonths) : result),
+    [data, monthly, categoryMap, query, scopedQuery, allPeriod, yearTotal, chartMonths, result]
   );
   // 비교 기간: 한 달이면 전월, 연도 합계면 전년 동기, 전체 기간은 비교 없음 (종합 요약 KPI 와 같은 기준)
   const prevResult = useMemo(() => {
     if (!query || allPeriod || dayRange) return null;
     const prevMonths = compareMonthsOf({ allPeriod, yearTotal, months: months || [], curM: selectedMonth });
-    return searchDashboard(data, categoryMap, query, prevMonths);
-  }, [data, categoryMap, query, allPeriod, dayRange, yearTotal, months, selectedMonth]);
+    return searchDashboard(data, categoryMap, scopedQuery, prevMonths);
+  }, [data, categoryMap, query, scopedQuery, allPeriod, dayRange, yearTotal, months, selectedMonth]);
   // 자동 인사이트의 '전체 평균 CPA' — 검색 결과 CPA 와 같은 견적 범위(아이티켓+다른 사이트·전화문의)
   const quoteStats = useQuoteStats(data);
   const [tab, setTab] = useState<SearchTab | null>(initialTab || null);
@@ -115,6 +135,8 @@ export const SearchView: React.FC<SearchViewProps> = ({
   const [trendMode, setTrendMode] = useChartTableMode();
   // 견적 구성(카테고리·유입 매체·문의 유형·담당자)은 표의 더보기와 따로 펼친다
   const [breakdownAll, setBreakdownAll] = useState(false);
+  // 통계에서 뺀 '제목·고객 정보에만 언급된 견적' 목록 — 처음엔 접어 둔다
+  const [mentionOpen, setMentionOpen] = useState(false);
 
   const { sortKey: kKey, sortOrder: kOrd, toggleSort: kSort } = useSort<KeywordSort>('cost');
   const { sortKey: qKey, sortOrder: qOrd, toggleSort: qSort } = useSort<'date'>('date');
@@ -185,6 +207,15 @@ export const SearchView: React.FC<SearchViewProps> = ({
     { id: 'quotes', label: '견적' },
   ];
   const activeTab = tab && counts[tab] ? tab : TABS.find((t) => counts[t.id])!.id;
+  // 카테고리 탭을 바꾸면 펼침·더보기 상태를 처음으로 돌린다
+  const selectCat = (k: string | null) => {
+    setCatTab(k);
+    setShowAll(false);
+    setBreakdownAll(false);
+    setMentionOpen(false);
+    setOpenQuotes(new Set());
+    setCampTab(0);
+  };
   const changeTab = (t: SearchTab) => {
     setTab(t);
     setShowAll(false);
@@ -198,21 +229,13 @@ export const SearchView: React.FC<SearchViewProps> = ({
   const rawQuotes = chartResult?.quotes || [];
   // 유입 매체 검색("유입 매체: 구글(광고)") — 견적만 있고 광고비는 이어지지 않아, 광고비·CPA 대신 견적 기준 요약을 보여 준다
   const sourceScope = parseScope(query)?.source;
-  const queryTokens = sourceScope ? [] : query.toLowerCase().split(/\s+/).filter(Boolean);
-  // 카테고리명에 검색어가 포함된 경우만 직접 매칭으로 본다
-  const isCatMatch = (r: QuoteRawRow) => queryTokens.some((t) => (r.category || '').toLowerCase().includes(t));
-  const catMatchCount = rawQuotes.filter(isCatMatch).length;
-  // 직접 매칭이 20% 미만이면 브랜드·고객 검색으로 보고 모든 카테고리를 그대로 표시
-  const useCatFilter = !sourceScope && catMatchCount >= rawQuotes.length * 0.2;
-  const CAT_OTHER = '기타 카테고리';
+  // 제품 검색에서 다른 카테고리 견적을 빼는 규칙은 searchDashboard 에서 적용한다 (KPI·목록·추이가 같은 견적)
   const chartQuotes: QuoteRow[] = rawQuotes.map((r) => ({
     month: r.date.slice(0, 7),
-    category: useCatFilter && !isCatMatch(r) ? CAT_OTHER : r.category,
+    category: r.category,
     source: r.source,
     count: 1,
   }));
-  // breakdown 카테고리도 차트와 동일한 필터 적용
-  const listCatFilter = !sourceScope && result.quotes.filter(isCatMatch).length >= result.quotes.length * 0.2;
   const axis = allPeriod
     ? yearsOf([...chartSpend.map((r) => r.month), ...chartQuotes.map((r) => r.month)])
     : monthsUpTo(selectedMonth);
@@ -240,7 +263,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   const cpaLabel = dayRange && !dayCovered ? '일별 광고비 수집 전 기간은 계산하지 않음' : result.cpaHidden ? '매체·유입 경로 검색은 계산하지 않음' : `${dotYm(cpaFrom)} 이후 기준`;
 
   // 견적 구성 — 제목·고객 정보 없이 건수만이라 로그아웃 상태에서도 보여 준다
-  const catKeyOf = (r: QuoteRawRow) => (listCatFilter && !isCatMatch(r) ? CAT_OTHER : cat1Of(r.category || '기타'));
+  const catKeyOf = (r: QuoteRawRow) => cat1Of(r.category || '기타');
   const repKeyOf = (r: QuoteRawRow) => r.salesRep || '';
   const breakdowns = [
     { title: '카테고리', rows: breakdownOf(result.quotes, catKeyOf, '기타') },
@@ -248,6 +271,9 @@ export const SearchView: React.FC<SearchViewProps> = ({
     { title: '문의 유형', rows: breakdownOf(result.quotes, (r) => r.inquiryType || INQUIRY_WEB, '기타') },
     { title: '담당자', rows: breakdownOf(result.quotes, repKeyOf, '미지정') },
   ];
+  // 견적 구성의 카테고리를 누르면 위 카테고리 탭을 고른다 — 탭이 없거나 이미 골랐으면 글자로 둔다
+  const refineOf = (title: string, key: string) =>
+    title === '카테고리' && !activeCat && catTabs.some(([k]) => k === key) ? () => selectCat(key) : null;
   // 견적 구성에서 5개를 넘어 접혀 있는 항목 수 (모든 열 합계) — 있을 때만 더보기 버튼을 둔다
   const breakdownHidden = breakdowns.reduce((sum, b) => sum + Math.max(0, b.rows.length - BREAKDOWN_LIMIT), 0);
 
@@ -288,7 +314,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
     prevCpa: prevResult && scopeCpa ? prevResult.cpa || null : null,
     cmpLabel,
   });
-  const searchCpa = dayRange ? null : scopeCpaInsight(query, scopeCpa, overallCpa);
+  const searchCpa = dayRange ? null : scopeCpaInsight(scopedQuery, scopeCpa, overallCpa);
   const searchInsights = [
     ...(searchSummary ? [searchSummary] : []),
     ...(searchCpa ? [searchCpa] : []),
@@ -298,7 +324,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   const monthlyTotal = axis.map((key) => sumBy(chartQuotesAt(key), (r) => r.count));
   // Claude 분석에 함께 보낼 수치 — KPI·비교·추이·견적 구성·상위 캠페인·키워드 (고객 정보·담당자 이름은 넣지 않는다)
   const searchAi = searchAiData({
-    query,
+    query: scopedQuery,
     result,
     prevResult,
     cmpLabel,
@@ -317,6 +343,15 @@ export const SearchView: React.FC<SearchViewProps> = ({
   return (
     <View name="search" title={TITLE}>
       <ViewHeader title={`"${query}" ${TITLE}`} highlight={query} description={DESCRIPTION} status={status} />
+
+      {catTabs.length > 0 && (
+        <TabBar className="search-cat-tabs" id="searchCatTabs" role="group" aria-label="카테고리별로 보기">
+          <TabButton className="btn-search-cat" data-btn="search-cat-all" active={!activeCat} label="전체" count={baseResult?.quotes.length} onClick={() => selectCat(null)} />
+          {catTabs.map(([k, n]) => (
+            <TabButton key={k} className="btn-search-cat" data-btn="search-cat" active={activeCat === k} label={k} count={n} onClick={() => selectCat(k)} />
+          ))}
+        </TabBar>
+      )}
 
       {dayRange && (
         <ViewNote>
@@ -426,7 +461,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
       </KpiSection>
       )}
 
-      <InsightPanel name="search" aiPage={`검색 결과: ${query}`} aiData={searchAi} aiClosed={isClosedAiPeriod({ selectedMonth, allPeriod, yearTotal, dayTo: dayRange?.to })} items={searchInsights} basis={periodLabel} foot={INSIGHT_FOOT_SEARCH} />
+      <InsightPanel name="search" aiPage={`검색 결과: ${scopedQuery}`} aiData={searchAi} aiClosed={isClosedAiPeriod({ selectedMonth, allPeriod, yearTotal, dayTo: dayRange?.to })} items={searchInsights} basis={periodLabel} foot={INSIGHT_FOOT_SEARCH} />
 
       <ChartTableToggle value={trendMode} onChange={setTrendMode} />
       {trendMode === 'table' ? (
@@ -549,12 +584,41 @@ export const SearchView: React.FC<SearchViewProps> = ({
 
         {activeTab === 'quotes' && (
           <>
-            <SearchQuoteBreakdown breakdowns={breakdowns} expanded={breakdownAll} hiddenCount={breakdownHidden} onToggle={() => setBreakdownAll((v) => !v)} />
+            <SearchQuoteBreakdown
+              breakdowns={breakdowns}
+              expanded={breakdownAll}
+              hiddenCount={breakdownHidden}
+              onToggle={() => setBreakdownAll((v) => !v)}
+              actionOf={refineOf}
+              actionTitleOf={(_, k) => `${k} 탭으로 보기`}
+            />
 
             {isLoggedIn ? (
               <>
                 <SearchQuoteTable quotes={result.quotes} limit={limit} sortKey={qKey} order={qOrd} onSort={qSort} openQuotes={openQuotes} onToggle={toggleQuote} />
                 <ShowMoreButton noun="견적" total={counts.quotes} expanded={showAll} onToggle={() => setShowAll((v) => !v)} />
+                {result.mentionQuotes.length > 0 && (
+                  // 제목·고객 정보에만 검색어가 있고 카테고리가 다른 견적 — 통계(KPI·CPA·추이)에는 넣지 않고 참고로만 펼쳐 본다
+                  <div className="search-mention" id="searchMention">
+                    <MoreButton
+                      label={`통계에서 뺀 다른 카테고리 견적 ${fmt(result.mentionQuotes.length)}건 (참고)`}
+                      open={mentionOpen}
+                      dataBtn="search-mention"
+                      onClick={() => setMentionOpen((v) => !v)}
+                    />
+                    {mentionOpen && (
+                      <SearchQuoteTable
+                        id="tbSearchMentionQuotes"
+                        quotes={result.mentionQuotes}
+                        sortKey={qKey}
+                        order={qOrd}
+                        onSort={qSort}
+                        openQuotes={openQuotes}
+                        onToggle={toggleQuote}
+                      />
+                    )}
+                  </div>
+                )}
               </>
             ) : (
               <p className="leg-note search-login-note">
@@ -566,7 +630,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             )}
             <TableFootnote
               unit="건"
-              basis="산출 근거: 제목·카테고리·유입 매체·담당자 일치 건 (매체 추적은 2026.10.12부터)"
+              basis="산출 근거: 제목·카테고리·유입 매체·담당자 일치 건 · 카테고리 이름과 맞는 검색어는 그 카테고리 견적만 집계 (매체 추적은 2026.10.12부터)"
             />
           </>
         )}
