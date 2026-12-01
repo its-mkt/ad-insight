@@ -6,11 +6,11 @@ import {
   Target,
   type LucideIcon,
 } from 'lucide-react';
+import { AppSidebar, NavItem, NavSection } from '@its-mkt/its-ui';
 import type { SiteId, ViewTab } from '../types/analytics';
 import { routePath } from '../utils/route';
 import { SITES } from '../utils/site';
 import { VIEW_TITLES } from '../utils/views';
-import { CloseButton } from './CloseButton';
 import { Dropdown, type DropdownOption } from './Dropdown';
 import { SegmentedControl } from './SegmentedControl';
 import { Skeleton } from './Skeleton';
@@ -28,14 +28,14 @@ const goDashboard = (id: DashboardId) => {
   if (d) window.location.href = import.meta.env.DEV ? d.local : d.live;
 };
 
-interface NavItem {
+interface NavEntry {
   tab: ViewTab;
   id: string;
   Icon: LucideIcon;
 }
 
 // 메뉴는 ad-insight 처럼 '대시보드' 한 묶음. 이름은 헤더 경로·화면 머리말과 같은 VIEW_TITLES
-const NAV_ITEMS: NavItem[] = [
+const NAV_ITEMS: NavEntry[] = [
   { tab: 'overview', id: 'navOverview', Icon: LayoutDashboard },
   { tab: 'conversion', id: 'navConversion', Icon: Target },
   { tab: 'content', id: 'navContent', Icon: ShoppingBag },
@@ -49,34 +49,22 @@ interface SidebarProps {
   /** 보고 있는 사이트 (아이티켓 / 온코어) */
   site: SiteId;
   onSiteChange: (site: SiteId) => void;
-  open: boolean;
   currentTab: ViewTab;
-  onCloseDrawer: () => void;
   onGoHome: () => void;
   onSelectTab: (tab: ViewTab) => void;
 }
 
-export function Sidebar({
-  title,
-  updated,
-  site,
-  onSiteChange,
-  open,
-  currentTab,
-  onCloseDrawer,
-  onGoHome,
-  onSelectTab,
-}: SidebarProps) {
-
+/**
+ * its-ui AppSidebar — 넓은 화면은 왼쪽 고정, 휴대폰은 서랍(닫기 버튼·바탕·Esc 는 AppShell 이 맡는다).
+ * 메뉴를 고르면 NavItem 이 서랍을 닫는다
+ */
+export function Sidebar({ title, updated, site, onSiteChange, currentTab, onGoHome, onSelectTab }: SidebarProps) {
+  const commit = typeof __APP_COMMIT__ !== 'undefined' && __APP_COMMIT__ ? `커밋 ${__APP_COMMIT__}` : undefined;
   return (
-    <>
-      <div
-        className={`scrim ${open ? 'on' : ''}`}
-        id="scrim"
-        onClick={onCloseDrawer}
-      />
-      <aside className={`side ${open ? 'open' : ''}`} id="side">
-        {/* 브랜드: 아이콘은 처음 화면으로, 이름은 대시보드 선택 박스 (ad-insight ↔ analytics). 휴대폰에서는 줄 끝에 메뉴 닫기 */}
+    <AppSidebar
+      aria-label="사이드바"
+      brand={
+        // 브랜드: 아이콘은 처음 화면으로, 이름은 대시보드 선택 박스 (ad-insight ↔ analytics)
         <div className="brand" id="brand">
           <a
             className="brand-home"
@@ -94,60 +82,40 @@ export function Sidebar({
             </i>
           </a>
           <Dropdown<DashboardId> className="brand-dd" id="dd-dashboard" ariaLabel="대시보드 선택" options={DASHBOARD_OPTIONS} value="analytics" onChange={goDashboard} />
-          {/* 휴대폰 서랍에서만 보인다 — 위치를 띄우지 않고 로고 줄 맨 끝에 둔다 */}
-          <CloseButton className="btn icon sclose" id="sclose" label="메뉴 닫기" onClick={onCloseDrawer} />
         </div>
+      }
+      footer={
+        <>
+          {/* 수집 상태 — ad-insight 사이드바 아래 '… 수집' 상자와 같은 자리 */}
+          <UpdatedBox updated={updated} />
+          {/* 마케팅팀 · 배포 날짜 기준 릴리즈 표기 */}
+          <div className="side-foot" id="sideReleaseFoot">
+            <span className="team">마케팅팀</span> ·{' '}
+            <span className="release" title={commit}>
+              {typeof __APP_RELEASE__ !== 'undefined' ? __APP_RELEASE__ : 'v26.10.20'}
+            </span>
+          </div>
+        </>
+      }
+    >
+      {/* 사이트 선택 (아이티켓 / 온코어) — 주소 경로(/analytics/itket · /analytics/oncore)로 남아 링크를 공유해도 같은 사이트로 열린다 */}
+      <SegmentedControl<SiteId>
+        className="site-seg"
+        id="siteSeg"
+        items={SITES}
+        value={site}
+        onChange={onSiteChange}
+        fullWidth
+        size="md"
+        ariaLabel="사이트 선택"
+      />
 
-        {/* 사이트 선택 (아이티켓 / 온코어) — 주소 경로(/analytics/itket · /analytics/oncore)로 남아 링크를 공유해도 같은 사이트로 열린다 */}
-        <SegmentedControl<SiteId>
-          className="site-seg"
-          id="siteSeg"
-          items={SITES}
-          value={site}
-          onChange={onSiteChange}
-          fullWidth
-          size="md"
-          ariaLabel="사이트 선택"
-        />
-
-        <nav className="side-nav" id="sideNav" aria-label="사이드바 메뉴">
-          <div className="nav-label">대시보드</div>
-          {NAV_ITEMS.map(({ tab, id, Icon }) => (
-            <button
-              key={tab}
-              type="button"
-              className={`nav-item ${currentTab === tab ? 'on' : ''}`}
-              id={id}
-              aria-current={currentTab === tab ? 'page' : undefined}
-              onClick={() => onSelectTab(tab)}
-            >
-              <Icon size={15} aria-hidden="true" />
-              <span>{VIEW_TITLES[tab]}</span>
-            </button>
-          ))}
-        </nav>
-
-        {/* 수집 상태 — ad-insight 사이드바 아래 '… 수집' 상자와 같은 자리 */}
-        <UpdatedBox updated={updated} />
-
-        {/* 마케팅팀 · 배포 날짜 기준 릴리즈 표기 */}
-        <div className="side-foot" id="sideReleaseFoot">
-          <span className="team">마케팅팀</span> ·{' '}
-          <span
-            className="release"
-            title={
-              typeof __APP_COMMIT__ !== 'undefined' && __APP_COMMIT__
-                ? `커밋 ${__APP_COMMIT__}`
-                : undefined
-            }
-          >
-            {typeof __APP_RELEASE__ !== 'undefined'
-              ? __APP_RELEASE__
-              : 'v26.10.20'}
-          </span>
-        </div>
-      </aside>
-    </>
+      <NavSection title="대시보드">
+        {NAV_ITEMS.map(({ tab, id, Icon }) => (
+          <NavItem key={tab} id={id} icon={Icon} label={VIEW_TITLES[tab]} active={currentTab === tab} onClick={() => onSelectTab(tab)} />
+        ))}
+      </NavSection>
+    </AppSidebar>
   );
 }
 

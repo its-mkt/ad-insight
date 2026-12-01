@@ -1,23 +1,18 @@
 import type { ReactNode } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { Notice } from '@its-mkt/its-ui';
 
 interface NoteProps {
-  /** 앞에 경고 아이콘 표시 */
+  /** @deprecated its-ui Notice 는 경고 아이콘을 늘 그린다 (호환용으로 남김) */
   warning?: boolean;
   className?: string;
   children: ReactNode;
 }
 
-/** 노란 안내 박스 (`.note`) */
-export function Note({ warning = false, className, children }: NoteProps) {
+/** 노란 안내 상자 — its-ui Notice(tone="warn") */
+export function Note({ className, children }: NoteProps) {
   return (
-    <div className={className ? `note ${className}` : 'note'}>
-      {warning && (
-        <>
-          <AlertTriangle size={14} aria-hidden="true" />{' '}
-        </>
-      )}
+    <Notice tone="warn" className={className}>
       {children}
-    </div>
+    </Notice>
   );
 }

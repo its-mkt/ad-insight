@@ -28,7 +28,7 @@ export function Skeleton({
   };
 
   const classes = [
-    'skel',
+    'its-skeleton', // its-ui 로딩 막대 (반짝임·색은 its-ui, 크기는 className 으로)
     circle ? 'circle' : '',
     pill ? 'pill' : '',
     className,

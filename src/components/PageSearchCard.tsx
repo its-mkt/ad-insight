@@ -1,8 +1,8 @@
 import { ArrowLeft, Search, ShoppingBag } from 'lucide-react';
 import { monthLabel } from '../utils/format';
+import { Button as ItsButton, TextInput } from '@its-mkt/its-ui';
 import { Button } from './Button';
 import { Card } from './Card';
-import { CloseButton } from './CloseButton';
 import { Dropdown } from './Dropdown';
 
 interface PageSearchCardProps {
@@ -67,8 +67,7 @@ export function PageSearchCard({
         }}
       >
         <div className="search-wrap">
-          <input
-            type="text"
+          <TextInput
             id="pgQ"
             value={inputQ}
             onChange={(e) => onInputChange(e.target.value)}
@@ -78,11 +77,13 @@ export function PageSearchCard({
             autoComplete="off"
           />
           {inputQ && (
-            <CloseButton
+            <ItsButton
+              size="xs"
+              iconOnly
+              icon="close"
               className="btn-clear"
-              label="검색어 지우기"
+              aria-label="검색어 지우기"
               title="검색어 지우기"
-              size={13}
               onClick={() => onInputChange('')}
             />
           )}
@@ -111,26 +112,14 @@ export function PageSearchCard({
 
       <div className="chips">
         {topPages.map((p) => (
-          <button
-            key={p}
-            type="button"
-            title={p}
-            onClick={() => onSelectQuickTag(p)}
-          >
+          <ItsButton key={p} size="xs" title={p} onClick={() => onSelectQuickTag(p)}>
             {p}
-          </button>
+          </ItsButton>
         ))}
         {topGoods.map(([id, t]) => (
-          <button
-            key={id}
-            type="button"
-            title={t}
-            className="chip-goods"
-            onClick={() => onSelectQuickTag(`goodsNo=${id}`)}
-          >
-            <ShoppingBag size={12} aria-hidden="true" />
-            <span>{t}</span>
-          </button>
+          <ItsButton key={id} size="xs" title={t} className="chip-goods" icon={ShoppingBag} onClick={() => onSelectQuickTag(`goodsNo=${id}`)}>
+            {t}
+          </ItsButton>
         ))}
       </div>
 

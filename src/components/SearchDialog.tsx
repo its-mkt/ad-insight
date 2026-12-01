@@ -4,7 +4,7 @@ import type { MonthData, NamesMap } from '../types/analytics';
 import { monthLabel } from '../utils/format';
 import { addRecentSearch, clearRecentSearches, loadRecentSearches, removeRecentSearch } from '../utils/recentSearches';
 import { searchAnalytics, type SearchAction } from '../utils/search';
-import { CloseButton } from './CloseButton';
+import { Modal } from '@its-mkt/its-ui';
 
 interface SearchDialogProps {
   /** 찾을 달 (YYYY-MM) — 보고 있는 달, 연간 화면이면 그 해 마지막 달 */
@@ -19,7 +19,8 @@ interface SearchDialogProps {
 /**
  * 헤더 검색 — ad-insight 의 검색 창과 같은 모양 · 같은 조작.
  * 입력하는 동안 그 달의 페이지 · 상품 · 카테고리 · 게시판 · 유입 경로를 묶음별로 보여 주고,
- * ↑↓ 로 고르고 Enter 로 연다. 고른 줄이 없으면 Enter 는 입력한 글자로 URL 분석을 연다. 바탕을 누르거나 Esc 로 닫는다.
+ * ↑↓ 로 고르고 Enter 로 연다. 고른 줄이 없으면 Enter 는 입력한 글자로 URL 분석을 연다.
+ * 창 틀은 its-ui Modal — 바탕·Esc·닫기 버튼으로 닫고, 뒤 화면 스크롤 잠금·포커스 가두기를 맡는다.
  */
 export function SearchDialog({ monthKey, month, names, onClose, onPick }: SearchDialogProps) {
   const [query, setQuery] = useState('');
@@ -31,21 +32,6 @@ export function SearchDialog({ monthKey, month, names, onClose, onPick }: Search
   const q = query.trim();
 
   useEffect(() => setActive(-1), [deferred]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  // 열려 있는 동안 바탕 스크롤을 막는다
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
 
   const pick = (action: SearchAction) => {
     if (q) addRecentSearch(q);
@@ -65,8 +51,10 @@ export function SearchDialog({ monthKey, month, names, onClose, onPick }: Search
   let idx = -1;
 
   return (
-    <div className="search-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="card search-dialog" role="dialog" aria-modal="true" aria-label="검색" id="searchDialog">
+    <Modal open onClose={onClose} labelledBy="searchDialogTitle" className="search-dialog" backdropClassName="search-backdrop">
+        <h2 id="searchDialogTitle" className="its-sr-only">
+          검색
+        </h2>
         <form
           className="sd-form"
           role="search"
@@ -90,7 +78,6 @@ export function SearchDialog({ monthKey, month, names, onClose, onPick }: Search
             autoFocus
             autoComplete="off"
           />
-          <CloseButton className="sd-close btn-search-close" label="닫기" size={16} onClick={onClose} />
         </form>
 
         <div className="sd-results">
@@ -165,7 +152,6 @@ export function SearchDialog({ monthKey, month, names, onClose, onPick }: Search
             URL 분석에서 &quot;{q}&quot; 들어간 주소 모두 보기 <ArrowRight size={14} aria-hidden="true" />
           </button>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 }

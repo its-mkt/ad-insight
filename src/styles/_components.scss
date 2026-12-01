@@ -14,119 +14,24 @@
     display: flex;
     align-items: center;
 
-    input[type='text'],
-    input[type='search'] {
+    .its-input {
       width: 100%;
-      padding-right: 2rem;
-    }
+      padding-right: 2.5rem; // 지우기 버튼 자리
 
-    .btn-clear {
-      position: absolute;
-      right: 0.5rem;
-      top: 50%;
-      transform: translateY(-50%);
-      border: 0;
-      background: var(--line2);
-      color: var(--sub);
-      width: var(--h-20);
-      height: var(--h-20);
-      border-radius: 50%;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.75rem;
-      cursor: pointer;
-      line-height: 1;
-      padding: 0;
-      transition: background-color 0.15s ease, color 0.15s ease;
-
-      &:hover {
-        background: var(--sub);
-        color: var(--card);
+      // 추천 목록(datalist) 화살표는 지우기 버튼과 겹쳐 숨긴다 — 입력하면 추천 목록은 그대로 뜬다
+      &::-webkit-calendar-picker-indicator {
+        display: none !important;
       }
     }
-  }
 
-  .search-month-select {
-    width: auto;
-    min-width: 9.5rem;
-    height: var(--h-40);
-
-    .dropdown-trigger {
-      width: 100%;
-      height: var(--h-40);
-    }
-  }
-
-  input[type='text'],
-  input[type='search'],
-  select {
-    height: var(--h-40);
-    border: 1px solid var(--line2);
-    border-radius: 0.5rem;
-    background-color: var(--card);
-    color: var(--ink);
-    font-size: 0.875rem;
-    line-height: 1.5;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-
-    &:hover:not(:disabled) {
-      border-color: var(--sub);
-    }
-
-    &:focus,
-    &:focus-visible {
-      outline: none;
-      border-color: var(--acc);
-      box-shadow: 0 0 0 3px rgba(94, 106, 210, 0.2);
-    }
-  }
-
-  input[type='text'],
-  input[type='search'] {
-    flex: 1;
-    min-width: 12rem;
-    padding: 0 0.75rem;
-
-    &::placeholder {
-      color: var(--sub);
-      opacity: 0.8;
-    }
-  }
-
-  select {
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    padding: 0 2.25rem 0 0.85rem;
-    font-weight: 500;
-    cursor: pointer;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2362666d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 0.7rem center;
-    background-size: 0.9rem;
-
-    // 다크 모드일 때 화살표 색상 아이콘
-    [data-theme='dark'] &,
-    .dark & {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a8f98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    }
-
-    option {
-      background-color: var(--card);
-      color: var(--ink);
-      font-weight: normal;
-      padding: 0.4rem 0.6rem;
-    }
-  }
-
-  .btn {
-    height: var(--h-40);
-    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
-
-    &:focus-visible {
-      outline: none;
-      box-shadow: 0 0 0 3px rgba(94, 106, 210, 0.3);
+    // 입력칸 안 오른쪽 끝 지우기 버튼 (its-ui 아이콘 버튼)
+    .btn-clear {
+      position: absolute;
+      right: 0.25rem;
+      top: 50%;
+      transform: translateY(-50%);
+      border-color: transparent;
+      background: transparent;
     }
   }
 }
@@ -137,22 +42,16 @@
   flex-wrap: wrap;
   margin: 0.5rem 0 0;
 
-  button {
-    border: 1px solid var(--line2);
-    background: var(--card);
-    color: var(--ink2);
-    border-radius: var(--radius-btn);
-    height: var(--h-24);
-    padding: 0 0.75rem;
-    font-size: 0.75rem;
-    cursor: pointer;
+  // 빠른 검색 — its-ui 작은 버튼, 긴 경로는 말줄임
+  .its-btn {
     max-width: 16rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 
-    &:hover {
-      background: var(--accbg);
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 }
@@ -167,7 +66,7 @@
 .kpi {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: 0;
   padding: 1rem 1rem;
   box-shadow: var(--sh);
 
@@ -349,18 +248,8 @@
   }
 }
 
-.card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  padding: 1.25rem 1.5rem;
-  margin-bottom: 1.25rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-
+// 카드 기본 모양은 its-ui(.its-card). 여기는 이 대시보드만의 덧입힘 — 제목은 CardHeader 의 h2
+.its-card {
   &.spaced {
     margin-top: 1.25rem;
   }
@@ -383,6 +272,22 @@
       letter-spacing: normal;
     }
   }
+
+  // CardHeader — its-ui 카드 제목(h3)과 같은 구성을 h2 로: 제목·보조 글자는 왼쪽에 붙이고 도구만 오른쪽 끝
+  .card-head-bar > h2 {
+    justify-content: flex-start;
+    gap: 0.5rem;
+
+    .its-muted {
+      font-size: 0.75rem;
+      font-weight: 400;
+      letter-spacing: normal;
+    }
+
+    > .its-card-tools {
+      margin-left: auto;
+    }
+  }
 }
 
 .conv-filter-bar {
@@ -391,14 +296,23 @@
 
 .why-card {
   margin-top: 1rem;
+  padding: 0; // 접기·펼치기 줄(its-ui Accordion)이 카드 가장자리까지
 
-  summary {
-    cursor: pointer;
-    font-weight: 600;
+  // 카드 하나에 칸 하나 — 칸 구분선은 빼고, 줄·본문 여백은 카드 여백(1.25rem)과 같게
+  .its-accordion,
+  .its-accordion-item {
+    border: 0;
+  }
+
+  .its-accordion-trigger {
+    padding: 0.75rem 1.25rem;
+  }
+
+  .its-accordion-inner {
+    padding: 0 1.25rem 1.25rem;
   }
 
   .why-body {
-    margin-top: 0.75rem;
     font-size: 0.875rem;
   }
 
@@ -422,50 +336,23 @@
   }
 }
 
-.seg {
-  display: inline-flex;
-  gap: 0.25rem;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-btn);
-  // 위아래 여백 3px + 테두리 — 안쪽 버튼 24px 이면 묶음 32px(카드 머리줄), seg-md 32px 이면 40px(사이드바)
-  padding: calc((var(--h-40) - var(--h-32)) / 2 - 1px);
-
+// 구간 선택 기본 모양은 its-ui(.its-segmented). 여기는 덧입힘
+.its-segmented {
   &.full {
     display: flex;
     width: 100%;
 
     button {
       flex: 1;
+      justify-content: center;
       white-space: nowrap;
     }
   }
 
-  &.seg-md {
-    button {
-      font-size: 0.75rem;
-      height: var(--h-32);
-      padding: 0 0.5rem;
-      border-radius: var(--radius-btn);
-    }
-  }
-
-  button {
-    border: 0;
-    border-radius: var(--radius-btn);
-    background: none;
-    color: var(--sub);
-    height: var(--h-24);
-    padding: 0 0.75rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-
-    &.on {
-      background: var(--card);
-      color: var(--ink);
-      box-shadow: 0 0 0 1px var(--line), var(--sh);
-    }
+  // 사이드바 사이트 선택 — 버튼 32px
+  &.seg-md button {
+    height: var(--h-32);
+    padding: 0 0.5rem;
   }
 }
 
@@ -479,7 +366,7 @@
     margin-bottom: 0;
   }
 
-  .card {
+  .its-card {
     margin-bottom: 0;
   }
 }
@@ -492,7 +379,7 @@
   align-items: stretch;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: 0;
   padding: 1rem;
   box-shadow: var(--sh);
 
@@ -531,34 +418,9 @@
     }
   }
 
+  // 펼치기/접기 — its-ui 작은 버튼, 휴대폰에서 두 줄로 꺾이지 않게
   .btn-live-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    border: 1px solid var(--line2);
-    background: var(--card);
-    color: var(--sub);
-    font-size: 0.75rem;
-    font-weight: 500;
-    height: var(--h-32);
-    padding: 0 0.625rem;
-    border-radius: var(--radius-btn);
-    white-space: nowrap; // 알약 안에서 두 줄로 꺾이지 않게 (휴대폰)
     flex: none;
-    cursor: pointer;
-    transition: all 0.15s ease;
-
-    svg {
-      flex: none;
-      color: inherit;
-    }
-
-    &:hover {
-      background: var(--accbg);
-      border-color: var(--line);
-      color: var(--ink);
-    }
-
   }
 
   .num {
@@ -885,7 +747,7 @@
   pointer-events: none;
   background: var(--card);
   border: 1px solid var(--line2);
-  border-radius: 0.5rem;
+  border-radius: 0;
   padding: 0.5rem 0.75rem;
   font-size: 0.75rem;
   line-height: 1.45;
@@ -919,22 +781,12 @@
   }
 }
 
-.legend {
-  display: flex;
-  gap: 1rem;
-  font-size: 0.75rem;
-  color: var(--sub);
+// 범례 줄·네모 크기는 its-ui Legend(.its-legend). 여기는 차트 막대 모양별 네모(평일·주말·진행 중·최고·평균)만
+.its-legend.legend {
   margin-top: 0.5rem;
-  flex-wrap: wrap;
+  padding-top: 0;
 
   i {
-    display: inline-block;
-    width: 0.75rem;
-    height: 0.75rem;
-    border-radius: 0.25rem;
-    margin-right: 0.25rem;
-    vertical-align: -0.0625rem;
-
     &.s-bar {
       background: var(--bar);
     }
@@ -980,7 +832,7 @@
     color: var(--ink2);
     background: var(--line);
     padding: 0.125rem 0.375rem;
-    border-radius: 0.125rem;
+    border-radius: 0;
     margin-right: 0.25rem;
     line-height: 1.2;
   }
@@ -1159,35 +1011,17 @@
 // -------------------------------------------------------------
 // ExportModal (데이터 엑셀 내보내기 모달)
 // -------------------------------------------------------------
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.25rem;
-  animation: fadeIn 0.12s ease-out;
-}
-
-.modal-box.export-modal {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  width: 100%;
+// 바탕·창 틀·닫기 버튼은 its-ui Modal. 여기는 넓은 창(머리·본문·바닥 3단)으로 덧입힌다
+.its-card.its-modal.export-modal {
   max-width: 35rem;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.15);
-  overflow: hidden;
+  padding: 0;
+  text-align: left;
   display: flex;
   flex-direction: column;
-  animation: modalScale 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .modal-header {
-  padding: 1.25rem 1.5rem;
+  padding: 1.25rem 3.5rem 1.25rem 1.5rem; // 오른쪽은 its-ui 닫기 버튼(위·오른쪽 0.75rem, 2rem) 자리
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: flex-start;
@@ -1202,9 +1036,9 @@
     .modal-icon {
       width: 2.5rem;
       height: 2.5rem;
-      border-radius: 0.625rem;
-      background: rgba(16, 185, 129, 0.12);
-      color: #10b981;
+      border-radius: 0;
+      background: var(--its-okbg);
+      color: var(--its-ok);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1224,28 +1058,6 @@
       color: var(--sub);
       margin: 0.25rem 0 0;
       line-height: 1.4;
-    }
-  }
-
-  .btn-modal-close {
-    border: 0;
-    background: transparent;
-    color: var(--sub);
-    width: var(--h-32);
-    height: var(--h-32);
-    padding: 0;
-    border-radius: var(--radius-btn);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.15s ease;
-
-    &:hover {
-      background: var(--line2);
-      color: var(--ink);
     }
   }
 }
@@ -1269,132 +1081,28 @@
   }
 }
 
+// 기간 고르기 — its-ui RadioGroup(가로) + 고른 방식의 조작 한 줄
 .period-options {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.625rem;
+  gap: 1.25rem;
+}
 
-  .period-card {
-    position: relative;
-    border: 1px solid var(--line2);
-    border-radius: 0.625rem;
-    padding: 0.75rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 5.25rem;
-    gap: 0.625rem;
-    cursor: pointer;
-    background: var(--card);
-    transition: all 0.15s ease;
+.period-control {
+  margin-top: 0.75rem;
 
-    input[type='radio'] {
-      position: absolute;
-      opacity: 0;
-      pointer-events: none;
-    }
+  .period-control-box {
+    min-width: 12rem;
+  }
 
-    .period-card-head {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-
-      .radio-dot {
-        width: 0.9375rem;
-        height: 0.9375rem;
-        border-radius: 50%;
-        border: 1.5px solid var(--line2);
-        background: var(--card);
-        flex-shrink: 0;
-        transition: all 0.15s ease;
-
-        &.checked {
-          border-color: var(--acc);
-          background: var(--acc);
-          box-shadow: inset 0 0 0 3px var(--card);
-        }
-      }
-
-      .period-title {
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: var(--ink);
-        white-space: nowrap;
-      }
-    }
-
-    .period-control-box {
-      display: flex;
-      height: var(--h-32); // 드롭다운 기본 높이와 같게 (높이 단계 안)
-      width: 100%;
-      border-radius: 0.5rem;
-      font-size: 0.75rem;
-      box-sizing: border-box;
-
-      .dropdown-trigger {
-        width: 100%;
-      }
-    }
-
-    .period-badge-box {
-      display: flex;
-      align-items: center;
-      padding: 0 0.75rem;
-      background: var(--side);
-      border: 1px solid var(--line2);
-      color: var(--ink);
-      font-weight: 500;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .modal-select {
-      appearance: none;
-      -webkit-appearance: none;
-      padding: 0 1.75rem 0 0.75rem;
-      border: 1px solid var(--line2);
-      background-color: var(--card);
-      color: var(--ink);
-      cursor: pointer;
-      font-weight: 500;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2362666d' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 0.55rem center;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-
-      [data-theme='dark'] &,
-      .dark & {
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a8f98' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-      }
-
-      &:focus {
-        outline: none;
-        border-color: var(--acc);
-        box-shadow: 0 0 0 2px rgba(94, 106, 210, 0.2);
-      }
-
-      &:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
-        background-color: var(--side);
-      }
-    }
-
-    &:hover {
-      border-color: var(--sub);
-    }
-
-    &.active {
-      border-color: var(--acc);
-      background: var(--accbg);
-
-      .period-badge-box {
-        border-color: var(--acc);
-        background: var(--card);
-        color: var(--acc);
-      }
-    }
+  // 현재 보고 있는 화면 — 고칠 것이 없어 값만 보인다
+  .period-badge-box {
+    display: inline-flex;
+    align-items: center;
+    height: 2rem;
+    padding: 0 0.75rem;
+    background: var(--its-accbg);
+    color: var(--its-accink);
+    font-size: 0.875rem;
+    font-weight: 600;
   }
 }
 
@@ -1407,98 +1115,23 @@
   .modal-section-label {
     margin-bottom: 0;
   }
-
-  .btn-text-toggle {
-    border: 0;
-    background: transparent;
-    color: var(--sub);
-    font-size: 0.75rem;
-    font-weight: 500;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    height: var(--h-24);
-    padding: 0 0.45rem;
-    border-radius: var(--radius-btn);
-    transition: all 0.15s ease;
-
-    &:hover {
-      color: var(--acc);
-      background: var(--accbg);
-    }
-  }
 }
 
+// 포함할 시트 — its-ui Checkbox 를 테두리 칸으로
 .sheet-checklist {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 
   .sheet-item {
-    position: relative;
     display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    padding: 0.5rem 0.75rem;
+    padding: 0.625rem 0.75rem;
     border: 1px solid var(--line2);
-    border-radius: 0.5rem;
-    cursor: pointer;
-    background: var(--card);
-    transition: background 0.15s ease, border-color 0.15s ease;
 
-    input[type='checkbox'] {
-      position: absolute;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .custom-checkbox {
-      width: 1.125rem;
-      height: 1.125rem;
-      border-radius: 0.25rem;
-      border: 1.5px solid var(--line2);
-      background: var(--card);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      margin-top: 1px;
-      transition: all 0.15s ease;
-
-      &.checked {
-        background: var(--acc);
-        border-color: var(--acc);
-        color: #ffffff;
-      }
-    }
-
-    .sheet-info {
-      display: flex;
-      flex-direction: column;
-      gap: 0.15rem;
-
-      .sheet-name {
-        font-size: 0.75rem;
-        line-height: 1.25rem;
-        font-weight: 600;
-        color: var(--ink);
-      }
-
-      .sheet-desc {
-        font-size: 0.75rem;
-        color: var(--sub);
-        line-height: 1.35;
-      }
-    }
-
-    &:hover {
-      background: var(--side);
-      border-color: var(--sub);
-
-      .custom-checkbox:not(.checked) {
-        border-color: var(--sub);
-      }
+    .its-check-label {
+      flex: 1;
+      font-weight: 600;
+      cursor: pointer;
     }
   }
 }
@@ -1526,38 +1159,6 @@
     align-items: center;
     gap: 0.5rem;
   }
-
-  .btn-modal-cancel {
-    height: var(--h-40);
-    padding: 0 0.875rem;
-    font-size: 0.75rem;
-    border: 1px solid var(--line2);
-    background: var(--card);
-    color: var(--ink2);
-    border-radius: var(--radius-btn);
-    cursor: pointer;
-    transition: all 0.15s ease;
-
-    &:hover {
-      background: var(--line2);
-    }
-  }
-
-  .btn-modal-download {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    height: var(--h-40);
-    padding: 0 1rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    border-radius: var(--radius-btn);
-
-    &:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-  }
 }
 
 @keyframes fadeIn {
@@ -1566,17 +1167,6 @@
   }
   to {
     opacity: 1;
-  }
-}
-
-@keyframes modalScale {
-  from {
-    opacity: 0;
-    transform: scale(0.96) translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
   }
 }
 
@@ -1665,6 +1255,7 @@ td.td-stat {
     letter-spacing: -0.015em;
     border: 0;
     display: flex;
+    flex: 1;
     align-items: center;
     gap: 0.5rem;
   }
@@ -1733,7 +1324,7 @@ td.td-stat {
   font-variant-numeric: tabular-nums;
   width: var(--h-20);
   height: var(--h-20);
-  border-radius: 0.25rem;
+  border-radius: 0;
 
   &.top-1 {
     color: var(--ink);
@@ -1760,7 +1351,7 @@ td.td-stat {
   align-items: center;
   height: var(--h-20);
   padding: 0 0.4rem;
-  border-radius: 0.25rem;
+  border-radius: 0;
   vertical-align: middle;
   background: var(--side);
   border: 1px solid var(--line2);
@@ -1829,32 +1420,10 @@ td.td-page {
   }
 }
 
-// 테이블 합계 푸터(tfoot) 요약 밴드
-.total-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--ink);
-}
-
-tfoot {
-  tr {
-    td {
-      background: var(--side);
-      border-top: 1px solid var(--line2);
-      border-bottom: 0;
-      padding: 0.85rem 0.85rem;
-      font-weight: 600;
-      color: var(--ink);
-      font-variant-numeric: tabular-nums;
-
-      b {
-        font-weight: 600;
-        font-size: 0.875rem;
-        color: var(--ink);
-      }
-    }
-  }
+// 합계 줄 색·굵기는 its-ui(tr.its-total-row). 여기는 표 위쪽과 나누는 선만
+tfoot tr.its-total-row td {
+  border-top: 1px solid var(--line2);
+  border-bottom: 0;
 }
 
 // 1. 전환 분석 테이블 (.card-conversion table)
@@ -2026,38 +1595,30 @@ tfoot {
 /* --------------------------------------------------------------------------
    Page Slide-over Drawer System (상세 분석 우측 서랍 패널)
    -------------------------------------------------------------------------- */
-body.drawer-open-lock {
-  overflow: hidden !important;
-}
-
-.page-drawer-portal {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
+// 바탕·닫기 버튼·Esc·스크롤 잠금은 its-ui Modal. 여기는 가운데 창 대신 오른쪽 서랍 모양으로 덧입힌다
+.its-modal-backdrop.page-drawer-backdrop {
   justify-content: flex-end;
-  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  padding: 0;
+  overflow: hidden;
 }
 
-.page-drawer-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-
-.page-drawer-container {
-  position: relative;
-  width: 100%;
+.its-card.its-modal.page-drawer {
   max-width: 48rem; // 768px 폭으로 일별 차트와 KPI 넉넉하게 수용
   height: 100%;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  border-width: 0 0 0 1px;
   background: var(--bg);
-  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: column;
-  z-index: 1;
   animation: drawerSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+
+  // its-ui 닫기 버튼을 머리줄 가운데 높이에 맞춘다
+  > .its-modal-close {
+    top: 1.5rem;
+    right: 1.25rem;
+  }
 
   @media (max-width: 768px) {
     max-width: 100%;
@@ -2074,7 +1635,7 @@ body.drawer-open-lock {
 }
 
 .drawer-header {
-  padding: 1.25rem 1.75rem;
+  padding: 1.25rem 4rem 1.25rem 1.75rem; // 오른쪽은 its-ui 닫기 버튼 자리
   background: var(--card);
   border-bottom: 1px solid var(--line2);
   display: flex;
@@ -2128,46 +1689,6 @@ body.drawer-open-lock {
     align-items: center;
     gap: 0.5rem;
     flex-shrink: 0;
-
-    .btn-drawer-ext {
-      font-size: 0.75rem;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      height: var(--h-40);
-      padding: 0 0.75rem;
-      border-radius: var(--radius-btn);
-      border: 1px solid var(--line2);
-      color: var(--ink2);
-      background: var(--card);
-
-      &:hover {
-        background: var(--side);
-        color: var(--ink);
-      }
-    }
-
-    .btn-drawer-close {
-      width: var(--h-40);
-      height: var(--h-40);
-      padding: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: var(--radius-btn);
-      border: 1px solid var(--line2);
-      background: var(--card);
-      color: var(--sub);
-      cursor: pointer;
-      transition: all 0.15s ease;
-
-      &:hover {
-        background: var(--side);
-        color: var(--ink);
-        border-color: var(--line);
-      }
-    }
   }
 }
 
@@ -2197,295 +1718,9 @@ body.drawer-open-lock {
     margin-bottom: 0;
   }
 
-  .card {
+  .its-card {
     margin-bottom: 0;
     width: 100%;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Custom Dropdown & MonthPicker System
-   - analytics 모던 SaaS 디자인 시스템 (부드러운 곡률, 은은한 서피스, 플로팅 섀도우)
-   -------------------------------------------------------------------------- */
-.dropdown {
-  position: relative;
-  display: inline-flex;
-
-  .dropdown-trigger {
-    display: inline-flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    height: 100%;
-    min-height: var(--h-32); // 드롭다운 기본 32 (검색 줄은 .sbox 에서 40)
-    padding: 0 0.75rem;
-    border: 1px solid var(--line2);
-    border-radius: 0.5rem;
-    background: var(--card);
-    color: var(--ink);
-    font: inherit;
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.2;
-    white-space: nowrap;
-    cursor: pointer;
-    box-shadow: none; // 드롭다운은 그림자 없이 (사용자 결정)
-    transition: all 0.15s ease;
-
-    &:hover {
-      border-color: var(--line);
-      background: var(--accbg);
-      color: var(--acc);
-    }
-
-    &:focus-visible {
-      outline: none;
-      box-shadow: 0 0 0 3px rgba(94, 106, 210, 0.2);
-    }
-  }
-
-  .dropdown-chev {
-    width: 0.875rem;
-    height: 0.875rem;
-    flex-shrink: 0;
-    color: var(--sub);
-    transition: transform 0.15s ease, color 0.15s ease;
-  }
-
-  &.disabled {
-    opacity: 0.45;
-    pointer-events: none;
-  }
-
-  &.open {
-    .dropdown-trigger {
-      border-color: var(--acc);
-      background: var(--accbg);
-      color: var(--acc);
-    }
-
-    .dropdown-chev {
-      transform: rotate(180deg);
-      color: var(--acc);
-    }
-  }
-
-  .dropdown-menu {
-    position: absolute;
-    top: calc(100% + 0.375rem);
-    left: 0;
-    right: 0;
-    width: 100%;
-    min-width: 100%;
-    box-sizing: border-box;
-    z-index: 100;
-    max-height: 15rem;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    padding: 0.375rem;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
-    outline: none;
-  }
-
-  .dropdown-opt {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.4375rem 0.625rem;
-    border-radius: 0.375rem;
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--ink2);
-    white-space: nowrap;
-    cursor: pointer;
-    background: transparent;
-    transition: background 0.12s ease, color 0.12s ease;
-
-    &.active:not(.on) {
-      background: var(--bg);
-      color: var(--ink);
-    }
-
-    &.on {
-      color: var(--acc);
-      font-weight: 600;
-      background: transparent;
-    }
-
-    &.disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
-    }
-
-    &:hover:not(.disabled) {
-      background: var(--accbg);
-      color: var(--acc);
-    }
-  }
-
-  .dropdown-check {
-    width: 0.875rem;
-    height: 0.875rem;
-    flex-shrink: 0;
-    color: var(--acc);
-  }
-}
-
-:root[data-theme='dark'] .dropdown {
-  .dropdown-trigger {
-    background: var(--card);
-    border-color: var(--line);
-  }
-  .dropdown-menu {
-    background: var(--card);
-    border-color: var(--line);
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
-  }
-}
-
-/* ── 기준월 선택기 (MonthPicker) ── */
-.month-picker {
-  display: inline-flex;
-  align-items: stretch;
-  gap: 0.375rem;
-  height: var(--h-32); // 기간 선택 줄 전체 32 (연·월 상자·이전/다음·당월 함께)
-
-  .mp-step,
-  .mp-today {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: 1px solid var(--line2);
-    border-radius: var(--radius-btn);
-    background: var(--card);
-    color: var(--ink2);
-    font: inherit;
-    box-shadow: none;
-    cursor: pointer;
-    transition: all 0.15s ease;
-
-    &:hover:not(:disabled) {
-      background: var(--accbg);
-      border-color: var(--line);
-      color: var(--acc);
-    }
-
-    &:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
-      box-shadow: none;
-    }
-
-    &:focus-visible {
-      outline: none;
-      box-shadow: 0 0 0 3px rgba(94, 106, 210, 0.2);
-    }
-  }
-
-  .mp-step {
-    width: var(--h-32);
-
-    svg {
-      width: 1rem;
-      height: 1rem;
-    }
-  }
-
-  .mp-today {
-    margin-left: 0.25rem;
-    padding: 0 0.875rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  /* 연·월 일체형 컨테이너: 세련된 서피스 카드 + 부드러운 라운디드 */
-  .mp-box {
-    display: inline-flex;
-    align-items: stretch;
-    border: 1px solid var(--line2);
-    border-radius: var(--radius-btn);
-    background: var(--card);
-    box-shadow: none;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-
-    &:hover {
-      border-color: var(--line);
-    }
-
-    &:focus-within {
-      border-color: var(--acc);
-      box-shadow: 0 0 0 3px rgba(94, 106, 210, 0.15);
-    }
-
-    > .dropdown:first-child .dropdown-trigger {
-      border-top-left-radius: var(--radius-btn);
-      border-bottom-left-radius: var(--radius-btn);
-    }
-
-    > .dropdown:last-child .dropdown-trigger {
-      border-top-right-radius: var(--radius-btn);
-      border-bottom-right-radius: var(--radius-btn);
-    }
-
-    > .dropdown + .dropdown {
-      border-left: 1px solid var(--line);
-    }
-  }
-
-  .dropdown .dropdown-trigger {
-    min-height: 0;
-    height: 100%;
-    padding: 0 0.625rem 0 0.875rem;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    font-size: 0.75rem;
-    font-weight: 600;
-    box-shadow: none;
-
-    &:hover {
-      background: var(--accbg);
-    }
-  }
-
-  .dropdown.open .dropdown-trigger {
-    background: var(--accbg);
-    color: var(--acc);
-  }
-
-  .mp-year {
-    width: 5.75rem;
-
-    .dropdown-trigger {
-      width: 100%;
-      min-width: 0;
-    }
-  }
-
-  .mp-month {
-    width: 4.75rem;
-
-    .dropdown-trigger {
-      width: 100%;
-      min-width: 0;
-      padding: 0 0.5rem 0 0.625rem;
-    }
-  }
-
-  .dropdown-opt {
-    font-size: 0.75rem;
-  }
-
-  .mp-year .dropdown-menu,
-  .mp-month .dropdown-menu {
-    max-height: none;
-    overflow-y: visible;
   }
 }
 
@@ -2496,3 +1731,18 @@ body.drawer-open-lock {
   margin: -0.25rem 0 0.75rem;
   line-height: 1.5;
 }
+
+// 증감 — its-ui Delta(▲▼ %) 뒤에 비교 기준을 작게
+.delta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  margin-right: 0.35rem;
+  white-space: nowrap;
+
+  small {
+    font-size: 0.625rem;
+    color: var(--sub);
+  }
+}
+

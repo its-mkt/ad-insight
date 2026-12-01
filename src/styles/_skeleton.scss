@@ -1,24 +1,5 @@
-// Skeleton loading shimmer animation & placeholder styles
-@keyframes skel-shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-.skel {
-  display: block;
-  background: linear-gradient(
-    90deg,
-    var(--skeleton-base) 25%,
-    var(--skeleton-shimmer) 50%,
-    var(--skeleton-base) 75%
-  );
-  background-size: 200% 100%;
-  animation: skel-shimmer 1.8s ease-in-out infinite;
-  border-radius: 0.375rem;
+// 로딩 막대 한 칸은 its-ui(.its-skeleton — 반짝임·색). 여기는 화면별 로딩 틀의 배치·크기와 모양 덧입힘
+.its-skeleton {
   pointer-events: none;
   user-select: none;
 
@@ -41,7 +22,7 @@
   .skel-kpi {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 0.75rem;
+    border-radius: 0;
     padding: 1rem;
     box-shadow: var(--sh);
     display: flex;
@@ -70,7 +51,7 @@
 .skel-chart-card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: 0;
   padding: 1.25rem;
   box-shadow: var(--sh);
   margin-bottom: 1rem;
@@ -88,7 +69,7 @@
 
     .skel-chart-seg {
       width: 14rem;
-      height: var(--h-32); // 실제 세그먼트(.seg, 카드 머리줄)와 같은 높이·알약
+      height: var(--h-32); // 실제 세그먼트(.its-segmented, 카드 머리줄)와 같은 높이·알약
       border-radius: var(--radius-btn);
     }
   }
@@ -104,7 +85,7 @@
     .skel-bar-col {
       flex: 1;
       min-width: 0.375rem;
-      border-radius: 0.25rem 0.25rem 0 0;
+      border-radius: 0;
     }
   }
 
@@ -141,7 +122,7 @@
   align-items: stretch;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: 0;
   padding: 1rem; // 실제 실시간 패널(.live)과 같은 여백
   box-shadow: var(--sh);
   margin-bottom: 1rem;
@@ -182,7 +163,7 @@
     .skel-live-bar {
       width: 100%;
       height: 0.375rem;
-      border-radius: 0.25rem;
+      border-radius: 0;
       margin-top: 0.25rem;
     }
   }
@@ -226,7 +207,7 @@
 .skel-table-card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: 0;
   padding: 1.25rem;
   box-shadow: var(--sh);
   margin-bottom: 1rem;
@@ -304,7 +285,7 @@
     vertical-align: middle;
     width: 4.5rem;
     height: var(--h-32); // 큰 값(1.875rem) 글자 높이쯤
-    border-radius: 0.375rem;
+    border-radius: 0;
   }
 
   // 증감 뱃지·아래 줄 자리: 실제 부품(.delta · .kpi-detail)에 보이지 않는 글자를 넣어 높이·기준선을 그대로 쓴다
@@ -315,13 +296,13 @@
   }
 
   .kpi-skel-delta {
-    display: inline-flex; // .skel 의 block 을 되돌린다 — .delta 와 같은 줄 배치
+    display: inline-flex; // .its-skeleton 의 block 을 되돌린다 — .delta 와 같은 줄 배치
     vertical-align: top; // 실제 뱃지는 화살표가 아이콘이라 기준선이 달라 1px 어긋난다 — 줄 위에 맞춘다
     border-radius: var(--radius-btn);
   }
 
   .kpi-skel-detail {
     display: inline-block;
-    border-radius: 0.1875rem;
+    border-radius: 0;
   }
 }

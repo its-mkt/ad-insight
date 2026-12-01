@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useChartWidth } from '../hooks/useChartWidth';
+import { Legend } from '@its-mkt/its-ui';
 import { axisC, fmt, fmtC } from '../utils/format';
 import { EmptyState } from './EmptyState';
 
@@ -441,7 +442,7 @@ export function DailyChart({ vals, dates, unit }: DailyChartProps) {
         />
       </div>
 
-      <div className="legend">
+      <Legend className="legend">
         <span>
           <i className="s-bar" />
           평일
@@ -464,7 +465,7 @@ export function DailyChart({ vals, dates, unit }: DailyChartProps) {
           <i className="s-avg" />
           일평균
         </span>
-      </div>
+      </Legend>
     </div>
   );
 }
@@ -646,7 +647,7 @@ export function MonthlyChart({
         />
       </div>
 
-      <div className="legend">
+      <Legend className="legend">
         <span>
           <i className="s-bar" />
           월 합계
@@ -670,7 +671,7 @@ export function MonthlyChart({
             ? '막대를 탭하면 값, 한 번 더 탭하면 해당 월로 이동'
             : '막대를 누르면 해당 월로 이동'}
         </span>
-      </div>
+      </Legend>
     </div>
   );
 }

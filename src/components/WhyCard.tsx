@@ -1,10 +1,17 @@
 import { AlertTriangle } from 'lucide-react';
+import { Accordion } from '@its-mkt/its-ui';
 import { TableWrap } from './TableWrap';
 
 export function WhyCard() {
   return (
-    <details className="card why-card" id="cardWhyGodoDiff">
-      <summary>고도몰 통계와 수치가 다른 이유 · 읽는 법</summary>
+    // its-ui Accordion 한 칸 — 처음엔 접혀 있다
+    <section className="its-card why-card" id="cardWhyGodoDiff">
+      <Accordion
+        items={[
+          {
+            value: 'why',
+            title: '고도몰 통계와 수치가 다른 이유 · 읽는 법',
+            content: (
       <div className="why-body">
         <p className="why-intro">
           이 화면은 <b>Google Analytics 4(GA4)</b> 기준입니다. 고도몰{' '}
@@ -66,6 +73,10 @@ export function WhyCard() {
           추세와 순위는 두 통계가 같은 방향을 가리킵니다. 절대 숫자를 두 통계에서 맞대어 볼 때만 위 오차를 감안하세요.
         </p>
       </div>
-    </details>
+            ),
+          },
+        ]}
+      />
+    </section>
   );
 }

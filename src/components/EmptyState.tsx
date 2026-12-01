@@ -1,15 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { EmptyState as ItsEmptyState } from '@its-mkt/its-ui';
 
 interface EmptyStateProps {
   children?: ReactNode;
   style?: CSSProperties;
 }
 
-/** 데이터가 없을 때의 안내 문구 (`.empty`) */
+/** 데이터가 없을 때의 안내 문구 (its-ui EmptyState) */
 export function EmptyState({ children = '데이터 없음', style }: EmptyStateProps) {
-  return (
-    <div className="empty" style={style}>
-      {children}
-    </div>
-  );
+  return <ItsEmptyState message={children} style={style} />;
 }

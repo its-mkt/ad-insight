@@ -1,36 +1,26 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { Button as ItsButton } from '@its-mkt/its-ui';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** ghost: 테두리 없는 버튼 (its-ui 에 없는 모양이라 .btn-ghost 로 덧입힌다) */
   variant?: 'default' | 'primary' | 'ghost';
   size?: 'md' | 'sm';
-  /** 라벨 앞 아이콘. 아이콘이 있으면 라벨을 <span>으로 감싼다 */
+  /** 라벨 앞 아이콘 (lucide 요소) */
   icon?: ReactNode;
 }
 
-/** 공용 `.btn` 버튼 (기본 type="button") */
-export function Button({
-  variant = 'default',
-  size = 'md',
-  icon,
-  className,
-  type = 'button',
-  children,
-  ...rest
-}: ButtonProps) {
-  const cls = [
-    'btn',
-    variant === 'primary' && 'primary',
-    variant === 'ghost' && 'btn-ghost',
-    size === 'sm' && 'btn-sm',
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
-
+/** its-ui Button 을 감싼 공용 버튼 (기본 type="button") */
+export function Button({ variant = 'default', size = 'md', icon, className, children, ...rest }: ButtonProps) {
+  const cls = [icon ? 'its-btn-icon' : '', variant === 'ghost' ? 'btn-ghost' : '', className].filter(Boolean).join(' ');
   return (
-    <button type={type} className={cls} {...rest}>
+    <ItsButton
+      variant={variant === 'primary' ? 'primary' : 'default'}
+      size={size === 'sm' ? 'xs' : 'md'}
+      className={cls || undefined}
+      {...rest}
+    >
       {icon}
       {icon && children != null ? <span>{children}</span> : children}
-    </button>
+    </ItsButton>
   );
 }
