@@ -5,7 +5,8 @@ import { originOf } from '../../utils/quoteOrigin';
 import { QUOTE_SITES } from '../../utils/constants';
 import { CategoryHierarchyContext } from '../../utils/categoryHierarchy';
 import { useAuth } from '../../context/AuthContext';
-import { useSort } from '../../hooks/useSort';
+import { useSort, type SortOrder } from '../../hooks/useSort';
+import { AccordionChevron } from '../common/AccordionChevron';
 import { Card } from '../common/Card';
 import { useTrackCategoryFilter } from '../common/CategoryFilter';
 import { Dropdown } from '../common/Dropdown';
@@ -26,11 +27,20 @@ interface QuoteListTableProps {
   resetKey: string;
   /** 관리자 원본을 받는 중 — 비어 있는 상세 칸(SNO·제목·회사·작성자·연락처)을 '–' 대신 로딩으로 보여 준다 */
   detailsPending?: boolean;
+  /** 다른 카드 안에 넣을 때 — 카드·제목 없이 필터·표·페이지만 그린다 (건수는 필터 줄 끝에) */
+  embedded?: boolean;
+  /** 표 id (기본 tbQuoteList) */
+  tableId?: string;
+  /** 접수일 정렬 시작 방향 (기본 asc — 어드민 원본 리스트와 같음) */
+  initialOrder?: SortOrder;
+  /** 있으면 줄을 눌러 상세를 펼친다 — 펼친 줄 아래에 놓을 <tr> 를 돌려준다 (colSpan 은 표 열 수) */
+  renderDetail?: (row: QuoteRawRow, rowKey: string, colSpan: number) => React.ReactNode;
 }
 
 type SortKey = 'date' | 'origin' | 'sno' | 'subject' | 'company' | 'name' | 'email' | 'category' | 'source' | 'rep';
 
 const PAGE_SIZE = 20;
+const COL_COUNT = 10;
 const ALL = '__all__';
 const NO_REP = '미지정';
 const NO_CAT2 = '2차 없음';
@@ -80,7 +90,16 @@ const inHierarchyOrder = (used: string[], known: string[]): string[] => [
  * 이 화면은 로그인 없이도 열리므로, 로그인하지 않으면 서버가 회사명·작성자·이메일·연락처를 일부 * 로 가려 내려 준다
  * (원문은 관리자에게만). 카테고리 지정은 어드민에서만 한다.
  */
-export const QuoteListTable: React.FC<QuoteListTableProps> = ({ rows, periodLabel, resetKey, detailsPending = false }) => {
+export const QuoteListTable: React.FC<QuoteListTableProps> = ({
+  rows,
+  periodLabel,
+  resetKey,
+  detailsPending = false,
+  embedded = false,
+  tableId = 'tbQuoteList',
+  initialOrder = 'asc',
+  renderDetail,
+}) => {
   const { isLoggedIn } = useAuth();
   const detail = (v: React.ReactNode, w: string) => v || (detailsPending ? <SkelBar w={w} /> : '–');
   const [origin, setOrigin] = useState(ALL);
@@ -94,9 +113,19 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({ rows, periodLabe
   // 사이트 분류표 (아이티켓 분류표 · 온코어 데이터의 분류) — 필터 목록 순서에 쓴다
   const hierarchy = useContext(CategoryHierarchyContext);
   // 어드민 원본 리스트와 같이 접수날짜 오름차순으로 시작한다
-  const { sortKey, sortOrder, toggleSort } = useSort<SortKey>('date', 'asc');
+  const { sortKey, sortOrder, toggleSort } = useSort<SortKey>('date', initialOrder);
+  // 펼친 줄 (renderDetail 이 있을 때만 쓴다)
+  const [openKeys, setOpenKeys] = useState<Set<string>>(new Set());
+  const toggleOpen = (key: string) =>
+    setOpenKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
   useEffect(() => setPage(1), [resetKey, origin, cat1, cat2, source, rep, sortKey, sortOrder]);
+  useEffect(() => setOpenKeys(new Set()), [resetKey]);
 
   const resetFilters = () => {
     setOrigin(ALL);
@@ -159,8 +188,8 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({ rows, periodLabe
     </SortableTh>
   );
 
-  return (
-    <Card name="quote-list" id="quote-list" title="견적 접수 목록" subtitle={`(${periodLabel} · ${fmt(filtered.length)}건)`}>
+  const content = (
+    <>
       <div className="ql-filters">
         <Dropdown
           fixedMenu
@@ -186,13 +215,14 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({ rows, periodLabe
         <Dropdown fixedMenu ariaLabel="2차 카테고리 필터" value={cat2} disabled={cat2Values.length === 0} options={optionsOf(cat2Values, '2차 카테고리 전체', cat2)} onChange={setCat2} />
         <Dropdown fixedMenu ariaLabel="유입경로 필터" value={source} options={optionsOf(rows.map(sourceOf), '유입경로 전체', source)} onChange={setSource} />
         {[origin, rep, cat1, source].some((v) => v !== ALL) && <FilterReset onClick={resetFilters} />}
+        {embedded && <Muted small className="ql-count">{fmt(filtered.length)}건</Muted>}
       </div>
       {filtered.length === 0 ? (
         <EmptyState message="조건에 맞는 견적 접수 내역이 없습니다." />
       ) : (
         <>
           <div className="tw">
-            <table className="stk with-subject" id="tbQuoteList">
+            <table className={`stk with-subject ql-table${renderDetail ? ' ql-expandable' : ''}`} id={tableId}>
               {/* 열 폭을 고정한다 — 필터·페이지에 따라 칸 너비가 달라지지 않게 */}
               <colgroup>
                 <col className="ql-col-origin" />
@@ -222,9 +252,32 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({ rows, periodLabe
               </thead>
               <tbody>
                 {pageRows.map((r, i) => {
+                  // 펼침 상태는 줄 고유값으로 기억한다 (페이지·정렬을 바꿔도 같은 견적이 펼친 채로 남게)
+                  const key = String(r.id ?? `${r.sno ?? ''}-${r.date}-${originOf(r)}`);
+                  const isOpen = !!renderDetail && openKeys.has(key);
                   return (
-                    <tr key={`${r.id ?? r.sno ?? ''}-${r.date}-${i}`}>
-                      <td className="ql-nowrap">{siteLabelOf(r)}</td>
+                    <React.Fragment key={`${key}-${i}`}>
+                    <tr
+                      className={renderDetail ? `cr-row can-open${isOpen ? ' open' : ''}` : undefined}
+                      title={renderDetail ? (isOpen ? '클릭하여 상세 접기' : '클릭하여 상세 펼치기') : undefined}
+                      onClick={renderDetail ? () => toggleOpen(key) : undefined}
+                    >
+                      <td className="ql-nowrap">
+                        {renderDetail ? (
+                          // 행 전체를 눌러 펼치고, 화살표 버튼은 키보드 조작용
+                          <button
+                            type="button"
+                            className="ql-toggle grp-acc-main"
+                            aria-expanded={isOpen}
+                            aria-controls={`${tableId}-detail-${key}`}
+                          >
+                            <AccordionChevron open={isOpen} />
+                            {siteLabelOf(r)}
+                          </button>
+                        ) : (
+                          siteLabelOf(r)
+                        )}
+                      </td>
                       <td className="ql-nowrap">{detail(r.sno, '2.5rem')}</td>
                       <td className="ql-nowrap">{r.date.slice(0, 10)}</td>
                       <td className="ql-subject" title={r.subject}>
@@ -241,6 +294,8 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({ rows, periodLabe
                         {r.sourceDetail && <Muted small> {r.sourceDetail}</Muted>}
                       </td>
                     </tr>
+                    {isOpen && renderDetail?.(r, `${tableId}-detail-${key}`, COL_COUNT)}
+                    </React.Fragment>
                   );
                 })}
               </tbody>
@@ -256,6 +311,14 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({ rows, periodLabe
             : '읽기 전용 · 개인정보 보호를 위해 회사명·작성자·이메일·연락처는 일부를 *** 로 가려 보여 주며, 로그인하면 원문을 확인할 수 있습니다'
         }
       />
+    </>
+  );
+
+  return embedded ? (
+    <div className="ql-embedded">{content}</div>
+  ) : (
+    <Card name="quote-list" id="quote-list" title="견적 접수 목록" subtitle={`(${periodLabel} · ${fmt(filtered.length)}건)`}>
+      {content}
     </Card>
   );
 };

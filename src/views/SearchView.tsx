@@ -32,7 +32,8 @@ import { colTip } from '../utils/columnTips';
 import { BREAKDOWN_LIMIT, INQUIRY_WEB, breakdownOf, type KeywordSort } from '../components/search/searchHelpers';
 import { SearchKeywordTable } from '../components/search/SearchKeywordTable';
 import { SearchQuoteBreakdown } from '../components/search/SearchQuoteBreakdown';
-import { SearchQuoteTable } from '../components/search/SearchQuoteTable';
+import { SearchQuoteDetailRow, SearchQuoteTable } from '../components/search/SearchQuoteTable';
+import { QuoteListTable } from '../components/quotes/QuoteListTable';
 import { InsightPanel } from '../components/common/InsightPanel';
 import { aiOpenDay, isClosedAiPeriod, searchAiData } from '../utils/aiFacts';
 import { useQuoteStats } from '../hooks/useQuoteStats';
@@ -595,8 +596,16 @@ export const SearchView: React.FC<SearchViewProps> = ({
 
             {isLoggedIn ? (
               <>
-                <SearchQuoteTable quotes={result.quotes} limit={limit} sortKey={qKey} order={qOrd} onSort={qSort} openQuotes={openQuotes} onToggle={toggleQuote} />
-                <ShowMoreButton noun="견적" total={counts.quotes} expanded={showAll} onToggle={() => setShowAll((v) => !v)} />
+                {/* 견적 상세의 '견적 접수 목록'과 같은 표·필터·페이지 — 줄을 누르면 상세가 펼쳐진다 */}
+                <QuoteListTable
+                  embedded
+                  tableId="tbSearchQuoteList"
+                  rows={result.quotes}
+                  periodLabel={periodLabel}
+                  resetKey={`${scopedQuery}|${periodLabel}`}
+                  initialOrder="desc"
+                  renderDetail={(r, id, span) => <SearchQuoteDetailRow quote={r} rowKey={id} detailId={id} colSpan={span} />}
+                />
                 {result.mentionQuotes.length > 0 && (
                   // 제목·고객 정보에만 검색어가 있고 카테고리가 다른 견적 — 통계(KPI·CPA·추이)에는 넣지 않고 참고로만 펼쳐 본다
                   <div className="search-mention" id="searchMention">
