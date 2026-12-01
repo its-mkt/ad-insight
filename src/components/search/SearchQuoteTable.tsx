@@ -11,14 +11,18 @@ interface SearchQuoteDetailRowProps {
   quote: QuoteRawRow;
   /** 줄 키 — 상세 줄 id 에 쓴다 */
   rowKey: string;
+  /** 상세 줄 id 를 직접 줄 때 (기본 search-q-detail-{rowKey}) */
+  detailId?: string;
+  /** 표의 열 수 (기본 6) */
+  colSpan?: number;
 }
 
 /** 견적 표에서 펼친 줄 아래의 상세 패널 */
-export const SearchQuoteDetailRow: React.FC<SearchQuoteDetailRowProps> = ({ quote: r, rowKey: key }) => {
+export const SearchQuoteDetailRow: React.FC<SearchQuoteDetailRowProps> = ({ quote: r, rowKey: key, detailId, colSpan = 6 }) => {
   const details = quoteDetails(r);
   return (
-    <tr className="search-q-detail cr-detail-row" id={`search-q-detail-${key}`}>
-      <td colSpan={6}>
+    <tr className="search-q-detail cr-detail-row" id={detailId ?? `search-q-detail-${key}`}>
+      <td colSpan={colSpan}>
         {/* 소재 표(.cr-detail)와 같은 흰 패널 — 항목은 이름 위, 값 아래로 칸에 맞춰 늘어놓는다 */}
         <div className="cr-detail search-q-panel">
           {/* 머리말: 전체 제목 + 짧은 정보(번호·사이트·문의 유형)는 칩으로. 긴 값(유입 경로)은 아래 칸에서 한 줄 전체 폭을 쓴다 */}

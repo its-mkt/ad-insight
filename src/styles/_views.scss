@@ -2446,7 +2446,8 @@ td > .empty {
 }
 
 #tbSearchQuotes,
-#tbSearchMentionQuotes {
+#tbSearchMentionQuotes,
+#tbSearchQuoteList {
   // 펼침 행 모양은 소재 표(.cr-row)와 같다 — 올렸을 때·펼쳤을 때 같은 바탕을 쓰고 상세 영역과 이어 붙인다
   --cr-open-bg: var(--accbg);
 
@@ -2583,6 +2584,11 @@ td > .empty {
 
 .search-login-note {
   margin: 0.75rem 0 0;
+}
+
+// 검색 결과 견적 탭의 접수 목록 — 펼침 상세 모양만 위 묶음과 같이 쓰고, 최소 폭은 견적 접수 목록(.ql-table) 열 너비 합을 따른다
+#tbSearchQuoteList {
+  min-width: 88rem;
 }
 
 // 검색 결과 견적 탭 — 통계에서 뺀 '제목·고객 정보에만 언급된 견적' (접어 두는 참고 목록)
@@ -2782,13 +2788,31 @@ td > .empty {
   cursor: pointer;
 }
 
-// 견적 상세 — 읽기 전용 접수 목록
-.card-quote-list {
+// 견적 상세 — 읽기 전용 접수 목록 (검색 결과 견적 탭에도 카드 없이 들어간다: .ql-embedded)
+.card-quote-list,
+.ql-embedded {
   .ql-filters {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.5rem;
     margin-bottom: 0.75rem;
+  }
+
+  // 카드 없이 넣었을 때 제목 옆 대신 필터 줄 끝에 보이는 건수
+  .ql-count {
+    margin-left: auto;
+  }
+
+  // 펼칠 수 있는 목록: 화살표 + 사이트 버튼 — 키보드로도 펼칠 수 있게 버튼이고, 모양은 일반 글자와 같다
+  .ql-toggle {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
   }
 
   // 공용 .pagination 은 inline-flex 라 왼쪽에 붙으므로, 한 줄을 다 쓰게 해 가운데로 모은다
@@ -2798,7 +2822,7 @@ td > .empty {
   }
 
   // 열 너비는 어드민 견적 접수 원본 리스트(.qr-table)와 같게 둔다 — 최소 폭은 열 너비의 합
-  #tbQuoteList {
+  .ql-table {
     table-layout: fixed;
     width: 100%;
     min-width: 50rem;
@@ -2806,10 +2830,19 @@ td > .empty {
     &.with-subject {
       min-width: 86.5rem;
     }
+
+    // 펼침 화살표 자리만큼 사이트 칸을 넓힌다
+    &.ql-expandable.with-subject {
+      min-width: 88rem;
+    }
   }
 
   .ql-col-origin {
     width: 5rem;
+  }
+
+  .ql-expandable .ql-col-origin {
+    width: 6.5rem;
   }
 
   .ql-col-sno {
