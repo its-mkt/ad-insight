@@ -4,6 +4,7 @@ import type {
   MetricKey,
   MonthData,
 } from '../types/analytics';
+import { NumTd, TotalRow } from '@its-mkt/its-ui';
 import { fmt } from '../utils/format';
 import { isGap, metricOf, okM, tracksEstimate } from '../utils/metrics';
 import { CardHeader } from './CardHeader';
@@ -151,29 +152,24 @@ export function YearSummaryTable({
             })}
           </tbody>
           <tfoot>
-            <tr className="tr-total">
-              <td className="td-month td-total-label">
-                <span className="total-label">합계</span>
-              </td>
-              <td className="num td-stat td-total-val">
-                <b>{fmt(sum('activeUsers'))}</b>
-              </td>
-              {(['sessions', 'screenPageViews', 'newUsers'] as MetricKey[]).map(
-                (key) => (
-                  <td key={key} className="num td-stat td-total-val">
-                    <b>{fmt(sum(key))}</b>
-                  </td>
-                ),
-              )}
-              <td className="num td-stat td-total-val">
-                <b>{fmt(signupSum)}{godoSignups ? '*' : ''}</b>
-              </td>
+            {/* its-ui 합계 줄 — 첫 칸 '합계' + 숫자 칸(NumTd, 오른쪽 정렬) */}
+            <TotalRow>
+              <NumTd className="td-stat" bold>{fmt(sum('activeUsers'))}</NumTd>
+              {(['sessions', 'screenPageViews', 'newUsers'] as MetricKey[]).map((key) => (
+                <NumTd key={key} className="td-stat" bold>
+                  {fmt(sum(key))}
+                </NumTd>
+              ))}
+              <NumTd className="td-stat" bold>
+                {fmt(signupSum)}
+                {godoSignups ? '*' : ''}
+              </NumTd>
               {showEst && (
-                <td className="num td-stat td-total-val">
-                  <b>{fmt(quoteSum)}*</b>
-                </td>
+                <NumTd className="td-stat" bold>
+                  {fmt(quoteSum)}*
+                </NumTd>
               )}
-            </tr>
+            </TotalRow>
           </tfoot>
         </table>
       </TableWrap>

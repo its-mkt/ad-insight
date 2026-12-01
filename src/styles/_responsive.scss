@@ -7,9 +7,6 @@
 }
 
 @media (max-width: $bp-lg) {
-  .app {
-    grid-template-columns: 13rem minmax(0, 1fr);
-  }
 
   .grid {
     grid-template-columns: minmax(0, 1fr);
@@ -19,7 +16,7 @@
     grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr);
   }
 
-  .btn.icon {
+  .its-btn.icon {
     width: auto;
     aspect-ratio: 1; // 너비 = 높이 — 버튼 높이가 바뀌어도 늘 정사각형(알약이면 동그라미)
     padding: 0;
@@ -54,63 +51,8 @@
     font-size: 1rem;
   }
 
-  .app {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    min-height: 100dvh;
-    grid-template-columns: none;
-  }
 
-  .wrap {
-    display: contents;
-  }
-
-  .btn.burger {
-    grid-area: b;
-    display: inline-flex;
-  }
-
-  .top {
-    order: 1;
-    position: sticky;
-    top: 0;
-    height: var(--th);
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "b t a";
-    align-content: center;
-    column-gap: 0.75rem;
-    padding: 0 max(2rem, env(safe-area-inset-right)) 0 max(2rem, env(safe-area-inset-left));
-    background: var(--bg);
-    backdrop-filter: none;
-
-    h1 {
-      grid-area: t;
-      font-size: 1.125rem;
-      line-height: 1.25;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .crumb-root,
-    .spacer {
-      display: none;
-    }
-
-    .crumb {
-      color: var(--ink);
-      font-weight: 700;
-
-      &::before {
-        content: none;
-      }
-    }
-  }
-
-
-  .acts {
-    grid-area: a;
+  .its-app-header-actions {
     gap: 0.5rem;
 
     // 휴대폰 헤더는 ad-insight 처럼 아이콘만 (화면 이름 자리를 남긴다)
@@ -132,7 +74,7 @@
     }
   }
 
-  .btn.icon {
+  .its-btn.icon {
     width: var(--h-48);
     height: var(--h-48);
     padding: 0;
@@ -157,103 +99,9 @@
     }
   }
 
-  .toggle {
-    width: var(--h-64);
-    height: var(--h-40);
-
-    .toggle-icon {
-      width: var(--h-24);
-      height: var(--h-24);
-    }
-
-    i,
-    .toggle-thumb {
-      width: var(--h-32);
-      height: var(--h-32);
-      top: 3px;
-      left: 3px;
-    }
-
-    &[aria-checked='true'] i,
-    &[aria-checked='true'] .toggle-thumb {
-      transform: translateX(1.5rem);
-    }
-  }
-
-  .side {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: min(86vw, 22.75rem);
-    height: auto;
-    z-index: 30;
-    transform: translateX(-104%);
-    visibility: hidden;
-    transition: transform 0.24s ease, visibility 0s 0.24s;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1.25rem;
-    padding: calc(1.25rem + env(safe-area-inset-top)) 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
-    background: var(--side);
-    border-right: 1px solid var(--line);
-
-    &.open {
-      transform: none;
-      visibility: visible;
-      transition: transform 0.24s ease;
-      box-shadow: 0 0 48px rgba(0, 0, 0, 0.35);
-    }
-  }
-
-  .scrim {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 25;
-    background: rgba(0, 0, 0, 0.5);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s;
-
-    &.on {
-      opacity: 1;
-      pointer-events: auto;
-    }
-  }
-
-  // 메뉴 닫기는 로고 줄(.brand, flex) 맨 끝 — 대시보드 선택이 남는 폭을 쓰고 닫기는 제 크기(48px)
-  .btn.sclose {
-    display: inline-flex;
-    flex: none;
-  }
-
   .brand {
     min-height: var(--h-48);
     font-size: 1rem;
-  }
-
-  .nav-item {
-    height: var(--h-48);
-    padding: 0 0.875rem;
-    font-size: 1rem;
-
-    &.on {
-      background: var(--acc);
-      border-color: var(--acc);
-      color: #fff;
-    }
-
-    &:hover:not(:disabled):not(.on) {
-      background: var(--hover);
-    }
-
-    &.all {
-      grid-column: 1 / -1;
-      margin-bottom: 0;
-    }
   }
 
   .cont {
@@ -301,7 +149,7 @@
     font-size: 0.75rem;
   }
 
-  .card {
+  .its-card {
     padding: 1rem;
     margin-bottom: 0.75rem;
 
@@ -316,7 +164,7 @@
     }
   }
 
-  .seg {
+  .its-segmented {
     display: flex;
     overflow-x: auto;
     scrollbar-width: none;
@@ -428,24 +276,14 @@
     }
   }
 
-  .top h1 {
-    font-size: 1rem;
-  }
 }
 
 @media print {
-  .side,
-  .btn,
-  .toggle,
-  .seg {
+  .its-app-sidebar,
+  .its-btn,
+  .theme-seg,
+  .its-segmented {
     display: none;
   }
 
-  .app {
-    display: block;
-  }
-
-  .top {
-    position: static;
-  }
 }

@@ -1,35 +1,29 @@
-// 헤더 검색 창 (components/SearchDialog.tsx) — ad-insight 의 검색 창과 같은 모양
-.search-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: flex;
-  justify-content: center;
+// 헤더 검색 창 (components/SearchDialog.tsx) — 바탕·창 틀·닫기 버튼은 its-ui Modal, 여기는 위쪽에 붙는 넓은 검색 창으로 덧입힌다
+.its-modal-backdrop.search-backdrop {
   align-items: flex-start;
   padding: 12vh 1rem 1rem;
-  overflow-y: auto;
-  background: color-mix(in srgb, var(--bg) 65%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
-.card.search-dialog {
-  width: 100%;
+.its-card.its-modal.search-dialog {
   max-width: 42rem;
-  margin: 0;
+  margin: 0 auto;
   padding: 0;
+  text-align: left;
   display: flex;
   flex-direction: column;
   max-height: 76vh;
   overflow: hidden;
-  border: 1px solid var(--line2);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2), 0 1px 4px rgba(0, 0, 0, 0.1);
+
+  // its-ui 닫기 버튼을 검색 줄 가운데 높이에 맞춘다
+  > .its-modal-close {
+    top: 0.75rem;
+  }
 
   .sd-form {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.75rem 1rem;
+    padding: 0.75rem 3.25rem 0.75rem 1rem; // 오른쪽은 닫기 버튼 자리
     border-bottom: 1px solid var(--line);
     color: var(--sub);
     flex-shrink: 0;
@@ -52,7 +46,6 @@
     }
   }
 
-  .sd-close,
   .sd-recent-del,
   .sd-recent-clear {
     display: inline-flex;
@@ -78,7 +71,7 @@
 
     code {
       padding: 0 0.25rem;
-      border-radius: 0.25rem;
+      border-radius: 0;
       background: var(--line);
       color: var(--ink2);
       font-size: 0.75rem;
@@ -189,11 +182,11 @@
 }
 
 @media (max-width: 768px) {
-  .search-backdrop {
+  .its-modal-backdrop.search-backdrop {
     padding: 0.75rem 0.75rem 0;
   }
 
-  .card.search-dialog {
+  .its-card.its-modal.search-dialog {
     max-height: calc(100dvh - 1.5rem);
   }
 }

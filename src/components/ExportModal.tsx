@@ -1,10 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Check, CheckSquare, Download, FileSpreadsheet, Square } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CheckSquare, Download, FileSpreadsheet, Square } from 'lucide-react';
 import type { DashboardPayload } from '../types/analytics';
 import { exportFilteredExcel, type ExportFilterOptions } from '../utils/exportExcel';
 import { monthLabel, periodLabel } from '../utils/format';
+import { Button as ItsButton, Checkbox, Modal, RadioGroup } from '@its-mkt/its-ui';
 import { Button } from './Button';
-import { CloseButton } from './CloseButton';
 import { Dropdown } from './Dropdown';
 
 type PeriodMode = 'current' | 'month' | 'year';
@@ -17,34 +17,6 @@ const SHEET_ITEMS: Array<{ key: SheetKey; name: string; desc: string }> = [
   { key: 'pages', name: '인기 페이지 TOP 50', desc: '경로별 조회수, 방문자, 체류시간 및 상품명' },
   { key: 'goods', name: '고도몰 인기 상품 TOP 50', desc: '쇼핑몰 URL 기준 상품별 조회수 및 순위' },
 ];
-
-interface PeriodOptionProps {
-  mode: PeriodMode;
-  title: string;
-  checked: boolean;
-  onSelect: (mode: PeriodMode) => void;
-  children: ReactNode;
-}
-
-/** 기간 선택 라디오 카드 */
-function PeriodOption({ mode, title, checked, onSelect, children }: PeriodOptionProps) {
-  return (
-    <label className={`period-card ${checked ? 'active' : ''}`}>
-      <input
-        type="radio"
-        name="periodMode"
-        value={mode}
-        checked={checked}
-        onChange={() => onSelect(mode)}
-      />
-      <div className="period-card-head">
-        <span className={`radio-dot ${checked ? 'checked' : ''}`} />
-        <span className="period-title">{title}</span>
-      </div>
-      {children}
-    </label>
-  );
-}
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -91,16 +63,6 @@ export function ExportModal({
       }
     }
   }, [isOpen, currentSel]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-    }
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -152,14 +114,8 @@ export function ExportModal({
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose} role="presentation">
-      <div
-        className="modal-box export-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="exportModalTitle"
-        onClick={(e) => e.stopPropagation()}
-      >
+    // its-ui Modal — 바탕·Esc·닫기 버튼으로 닫고, 열려 있는 동안 포커스를 창 안에 가둔다
+    <Modal open={isOpen} onClose={onClose} labelledBy="exportModalTitle" className="export-modal">
         <div className="modal-header">
           <div className="modal-title-wrap">
             <div className="modal-icon">
@@ -172,71 +128,51 @@ export function ExportModal({
               </p>
             </div>
           </div>
-          <CloseButton className="btn-modal-close" label="닫기" onClick={onClose} />
         </div>
 
         <div className="modal-body">
           {/* 1. 기간 선택 */}
           <div className="modal-section">
             <label className="modal-section-label">1. 기간 선택</label>
-            <div className="period-options">
-              <PeriodOption
-                mode="current"
-                title="현재 보고 있는 화면"
-                checked={periodMode === 'current'}
-                onSelect={setPeriodMode}
-              >
-                <div className="period-control-box period-badge-box">
-                  {periodLabel(currentSel)}
-                </div>
-              </PeriodOption>
-
-              <PeriodOption
-                mode="month"
-                title="특정 월 선택"
-                checked={periodMode === 'month'}
-                onSelect={setPeriodMode}
-              >
+            <RadioGroup<PeriodMode>
+              className="period-options"
+              inline
+              name="periodMode"
+              aria-label="기간 선택"
+              value={periodMode}
+              onChange={setPeriodMode}
+              options={[
+                { value: 'current', label: '현재 보고 있는 화면' },
+                { value: 'month', label: '특정 월 선택' },
+                { value: 'year', label: '연간 전체 요약' },
+              ]}
+            />
+            <div className="period-control">
+              {periodMode === 'current' ? (
+                <span className="period-badge-box">{periodLabel(currentSel)}</span>
+              ) : periodMode === 'month' ? (
                 <Dropdown
                   className="period-control-box"
                   ariaLabel="내보낼 월"
                   value={selectedMonth}
-                  disabled={periodMode !== 'month'}
                   options={keys
                     .slice()
                     .reverse()
                     .map((k) => ({ value: k, label: monthLabel(k) }))}
-                  onChange={(val) => {
-                    setSelectedMonth(val);
-                    setPeriodMode('month');
-                  }}
+                  onChange={setSelectedMonth}
                 />
-              </PeriodOption>
-
-              <PeriodOption
-                mode="year"
-                title="연간 전체 요약"
-                checked={periodMode === 'year'}
-                onSelect={setPeriodMode}
-              >
+              ) : (
                 <Dropdown
                   className="period-control-box"
                   ariaLabel="내보낼 연도"
                   value={selectedYear}
-                  disabled={periodMode !== 'year'}
                   options={years
                     .slice()
                     .reverse()
-                    .map((y) => ({
-                      value: y,
-                      label: `${y}년 전체`,
-                    }))}
-                  onChange={(val) => {
-                    setSelectedYear(val);
-                    setPeriodMode('year');
-                  }}
+                    .map((y) => ({ value: y, label: `${y}년 전체` }))}
+                  onChange={setSelectedYear}
                 />
-              </PeriodOption>
+              )}
             </div>
           </div>
 
@@ -244,41 +180,21 @@ export function ExportModal({
           <div className="modal-section">
             <div className="section-head-row">
               <label className="modal-section-label">2. 포함할 데이터 항목</label>
-              <button
-                type="button"
-                className="btn-text-toggle"
-                onClick={toggleAll}
-              >
-                {allSelected ? (
-                  <>
-                    <Square size={13} />
-                    <span>전체 해제</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckSquare size={13} />
-                    <span>전체 선택</span>
-                  </>
-                )}
-              </button>
+              <ItsButton variant="link" size="xs" className="btn-text-toggle" icon={allSelected ? Square : CheckSquare} onClick={toggleAll}>
+                {allSelected ? '전체 해제' : '전체 선택'}
+              </ItsButton>
             </div>
 
             <div className="sheet-checklist">
               {SHEET_ITEMS.map(({ key, name, desc }) => (
-                <label key={key} className="sheet-item">
-                  <input
-                    type="checkbox"
-                    checked={sheets[key]}
-                    onChange={(e) => setSheets({ ...sheets, [key]: e.target.checked })}
-                  />
-                  <span className={`custom-checkbox ${sheets[key] ? 'checked' : ''}`}>
-                    {sheets[key] && <Check size={12} strokeWidth={3} />}
-                  </span>
-                  <span className="sheet-info">
-                    <b className="sheet-name">{name}</b>
-                    <span className="sheet-desc">{desc}</span>
-                  </span>
-                </label>
+                <Checkbox
+                  key={key}
+                  className="sheet-item"
+                  checked={sheets[key]}
+                  onCheckedChange={(v) => setSheets({ ...sheets, [key]: v === true })}
+                  label={name}
+                  description={desc}
+                />
               ))}
             </div>
           </div>
@@ -303,7 +219,6 @@ export function ExportModal({
             </Button>
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

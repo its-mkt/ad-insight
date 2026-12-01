@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp } from 'lucide-react';
+import { Button as ItsButton } from '@its-mkt/its-ui';
 import { useLivePolling } from '../hooks/useLivePolling';
 import { agoText, computeOdometer, fmt } from '../utils/format';
 import { LivePanelSkeleton } from './LivePanelSkeleton';
@@ -214,16 +215,17 @@ export function LivePanel({ liveUrl }: LivePanelProps) {
 function LiveToggle({ open, onClick }: { open: boolean; onClick: () => void }) {
   const label = open ? '실시간 패널 접기' : '실시간 접속 현황 자세히 보기';
   return (
-    <button
-      type="button"
+    <ItsButton
+      size="xs"
       className="btn-live-toggle"
       onClick={onClick}
       aria-label={label}
       aria-expanded={open}
       title={label}
+      icon={open ? ChevronUp : ChevronDown}
+      iconPosition="end"
     >
-      <span>{open ? '접기' : '자세히 보기'}</span>
-      {open ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
-    </button>
+      {open ? '접기' : '자세히 보기'}
+    </ItsButton>
   );
 }

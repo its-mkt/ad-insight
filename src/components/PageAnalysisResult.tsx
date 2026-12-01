@@ -35,7 +35,7 @@ export function PageAnalysisResult({
 
   if (!views) {
     return (
-      <div className="card">
+      <div className="its-card">
         <EmptyState>
           {isDrawer
             ? `“${q}”의 ${rMonth} 조회 기록이 없습니다.`

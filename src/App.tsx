@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AppShell } from '@its-mkt/its-ui';
 import { EmptyState } from './components/EmptyState';
 import { ExportModal } from './components/ExportModal';
 import { Header } from './components/Header';
@@ -91,7 +92,12 @@ function LoadingShell({ site, error, onRetry, onSiteChange }: { site: SiteId; er
   };
 
   return (
-    <div className="app">
+    <AppShell
+      className="app"
+      drawerOpen={drawerOpen}
+      onDrawerOpenChange={setDrawerOpen}
+      header={<Header title={title} isDark={isDark} onToggleTheme={toggleTheme} onSearch={() => {}} />}
+      sidebar={
       <Sidebar
         title={baseData(site).title}
         updated={undefined}
@@ -100,20 +106,18 @@ function LoadingShell({ site, error, onRetry, onSiteChange }: { site: SiteId; er
           setDrawerOpen(false);
           onSiteChange(next);
         }}
-        open={drawerOpen}
         currentTab={route.tab}
-        onCloseDrawer={() => setDrawerOpen(false)}
         onGoHome={() => go('overview')}
         onSelectTab={go}
       />
-      <div className="wrap">
-        <Header title={title} drawerOpen={drawerOpen} isDark={isDark} onOpenDrawer={() => setDrawerOpen(true)} onToggleTheme={toggleTheme} onSearch={() => {}} />
+      }
+    >
         {/* 기간 줄은 데이터가 없어도 고를 수 있다 (수집 시작 달 ~ 이번 달). 집계 기준 안내만 데이터가 온 뒤에 붙는다 */}
         <PeriodNav years={years} selectedPeriod={period} minAvailableMonth={minMonth} maxAvailableMonth={maxMonth} onSelectPeriod={pickPeriod} />
         <div className="cont" aria-busy={!error}>
           <PageHeader id="pageHeader" title={title} desc={desc} />
           <LivePanel liveUrl={baseData(site).liveUrl} />
-          <main id="main">
+          <div id="content">
             {error ? (
               <EmptyState>
                 데이터를 불러오지 못했습니다.{' '}
@@ -126,10 +130,9 @@ function LoadingShell({ site, error, onRetry, onSiteChange }: { site: SiteId; er
             ) : (
               <MonthViewSkeleton tab={route.tab} hasEstimate={site === 'itket'} />
             )}
-          </main>
+          </div>
         </div>
-      </div>
-    </div>
+    </AppShell>
   );
 }
 
@@ -162,16 +165,11 @@ function Dashboard({ site, initial, onSiteChange }: { site: SiteId; initial: Das
   const [pageDrawerQuery, setPageDrawerQuery] = useState<string | null>(null);
 
   useEffect(() => {
-    document.body.classList.toggle('lock', drawerOpen);
-  }, [drawerOpen]);
-
-  useEffect(() => {
     document.title = data.title;
   }, [data.title]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDrawerOpen(false);
       // Ctrl+K (맥 ⌘K) — 헤더 검색 버튼과 같이 검색 창을 연다 (ad-insight 검색 단축키와 같은 키)
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -179,15 +177,9 @@ function Dashboard({ site, initial, onSiteChange }: { site: SiteId; initial: Das
         setSearchOpen(true);
       }
     };
-    const onResize = () => {
-      if (window.innerWidth > 768) setDrawerOpen(false);
-    };
-
     window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('resize', onResize);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('resize', onResize);
     };
   }, []);
 
@@ -264,7 +256,24 @@ function Dashboard({ site, initial, onSiteChange }: { site: SiteId; initial: Das
   };
 
   return (
-    <div className="app">
+    <>
+    <AppShell
+      className="app"
+      drawerOpen={drawerOpen}
+      onDrawerOpenChange={setDrawerOpen}
+      header={
+        <Header
+          title={viewTitle}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
+          onSearch={() => {
+            setDrawerOpen(false);
+            setSearchOpen(true);
+          }}
+          onExportExcel={handleExportExcel}
+        />
+      }
+      sidebar={
       <Sidebar
         title={data.title}
         updated={data.meta.updated}
@@ -273,30 +282,15 @@ function Dashboard({ site, initial, onSiteChange }: { site: SiteId; initial: Das
           setDrawerOpen(false);
           onSiteChange(next);
         }}
-        open={drawerOpen}
         currentTab={currentTab}
-        onCloseDrawer={() => setDrawerOpen(false)}
         onGoHome={handleGoHome}
         onSelectTab={(tab) => {
           selectTab(tab);
           setDrawerOpen(false);
         }}
       />
-
-      <div className="wrap">
-        <Header
-          title={viewTitle}
-          drawerOpen={drawerOpen}
-          isDark={isDark}
-          onOpenDrawer={() => setDrawerOpen(true)}
-          onToggleTheme={toggleTheme}
-          onSearch={() => {
-            setDrawerOpen(false);
-            setSearchOpen(true);
-          }}
-          onExportExcel={handleExportExcel}
-        />
-
+      }
+    >
         {keys.length > 0 && (
           <PeriodNav
             years={years}
@@ -313,7 +307,7 @@ function Dashboard({ site, initial, onSiteChange }: { site: SiteId; initial: Das
           {(isPage || keys.length > 0) && <PageHeader id="pageHeader" title={viewTitle} desc={viewDesc} />}
           <LivePanel liveUrl={data.liveUrl} />
 
-          <main id="main">
+          <div id="content">
             {isPage ? (
               <PageAnalysisView
                 siteUrl={data.siteUrl}
@@ -369,9 +363,9 @@ function Dashboard({ site, initial, onSiteChange }: { site: SiteId; initial: Das
                 }}
               />
             )}
-          </main>
+          </div>
         </div>
-      </div>
+    </AppShell>
 
       {searchOpen && (
         <SearchDialog
@@ -403,6 +397,6 @@ function Dashboard({ site, initial, onSiteChange }: { site: SiteId; initial: Das
         liveUrl={data.liveUrl}
         onOpenFullPage={(q, m) => handleOpenPage(q, m)}
       />
-    </div>
+    </>
   );
 }

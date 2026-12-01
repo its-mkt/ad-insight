@@ -1,35 +1,16 @@
-// Light / Dark theme CSS custom properties & SCSS breakpoints
+// 색·크기 변수 — its-ui(@its-mkt/its-ui) 디자인 토큰에 잇는다.
+// 라이트·다크 값은 its-ui 가 :root / [data-theme='dark'] / OS 다크 설정으로 바꿔 주므로, 여기서는 이름만 잇는다.
+// its-ui 에 없는 이 대시보드만의 값(브랜드 주황·주말·스켈레톤·높이 단계)만 직접 적는다.
 $bp-xl: 1280px;
 $bp-lg: 1024px;
 $bp-md: 768px;
 $bp-sm: 480px;
 
 @mixin dark-vars {
-  --bg: #08090a;
-  --side: #0b0c0d;
-  --card: #0f1011;
-  --ink: #f7f8f8;
-  --ink2: #d0d6e0;
-  --sub: #8a8f98;
-  --line: #23252a;
-  --line2: #34343a;
-  --acc: #5e6ad2;
-  --brand: #f59e0b; // 브랜드 아이콘·파비콘 색 — ad-insight(파랑)와 탭·사이드바에서 구분되게 주황, 두 테마 같은 값
-  --radius-btn: 999px; // 누르는 것(버튼·아이콘 버튼·세그먼트·칩·기간 줄)은 알약 — ad-insight 와 부품을 같이 쓰면 그쪽은 0
-  --accbg: #1a1c33;
-  --accink: #9aa3ff;
+  --brand: #f59e0b;
   --hi: #fbbf24;
   --hi-ink: #fbbf24;
-  --ok: #3ecf5f;
-  --up: #ff6369; // 증감: 올라감 = 빨강 (ad-insight 와 같은 뜻, 두 대시보드 공통)
-  --down: #5b9bff; // 증감: 내려감 = 파랑
   --weekend: #ff6369; // 차트 주말 날짜 (증감과 별개)
-  --warn: #f0b04a;
-  --warnbg: #2b2210;
-  --bar: #6c78e6;
-  --bar2: #2c3170;
-  --skeleton-base: #1c1e22;
-  --skeleton-shimmer: #282a30;
   --sh: none;
 }
 
@@ -39,51 +20,50 @@ $bp-sm: 480px;
   --h-12: 0.75rem;
   --h-16: 1rem; // 작은 태그 (상품 태그)
   --h-20: 1.25rem; // 뱃지·태그·순위 (증감 뱃지, 태그, 코드 표기)
-  --h-24: 1.5rem; // 작은 버튼 — 칩·세그먼트·실시간 토글·.btn-sm·닫기
+  --h-24: 1.5rem; // 작은 버튼 — 칩·세그먼트·실시간 토글·닫기
   --h-32: 2rem; // 기본 버튼·드롭다운·테마 토글·기간 선택 줄
   --h-40: 2.5rem; // 사이드바 메뉴·검색 줄·모달 버튼
-  --h-48: 3rem; // 휴대폰 손가락 크기 (화면 기본 글자 14px 에서 42px)
+  --h-48: 3rem; // 휴대폰 손가락 크기
   --h-64: 4rem;
-  --bg: #f7f8f8;
-  --side: #fbfbfc;
-  --card: #fff;
-  --ink: #0f1011;
-  --ink2: #3c4149;
-  --sub: #62666d;
-  --line: #e6e7ea;
-  --line2: #d4d6db;
-  --acc: #5e6ad2;
+
+  // its-ui 토큰 별칭
+  --bg: var(--its-bg);
+  --side: var(--its-side);
+  --card: var(--its-card);
+  --ink: var(--its-ink);
+  --ink2: var(--its-ink2);
+  --sub: var(--its-sub);
+  --line: var(--its-line);
+  --line2: var(--its-line2);
+  --acc: var(--its-acc);
+  --accbg: var(--its-accbg);
+  --accink: var(--its-accink);
+  --ok: var(--its-ok);
+  --up: var(--its-up); // 증감: 올라감 = 빨강
+  --down: var(--its-down); // 증감: 내려감 = 파랑
+  --warn: var(--its-warn);
+  --warnbg: var(--its-warnbg);
+  --bar: var(--its-bar);
+  --bar2: var(--its-bar2);
+  --th: var(--its-th);
+  --radius-btn: 0; // its-ui 디자인 규칙: 각진 모서리
+
+  // 이 대시보드만의 값
   --brand: #f59e0b; // 브랜드 아이콘·파비콘 색 — ad-insight(파랑)와 탭·사이드바에서 구분되게 주황, 두 테마 같은 값
-  --radius-btn: 999px; // 누르는 것(버튼·아이콘 버튼·세그먼트·칩·기간 줄)은 알약 — ad-insight 와 부품을 같이 쓰면 그쪽은 0
-  --accbg: #eceefb;
-  --accink: #4650b8;
   // 마우스 올림 배경 — 글자색을 6% 섞은 중립 회색(두 테마 공통). 선택됨(.on)의 강조색 배경(--accbg)과 구분된다
   --hover: color-mix(in srgb, var(--ink) 6%, transparent);
   --hi: #f59e0b;
   --hi-ink: #b45309;
-  --ok: #13803a;
-  --up: #d92d3a; // 증감: 올라감 = 빨강 (ad-insight 와 같은 뜻, 두 대시보드 공통)
-  --down: #2f6fed; // 증감: 내려감 = 파랑
   --weekend: #d92d3a; // 차트 주말 날짜 (증감과 별개)
-  --warn: #9a5b00;
-  --warnbg: #fff4e0;
-  --bar: #5e6ad2;
-  --bar2: #c9cef3;
-  --skeleton-base: #e6e7ea;
-  --skeleton-shimmer: #f3f4f6;
-  --sh: 0 1px 2px rgba(15, 16, 17, 0.04);
-  --th: 4rem;
-  color-scheme: light;
+  --sh: none;
 
   &[data-theme='dark'] {
     @include dark-vars;
-    color-scheme: dark;
   }
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     @include dark-vars;
-    color-scheme: dark;
   }
 }

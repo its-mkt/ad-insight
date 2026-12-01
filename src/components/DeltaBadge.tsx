@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Minus } from 'lucide-react';
+import { Delta } from '@its-mkt/its-ui';
 
 interface DeltaBadgeProps {
   cur: number | null | undefined;
@@ -16,34 +16,27 @@ export function deltaDir(cur: number | null | undefined, prev: number | null | u
   return Math.abs(p) < 0.05 ? 'flat' : p > 0 ? 'up' : 'down';
 }
 
+/** 증감 — its-ui Delta(▲▼ + %) 뒤에 비교 기준(전월 등)을 작게 붙인다. 비교 값이 0 이면 '신규' */
 export function DeltaBadge({ cur, prev, label, emptyText }: DeltaBadgeProps) {
   const dir = deltaDir(cur, prev);
   if (dir == null || cur == null || prev == null) {
     return emptyText ? (
-      <span className="delta flat">
-        <Minus size={12} aria-hidden="true" /> <small>{emptyText}</small>
+      <span className="delta-line">
+        <Delta value={null} size="xs" /> <small>{emptyText}</small>
       </span>
     ) : null;
   }
   if (prev === 0) {
     return (
-      <span className="delta up">
-        신규 <small>{label}</small>
-      </span>
-    );
-  }
-  if (dir === 'flat') {
-    return (
-      <span className="delta flat">
-        <Minus size={12} aria-hidden="true" /> <small>{label}</small>
+      <span className="delta-line">
+        <span className="its-delta up fs-xs">신규</span> <small>{label}</small>
       </span>
     );
   }
   const p = ((cur - prev) / Math.abs(prev)) * 100;
   return (
-    <span className={`delta ${dir}`}>
-      {dir === 'up' ? <ArrowUp size={12} aria-hidden="true" /> : <ArrowDown size={12} aria-hidden="true" />}{' '}
-      {Math.abs(p).toFixed(1)}% <small>{label}</small>
+    <span className="delta-line">
+      <Delta value={p} size="xs" /> <small>{label}</small>
     </span>
   );
 }

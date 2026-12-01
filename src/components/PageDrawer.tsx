@@ -1,10 +1,9 @@
-import { useEffect } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { usePageAnalysis } from '../hooks/usePageAnalysis';
 import type { MonthData, NamesMap } from '../types/analytics';
 import { resolvePageTitle } from '../utils/pageAnalysis';
+import { Modal } from '@its-mkt/its-ui';
 import { Button } from './Button';
-import { CloseButton } from './CloseButton';
 import { PageAnalysisResult } from './PageAnalysisResult';
 import { PageAnalysisSkeleton } from './PageAnalysisSkeleton';
 
@@ -39,46 +38,18 @@ export function PageDrawer({
     months,
   );
 
-  // ESC 키로 닫기
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  // 배경 스크롤 방지
-  useEffect(() => {
-    if (isOpen) {
-      document.body.classList.add('drawer-open-lock');
-    } else {
-      document.body.classList.remove('drawer-open-lock');
-    }
-    return () => {
-      document.body.classList.remove('drawer-open-lock');
-    };
-  }, [isOpen]);
-
   if (!isOpen) return null;
 
   const { title, sub } = resolvePageTitle(pageQ, names);
 
   return (
-    <div className="page-drawer-portal" role="dialog" aria-modal="true">
-      <div
-        className="page-drawer-backdrop"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <div className="page-drawer-container">
+    // its-ui Modal 을 오른쪽 서랍 모양으로 — 바탕·Esc·닫기 버튼·뒤 화면 스크롤 잠금·포커스 가두기는 Modal 이 맡는다
+    <Modal open onClose={onClose} labelledBy="pageDrawerTitle" className="page-drawer" backdropClassName="page-drawer-backdrop">
         {/* 드로어 헤더 */}
         <div className="drawer-header">
           <div className="drawer-title-group">
             <span className="drawer-badge">상세 성과 분석</span>
-            <h3 className="drawer-title" title={title}>
+            <h3 className="drawer-title" id="pageDrawerTitle" title={title}>
               {title}
             </h3>
             {sub && <span className="drawer-sub">{sub}</span>}
@@ -87,7 +58,6 @@ export function PageDrawer({
           <div className="drawer-actions">
             {onOpenFullPage && (
               <Button
-                variant="ghost"
                 className="btn-drawer-ext"
                 title="전체 페이지 분석 화면으로 이동"
                 onClick={() => {
@@ -99,11 +69,6 @@ export function PageDrawer({
                 전체 화면
               </Button>
             )}
-            <CloseButton
-              className="btn btn-icon btn-drawer-close"
-              label="서랍 닫기"
-              onClick={onClose}
-            />
           </div>
         </div>
 
@@ -127,7 +92,6 @@ export function PageDrawer({
             />
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
