@@ -2445,7 +2445,8 @@ td > .empty {
   }
 }
 
-#tbSearchQuotes {
+#tbSearchQuotes,
+#tbSearchMentionQuotes {
   // 펼침 행 모양은 소재 표(.cr-row)와 같다 — 올렸을 때·펼쳤을 때 같은 바탕을 쓰고 상세 영역과 이어 붙인다
   --cr-open-bg: var(--accbg);
 
@@ -2584,6 +2585,15 @@ td > .empty {
   margin: 0.75rem 0 0;
 }
 
+// 검색 결과 견적 탭 — 통계에서 뺀 '제목·고객 정보에만 언급된 견적' (접어 두는 참고 목록)
+.search-mention {
+  margin-top: 1rem;
+
+  .tw {
+    margin-top: 0.5rem;
+  }
+}
+
 @include mixins.mobile {
   .search-backdrop {
     padding: 0;
@@ -2637,11 +2647,27 @@ td > .empty {
     margin: 0 0 0.25rem;
     font-size: 0.875rem;
 
-    span {
+    span,
+    .search-breakdown-link {
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    // 카테고리 이름 — 눌러서 그 카테고리로 좁혀 다시 검색. 평소엔 글자 그대로, 올리면 밑줄
+    .search-breakdown-link {
+      font-size: inherit;
+      font-weight: inherit;
+      color: inherit;
+      text-align: left;
+      text-decoration: none;
+
+      &:hover,
+      &:focus-visible {
+        color: var(--accink);
+        text-decoration: underline;
+      }
     }
 
     b {

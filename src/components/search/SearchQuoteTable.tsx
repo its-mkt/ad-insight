@@ -66,12 +66,14 @@ interface SearchQuoteTableProps {
   openQuotes: Set<string>;
   /** 줄을 눌러 펼치거나 접을 때 */
   onToggle: (key: string) => void;
+  /** 표 id — 같은 화면에 표를 하나 더 둘 때 바꾼다 (기본 tbSearchQuotes) */
+  id?: string;
 }
 
 /** 검색 결과 '견적' 탭의 표 (로그인 상태) — 줄을 누르면 상세가 펼쳐진다 */
-export const SearchQuoteTable: React.FC<SearchQuoteTableProps> = ({ quotes, limit, sortKey: qKey, order: qOrd, onSort: qSort, openQuotes, onToggle: toggleQuote }) => (
+export const SearchQuoteTable: React.FC<SearchQuoteTableProps> = ({ quotes, limit, sortKey: qKey, order: qOrd, onSort: qSort, openQuotes, onToggle: toggleQuote, id = 'tbSearchQuotes' }) => (
   <div className="tw">
-    <table className="stk" id="tbSearchQuotes">
+    <table className="stk" id={id}>
       <colgroup>
         <col className="col-sq-date" />
         <col className="col-sq-subject" />
