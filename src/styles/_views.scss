@@ -2799,8 +2799,11 @@ td > .empty {
     margin-bottom: 0.75rem;
   }
 
-  // 카드 없이 넣었을 때 제목 옆 대신 필터 줄 끝에 보이는 건수
-  .ql-count {
+  // 필터 줄 오른쪽 끝 묶음 — 카드 없이 넣었을 때의 건수 + 한 페이지 줄 수 선택
+  .ql-tail {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     margin-left: auto;
   }
 

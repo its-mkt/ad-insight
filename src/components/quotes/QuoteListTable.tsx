@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import type { QuoteRawRow } from '../../types/dashboard';
 import { fmt, parseCatParts, sourceColorVar } from '../../utils/format';
-import { originOf } from '../../utils/quoteOrigin';
+import { originOf, sourceLabel } from '../../utils/quoteOrigin';
 import { QUOTE_SITES } from '../../utils/constants';
 import { CategoryHierarchyContext } from '../../utils/categoryHierarchy';
 import { useAuth } from '../../context/AuthContext';
@@ -39,7 +39,9 @@ interface QuoteListTableProps {
 
 type SortKey = 'date' | 'origin' | 'sno' | 'subject' | 'company' | 'name' | 'email' | 'category' | 'source' | 'rep';
 
-const PAGE_SIZE = 20;
+/** 한 페이지에 보여 줄 줄 수 — 고를 수 있는 값과 처음 값 */
+const PAGE_SIZES = [10, 20, 50, 100, 200, 500];
+const DEFAULT_PAGE_SIZE = 100;
 const COL_COUNT = 10;
 const ALL = '__all__';
 const NO_REP = '미지정';
@@ -47,7 +49,7 @@ const NO_CAT2 = '2차 없음';
 const ORIGINS = ['itket', 'zbyhp', 'cadkorea', '전화', '톡플러스', '메일'];
 const catsOf = (r: QuoteRawRow) => parseCatParts(r.category || '기타');
 const repOf = (r: QuoteRawRow): string => r.salesRep || NO_REP;
-const sourceOf = (r: QuoteRawRow): string => r.source || '미수집';
+const sourceOf = (r: QuoteRawRow): string => sourceLabel(r.source);
 /** 사이트 칸 — 어드민 원본 리스트와 같은 이름 (아이티켓·zbyhp·cadkorea), 전화문의 시트 건은 경로 */
 const siteLabelOf = (r: QuoteRawRow): string => {
   const origin = originOf(r);
@@ -110,6 +112,7 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
   const [source, setSource] = useState(ALL);
   const [rep, setRep] = useState(ALL);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   // 사이트 분류표 (아이티켓 분류표 · 온코어 데이터의 분류) — 필터 목록 순서에 쓴다
   const hierarchy = useContext(CategoryHierarchyContext);
   // 어드민 원본 리스트와 같이 접수날짜 오름차순으로 시작한다
@@ -124,7 +127,7 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
       return next;
     });
 
-  useEffect(() => setPage(1), [resetKey, origin, cat1, cat2, source, rep, sortKey, sortOrder]);
+  useEffect(() => setPage(1), [resetKey, origin, cat1, cat2, source, rep, sortKey, sortOrder, pageSize]);
   useEffect(() => setOpenKeys(new Set()), [resetKey]);
 
   const resetFilters = () => {
@@ -179,9 +182,9 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
   const repNames = [...new Set(rows.map(repOf))].filter((v) => v !== NO_REP).sort((a, b) => a.localeCompare(b, 'ko'));
   const repValues = rows.some((r) => !r.salesRep) ? [...repNames, NO_REP] : repNames;
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, totalPages);
-  const pageRows = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const pageRows = filtered.slice((current - 1) * pageSize, current * pageSize);
   const th = (key: SortKey, label: string) => (
     <SortableTh sortKey={key} activeKey={sortKey} order={sortOrder} onSort={toggleSort}>
       {label}
@@ -215,7 +218,18 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
         <Dropdown fixedMenu ariaLabel="2차 카테고리 필터" value={cat2} disabled={cat2Values.length === 0} options={optionsOf(cat2Values, '2차 카테고리 전체', cat2)} onChange={setCat2} />
         <Dropdown fixedMenu ariaLabel="유입경로 필터" value={source} options={optionsOf(rows.map(sourceOf), '유입경로 전체', source)} onChange={setSource} />
         {[origin, rep, cat1, source].some((v) => v !== ALL) && <FilterReset onClick={resetFilters} />}
-        {embedded && <Muted small className="ql-count">{fmt(filtered.length)}건</Muted>}
+        {/* 필터 줄 오른쪽 끝: (카드 없이 넣었을 때) 건수 + 한 페이지 줄 수 */}
+        <div className="ql-tail">
+          {embedded && <Muted small className="ql-count">{fmt(filtered.length)}건</Muted>}
+          <Dropdown
+            fixedMenu
+            className="ql-page-size"
+            ariaLabel="한 페이지에 보여 줄 견적 수"
+            value={pageSize}
+            options={PAGE_SIZES.map((n) => ({ value: n, label: `${n}개씩 보기` }))}
+            onChange={setPageSize}
+          />
+        </div>
       </div>
       {filtered.length === 0 ? (
         <EmptyState message="조건에 맞는 견적 접수 내역이 없습니다." />
