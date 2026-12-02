@@ -288,11 +288,32 @@ export interface UsageStats {
 }
 
 /** 기간 이용 현황 (로그인 필요). 테이블·함수가 아직 없으면 setupNeeded */
+/**
+ * 이용 현황 원자료 — 관리자 로그인(Supabase)은 usage_stats, cafe24 의 그룹웨어 운영자(Supabase 세션 없음)는
+ * 서버 함수 usage-gw(action stats)가 열람 토큰을 웹앱 whoami 로 확인한 뒤 같은 계산(usage_stats_core)을 돌려준다
+ */
+async function fetchUsageStatsRaw(from: string, to: string): Promise<{ data: unknown; error: { code?: string; message: string } | null }> {
+  const { data: auth } = await supabase.auth.getSession();
+  if (!GW_AUTH || auth.session) return supabase.rpc('usage_stats', { p_from: from, p_to: to, p_exclude_logged_in: false });
+  const token = (await gwSession().catch(() => null))?.token || '';
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/usage-gw`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'stats', token, from, to }),
+    });
+    if (!res.ok) return { data: null, error: { message: res.status === 403 ? '이용 현황을 볼 권한이 없습니다.' : `이용 현황을 불러오지 못했습니다 (${res.status})` } };
+    return { data: await res.json(), error: null };
+  } catch {
+    return { data: null, error: { message: '이용 현황을 불러오지 못했습니다 (네트워크).' } };
+  }
+}
+
 export async function loadUsageStats(
   from: string,
   to: string
 ): Promise<{ ok: true; stats: UsageStats } | { ok: false; setupNeeded: boolean; message: string }> {
-  const { data, error } = await supabase.rpc('usage_stats', { p_from: from, p_to: to, p_exclude_logged_in: false });
+  const { data, error } = await fetchUsageStatsRaw(from, to);
   if (error) {
     const setupNeeded = error.code === 'PGRST202' || /could not find the function|schema cache/i.test(error.message);
     return { ok: false, setupNeeded, message: error.message };

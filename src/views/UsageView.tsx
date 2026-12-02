@@ -14,7 +14,10 @@ import { TabBar, TabButton } from '../components/common/TabButton';
 import { Th } from '../components/common/Th';
 import { View } from '../components/common/View';
 import { ViewHeader } from '../components/common/ViewHeader';
-import { loadUsageStats, USAGE_TRACKING_ON, type UsageDay, type UsageStats } from '../lib/usage';
+import { loadUsageStats, USAGE_TRACKING_ON, type UsageByAccount, type UsageDay, type UsageStats } from '../lib/usage';
+import { useGwMembers, type GwRole } from '../hooks/useGwMembers';
+import { useMembers } from '../hooks/useMembers';
+import { GW_AUTH } from '../lib/gwAuth';
 import { addDays, daysBetween, toDayKey, type DayRange } from '../utils/dayRange';
 import { fmt, isOpenPeriod, sumBy } from '../utils/format';
 import { toggledSet } from '../utils/toggleSet';
@@ -22,6 +25,20 @@ import { dayWithWeekday, daySlashLabel, durationText, lastAtText, monthText, vie
 import { usagePeriodOf } from '../utils/usagePeriod';
 
 const TITLE = '이용 현황';
+
+const GW_ROLE_LABEL: Record<GwRole, string> = { member: '뷰어', manager: '운영자', blocked: '차단' };
+
+/** 계정별 표 한 줄에 보여 줄 계정 정보 — 이용 기록에 없거나 옛 기록이면 지금 명단(그룹웨어 직원·가입 계정)으로 채운다 */
+interface AccountInfo {
+  name: string;
+  /** 그룹웨어 아이디 또는 관리자 로그인 이메일 */
+  id: string;
+  idTitle: string;
+  company: string;
+  team: string;
+  position: string;
+  role: string;
+}
 
 /** 이 일수를 넘는 기간은 그래프·표를 월 단위로 묶는다 */
 const DAILY_MAX_DAYS = 62;
@@ -55,6 +72,33 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   // 처음에는 계정별 — 누가 쓰는지가 가장 먼저 궁금하다 (2026-11-19 사용자 결정). 계정별 기록이 없으면 첫 탭(화면별)
   const [tab, setTab] = useState<UsageTab>('accounts');
   const [trendMode, setTrendMode] = useChartTableMode();
+  // 계정별 표의 회사·부서·직급·등급 — 그룹웨어 직원 명단(cafe24)과 가입 계정 명단에서 지금 값을 가져온다
+  const gw = useGwMembers(GW_AUTH);
+  const members = useMembers();
+  const accountInfo = useMemo(() => {
+    const gwById = new Map((gw.rows || []).map((r) => [r.id, r]));
+    const memberByEmail = new Map((members.rows || []).map((r) => [r.email.toLowerCase(), r]));
+    const owners = new Set(members.owners.map((e) => e.toLowerCase()));
+    return (a: UsageByAccount): AccountInfo => {
+      if (a.userId.startsWith('gw:')) {
+        const id = a.userId.slice(3);
+        const m = gwById.get(id);
+        return {
+          name: m?.name || a.name || id,
+          id,
+          idTitle: '그룹웨어 아이디',
+          company: m?.company || a.company,
+          team: m?.team || a.team,
+          position: m?.position || a.position,
+          role: m ? GW_ROLE_LABEL[m.role] : gw.rows ? '퇴사·명단 없음' : '',
+        };
+      }
+      const email = a.email.toLowerCase();
+      const m = memberByEmail.get(email);
+      const role = owners.has(email) ? '소유자' : !m ? '' : m.status === 'revoked' ? '해제' : m.status !== 'approved' ? '승인 전' : m.role === 'manager' ? '운영자' : '뷰어';
+      return { name: a.name || email.split('@')[0] || '(알 수 없음)', id: a.email, idTitle: '관리자 로그인 이메일', company: a.company, team: a.team, position: a.position, role };
+    };
+  }, [gw.rows, members.rows, members.owners]);
 
   const today = toDayKey(new Date());
   const { cur: range, prev: prevRange, label, cmpLabel } = usagePeriodOf(selectedMonth, allPeriod, yearTotal, dayRange, today);
@@ -279,9 +323,10 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                 <table className="its-table-hover usage-table usage-accounts">
                   <colgroup>
                     <col className="col-us-name" />
+                    <col />
                     <col className="col-us-company" />
                     <col className="col-us-team" />
-                    <col />
+                    <col className="col-us-role" />
                     <col className="col-us-count" />
                     <col className="col-us-count" />
                     <col className="col-us-duration" />
@@ -290,9 +335,10 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   <thead>
                     <tr>
                       <Th>담당자</Th>
+                      <Th tip="아이디|그룹웨어 로그인은 그룹웨어 아이디, 관리자 로그인은 이메일">아이디</Th>
                       <Th>회사</Th>
-                      <Th>팀</Th>
-                      <Th>이메일</Th>
+                      <Th>부서</Th>
+                      <Th tip="등급|지금 계정 관리에 정해진 등급 (소유자·운영자·뷰어·차단)">등급</Th>
                       <Th className="its-num" tip="이용한 날|그 계정으로 로그인해 화면을 연 날 수 (펼친 줄은 그 화면을 연 날 수)">이용한 날</Th>
                       <Th className="its-num">페이지뷰</Th>
                       <Th className="its-num">총 체류시간</Th>
@@ -302,19 +348,21 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   <tbody>
                     {cur.accounts.map((a) => {
                       const isOpen = openAccounts.has(a.userId);
+                      const info = accountInfo(a);
                       return (
                         <React.Fragment key={a.userId}>
                           <TreeParentRow
-                            label={a.name || a.email.split('@')[0] || '(알 수 없음)'}
-                            sub={a.position || undefined}
+                            label={info.name}
+                            sub={info.position || undefined}
                             childCount={a.views.length}
                             showCount={false}
                             open={isOpen}
                             onToggle={() => setOpenAccounts((prev) => toggledSet(prev, a.userId))}
                           >
-                            <td title={a.company || undefined}>{a.company || '–'}</td>
-                            <td title={a.team || undefined}>{a.team || '–'}</td>
-                            <td title={a.email || undefined}>{a.email || '–'}</td>
+                            <td title={info.id ? `${info.idTitle} ${info.id}` : undefined}>{info.id || '–'}</td>
+                            <td title={info.company || undefined}>{info.company || '–'}</td>
+                            <td title={info.team || undefined}>{info.team || '–'}</td>
+                            <td>{info.role || '–'}</td>
                             <NumTd value={a.days} unit="일" />
                             <NumTd value={a.pageviews} unit="회" bold />
                             <NumTd>{durationText(a.seconds)}</NumTd>
@@ -322,7 +370,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                           </TreeParentRow>
                           {isOpen &&
                             a.views.map((v) => (
-                              <TreeChildRow key={v.view} label={viewTitle(v.view)} labelColSpan={4}>
+                              <TreeChildRow key={v.view} label={viewTitle(v.view)} labelColSpan={5}>
                                 <NumTd value={v.days} unit="일" />
                                 <NumTd value={v.pageviews} unit="회" />
                                 <NumTd>{durationText(v.seconds)}</NumTd>
