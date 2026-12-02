@@ -97,7 +97,7 @@ ErrorDocument 404 ${base}index.html
 const GW_AUTH = APP_BASE.startsWith('/its/');
 
 /**
- * 그룹웨어 세션 확인 PHP — 그룹웨어 로그인(/its2/lib/login.php)이 서버 세션에 남기는 ITS_USERID 를 보고(쿠키만으로는 믿지 않는다),
+ * 그룹웨어 세션 확인 PHP — 그룹웨어 로그인(/its2/lib/login.php)이 서버 세션에 남기는 ITS_USERID, 세션이 끝났으면 로그인 기록(같은 IP·24시간)을 보고(쿠키만으로는 믿지 않는다),
  * 로그인했으면 12시간짜리 열람 토큰(gw.아이디.만료.서명)을 준다. 서명 비밀값은 웹 폴더 밖 ad-insight-gw-secret.php 에 둔다 (저장소에 넣지 않음).
  * ?verify=토큰 은 수집기 웹앱이 토큰이 진짜인지 묻는 곳 — 비밀값을 웹앱에 나눠 두지 않으려고 서명 확인은 여기서만 한다.
  * 그룹웨어 서버가 옛 PHP(5.x)라 http_response_code·?? 같은 새 문법을 쓰지 않는다
@@ -123,9 +123,27 @@ if (isset($_GET['verify'])) {
   exit;
 }
 session_start();
-$id = isset($_SESSION['ITS_USERID']) ? (string) $_SESSION['ITS_USERID'] : '';
 $cookieId = isset($_COOKIE['ITS_ID']) ? (string) $_COOKIE['ITS_ID'] : '';
-if ($id === '' || strtolower($cookieId) !== strtolower($id) || !preg_match('/^[A-Za-z0-9_]{2,30}$/', $id)) {
+$id = isset($_SESSION['ITS_USERID']) ? (string) $_SESSION['ITS_USERID'] : '';
+if ($id !== '' && strtolower($cookieId) !== strtolower($id)) $id = '';
+// 서버 세션은 약 24분이면 사라지고 그룹웨어 쿠키는 하루 간다 — 세션이 없으면 그룹웨어 로그인 기록(ITSlogin_log)으로 확인한다:
+// 쿠키의 아이디가 최근 24시간 안에 지금 접속한 IP 에서 로그인했고 퇴사(retired=Y)가 아니면 통과 (쿠키만 위조해서는 바깥에서 못 들어온다)
+if ($id === '' && preg_match('/^[A-Za-z0-9_]{2,30}$/', $cookieId)) {
+  include $_SERVER['DOCUMENT_ROOT'] . '/config/db_info.php';
+  include $_SERVER['DOCUMENT_ROOT'] . '/config/db_connect.php';
+  if (isset($DB_CONNECT) && $DB_CONNECT) {
+    if (!empty($_SERVER['HTTP_CLIENT_IP'])) $ip = $_SERVER['HTTP_CLIENT_IP'];
+    elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) { $ips = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']); $ip = trim($ips[0]); }
+    else $ip = $_SERVER['REMOTE_ADDR'];
+    $sid = mysql_real_escape_string($cookieId, $DB_CONNECT);
+    $sip = mysql_real_escape_string($ip, $DB_CONNECT);
+    $since = date('Y-m-d H:i:s', time() - 86400);
+    $r1 = mysql_query("SELECT ID FROM ITSlogin_log WHERE ID = '{$sid}' AND action = 'IN' AND ip = '{$sip}' AND wdate >= '{$since}' LIMIT 1", $DB_CONNECT);
+    $r2 = mysql_query("SELECT UID FROM ITSmember_tb WHERE ID = '{$sid}' AND retired = 'Y' LIMIT 1", $DB_CONNECT);
+    if ($r1 && mysql_fetch_array($r1) && !($r2 && mysql_fetch_array($r2))) $id = $cookieId;
+  }
+}
+if ($id === '' || !preg_match('/^[A-Za-z0-9_]{2,30}$/', $id)) {
   header('HTTP/1.1 401 Unauthorized');
   echo '{"error":"login_required","login":"/its2/login.php"}';
   exit;
@@ -139,7 +157,7 @@ if ($secret === '') {
 $id = strtolower($id);
 $exp = time() + 12 * 3600;
 $sig = hash_hmac('sha256', $id . '.' . $exp, $secret);
-$name = isset($_SESSION['ITS_USERNAME']) ? (string) $_SESSION['ITS_USERNAME'] : '';
+$name = isset($_SESSION['ITS_USERNAME']) ? (string) $_SESSION['ITS_USERNAME'] : (isset($_COOKIE['ITS_NAME']) ? (string) $_COOKIE['ITS_NAME'] : '');
 if ($name !== '' && function_exists('iconv')) {
   $u = @iconv('EUC-KR', 'UTF-8//IGNORE', $name);
   if ($u !== false) $name = $u;
