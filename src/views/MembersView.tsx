@@ -11,18 +11,19 @@ const TITLE = '계정 관리';
 
 /**
  * 계정 관리 — 최고 관리자·관리자에게만 그려진다 (App 에서 막는다).
- * cafe24(그룹웨어 로그인) 화면은 그룹웨어 직원 명단·등급이 메인이고, 기존 가입 계정은 아래 '관리자 로그인 계정' 으로 둔다 (2026-12-02 사용자 결정, 데이터는 그대로)
+ * cafe24(그룹웨어 로그인) 화면은 그룹웨어 직원 명단·등급이 메인이고, 아래 '관리자 로그인 계정' 은 그 중 운영자 등급 직원만 보여 준다.
+ * 이메일(가입) 계정은 더 받지 않아 cafe24 화면에는 두지 않는다 (2026-12-02 사용자 결정 — its.itket.com 화면에는 그대로)
  */
 export const MembersView: React.FC = () =>
   GW_AUTH ? (
     <View name="members" title={TITLE} className="members-view">
-      <ViewHeader title={TITLE} description="그룹웨어 직원의 광고 인사이트 등급(뷰어·운영자·차단)을 관리합니다. 관리자 로그인 계정은 아래에서 관리합니다." status="live" />
+      <ViewHeader title={TITLE} description="그룹웨어 직원의 광고 인사이트 등급(뷰어·운영자·차단)을 관리합니다. 운영자로 지정한 직원은 아래 관리자 로그인 계정에 모아 보여 줍니다." status="live" />
       <ViewNote>
         ※ 뷰어: 그룹웨어 로그인으로 대시보드 · 운영자: 별도 로그인 없이 원문 데이터·계정 관리 · 차단: 열람 불가 · 소유자: 전체 권한
       </ViewNote>
       <OwnerCard />
       <GwMembers />
-      <MemberApprovals title="관리자 로그인 계정" />
+      <GwMembers variant="managers" />
     </View>
   ) : (
     <View name="members" title={TITLE} className="members-view">

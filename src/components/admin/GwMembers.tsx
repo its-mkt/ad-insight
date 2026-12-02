@@ -39,7 +39,13 @@ interface RoleChange {
  * 명단은 그룹웨어 DB 의 재직 직원이고, 등급(뷰어·운영자·차단)을 고르면 확인 창에서 한 번 더 확인한 뒤 웹앱이 바꾼다.
  * 운영자 지정·해제는 소유자만, 운영자는 뷰어의 차단·차단 풀기만 한다 (웹앱도 같은 규칙으로 막는다). 내 줄은 바꾸지 못한다
  */
-export const GwMembers: React.FC = () => {
+interface GwMembersProps {
+  /** managers: 운영자 등급 직원만 보여 주는 '관리자 로그인 계정' 칸 (검색·새로고침 없음, 등급은 위 그룹웨어 직원 표에서 바꾼다) */
+  variant?: 'all' | 'managers';
+}
+
+export const GwMembers: React.FC<GwMembersProps> = ({ variant = 'all' }) => {
+  const managersOnly = variant === 'managers';
   const { rows, error, busy, refreshing, checkedAt } = useGwMembers();
   const { isSuperAdmin, user } = useAuth();
   // 그룹웨어로 들어온 운영자는 'gw:아이디' — 내 줄은 바꾸지 못한다
@@ -52,28 +58,31 @@ export const GwMembers: React.FC = () => {
     const q = query.trim().toLowerCase();
     return rows
       .map((r, i) => ({ r, i }))
+      .filter(({ r }) => !managersOnly || r.role === 'manager')
       .filter(({ r }) => !q || [r.name, r.id, r.team, r.position].some((v) => v.toLowerCase().includes(q)))
       .sort((a, b) => ROLE_ORDER[a.r.role] - ROLE_ORDER[b.r.role] || a.i - b.i)
       .map(({ r }) => r);
-  }, [rows, query]);
+  }, [rows, query, managersOnly]);
   const count = (role: GwRole) => rows?.filter((r) => r.role === role).length ?? 0;
 
   return (
     <Card
-      name="gw-members"
-      title="그룹웨어 직원"
-      subtitle={rows ? `재직 ${rows.length}명 · 운영자 ${count('manager')} · 차단 ${count('blocked')}${checkedAt ? ` · ${checkedAt} 기준` : ''}` : undefined}
+      name={managersOnly ? 'gw-managers' : 'gw-members'}
+      title={managersOnly ? '관리자 로그인 계정' : '그룹웨어 직원'}
+      subtitle={managersOnly ? (rows ? `그룹웨어 직원 중 운영자 ${count('manager')}명 · 등급은 위 표에서 바꿉니다` : undefined) : rows ? `재직 ${rows.length}명 · 운영자 ${count('manager')} · 차단 ${count('blocked')}${checkedAt ? ` · ${checkedAt} 기준` : ''}` : undefined}
       tools={
-        <Button size="sm" icon={RefreshCw} className={refreshing ? 'is-spinning' : undefined} disabled={refreshing} aria-busy={refreshing} data-btn="gw-members-refresh" onClick={() => void loadGwMembers()}>
+        managersOnly ? undefined : <Button size="sm" icon={RefreshCw} className={refreshing ? 'is-spinning' : undefined} disabled={refreshing} aria-busy={refreshing} data-btn="gw-members-refresh" onClick={() => void loadGwMembers()}>
           새로고침
         </Button>
       }
       tableWrap
     >
-      {error && <Notice tone="warn">{error}</Notice>}
+      {error && !managersOnly && <Notice tone="warn">{error}</Notice>}
+      {!managersOnly && (
       <div className="gw-members-filter">
         <TextInput value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label="그룹웨어 직원 검색" />
       </div>
+      )}
       <table className="its-table-hover member-table gw-member-table">
         <thead>
           <tr>
@@ -87,12 +96,12 @@ export const GwMembers: React.FC = () => {
         </thead>
         <tbody>
           {!list ? (
-            <SkelRows rows={5} widths={['5rem', '4rem', '6rem', '5rem', '6rem', '4rem']} />
+            <SkelRows rows={managersOnly ? 2 : 5} widths={['5rem', '4rem', '6rem', '5rem', '6rem', '4rem']} />
           ) : (
             list.map((r) => {
               const mine = r.id === myGwId;
               // 운영자 지정·해제는 소유자만 — 운영자는 뷰어·차단 사이만 바꾼다
-              const canEdit = !mine && (isSuperAdmin || r.role !== 'manager');
+              const canEdit = !managersOnly && !mine && (isSuperAdmin || r.role !== 'manager');
               const options = isSuperAdmin ? ALL_OPTIONS : ALL_OPTIONS.filter((o) => o.value !== 'manager');
               return (
                 <tr key={r.id} className={r.role === 'blocked' ? 'is-blocked' : undefined}>
@@ -123,7 +132,7 @@ export const GwMembers: React.FC = () => {
           )}
         </tbody>
       </table>
-      {list && list.length === 0 && !error && <EmptyState message={query ? '찾는 직원이 없습니다.' : '그룹웨어 직원 명단이 비어 있습니다.'} />}
+      {list && list.length === 0 && !error && <EmptyState message={managersOnly ? '운영자로 지정한 그룹웨어 직원이 없습니다. 위 그룹웨어 직원 표에서 등급을 운영자로 바꾸면 여기에 나옵니다.' : query ? '찾는 직원이 없습니다.' : '그룹웨어 직원 명단이 비어 있습니다.'} />}
       {change && (
         <ConfirmDialog
           open

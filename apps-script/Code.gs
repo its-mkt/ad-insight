@@ -1565,7 +1565,7 @@ function accessOf_(accessToken) {
  * 그룹웨어 열람 토큰 확인 (cafe24 빌드, 2026-12-02) — gw.아이디.만료(유닉스 초).서명(HMAC-SHA256 hex)
  * 서명은 cafe24 의 gw-auth.php 가 그룹웨어 서버 세션을 확인한 뒤 만들고, 진짜인지도 gw-auth.php?verify= 에 묻는다 (비밀값은 cafe24 서버에만 둔다).
  * 확인 결과는 토큰 만료까지(최대 6시간) 캐시해 같은 토큰으로 다시 묻지 않는다.
- * 그룹웨어 임직원은 뷰어(member)로만 연다 — 원문(고객 정보)·관리 화면은 its.itket.com 의 승인 계정만
+ * 그룹웨어 임직원은 뷰어(member)로만 연다 — 원문(고객 정보)·관리 화면은 운영자 등급·관리자 로그인만
  */
 const GW_VERIFY_URL_ = 'https://itketweb.cafe24.com/its/ad-insight/gw-auth.php';
 function gwAccessOf_(token) {
@@ -1710,7 +1710,7 @@ function notifyAccessRequest_(email, name, team) {
 }
 /** 관리자 알림 공통 — Teams 카드(제목·항목·안내·버튼) + 관리자 메일(제목·본문 + 계정 관리 화면 주소). 실패해도 저장 결과는 그대로 */
 function sendAccessNotice_(n) {
-  const url = 'https://its.itket.com/ad-insight/itket/members'; // 계정 관리 (관리자 등급도 열 수 있는 화면)
+  const url = 'https://itketweb.cafe24.com/its/ad-insight/itket/members'; // 계정 관리 (2026-12-02 its.itket.com 주소를 닫고 cafe24 로 옮김)
   const hook = PROPS.getProperty('TEAMS_WEBHOOK_URL');
   if (hook) {
     try {
@@ -1889,7 +1889,7 @@ function recentPasswordLogin_(accessToken, sec) {
   }
 }
 /** 비밀번호 재설정 안내 메일의 바로가기 — 접속하면 로그인 창이 '비밀번호 찾기'로 열린다 */
-const PASSWORD_GUIDE_URL_ = 'https://its.itket.com/ad-insight/itket/summary?reset=1';
+const PASSWORD_GUIDE_URL_ = 'https://itketweb.cafe24.com/its/ad-insight/itket/summary?reset=1';
 /**
  * 최고 관리자·관리자 — 승인된 계정에 비밀번호 재설정 안내 메일을 보낸다 (계정 관리 설정 메뉴).
  * 비밀번호는 보거나 바꾸지 않는다 — 본인이 '비밀번호 찾기'에서 메일 인증번호로 새로 정한다.
