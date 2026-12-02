@@ -18,6 +18,7 @@ import { OwnerTransferModal } from './OwnerTransferModal';
 import { RoleChangeModal, type RoleChange } from './RoleChangeModal';
 import { MemberEditModal, type MemberEditTarget } from './MemberEditModal';
 import { decideMember, deleteMember, loadMembers, sendPasswordGuide, useMembers, type MemberRole, type MemberStatus } from '../../hooks/useMembers';
+import { ROLE_LABEL as ROLE_LABEL_ALL, ROLE_TIP } from '../../lib/permissions';
 
 const STATUS_TEXT: Record<MemberStatus, { label: string; level: StatusLevel }> = {
   pending: { label: '승인 대기', level: 'neutral' },
@@ -36,7 +37,7 @@ const STATUS_TITLE: Record<MemberStatus, string> = {
 /** 요청·처리 시각 '2026-11-19 13:37' → '26.11.19 13:37' (칸을 좁게, 전체 값은 마우스를 올리면) */
 const shortAt = (at: string) => (at ? at.slice(2, 16).replace(/-/g, '.') : '–');
 
-const ROLE_TEXT: Record<MemberRole, string> = { member: '뷰어', manager: '운영자' };
+const ROLE_TEXT: Record<MemberRole, string> = { member: ROLE_LABEL_ALL.member!, manager: ROLE_LABEL_ALL.manager! };
 const ROLE_OPTIONS: DropdownOption<MemberRole>[] = [
   { value: 'member', label: ROLE_TEXT.member, title: '대시보드만' },
   { value: 'manager', label: ROLE_TEXT.manager, title: '대시보드 + 원문 데이터·계정 관리·이용 현황·데이터 연결' },
@@ -92,7 +93,7 @@ export const MemberApprovals: React.FC<MemberApprovalsProps> = ({ title = '가�
             <Th className="col-mem-team">팀</Th>
             <Th className="col-mem-email">이메일</Th>
             <Th className="col-mem-status">상태</Th>
-            <Th className="col-mem-role" tip="등급|뷰어: 대시보드만 · 운영자: 대시보드와 원문 데이터·계정 관리·이용 현황·데이터 연결 (소유자만 바꿀 수 있습니다)">등급</Th>
+            <Th className="col-mem-role" tip={`등급|${ROLE_TIP} (이메일 계정의 등급은 소유만 바꿀 수 있습니다)`}>등급</Th>
             <Th className="col-mem-date">요청</Th>
             <Th className="col-mem-date">처리</Th>
             <Th className="col-mem-actions">관리</Th>

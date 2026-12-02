@@ -2,15 +2,16 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { currentAccessToken, postAuthedAction } from '../lib/access';
 import { SUPABASE_URL } from '../lib/supabase';
 import { showToast } from '../components/common/Toast';
+import { GW_AUTH } from '../lib/gwAuth';
 
 /**
  * 그룹웨어 직원 명단과 등급 (계정 관리, cafe24 빌드 전용 — 2026-12-02 사용자 결정).
  * 명단(이름·부서·직급)은 같은 서버의 gw-auth.php?members 가 그룹웨어 DB 에서 읽어 주고(웹앱이 관리자로 확인한 요청만),
- * 등급(뷰어·운영자·차단)은 수집기 웹앱의 gw_roles 탭, 마지막 접속은 이용 기록(서버 함수 usage-gw)에서 받는다
+ * 등급(일반·전체·관리·차단)은 수집기 웹앱의 gw_roles 탭, 마지막 접속은 이용 기록(서버 함수 usage-gw)에서 받는다
  */
 
-/** 그룹웨어 직원 등급 — member(뷰어) · manager(운영자) · blocked(차단) */
-export type GwRole = 'member' | 'manager' | 'blocked';
+import { gwRoleLabel, type GwRole } from '../lib/permissions';
+export type { GwRole };
 
 export interface GwMemberRow {
   /** 그룹웨어 아이디 (소문자) */
@@ -81,17 +82,25 @@ export function loadGwMembers(): Promise<void> {
   loading = (async () => {
     setState({ error: '', refreshing: true });
     const token = await currentAccessToken();
+    // 직원 명단(gw-auth.php)은 cafe24 에만 있다 — 그 밖(로컬 개발 서버)에서는 등급을 정한 직원만 등급 시트 값으로 채운다
     const [staff, roles, last] = await Promise.all([
-      fetchStaff(token).catch(() => null),
-      postAuthedAction<{ roles?: { gw_id: string; role: GwRole }[] }>('listGwRoles'),
+      GW_AUTH ? fetchStaff(token).catch(() => null) : Promise.resolve([]),
+      postAuthedAction<{ roles?: { gw_id: string; role: GwRole; name?: string }[] }>('listGwRoles'),
       fetchLast(token),
     ]);
     if (!staff) {
       setState({ error: '그룹웨어 직원 명단을 불러오지 못했습니다.', rows: state.rows ?? [] });
       return;
     }
-    if (roles.error) setState({ error: '직원 등급을 불러오지 못했습니다. 모두 뷰어로 보입니다.' });
+    if (roles.error) setState({ error: '직원 등급을 불러오지 못했습니다. 모두 일반으로 보입니다.' });
     const roleOf = new Map((roles.roles || []).map((r) => [r.gw_id, r.role]));
+    if (!GW_AUTH) {
+      setState({
+        rows: (roles.roles || []).map((r) => ({ id: r.gw_id, name: r.name || '', company: '', team: '', position: '', role: r.role, lastAt: last[r.gw_id] || '' })),
+        checkedAt: nowHm(),
+      });
+      return;
+    }
     setState({
       rows: staff.map((m) => ({ ...m, role: roleOf.get(m.id) || 'member', lastAt: last[m.id] || '' })),
       checkedAt: nowHm(),
@@ -103,25 +112,24 @@ export function loadGwMembers(): Promise<void> {
   return loading;
 }
 
-const ROLE_DONE: Record<GwRole, string> = { member: '뷰어로', manager: '운영자로', blocked: '차단으로' };
 
-/** 등급 바꾸기 — 운영자 지정·해제는 소유자만, 운영자는 뷰어의 차단·차단 풀기만 (웹앱도 같은 규칙으로 막는다) */
+/** 등급 바꾸기 — 바꿀 수 있는 범위는 lib/permissions 의 gwRoleTargets (웹앱도 같은 규칙으로 막는다) */
 export async function setGwRole(row: Pick<GwMemberRow, 'id' | 'name'>, role: GwRole): Promise<void> {
   setState({ busy: row.id });
   const res = await postAuthedAction('setGwRole', { gw_id: row.id, role, name: row.name });
   setState({ busy: '' });
   if (res.error) {
     showToast(
-      res.error === 'forbidden' ? '이 직원의 등급을 바꿀 권한이 없습니다. 운영자 지정·해제는 소유자만 할 수 있습니다.' : res.error === 'self' ? '내 등급은 바꿀 수 없습니다.' : '바꾸지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
+      res.error === 'forbidden' ? '이 직원의 등급을 바꿀 권한이 없습니다. (전체: 일반→전체 승급과 일반 차단·해제만 · 관리: 관리 지정·해제는 소유만)' : res.error === 'self' ? '내 등급은 바꿀 수 없습니다.' : '바꾸지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
       'error'
     );
     return;
   }
-  showToast(`${row.name || row.id} 님을 ${ROLE_DONE[role]} 바꿨습니다.`);
+  showToast(`${row.name || row.id} 님을 ${gwRoleLabel(role)} 등급으로 바꿨습니다.`);
   setState({ rows: state.rows?.map((r) => (r.id === row.id ? { ...r, role } : r)) ?? null });
 }
 
-/** 그룹웨어 직원 명단 상태 — 처음 쓸 때 한 번 받는다 (enabled 가 false 면 받지 않는다 — cafe24 빌드가 아니면 명단 주소가 없다) */
+/** 그룹웨어 직원 명단 상태 — 처음 쓸 때 한 번 받는다 (enabled 가 false 면 받지 않는다). cafe24 밖에서는 등급을 정한 직원만 (회사·부서·직급 없이) */
 export function useGwMembers(enabled = true): GwMembersState {
   const snap = useSyncExternalStore(subscribe, () => state);
   useEffect(() => {

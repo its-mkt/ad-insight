@@ -15,7 +15,8 @@ import { Th } from '../components/common/Th';
 import { View } from '../components/common/View';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { loadUsageStats, USAGE_TRACKING_ON, type UsageByAccount, type UsageDay, type UsageStats } from '../lib/usage';
-import { useGwMembers, type GwRole } from '../hooks/useGwMembers';
+import { useGwMembers } from '../hooks/useGwMembers';
+import { ROLE_LABEL, ROLE_TIP, gwRoleLabel } from '../lib/permissions';
 import { useMembers } from '../hooks/useMembers';
 import { GW_AUTH } from '../lib/gwAuth';
 import { addDays, daysBetween, toDayKey, type DayRange } from '../utils/dayRange';
@@ -26,7 +27,6 @@ import { usagePeriodOf } from '../utils/usagePeriod';
 
 const TITLE = '이용 현황';
 
-const GW_ROLE_LABEL: Record<GwRole, string> = { member: '뷰어', manager: '운영자', blocked: '차단' };
 
 /** 계정별 표 한 줄에 보여 줄 계정 정보 — 이용 기록에 없거나 옛 기록이면 지금 명단(그룹웨어 직원·가입 계정)으로 채운다 */
 interface AccountInfo {
@@ -73,7 +73,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   const [tab, setTab] = useState<UsageTab>('accounts');
   const [trendMode, setTrendMode] = useChartTableMode();
   // 계정별 표의 회사·부서·직급·등급 — 그룹웨어 직원 명단(cafe24)과 가입 계정 명단에서 지금 값을 가져온다
-  const gw = useGwMembers(GW_AUTH);
+  const gw = useGwMembers();
   const members = useMembers();
   const accountInfo = useMemo(() => {
     const gwById = new Map((gw.rows || []).map((r) => [r.id, r]));
@@ -90,12 +90,13 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
           company: m?.company || a.company,
           team: m?.team || a.team,
           position: m?.position || a.position,
-          role: m ? GW_ROLE_LABEL[m.role] : gw.rows ? '퇴사·명단 없음' : '',
+          // cafe24 밖(로컬)은 등급을 정한 직원만 받으므로, 없으면 뷰어
+          role: m ? gwRoleLabel(m.role) : !gw.rows ? '' : GW_AUTH ? '퇴사·명단 없음' : gwRoleLabel('member'),
         };
       }
       const email = a.email.toLowerCase();
       const m = memberByEmail.get(email);
-      const role = owners.has(email) ? '소유자' : !m ? '' : m.status === 'revoked' ? '해제' : m.status !== 'approved' ? '승인 전' : m.role === 'manager' ? '운영자' : '뷰어';
+      const role = owners.has(email) ? ROLE_LABEL.admin! : !m ? '' : m.status === 'revoked' ? '해제' : m.status !== 'approved' ? '승인 전' : ROLE_LABEL[m.role === 'manager' ? 'manager' : 'member']!;
       return { name: a.name || email.split('@')[0] || '(알 수 없음)', id: a.email, idTitle: '관리자 로그인 이메일', company: a.company, team: a.team, position: a.position, role };
     };
   }, [gw.rows, members.rows, members.owners]);
@@ -323,9 +324,9 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                 <table className="its-table-hover usage-table usage-accounts">
                   <colgroup>
                     <col className="col-us-name" />
-                    <col />
+                    <col className="col-us-id" />
                     <col className="col-us-company" />
-                    <col className="col-us-team" />
+                    <col />
                     <col className="col-us-role" />
                     <col className="col-us-count" />
                     <col className="col-us-count" />
@@ -338,7 +339,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <Th tip="아이디|그룹웨어 로그인은 그룹웨어 아이디, 관리자 로그인은 이메일">아이디</Th>
                       <Th>회사</Th>
                       <Th>부서</Th>
-                      <Th tip="등급|지금 계정 관리에 정해진 등급 (소유자·운영자·뷰어·차단)">등급</Th>
+                      <Th tip={`등급|지금 계정 관리에 정해진 등급 — ${ROLE_TIP}`}>등급</Th>
                       <Th className="its-num" tip="이용한 날|그 계정으로 로그인해 화면을 연 날 수 (펼친 줄은 그 화면을 연 날 수)">이용한 날</Th>
                       <Th className="its-num">페이지뷰</Th>
                       <Th className="its-num">총 체류시간</Th>

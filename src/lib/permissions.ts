@@ -1,0 +1,73 @@
+import type { AccessRole } from './access';
+
+/**
+ * 등급별 권한 — 화면이 "무엇을 열어 줄지"는 모두 이 표를 본다 (2026-12-02 사용자 결정: 일반·전체·관리·소유 + 차단).
+ * 일반: 대시보드만(설정 · 연동 메뉴 없음) · 전체: 설정 · 연동을 보지만 표준 카테고리는 못 고치고, 직원 등급은 일반→전체 승급과 일반 차단·해제만
+ * · 관리: 소유 넘기기·관리 지정 외 모두 · 소유: 모두 (1명)
+ * 권한을 바꾸려면 이 표와 수집기 웹앱(apps-script/Code.gs 의 ROLE_PERMS_), 서버 함수(usage-gw·ai-insight)의 등급 목록을 함께 고친다.
+ *
+ * raw     원문 데이터 — 고객 정보, 진행 중인 달의 오늘 값, 고객사 이름 검색
+ * usage   이용 현황 화면
+ * members 계정 관리 화면 (직원 등급 지정·차단)
+ * data    데이터 연결 화면
+ * sources 견적 원본 관리 화면
+ * categories 견적 원본의 표준 카테고리 수정·저장
+ */
+export type Permission = 'raw' | 'usage' | 'members' | 'data' | 'sources' | 'categories';
+
+const ROLE_PERMISSIONS: Partial<Record<AccessRole, readonly Permission[]>> = {
+  admin: ['raw', 'usage', 'members', 'data', 'sources', 'categories'],
+  manager: ['raw', 'usage', 'members', 'data', 'sources', 'categories'],
+  full: ['raw', 'usage', 'members', 'data', 'sources'],
+  member: [],
+};
+
+/** 그 등급이 이 권한을 갖는지 */
+export const can = (role: AccessRole | null, perm: Permission): boolean => !!role && !!ROLE_PERMISSIONS[role]?.includes(perm);
+
+/** 화면에 보이는 등급 이름 */
+export const ROLE_LABEL: Partial<Record<AccessRole, string>> = {
+  admin: '소유',
+  manager: '관리',
+  full: '전체',
+  member: '일반',
+  revoked: '차단',
+};
+
+/** 등급 한 줄 설명 (등급 옆 ⓘ) */
+export const ROLE_DESC: Partial<Record<AccessRole, string>> = {
+  member: '대시보드 (고객 정보 가림, 진행 중인 달은 어제까지)',
+  full: '설정 · 연동까지 보기 (표준 카테고리 수정 불가, 등급은 일반→전체 승급과 일반 차단·해제만)',
+  manager: '모든 기능 (관리 지정·해제와 소유 넘기기는 불가)',
+  admin: '모든 기능, 1명',
+  revoked: '열람 불가',
+};
+
+/** ⓘ 설명 한 덩어리 — "일반: … · 전체: … · 관리: … · 소유: … · 차단: …" */
+export const ROLE_TIP = (['member', 'full', 'manager', 'admin', 'revoked'] as const).map((r) => `${ROLE_LABEL[r]}: ${ROLE_DESC[r]}`).join(' · ');
+
+/** 설정·운영 화면 → 그 화면을 여는 권한 (사이드바 '설정 · 연동' 과 주소로 들어올 때 막기에 함께 쓴다) */
+export const VIEW_PERMISSION = { data: 'data', admin: 'sources', members: 'members', usage: 'usage' } as const satisfies Record<string, Permission>;
+export type PermissionViewId = keyof typeof VIEW_PERMISSION;
+export const isPermissionView = (view: string): view is PermissionViewId => view in VIEW_PERMISSION;
+
+/** 그룹웨어 직원 등급 (수집기 웹앱 gw_roles 탭의 값) — member 일반 · full 전체 · manager 관리 · blocked 차단 */
+export type GwRole = 'member' | 'full' | 'manager' | 'blocked';
+/** 그룹웨어 등급 → 열람 권한 (웹앱 gwRoleAccess_ 와 같음) */
+export const GW_ROLE_ACCESS: Record<GwRole, AccessRole> = { member: 'member', full: 'full', manager: 'manager', blocked: 'revoked' };
+/** 그룹웨어 등급의 화면 이름 */
+export const gwRoleLabel = (role: GwRole): string => ROLE_LABEL[GW_ROLE_ACCESS[role]] || role;
+/** 계정 관리에서 고를 수 있는 순서 (등급이 낮은 것부터) */
+export const GW_ROLE_ORDER: readonly GwRole[] = ['member', 'full', 'manager', 'blocked'];
+/**
+ * 내 등급(actor)이 직원의 등급을 from → 무엇으로 바꿀 수 있는지 (from 제외, 순서는 GW_ROLE_ORDER). 웹앱 gwRoleTargets_ 와 같은 규칙.
+ * 소유: 모두 · 관리: 관리가 아닌 직원을 일반·전체·차단 사이로 · 전체: 일반→전체·차단, 차단→일반 (강등 불가) · 그 밖: 없음
+ */
+export function gwRoleTargets(actor: AccessRole | null, from: GwRole): GwRole[] {
+  const to: readonly GwRole[] =
+    actor === 'admin' ? GW_ROLE_ORDER
+    : actor === 'manager' ? (from === 'manager' ? [] : ['member', 'full', 'blocked'])
+    : actor === 'full' ? (from === 'member' ? ['full', 'blocked'] : from === 'blocked' ? ['member'] : [])
+    : [];
+  return to.filter((r) => r !== from);
+}

@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-import { ACCESS_CHANGED_EVENT, type AccessRole, canViewRole, isStaffRole, postAuthedAction, postMemberAction } from '../lib/access';
+import { ACCESS_CHANGED_EVENT, type AccessRole, canViewRole, postAuthedAction, postMemberAction } from '../lib/access';
+import { can, type Permission } from '../lib/permissions';
 import {
   DEV_ACCOUNT_ERROR,
   RATE_LIMITED_TEXT,
@@ -61,8 +62,10 @@ interface AuthContextType {
   user: AuthUser | null;
   /** 저장된 로그인과 열람 권한을 확인하는 중 */
   loading: boolean;
-  /** 최고 관리자·관리자로 로그인했는지 — 원문 데이터·설정 화면이 열린다 (예전부터 쓰던 이름이라 그대로 둔다) */
+  /** 원문 데이터를 보는 등급인지 (소유·관리·전체) — 고객 정보·오늘 값 (예전부터 쓰던 이름이라 그대로 둔다) */
   isLoggedIn: boolean;
+  /** 지금 등급이 이 권한을 갖는지 — 등급별 권한 표는 lib/permissions */
+  can: (perm: Permission) => boolean;
   /** 최고 관리자인지 — 견적 원본 관리 화면·계정 등급 변경·계정 삭제 */
   isSuperAdmin: boolean;
   /** 로그인했는지 (권한과 상관없이) */
@@ -420,7 +423,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         user,
         loading: sessionLoading || roleLoading,
-        isLoggedIn: isStaffRole(role),
+        isLoggedIn: can(role, 'raw'),
+        can: (perm: Permission) => can(role, perm),
         isSuperAdmin: role === 'admin',
         isSignedIn: !!user,
         role,

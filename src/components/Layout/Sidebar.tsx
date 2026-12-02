@@ -3,6 +3,7 @@ import type { DashboardData, SiteId, SyncStatus, ViewId } from '../../types/dash
 import { SegmentedControl, type SegmentOption } from '../common/SegmentedControl';
 import { SITE_ENABLED } from '../../utils/route';
 import { useAuth } from '../../context/AuthContext';
+import { isPermissionView, VIEW_PERMISSION } from '../../lib/permissions';
 import { Activity, ChartColumnIncreasing, ChartLine, ClipboardList, Database, DollarSign, FileText, LayoutGrid, MonitorSmartphone, Search, ShoppingCart, UserCog, type LucideIcon } from 'lucide-react';
 import { AppSidebar, NavItem as ItsNavItem, NavSection } from '@its-mkt/its-ui';
 import { useMembers } from '../../hooks/useMembers';
@@ -115,9 +116,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSiteChange,
   preview,
 }) => {
-  const { isLoggedIn, isSuperAdmin } = useAuth();
-  // 계정 관리 메뉴 옆 승인 대기 건수 — 관리자로 로그인했을 때만 명단을 받는다
-  const { pending } = useMembers(isLoggedIn);
+  const { can } = useAuth();
+  // 계정 관리 메뉴 옆 승인 대기 건수 — 계정 관리 권한이 있을 때만 명단을 받는다
+  const { pending } = useMembers(can('members'));
+  // 설정 · 연동 — 등급에 있는 화면만 (권한 표는 lib/permissions)
+  const adminItems = ADMIN_NAV_ITEMS.filter((item) => isPermissionView(item.id) && can(VIEW_PERMISSION[item.id]));
   const live = status === 'live';
   const navButton = (item: NavItem) => (
     <ItsNavItem
@@ -206,10 +209,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <NavSection title="대시보드" className="toc">
         {NAV_ITEMS.map(navButton)}
       </NavSection>
-      {/* 설정·연동은 로그인한 관리자에게만 보인다 (주소로 들어오는 경우는 App 에서 막는다) */}
-      {isLoggedIn && (
+      {/* 설정·연동은 등급에 있는 화면만 보인다 (주소로 들어오는 경우는 App 에서 막는다) */}
+      {adminItems.length > 0 && (
         <NavSection title="설정 · 연동" className="toc">
-          {ADMIN_NAV_ITEMS.filter((item) => isSuperAdmin || item.id !== 'admin').map(navButton)}
+          {adminItems.map(navButton)}
         </NavSection>
       )}
     </AppSidebar>

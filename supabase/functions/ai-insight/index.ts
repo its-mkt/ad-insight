@@ -17,7 +17,7 @@ const WHOAMI_URL =
 /** 호출을 허용할 화면 주소 */
 const ALLOWED_ORIGINS = ['https://its.itket.com', 'https://itketweb.cafe24.com', 'http://localhost:2000', 'http://127.0.0.1:2000'];
 
-const VIEW_ROLES = new Set(['admin', 'manager', 'member']);
+const VIEW_ROLES = new Set(['admin', 'manager', 'full', 'member']); // 대시보드를 보는 등급 (전체 full 은 2026-12-02 추가)
 
 /** 답을 저장할 사이트 */
 const SITES = new Set(['itket', 'oncore']);
