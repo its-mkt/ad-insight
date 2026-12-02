@@ -126,34 +126,25 @@ session_start();
 $cookieId = isset($_COOKIE['ITS_ID']) ? (string) $_COOKIE['ITS_ID'] : '';
 $id = isset($_SESSION['ITS_USERID']) ? (string) $_SESSION['ITS_USERID'] : '';
 if ($id !== '' && strtolower($cookieId) !== strtolower($id)) $id = '';
-// (임시) ?diag=1 — 어느 확인이 실패하는지 예/아니오만 돌려준다 (값·아이디는 내보내지 않음)
-$diag = array('session' => $id !== '', 'cookie' => $cookieId !== '', 'cookieOk' => (bool) preg_match('/^[A-Za-z0-9_]{2,30}$/', $cookieId));
 // 서버 세션은 약 24분이면 사라지고 그룹웨어 쿠키는 하루 간다 — 세션이 없으면 그룹웨어 로그인 기록(ITSlogin_log)으로 확인한다:
 // 쿠키의 아이디가 최근 24시간 안에 지금 접속한 IP 에서 로그인했고 퇴사(retired=Y)가 아니면 통과 (쿠키만 위조해서는 바깥에서 못 들어온다)
-if (($id === '' || isset($_GET['diag'])) && preg_match('/^[A-Za-z0-9_]{2,30}$/', $cookieId)) {
+if ($id === '' && preg_match('/^[A-Za-z0-9_]{2,30}$/', $cookieId)) {
   include $_SERVER['DOCUMENT_ROOT'] . '/config/db_info.php';
   include $_SERVER['DOCUMENT_ROOT'] . '/config/db_connect.php';
-  $diag['db'] = isset($DB_CONNECT) && $DB_CONNECT ? true : false;
   if (isset($DB_CONNECT) && $DB_CONNECT) {
-    if (!empty($_SERVER['HTTP_CLIENT_IP'])) $ip = $_SERVER['HTTP_CLIENT_IP'];
-    elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) { $ips = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']); $ip = trim($ips[0]); }
-    else $ip = $_SERVER['REMOTE_ADDR'];
+    // 접속 IP — 머리글(X-Forwarded-For 등)은 누구나 꾸밀 수 있어, 서버 앞 프록시(사설 IP)를 거쳐 온 경우에만 믿는다
+    $ip = $_SERVER['REMOTE_ADDR'];
+    if (preg_match('/^(10\\.|127\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)/', $ip) && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) { $ips = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']); $ip = trim($ips[0]); }
     $sid = mysql_real_escape_string($cookieId, $DB_CONNECT);
     $sip = mysql_real_escape_string($ip, $DB_CONNECT);
     $since = date('Y-m-d H:i:s', time() - 86400);
     $r1 = mysql_query("SELECT ID FROM ITSlogin_log WHERE ID = '{$sid}' AND action = 'IN' AND ip = '{$sip}' AND wdate >= '{$since}' LIMIT 1", $DB_CONNECT);
     $r2 = mysql_query("SELECT UID FROM ITSmember_tb WHERE ID = '{$sid}' AND retired = 'Y' LIMIT 1", $DB_CONNECT);
-    $r3 = mysql_query("SELECT ID FROM ITSlogin_log WHERE ID = '{$sid}' AND action = 'IN' AND wdate >= '{$since}' LIMIT 1", $DB_CONNECT);
     $hit = $r1 && mysql_fetch_array($r1);
     $ret = $r2 && mysql_fetch_array($r2);
-    $diag['logAny24h'] = (bool) ($r3 && mysql_fetch_array($r3));
-    $diag['logSameIp'] = (bool) $hit;
-    $diag['retired'] = (bool) $ret;
-    $diag['queryOk'] = (bool) $r1;
-    if ($hit && !$ret && $id === '') $id = $cookieId;
+    if ($hit && !$ret) $id = $cookieId;
   }
 }
-if (isset($_GET['diag'])) { echo json_encode($diag); exit; }
 if ($id === '' || !preg_match('/^[A-Za-z0-9_]{2,30}$/', $id)) {
   header('HTTP/1.1 401 Unauthorized');
   echo '{"error":"login_required","login":"/its2/login.php"}';
