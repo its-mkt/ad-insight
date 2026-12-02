@@ -27,8 +27,8 @@ const REMOTE_DIR = `${REMOTE_PARENT}/ad-insight`;
 const APP_BASE = '/its/ad-insight/';
 const HOSTKEY_FILE = path.join(os.homedir(), '.ad-insight-cafe24-hostkey');
 /**
- * 그룹웨어 열람 토큰 서명 비밀값 (gw-auth.php ↔ 수집기 웹앱 GW_SECRET) — 이 PC 에 한 번 만들어 두고, 서버에는 웹 폴더 밖(계정 홈)에 올린다.
- * 저장소에 넣지 않는다. 웹앱 스크립트 속성 GW_SECRET 에도 같은 값을 넣어야 데이터가 열린다
+ * 그룹웨어 열람 토큰 서명 비밀값 (gw-auth.php 만 쓴다) — 이 PC 에 한 번 만들어 두고, 서버에는 웹 폴더 밖(계정 홈)에 올린다.
+ * 저장소에 넣지 않는다. 수집기 웹앱은 비밀값 없이 gw-auth.php?verify= 로 토큰을 확인한다
  */
 const GW_SECRET_FILE = path.join(os.homedir(), '.ad-insight-gw-secret');
 const GW_SECRET_REMOTE = 'ad-insight-gw-secret.php';
@@ -154,11 +154,10 @@ try {
   const gwSecret = fs.readFileSync(GW_SECRET_FILE, 'utf8').trim();
   if (!(await sftp.exists(GW_SECRET_REMOTE))) {
     await sftp.put(Buffer.from(`<?php
-// 광고 인사이트 그룹웨어 열람 토큰 서명 비밀값 — scripts/deploy-cafe24.mjs 가 올린다. 수집기 웹앱 GW_SECRET 과 같은 값
+// 광고 인사이트 그룹웨어 열람 토큰 서명 비밀값 — scripts/deploy-cafe24.mjs 가 올린다 (gw-auth.php 가 읽는다)
 return '${gwSecret}';
 `), GW_SECRET_REMOTE);
     console.log(`  ↑ ~/${GW_SECRET_REMOTE} (웹 폴더 밖)`);
-    console.log(`  ※ 수집기 웹앱 스크립트 속성 GW_SECRET 에 ${GW_SECRET_FILE} 의 값을 넣어야 데이터가 열립니다`);
   }
   const made = new Set();
   for (const rel of files) {

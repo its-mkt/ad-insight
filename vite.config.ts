@@ -99,13 +99,30 @@ const GW_AUTH = APP_BASE.startsWith('/its/');
 /**
  * 그룹웨어 세션 확인 PHP — 그룹웨어 로그인(/its2/lib/login.php)이 서버 세션에 남기는 ITS_USERID 를 보고(쿠키만으로는 믿지 않는다),
  * 로그인했으면 12시간짜리 열람 토큰(gw.아이디.만료.서명)을 준다. 서명 비밀값은 웹 폴더 밖 ad-insight-gw-secret.php 에 둔다 (저장소에 넣지 않음).
+ * ?verify=토큰 은 수집기 웹앱이 토큰이 진짜인지 묻는 곳 — 비밀값을 웹앱에 나눠 두지 않으려고 서명 확인은 여기서만 한다.
  * 그룹웨어 서버가 옛 PHP(5.x)라 http_response_code·?? 같은 새 문법을 쓰지 않는다
  */
 const GW_AUTH_PHP = `<?php
 // vite build 가 만든다 (vite.config.ts) — 그룹웨어 로그인 확인 후 광고 인사이트 열람 토큰 발급
-session_start();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
+function gwSecret() {
+  $f = dirname($_SERVER['DOCUMENT_ROOT']) . '/ad-insight-gw-secret.php';
+  $s = file_exists($f) ? include $f : '';
+  return (is_string($s) && strlen($s) >= 32) ? $s : '';
+}
+// 수집기 웹앱의 토큰 확인 — {"ok":true,"id":"…"} 또는 {"ok":false}
+if (isset($_GET['verify'])) {
+  $t = (string) $_GET['verify'];
+  $secret = gwSecret();
+  $ok = false;
+  if ($secret !== '' && preg_match('/^gw\.([a-z0-9_]{2,30})\.(\d{9,11})\.([0-9a-f]{64})$/', $t, $m) && (int) $m[2] > time()) {
+    $ok = hash_hmac('sha256', $m[1] . '.' . $m[2], $secret) === $m[3];
+  }
+  echo $ok ? json_encode(array('ok' => true, 'id' => $m[1], 'exp' => (int) $m[2])) : '{"ok":false}';
+  exit;
+}
+session_start();
 $id = isset($_SESSION['ITS_USERID']) ? (string) $_SESSION['ITS_USERID'] : '';
 $cookieId = isset($_COOKIE['ITS_ID']) ? (string) $_COOKIE['ITS_ID'] : '';
 if ($id === '' || strtolower($cookieId) !== strtolower($id) || !preg_match('/^[A-Za-z0-9_]{2,30}$/', $id)) {
@@ -113,9 +130,8 @@ if ($id === '' || strtolower($cookieId) !== strtolower($id) || !preg_match('/^[A
   echo '{"error":"login_required","login":"/its2/login.php"}';
   exit;
 }
-$secretFile = dirname($_SERVER['DOCUMENT_ROOT']) . '/ad-insight-gw-secret.php';
-$secret = file_exists($secretFile) ? include $secretFile : '';
-if (!is_string($secret) || strlen($secret) < 32) {
+$secret = gwSecret();
+if ($secret === '') {
   header('HTTP/1.1 500 Internal Server Error');
   echo '{"error":"not_configured"}';
   exit;

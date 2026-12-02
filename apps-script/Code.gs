@@ -1563,19 +1563,30 @@ function accessOf_(accessToken) {
 }
 /**
  * 그룹웨어 열람 토큰 확인 (cafe24 빌드, 2026-12-02) — gw.아이디.만료(유닉스 초).서명(HMAC-SHA256 hex)
- * 서명은 cafe24 의 gw-auth.php 가 그룹웨어 서버 세션을 확인한 뒤 만든다. 비밀값은 스크립트 속성 GW_SECRET (cafe24 의 ad-insight-gw-secret.php 와 같은 값).
+ * 서명은 cafe24 의 gw-auth.php 가 그룹웨어 서버 세션을 확인한 뒤 만들고, 진짜인지도 gw-auth.php?verify= 에 묻는다 (비밀값은 cafe24 서버에만 둔다).
+ * 확인 결과는 토큰 만료까지(최대 6시간) 캐시해 같은 토큰으로 다시 묻지 않는다.
  * 그룹웨어 임직원은 뷰어(member)로만 연다 — 원문(고객 정보)·관리 화면은 its.itket.com 의 승인 계정만
  */
+const GW_VERIFY_URL_ = 'https://itketweb.cafe24.com/its/ad-insight/gw-auth.php';
 function gwAccessOf_(token) {
-  const secret = PROPS.getProperty('GW_SECRET') || '';
   const m = /^gw\.([a-z0-9_]{2,30})\.(\d{9,11})\.([0-9a-f]{64})$/.exec(String(token));
-  if (!secret || !m) return { role: 'invalid' };
-  if (Number(m[2]) < Date.now() / 1000) return { role: 'invalid' };
-  const sig = Utilities.computeHmacSha256Signature(m[1] + '.' + m[2], secret)
-    .map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); })
-    .join('');
-  if (sig !== m[3]) return { role: 'invalid' };
-  return { email: 'gw:' + m[1], name: m[1], role: 'member' };
+  if (!m) return { role: 'invalid' };
+  const left = Number(m[2]) - Math.floor(Date.now() / 1000);
+  if (left <= 0) return { role: 'invalid' };
+  const acc = { email: 'gw:' + m[1], name: m[1], role: 'member' };
+  const cache = CacheService.getScriptCache(), ck = 'gw:' + m[3];
+  if (cache.get(ck) === m[1]) return acc;
+  let j = null;
+  try {
+    const res = UrlFetchApp.fetch((PROPS.getProperty('GW_VERIFY_URL') || GW_VERIFY_URL_) + '?verify=' + encodeURIComponent(token), { muteHttpExceptions: true });
+    j = JSON.parse(res.getContentText());
+  } catch (e) {
+    // cafe24 에 닿지 못하면 로그인을 다시 받게 하지 않고 '확인 못 함' 으로 둔다 (화면이 다시 시도 안내)
+    return { role: 'unavailable' };
+  }
+  if (!j || j.ok !== true || j.id !== m[1]) return { role: 'invalid' };
+  cache.put(ck, m[1], Math.min(left, 6 * 3600));
+  return acc;
 }
 /** 예전 이름 — 최고 관리자인지만 볼 때 */
 function isAdminToken_(ss, accessToken) { return accessOf_(accessToken).role === 'admin'; }
