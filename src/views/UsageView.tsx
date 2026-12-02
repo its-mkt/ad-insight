@@ -73,7 +73,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   const [tab, setTab] = useState<UsageTab>('accounts');
   const [trendMode, setTrendMode] = useChartTableMode();
   // 계정별 표의 회사·부서·직급·등급 — 그룹웨어 직원 명단(cafe24)과 가입 계정 명단에서 지금 값을 가져온다
-  const gw = useGwMembers(GW_AUTH);
+  const gw = useGwMembers();
   const members = useMembers();
   const accountInfo = useMemo(() => {
     const gwById = new Map((gw.rows || []).map((r) => [r.id, r]));
@@ -90,7 +90,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
           company: m?.company || a.company,
           team: m?.team || a.team,
           position: m?.position || a.position,
-          role: m ? GW_ROLE_LABEL[m.role] : gw.rows ? '퇴사·명단 없음' : '',
+          // cafe24 밖(로컬)은 등급을 정한 직원만 받으므로, 없으면 뷰어
+          role: m ? GW_ROLE_LABEL[m.role] : !gw.rows ? '' : GW_AUTH ? '퇴사·명단 없음' : GW_ROLE_LABEL.member,
         };
       }
       const email = a.email.toLowerCase();

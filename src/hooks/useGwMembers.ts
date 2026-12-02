@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { currentAccessToken, postAuthedAction } from '../lib/access';
 import { SUPABASE_URL } from '../lib/supabase';
 import { showToast } from '../components/common/Toast';
+import { GW_AUTH } from '../lib/gwAuth';
 
 /**
  * 그룹웨어 직원 명단과 등급 (계정 관리, cafe24 빌드 전용 — 2026-12-02 사용자 결정).
@@ -81,9 +82,10 @@ export function loadGwMembers(): Promise<void> {
   loading = (async () => {
     setState({ error: '', refreshing: true });
     const token = await currentAccessToken();
+    // 직원 명단(gw-auth.php)은 cafe24 에만 있다 — 그 밖(로컬 개발 서버)에서는 등급을 정한 직원만 등급 시트 값으로 채운다
     const [staff, roles, last] = await Promise.all([
-      fetchStaff(token).catch(() => null),
-      postAuthedAction<{ roles?: { gw_id: string; role: GwRole }[] }>('listGwRoles'),
+      GW_AUTH ? fetchStaff(token).catch(() => null) : Promise.resolve([]),
+      postAuthedAction<{ roles?: { gw_id: string; role: GwRole; name?: string }[] }>('listGwRoles'),
       fetchLast(token),
     ]);
     if (!staff) {
@@ -92,6 +94,13 @@ export function loadGwMembers(): Promise<void> {
     }
     if (roles.error) setState({ error: '직원 등급을 불러오지 못했습니다. 모두 뷰어로 보입니다.' });
     const roleOf = new Map((roles.roles || []).map((r) => [r.gw_id, r.role]));
+    if (!GW_AUTH) {
+      setState({
+        rows: (roles.roles || []).map((r) => ({ id: r.gw_id, name: r.name || '', company: '', team: '', position: '', role: r.role, lastAt: last[r.gw_id] || '' })),
+        checkedAt: nowHm(),
+      });
+      return;
+    }
     setState({
       rows: staff.map((m) => ({ ...m, role: roleOf.get(m.id) || 'member', lastAt: last[m.id] || '' })),
       checkedAt: nowHm(),
@@ -121,7 +130,7 @@ export async function setGwRole(row: Pick<GwMemberRow, 'id' | 'name'>, role: GwR
   setState({ rows: state.rows?.map((r) => (r.id === row.id ? { ...r, role } : r)) ?? null });
 }
 
-/** 그룹웨어 직원 명단 상태 — 처음 쓸 때 한 번 받는다 (enabled 가 false 면 받지 않는다 — cafe24 빌드가 아니면 명단 주소가 없다) */
+/** 그룹웨어 직원 명단 상태 — 처음 쓸 때 한 번 받는다 (enabled 가 false 면 받지 않는다). cafe24 밖에서는 등급을 정한 직원만 (회사·부서·직급 없이) */
 export function useGwMembers(enabled = true): GwMembersState {
   const snap = useSyncExternalStore(subscribe, () => state);
   useEffect(() => {
