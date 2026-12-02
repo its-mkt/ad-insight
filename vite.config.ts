@@ -116,7 +116,7 @@ if (isset($_GET['verify'])) {
   $t = (string) $_GET['verify'];
   $secret = gwSecret();
   $ok = false;
-  if ($secret !== '' && preg_match('/^gw\.([a-z0-9_]{2,30})\.(\d{9,11})\.([0-9a-f]{64})$/', $t, $m) && (int) $m[2] > time()) {
+  if ($secret !== '' && preg_match('/^gw\\.([a-z0-9_]{2,30})\\.(\\d{9,11})\\.([0-9a-f]{64})$/', $t, $m) && (int) $m[2] > time()) {
     $ok = hash_hmac('sha256', $m[1] . '.' . $m[2], $secret) === $m[3];
   }
   echo $ok ? json_encode(array('ok' => true, 'id' => $m[1], 'exp' => (int) $m[2])) : '{"ok":false}';
@@ -130,7 +130,7 @@ if ($id !== '' && strtolower($cookieId) !== strtolower($id)) $id = '';
 $diag = array('session' => $id !== '', 'cookie' => $cookieId !== '', 'cookieOk' => (bool) preg_match('/^[A-Za-z0-9_]{2,30}$/', $cookieId));
 // 서버 세션은 약 24분이면 사라지고 그룹웨어 쿠키는 하루 간다 — 세션이 없으면 그룹웨어 로그인 기록(ITSlogin_log)으로 확인한다:
 // 쿠키의 아이디가 최근 24시간 안에 지금 접속한 IP 에서 로그인했고 퇴사(retired=Y)가 아니면 통과 (쿠키만 위조해서는 바깥에서 못 들어온다)
-if ($id === '' && preg_match('/^[A-Za-z0-9_]{2,30}$/', $cookieId)) {
+if (($id === '' || isset($_GET['diag'])) && preg_match('/^[A-Za-z0-9_]{2,30}$/', $cookieId)) {
   include $_SERVER['DOCUMENT_ROOT'] . '/config/db_info.php';
   include $_SERVER['DOCUMENT_ROOT'] . '/config/db_connect.php';
   $diag['db'] = isset($DB_CONNECT) && $DB_CONNECT ? true : false;
@@ -150,7 +150,7 @@ if ($id === '' && preg_match('/^[A-Za-z0-9_]{2,30}$/', $cookieId)) {
     $diag['logSameIp'] = (bool) $hit;
     $diag['retired'] = (bool) $ret;
     $diag['queryOk'] = (bool) $r1;
-    if ($hit && !$ret) $id = $cookieId;
+    if ($hit && !$ret && $id === '') $id = $cookieId;
   }
 }
 if (isset($_GET['diag'])) { echo json_encode($diag); exit; }
