@@ -1,5 +1,5 @@
 import type { QuoteRawRow, QuoteRow } from '../../types/dashboard';
-import { originGroupOf, ORIGIN_GROUPS } from '../../utils/quoteOrigin';
+import { originGroupOf } from '../../utils/quoteOrigin';
 import type { GodomallQuotes } from '../types/analytics';
 import { godoCount } from './metrics';
 
@@ -22,12 +22,6 @@ export function siteQuotesOf(quotes: QuoteRow[], quotesRaw: QuoteRawRow[], asOf:
   });
   return { asOf, source: '아이티켓·zbyhp·cadkorea·전화문의 합산', monthly, daily, bySite };
 }
-
-/** 접수처별 건수 (KPI 아래 줄) — 종합 요약과 같은 순서, 0건도 남긴다 */
-export const siteQuoteDetail = (src: GodomallQuotes | null | undefined, month: string): Array<[string, number]> => {
-  const m = src?.bySite?.[month];
-  return m ? ORIGIN_GROUPS.map((g): [string, number] => [g, m[g] ?? 0]) : [];
-};
 
 /**
  * 견적 증감의 비교 값 — 진행 중인 달(자료 마지막 날이 그 달)은 전월 1일~같은 날짜, 마감된 달은 전월 전체 (2026-11-19 사용자 결정, 종합 요약과 같음).

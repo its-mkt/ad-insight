@@ -128,9 +128,6 @@ export function MonthView({
             prevMonthData={prev}
             cmpLabel={cmpLabel}
             suspExcess={sp.excess}
-            godoQuotes={godoQuotes}
-            godoQuotesLoading={godoQuotesLoading}
-            prevKey={prevK}
             onOpenTab={onOpenTab}
           />
 
