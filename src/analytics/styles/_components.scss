@@ -1050,7 +1050,7 @@ td.td-stat {
   }
 }
 
-// 카드 일체형 테이블 (Flush Table Architecture - 이중 박스 해소 및 일체화)
+// 표 카드 — 다른 메뉴 표 카드(its-ui Card + .its-table-wrap)와 같게: 카드 안쪽 여백 안에 제목(h2) → 표 → 각주(.tbl-foot, 공용 TableFootnote 와 같은 모양)
 .card-conversion,
 .card-shop,
 .card-popular-pages,
@@ -1061,35 +1061,24 @@ td.td-stat {
 .card-page-devices,
 .card-page-urls,
 .card-page-events {
-  padding: 0;
-  overflow: hidden;
-
   .card-head-bar,
   > h2 {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    padding: 0.875rem 1.5rem;
-    background: var(--card);
-    border-bottom: 1px solid var(--line);
+    gap: 0.5rem;
+    padding: 0;
     flex-wrap: wrap;
-    margin: 0;
+    margin: 0 0 0.75rem;
     font-size: 1rem;
     font-weight: 600;
     color: var(--ink);
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
 
     .sub-title {
       font-size: 0.75rem;
       font-weight: 400;
       color: var(--sub);
-
-      &::before {
-        content: "·";
-        margin-right: 0.4rem;
-        color: var(--line2);
-      }
     }
   }
 
@@ -1099,7 +1088,7 @@ td.td-stat {
     font-size: 1rem;
     font-weight: 600;
     color: var(--ink);
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
     border: 0;
     display: flex;
     flex: 1;
@@ -1107,37 +1096,18 @@ td.td-stat {
     gap: 0.5rem;
   }
 
-  .table-wrap {
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-
-  table {
-    th:first-child,
-    td:first-child {
-      padding-left: 1.5rem;
-    }
-
-    th:last-child,
-    td:last-child {
-      padding-right: 1.5rem;
-    }
-  }
-
   .tbl-foot {
-    margin: 0;
-    padding: 0.65rem 1.5rem;
-    background: var(--side);
-    border-top: 1px solid var(--line);
+    margin: 0.75rem 0 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
     font-size: 0.75rem;
     color: var(--sub);
     line-height: 1.5;
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.25rem 0.75rem;
     flex-wrap: wrap;
 
     .foot-left,
@@ -1151,7 +1121,6 @@ td.td-stat {
     .foot-right,
     .foot-unit {
       margin-left: auto;
-      color: var(--ink2);
       font-weight: 500;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
@@ -1267,9 +1236,8 @@ td.td-page {
   }
 }
 
-// 합계 줄 색·굵기는 its-ui(tr.its-total-row). 여기는 표 위쪽과 나누는 선만
-tfoot tr.its-total-row td {
-  border-top: 1px solid var(--line2);
+// 합계 줄 색·굵기는 its-ui(tr.its-total-row) — 다른 메뉴처럼 위 선 없이 바탕색으로만 나눈다
+tr.its-total-row td {
   border-bottom: 0;
 }
 
@@ -1431,7 +1399,7 @@ tfoot tr.its-total-row td {
     text-align: center !important;
     color: var(--sub);
     font-size: 0.875rem;
-    padding: 0.85rem 1rem;
+    padding: 0.5rem;
   }
 }
 
@@ -1597,39 +1565,15 @@ tfoot tr.its-total-row td {
   margin-left: auto;
 }
 
-// 다른 메뉴 표(its-ui .its-table-wrap · table.its-table-hover)와 같은 모양 — 이 화면의 기본 표 규칙(_base: 큰 여백·흰 머리글·테두리 상자)을 되돌린다
+// 일별 표 — 모양은 공통 표 규칙(_base, 다른 메뉴 표와 같음), 여기는 긴 달의 세로 스크롤·머리글 고정만
 .daily-table {
   max-height: 32rem;
   overflow: auto;
-  border: 0;
-  background: transparent;
-
-  th,
-  td {
-    padding: 0.5rem;
-    border-bottom: 1px solid var(--its-line);
-  }
 
   thead th {
     position: sticky;
     top: 0;
     z-index: 2;
-    background: var(--its-bg);
-    color: var(--its-ink2);
-    border-bottom: 1px solid var(--its-line);
-  }
-
-  tbody tr,
-  tbody tr:hover {
-    background: transparent;
-  }
-
-  .its-num {
-    text-align: right;
-  }
-
-  tr.its-total-row td {
-    border-bottom: 0;
   }
 
   .td-date {

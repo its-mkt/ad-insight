@@ -141,17 +141,18 @@ table {
   font-variant-numeric: tabular-nums;
 }
 
+// 표 모양은 다른 메뉴 표(its-ui .its-table-wrap · table.its-table-hover)와 같게 — 테두리 상자 없이 카드 안에, 칸 여백 0.5rem · 머리글 --its-bg · 선 --its-line
 .table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 0;
-  background: var(--card);
+  background: transparent;
 }
 
 th,
 td {
-  padding: 0.72rem 0.85rem;
-  border-bottom: 1px solid var(--line);
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--its-line);
   text-align: left;
   vertical-align: middle;
   box-sizing: border-box;
@@ -159,21 +160,22 @@ td {
 }
 
 th {
-  color: var(--ink2); // ad-insight 표 머리(thead th)와 같게 — 600 · 진한 보조색
+  color: var(--its-ink2);
   font-weight: 600;
   font-size: 0.75rem;
-  letter-spacing: 0.01em;
-  background: var(--side);
+  background: var(--its-bg);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  border-bottom: 1px solid var(--line2);
+  border-bottom: 1px solid var(--its-line);
   vertical-align: middle;
 }
 
-// 수치/통계형 셀: 우측 정렬 + 고정폭(tabular) 숫자
+// 수치/통계형 셀: 우측 정렬 + 고정폭(tabular) 숫자 (its-ui NumTd 의 .its-num 도 같게)
 td.num,
-th.num {
+th.num,
+td.its-num,
+th.its-num {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -191,20 +193,19 @@ th.center,
   text-align: center;
 }
 
+// 줄 hover 는 its-ui table.its-table-hover 와 같은 옅은 바탕
 tbody tr {
-  background: var(--card);
+  background: transparent;
   transition: background-color 0.12s ease;
 
-  &:hover {
-    background: var(--side);
+  &:not(.its-total-row):hover td {
+    background: color-mix(in srgb, var(--its-ink) 2.5%, transparent);
   }
 
   &.link {
     cursor: pointer;
 
     &:hover {
-      background: var(--side);
-
       td .cell-text {
         color: var(--acc);
       }

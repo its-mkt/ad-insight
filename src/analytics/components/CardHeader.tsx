@@ -11,7 +11,7 @@ interface CardHeaderProps {
 
 /**
  * 표 카드 상단 제목 바 — its-ui Card 제목과 같은 구성(흐린 보조 글자 · 오른쪽 끝 도구 .its-card-tools). 화면 제목(h1) 다음 단계라 h2 로 둔다.
- * 표가 카드 가장자리까지 닿는 카드라 제목 줄만 여백·아래 선을 둔다(.card-head-bar)
+ * 표 카드 제목 줄(.card-head-bar) — 다른 메뉴 표 카드와 같이 카드 안쪽 여백 안에 제목 → 표
  */
 export function CardHeader({ id, title, sub, actions }: CardHeaderProps) {
   return (
