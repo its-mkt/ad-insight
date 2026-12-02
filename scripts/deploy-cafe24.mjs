@@ -3,12 +3,15 @@
 //   yarn deploy:cafe24              main(깨끗한 상태)만 올린다
 //   yarn deploy:cafe24 --any-branch 다른 브랜치·고친 파일이 있어도 올린다 (확인용)
 //   yarn deploy:cafe24 --dry-run    빌드만 하고 올릴 파일 목록을 보여 준다
+//   yarn deploy:cafe24 --save-password  비밀번호를 새로 묻고, 접속에 성공하면 이 PC 에 저장한다 (비밀번호를 바꿨을 때)
 //
 // cafe24 FTP/SFTP 는 "국내에서만 접속 허용"이라 GitHub Actions(해외 서버)에서는 올릴 수 없다.
-// 비밀번호는 환경 변수 CAFE24_FTP_PASSWORD 가 있으면 쓰고, 없으면 실행할 때 묻는다 (화면에 보이지 않음).
+// 비밀번호 순서: 환경 변수 CAFE24_FTP_PASSWORD → Windows 자격 증명 관리자에 저장한 값(대상 이름 ad-insight-cafe24-sftp)
+// → 실행할 때 묻기(화면에 보이지 않음). 물어서 접속에 성공하면 저장할지 묻고, 저장하면 다음부터는 묻지 않는다.
+// 저장한 비밀번호가 틀리면 다시 시도하지 않고 멈춘다 (여러 번 틀리면 cafe24 가 접속을 막는다).
 // 처음 접속할 때 서버 키 지문을 ~/.ad-insight-cafe24-hostkey 에 저장하고, 다음부터 다르면 멈춘다.
 
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -37,6 +40,26 @@ const SKIP = (rel) => rel === '404.html' || rel.startsWith('data/');
 
 const args = new Set(process.argv.slice(2));
 const dryRun = args.has('--dry-run');
+const savePassword = args.has('--save-password');
+
+/** Windows 자격 증명 관리자 — 저장한 SFTP 비밀번호 (scripts/win-cred.ps1). 값은 화면·로그에 내지 않는다 */
+const CRED_TARGET = 'ad-insight-cafe24-sftp';
+const credScript = path.join(ROOT, 'scripts', 'win-cred.ps1');
+const credCall = (action, input) =>
+  execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', credScript, action, CRED_TARGET, USER], {
+    input,
+    stdio: ['pipe', 'pipe', 'ignore'],
+    windowsHide: true,
+  }).toString();
+function readSavedPassword() {
+  if (process.platform !== 'win32') return '';
+  try {
+    return credCall('get');
+  } catch {
+    return ''; // 저장한 값 없음
+  }
+}
+const savedPassword = process.env.CAFE24_FTP_PASSWORD || savePassword ? '' : readSavedPassword();
 const run = (cmd, env) => execSync(cmd, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...env } });
 const git = (cmd) => execSync(`git ${cmd}`, { cwd: ROOT }).toString().trim();
 
@@ -50,7 +73,7 @@ if (!args.has('--any-branch') && (branch !== 'main' || dirty)) {
 }
 
 // 비밀번호를 물을 수 없는 곳(Claude Code 의 ! 실행 등)이면 Windows 새 콘솔 창에서 다시 실행한다 — 비밀번호는 그 창에서만 입력
-if (!dryRun && !process.env.CAFE24_FTP_PASSWORD && !process.stdin.isTTY) {
+if (!dryRun && !process.env.CAFE24_FTP_PASSWORD && !savedPassword && !process.stdin.isTTY) {
   if (process.platform === 'win32' && !process.env.CAFE24_DEPLOY_WINDOW) {
     const rest = process.argv.slice(2).join(' ');
     execSync(`start "cafe24 배포" cmd /k "set CAFE24_DEPLOY_WINDOW=1&& yarn deploy:cafe24 ${rest}"`, { cwd: ROOT, stdio: 'ignore', shell: 'cmd.exe' });
@@ -117,7 +140,21 @@ async function askHidden(question) {
     process.stdin.on('data', onData);
   });
 }
-const password = process.env.CAFE24_FTP_PASSWORD || (await askHidden(`${USER}@${HOST} SFTP 비밀번호: `));
+/** 한 줄 묻기 (y/N 등) */
+async function askLine(question) {
+  process.stdout.write(question);
+  process.stdin.resume();
+  process.stdin.setEncoding('utf8');
+  return new Promise((resolve) => {
+    process.stdin.once('data', (d) => {
+      process.stdin.pause();
+      resolve(String(d).trim());
+    });
+  });
+}
+const passwordSource = process.env.CAFE24_FTP_PASSWORD ? 'env' : savedPassword ? 'saved' : 'prompt';
+const password = process.env.CAFE24_FTP_PASSWORD || savedPassword || (await askHidden(`${USER}@${HOST} SFTP 비밀번호: `));
+if (passwordSource === 'saved') console.log('  이 PC 에 저장한 비밀번호로 접속합니다 (Windows 자격 증명 관리자)');
 
 // 4) 서버 키 확인 (처음 접속 때 저장, 이후 다르면 중단)
 const savedKey = fs.existsSync(HOSTKEY_FILE) ? fs.readFileSync(HOSTKEY_FILE, 'utf8').trim() : '';
@@ -136,7 +173,27 @@ const hostVerifier = (key) => {
 const sftp = new SftpClient();
 try {
   console.log(`▶ 접속 ${USER}@${HOST}:${PORT}`);
-  await sftp.connect({ host: HOST, port: PORT, username: USER, password, hostVerifier, readyTimeout: 20000 });
+  try {
+    await sftp.connect({ host: HOST, port: PORT, username: USER, password, hostVerifier, readyTimeout: 20000 });
+  } catch (e) {
+    const authFail = /authentication|auth.*fail|All configured authentication methods failed/i.test(String(e?.message || e));
+    if (authFail && passwordSource === 'saved') {
+      throw new Error('저장한 비밀번호로 로그인하지 못했습니다. 다시 시도하지 않습니다 (여러 번 틀리면 cafe24 가 접속을 막음). 비밀번호를 바꿨다면 직접 연 터미널에서 yarn deploy:cafe24 --save-password 로 새로 저장하세요.');
+    }
+    throw e;
+  }
+  // 물어서 받은 비밀번호로 접속에 성공했으면 저장할지 묻는다 (--save-password 면 묻지 않고 저장)
+  if (passwordSource === 'prompt' && process.platform === 'win32') {
+    const yes = savePassword || /^y(es)?$/i.test(await askLine('  이 PC 에 비밀번호를 저장해 다음부터 묻지 않을까요? (y/N) '));
+    if (yes) {
+      try {
+        credCall('set', `${password}\n`);
+        console.log(`  비밀번호를 저장했습니다 (Windows 자격 증명 관리자 > 일반 자격 증명 > ${CRED_TARGET})`);
+      } catch {
+        console.error('  비밀번호를 저장하지 못했습니다. 배포는 계속합니다.');
+      }
+    }
+  }
   if (firstKey) {
     fs.writeFileSync(HOSTKEY_FILE, `${firstKey}\n`);
     console.log(`  서버 키 지문을 저장했습니다: ${firstKey}`);
