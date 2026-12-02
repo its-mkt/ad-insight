@@ -1,5 +1,6 @@
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabase } from './supabase';
 import { readString, writeString } from '../utils/storage';
+import { GW_AUTH, gwSession, type GwSession } from './gwAuth';
 
 /**
  * 이용 현황 기록·조회 (Supabase usage_daily — supabase/usage.sql).
@@ -85,6 +86,48 @@ if (USAGE_TRACKING_ON) {
   });
 }
 
+/**
+ * 그룹웨어 열람 세션 (cafe24 빌드에서 Supabase 로그인이 없을 때) — 계정별 이용을 그룹웨어 아이디로 쌓는다.
+ * 창을 닫을 때도 바로 보낼 수 있게 미리 받아 두고, 만료가 가까우면 다음 기록 때 새로 받는다
+ */
+let gw: GwSession | null = null;
+function refreshGw(): void {
+  if (!GW_AUTH || !USAGE_TRACKING_ON) return;
+  gwSession()
+    .then((s) => {
+      gw = s;
+    })
+    .catch(() => {
+      // 그룹웨어 확인 실패는 기록만 건너뛴다
+    });
+}
+refreshGw();
+
+/** 그룹웨어 계정별 기록 — 서버 함수 usage-gw 가 토큰을 확인한 아이디로만 쌓는다 (text/plain 이라 사전 요청 없이 keepalive 로 간다) */
+function postGw(view: string, pageview: boolean, seconds: number): void {
+  if (!GW_AUTH || accessToken) return;
+  const go = (s: GwSession) =>
+    fetch(`${SUPABASE_URL}/functions/v1/usage-gw`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      keepalive: true,
+      body: JSON.stringify({ token: s.token, name: s.name, view, pageview, seconds }),
+    }).catch(() => {
+      // 기록 실패는 무시한다
+    });
+  // 받아 둔 세션이 넉넉하면 바로, 없거나 만료가 가까우면 새로 받은 뒤 보낸다 (첫 화면 열기도 빠지지 않게)
+  if (gw && gw.exp - Date.now() / 1000 > 15 * 60) go(gw);
+  else
+    gwSession()
+      .then((s) => {
+        gw = s;
+        if (s) go(s);
+      })
+      .catch(() => {
+        // 그룹웨어 확인 실패는 기록만 건너뛴다
+      });
+}
+
 /** 기록용 Supabase RPC 호출 — 창을 닫는 중에도 끝까지 가도록 keepalive 로 보낸다. 실패는 무시한다 (함수가 아직 없어도 화면에는 영향 없다) */
 function postRpc(name: string, body: Record<string, unknown>): void {
   const headers: Record<string, string> = { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' };
@@ -98,6 +141,7 @@ function postRpc(name: string, body: Record<string, unknown>): void {
 function send(view: string, pageview: boolean, seconds: number): void {
   if (!USAGE_TRACKING_ON) return;
   postRpc('track_usage', { p_device: deviceId(), p_view: view, p_pageview: pageview, p_seconds: Math.round(seconds), p_fp: deviceFp() });
+  postGw(view, pageview, Math.round(seconds));
 }
 
 /** track_category 호출 — 카테고리를 고른 횟수(pick)와 그 카테고리로 본 시간 */

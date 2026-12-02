@@ -7,6 +7,7 @@
 --   → 같은 기기에서 시크릿 창·다른 브라우저·인앱 브라우저로 열어도 1회
 --   (fp 가 없는 옛 기록은 브라우저 저장 ID(device_id) 로 센다)
 -- 계정별 이용: 로그인한 상태로 쓴 기록은 계정(user_id)별로도 쌓고 (2026-11-19 부터), 관리자만 조회한다
+--   cafe24 그룹웨어 로그인 사용자는 usage_gw_daily 에 따로 쌓아 계정별 표에 함께 보인다 (2026-12-02 부터)
 -- 기록은 track_usage 함수로만 넣고, 조회는 로그인한 계정만 usage_stats 함수로 한다
 -- (테이블 직접 읽기·쓰기는 RLS 로 모두 막는다)
 -- ===============================================================
@@ -70,6 +71,24 @@ create table if not exists public.usage_user_daily (
 );
 
 alter table public.usage_user_daily enable row level security;
+-- 정책을 두지 않아 직접 읽기·쓰기는 막힌다 (함수만 쓴다)
+
+-- 1-3b. 그룹웨어 계정별 하루 집계 (2026-12-02~) — cafe24 화면에 그룹웨어 로그인으로 들어온 사람.
+--       Supabase 계정이 없어 auth.uid() 로 못 쌓으므로, 서버 함수 usage-gw 가 열람 토큰을 cafe24 gw-auth.php?verify= 로
+--       확인한 뒤 관리자 키로 track_usage_gw 를 부른다 (화면이 보낸 아이디를 그대로 믿지 않는다)
+create table if not exists public.usage_gw_daily (
+  visit_date date not null,                       -- 한국 시간 날짜
+  gw_id text not null,                            -- 그룹웨어 아이디 (소문자)
+  view text not null,                             -- 화면 id
+  name text not null default '',                  -- 그룹웨어 이름 (마지막 기록 값)
+  pageviews int not null default 0,
+  active_seconds int not null default 0,
+  first_at timestamptz not null default now(),
+  last_at timestamptz not null default now(),
+  primary key (visit_date, gw_id, view)
+);
+
+alter table public.usage_gw_daily enable row level security;
 -- 정책을 두지 않아 직접 읽기·쓰기는 막힌다 (함수만 쓴다)
 
 -- 1-4. 계정별 이용을 볼 수 있는 관리자 — 최고 관리자(Apps Script admins 탭)는 여기에 직접 넣고,
@@ -198,6 +217,41 @@ $$;
 revoke all on function public.track_category(text, text, text, boolean, int, text) from public;
 grant execute on function public.track_category(text, text, text, boolean, int, text) to anon, authenticated;
 
+-- 2-1. 그룹웨어 계정별 기록 — 서버 함수 usage-gw(관리자 키)만 부른다
+create or replace function public.track_usage_gw(
+  p_gw_id text,
+  p_name text,
+  p_view text,
+  p_pageview boolean default false,
+  p_seconds int default 0
+) returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_date date := (now() at time zone 'Asia/Seoul')::date;
+  v_sec int := least(greatest(coalesce(p_seconds, 0), 0), 600);  -- 한 번에 10분까지만
+  v_id text := lower(coalesce(p_gw_id, ''));
+  v_name text := left(btrim(coalesce(p_name, '')), 30);
+begin
+  if v_id !~ '^[a-z0-9_]{2,30}$' then return; end if;
+  if p_view is null or p_view !~ '^[a-z-]{1,32}$' then return; end if;
+  if not p_pageview and v_sec = 0 then return; end if;
+  insert into public.usage_gw_daily (visit_date, gw_id, view, name, pageviews, active_seconds)
+  values (v_date, v_id, p_view, v_name, case when p_pageview then 1 else 0 end, v_sec)
+  on conflict (visit_date, gw_id, view) do update set
+    pageviews = public.usage_gw_daily.pageviews + excluded.pageviews,
+    active_seconds = public.usage_gw_daily.active_seconds + excluded.active_seconds,
+    name = case when excluded.name <> '' then excluded.name else public.usage_gw_daily.name end,
+    last_at = now();
+end;
+$$;
+
+revoke all on function public.track_usage_gw(text, text, text, boolean, int) from public, anon, authenticated;
+grant execute on function public.track_usage_gw(text, text, text, boolean, int) to service_role;
+
+
 -- 3. 조회 — 로그인한 계정만. p_exclude_logged_in 이면 한 번이라도 로그인했던 기기(관리자)는 뺀다
 create or replace function public.usage_stats(
   p_from date,
@@ -307,12 +361,24 @@ begin
     ), '[]'::json),
     'category_since', (select min(visit_date) from public.usage_category_daily),
     -- 계정별 이용 — 관리자만 받는다 (그 외 계정은 null). 이름·회사·팀은 가입 때 넣은 정보
+    -- 그룹웨어 계정(usage_gw_daily)도 함께 — 아이디는 'gw:아이디', 이메일 칸은 '그룹웨어 · 아이디', 회사·팀은 빈칸
     'accounts', case when public.usage_is_admin() then coalesce((
+      with ud as (
+        select visit_date, user_id::text as uid, view, pageviews, active_seconds, last_at
+        from public.usage_user_daily
+        where visit_date between p_from and p_to
+        union all
+        select visit_date, 'gw:' || gw_id, view, pageviews, active_seconds, last_at
+        from public.usage_gw_daily
+        where visit_date between p_from and p_to
+      )
       select json_agg(a order by a.pageviews desc, a.seconds desc)
       from (
-        select x.user_id,
-               coalesce(au.email, '') as email,
-               coalesce(au.raw_user_meta_data ->> 'name', '') as name,
+        select x.uid as user_id,
+               case when x.uid like 'gw:%' then '그룹웨어 · ' || substr(x.uid, 4) else coalesce(au.email, '') end as email,
+               case when x.uid like 'gw:%'
+                    then coalesce((select g.name from public.usage_gw_daily g where 'gw:' || g.gw_id = x.uid and g.name <> '' order by g.last_at desc limit 1), '')
+                    else coalesce(au.raw_user_meta_data ->> 'name', '') end as name,
                coalesce(au.raw_user_meta_data ->> 'company', '') as company,
                coalesce(au.raw_user_meta_data ->> 'team', '') as team,
                count(distinct x.visit_date) as days,
@@ -326,18 +392,17 @@ begin
                           count(distinct y.visit_date) as days,
                           sum(y.pageviews) as pageviews,
                           sum(y.active_seconds) as seconds
-                   from public.usage_user_daily y
-                   where y.user_id = x.user_id and y.visit_date between p_from and p_to
+                   from ud y
+                   where y.uid = x.uid
                    group by y.view
                  ) v
                ) as views
-        from public.usage_user_daily x
-        left join auth.users au on au.id = x.user_id
-        where x.visit_date between p_from and p_to
-        group by x.user_id, au.email, au.raw_user_meta_data
+        from ud x
+        left join auth.users au on au.id::text = x.uid
+        group by x.uid, au.email, au.raw_user_meta_data
       ) a
     ), '[]'::json) end,
-    'account_since', case when public.usage_is_admin() then (select min(visit_date) from public.usage_user_daily) end
+    'account_since', case when public.usage_is_admin() then least((select min(visit_date) from public.usage_user_daily), (select min(visit_date) from public.usage_gw_daily)) end
   ) into v_result;
 
   return v_result;
