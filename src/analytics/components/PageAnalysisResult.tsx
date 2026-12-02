@@ -73,7 +73,7 @@ export function PageAnalysisResult({
     dailyMode === 'chart' ? (
       <DailyChart vals={sv} dates={dates} unit="" />
     ) : (
-      <DailyTable dates={dates} columns={[{ key: 'views', label: '조회수', vals: sv }]} />
+      <DailyTable dates={dates} columns={[{ key: 'views', label: '조회수', vals: sv }]} footUnit="회" footBasis="산출 근거: GA4 페이지뷰" />
     );
 
   const body = (

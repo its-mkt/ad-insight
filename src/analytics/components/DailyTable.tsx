@@ -1,11 +1,9 @@
-import type { ReactNode } from 'react';
 import { NumTd, TotalRow } from '@its-mkt/its-ui';
 import { Muted } from '../../components/common/Muted';
+import { TableFootnote } from '../../components/common/TableFootnote';
 import { Th } from '../../components/common/Th';
 import { fmt } from '../utils/format';
 import { EmptyState } from './EmptyState';
-import { TableFoot } from './TableFoot';
-import { TableWrap } from './TableWrap';
 
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -25,27 +23,30 @@ interface DailyTableProps {
   dates: string[];
   /** 숫자 열 — 일별 추이 그래프와 같은 값 */
   columns: DailyTableColumn[];
-  /** 표 아래 설명 (없으면 각주 줄을 두지 않는다) */
-  foot?: ReactNode;
-  /** 각주 오른쪽 단위 표기 */
-  footUnit?: ReactNode;
+  /** 표 아래 각주의 단위 (예: '명·회·건') — unit·basis 둘 다 없으면 각주를 두지 않는다 */
+  footUnit?: string;
+  /** 표 아래 각주의 산출 근거 */
+  footBasis?: string;
 }
 
-/** 일별 추이 그래프의 표 보기 — 날짜별 값 + 합계 줄. 오늘은 '집계 중' 으로 표시 */
-export function DailyTable({ dates, columns, foot, footUnit }: DailyTableProps) {
+/**
+ * 일별 추이 그래프의 표 보기 — 날짜별 값 + 합계 줄. 오늘은 '집계 중' 으로 표시.
+ * 마크업은 다른 메뉴 표(TrendTable 등)와 같은 its-ui 표(.its-table-wrap · table.its-table-hover · 합계 tr.its-total-row) + TableFootnote
+ */
+export function DailyTable({ dates, columns, footUnit, footBasis }: DailyTableProps) {
   if (!dates.length) return <EmptyState />;
 
   const todayKST = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 
   return (
     <>
-      <TableWrap className="daily-table">
-        <table className="sticky-col">
+      <div className="its-table-wrap daily-table">
+        <table className="its-table-hover">
           <thead>
             <tr>
-              <Th className="th-date">날짜</Th>
+              <Th>날짜</Th>
               {columns.map((c) => (
-                <Th key={c.key} className="num th-stat">
+                <Th key={c.key} className="its-num">
                   {c.label}
                 </Th>
               ))}
@@ -62,25 +63,23 @@ export function DailyTable({ dates, columns, foot, footUnit }: DailyTableProps) 
                     {d === todayKST && <Muted small> 집계 중</Muted>}
                   </td>
                   {columns.map((c) => (
-                    <NumTd key={c.key} className="td-stat" value={c.vals[i] ?? 0} unit={c.unit} />
+                    <NumTd key={c.key} value={c.vals[i] ?? 0} unit={c.unit} />
                   ))}
                 </tr>
               );
             })}
-          </tbody>
-          <tfoot>
             <TotalRow>
               {columns.map((c) => (
-                <NumTd key={c.key} className="td-stat" bold>
+                <NumTd key={c.key}>
                   {fmt(c.vals.reduce((a, b) => a + b, 0))}
                   {c.unit}
                 </NumTd>
               ))}
             </TotalRow>
-          </tfoot>
+          </tbody>
         </table>
-      </TableWrap>
-      {foot != null && <TableFoot unit={footUnit}>{foot}</TableFoot>}
+      </div>
+      {(footUnit || footBasis) && <TableFootnote unit={footUnit} basis={footBasis} />}
     </>
   );
 }

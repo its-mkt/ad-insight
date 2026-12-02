@@ -167,8 +167,8 @@ export function MonthView({
                   vals: series.map((r) => r[key]),
                   unit: key === 'signups' ? '건' : undefined,
                 }))}
-                foot={<>합계는 <b>날짜별 값을 더한 값</b>이라 세션·페이지뷰 등이 위 월 KPI(월 전체 집계)와 조금 다를 수 있습니다 · 회원가입은 가입 완료 화면 기준</>}
-                footUnit="단위: 명·회·건"
+                footBasis="산출 근거: GA4 일별 값 · 합계는 날짜별 값을 더한 값이라 세션·페이지뷰가 위 월 KPI(월 전체 집계)와 조금 다를 수 있음 · 회원가입은 가입 완료 화면 기준"
+                footUnit="명·회·건"
               />
             )}
           </Card>
