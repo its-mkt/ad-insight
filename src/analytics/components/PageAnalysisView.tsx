@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { buildCategoryFilter, matchesCategory, useCategoryFilterState } from '../../components/common/CategoryFilter';
+import { categoryFromText, goodsCategoryOf } from '../../utils/categoryText';
 import { usePageAnalysis } from '../hooks/usePageAnalysis';
 import type { MonthData, NamesMap } from '../types/analytics';
 import { fmt } from '../utils/format';
@@ -43,6 +45,7 @@ export function PageAnalysisView({
   onChangeMonthOnly,
 }: PageAnalysisViewProps) {
   const [inputQ, setInputQ] = useState(pageQ);
+  const catState = useCategoryFilterState();
   const { pageRes, pageBusy, fallbackSeries } = usePageAnalysis(
     pageQ,
     pageM,
@@ -60,16 +63,31 @@ export function PageAnalysisView({
     .reverse()
     .filter((k) => !isGap(months[k]));
   const latestMonth = months[keys[keys.length - 1]] || ({} as MonthData);
-  const topPages = (latestMonth.pages || []).slice(0, 8).map((p) => p.pagePath);
-  const topGoods = (latestMonth.goods || [])
-    .slice(0, 5)
-    .map(
-      (g) =>
-        [
-          g.id,
-          (names && names.goods && names.goods[g.id]) || `상품 #${g.id}`,
-        ] as const,
-    );
+
+  // 빠른 검색 카테고리 필터 — 상품은 상품명, 카테고리 목록 페이지는 카테고리 이름으로 분류한다 (견적·판매와 같은 규칙)
+  const goodsAll = (latestMonth.goods || []).map((g) => {
+    const name = names?.goods?.[g.id];
+    return { id: g.id, label: name || `상품 #${g.id}`, cat: goodsCategoryOf(name || g.title || '') };
+  });
+  const catPagesAll = (latestMonth.categories || []).map((c) => {
+    const label = names?.categories?.[c.id] || (c.title || '').replace(/\s*\|\s*아이티켓$/, '') || `카테고리 ${c.id}`;
+    return { id: c.id, label, cat: categoryFromText(label) };
+  });
+  const catFilter = buildCategoryFilter(
+    [...goodsAll, ...catPagesAll].map((x) => x.cat).filter((c) => c !== '기타'),
+    catState,
+  );
+  const filtering = !!catFilter.cat1;
+  const inCat = (x: { cat: string }) => !filtering || matchesCategory(x.cat, catFilter.cat1, catFilter.cat2);
+  // 페이지 주소는 카테고리를 알 수 없어 카테고리를 고르면 빼고, 그 카테고리의 목록 페이지·상품을 더 많이 보여 준다
+  const topPages = filtering ? [] : (latestMonth.pages || []).slice(0, 8).map((p) => p.pagePath);
+  const topCategories = filtering
+    ? catPagesAll.filter(inCat).slice(0, 5).map((c) => [c.id, c.label] as const)
+    : [];
+  const topGoods = goodsAll
+    .filter(inCat)
+    .slice(0, filtering ? 10 : 5)
+    .map((g) => [g.id, g.label] as const);
 
   let bodyContent: React.ReactNode = null;
   if (!pageQ) {
@@ -138,6 +156,8 @@ export function PageAnalysisView({
         validMonths={validMonths}
         topPages={topPages}
         topGoods={topGoods}
+        topCategories={topCategories}
+        catFilter={catFilter}
         onInputChange={setInputQ}
         onSubmit={(q, m) => onOpenPage(q, m)}
         onSelectQuickTag={(q) => onOpenPage(q, pageM)}

@@ -1,4 +1,6 @@
-import { Search, ShoppingBag } from 'lucide-react';
+import { FolderOpen, Search, ShoppingBag } from 'lucide-react';
+import { CategoryFilter, type CategoryFilterModel } from '../../components/common/CategoryFilter';
+import { Muted } from '../../components/common/Muted';
 import { monthLabel } from '../utils/format';
 import { Button as ItsButton, TextInput } from '@its-mkt/its-ui';
 import { Button } from './Button';
@@ -11,6 +13,10 @@ interface PageSearchCardProps {
   validMonths: string[];
   topPages: string[];
   topGoods: ReadonlyArray<readonly [string, string]>;
+  /** 카테고리를 골랐을 때 보여 줄 카테고리 목록 페이지 [카테고리 코드, 이름] */
+  topCategories: ReadonlyArray<readonly [string, string]>;
+  /** 빠른 검색 1차·2차 카테고리 필터 */
+  catFilter: CategoryFilterModel;
   onInputChange: (val: string) => void;
   onSubmit: (q: string, m: string) => void;
   onSelectQuickTag: (q: string) => void;
@@ -23,6 +29,8 @@ export function PageSearchCard({
   validMonths,
   topPages,
   topGoods,
+  topCategories,
+  catFilter,
   onInputChange,
   onSubmit,
   onSelectQuickTag,
@@ -97,7 +105,20 @@ export function PageSearchCard({
         </Button>
       </form>
 
+      <div className="quick-filter">
+        <span className="quick-filter-label">빠른 검색</span>
+        <CategoryFilter filter={catFilter} />
+      </div>
+
       <div className="chips">
+        {!topPages.length && !topCategories.length && !topGoods.length && (
+          <Muted small>이 카테고리는 이번 달 조회 기록이 있는 상품·카테고리 페이지가 없습니다.</Muted>
+        )}
+        {topCategories.map(([id, t]) => (
+          <ItsButton key={id} size="xs" title={t} className="chip-category" icon={FolderOpen} onClick={() => onSelectQuickTag(`cateCd=${id}`)}>
+            {t}
+          </ItsButton>
+        ))}
         {topPages.map((p) => (
           <ItsButton key={p} size="xs" title={p} onClick={() => onSelectQuickTag(p)}>
             {p}
