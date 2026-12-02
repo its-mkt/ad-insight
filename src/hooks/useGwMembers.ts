@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { currentAccessToken, postAuthedAction } from '../lib/access';
 import { SUPABASE_URL } from '../lib/supabase';
 import { showToast } from '../components/common/Toast';
-import { GW_LIVE } from '../lib/gwAuth';
+import { GW_AUTH, GW_LIVE } from '../lib/gwAuth';
 import { loadUsageStats } from '../lib/usage';
 
 /**
@@ -93,9 +93,19 @@ export function loadGwMembers(): Promise<void> {
   loading = (async () => {
     setState({ error: '', refreshing: true });
     const token = await currentAccessToken();
-    // 직원 명단(gw-auth.php)은 cafe24 에만 있다 — 로컬 개발 서버는 이용 기록에 남은 직원(회사·부서·직급) + 등급을 정한 직원으로 대신 채운다
+    // 직원 명단(gw-auth.php)은 cafe24 에만 있다 — 로컬 개발 서버는 vite 프록시로 cafe24 명단을 받고(관리자 로그인),
+    // 그것도 안 되면 이용 기록에 남은 직원(회사·부서·직급) + 등급을 정한 직원으로 대신 채운다
+    let live = GW_LIVE;
     const [staff, roles, last] = await Promise.all([
-      GW_LIVE ? fetchStaff(token).catch(() => null) : devStaff(),
+      GW_LIVE
+        ? fetchStaff(token).catch(() => null)
+        : (GW_AUTH ? fetchStaff(token).catch(() => null) : Promise.resolve(null)).then((s) => {
+            if (s && s.length) {
+              live = true;
+              return s;
+            }
+            return devStaff();
+          }),
       postAuthedAction<{ roles?: { gw_id: string; role: GwRole; name?: string }[] }>('listGwRoles'),
       fetchLast(token),
     ]);
@@ -105,7 +115,7 @@ export function loadGwMembers(): Promise<void> {
     }
     if (roles.error) setState({ error: '직원 등급을 불러오지 못했습니다. 모두 일반으로 보입니다.' });
     const roleOf = new Map((roles.roles || []).map((r) => [r.gw_id, r.role]));
-    if (!GW_LIVE) {
+    if (!live) {
       const seen = new Map<string, Omit<GwMemberRow, 'role'>>(staff.map((m) => [m.id, { lastAt: '', ...m }]));
       for (const r of roles.roles || []) if (!seen.has(r.gw_id)) seen.set(r.gw_id, { id: r.gw_id, name: r.name || '', company: '', team: '', position: '', lastAt: '' });
       setState({
@@ -114,8 +124,11 @@ export function loadGwMembers(): Promise<void> {
       });
       return;
     }
+    // 로컬 개발 서버는 usage-gw(last)가 cafe24 주소만 받아 비므로, 마지막 접속은 이용 기록(관리자 로그인)에서 채운다
+    const devLast: Record<string, string> = {};
+    if (!GW_LIVE && !Object.keys(last).length) for (const m of await devStaff()) if (m.lastAt) devLast[m.id] = m.lastAt;
     setState({
-      rows: staff.map((m) => ({ ...m, role: roleOf.get(m.id) || 'member', lastAt: last[m.id] || '' })),
+      rows: staff.map((m) => ({ ...m, role: roleOf.get(m.id) || 'member', lastAt: last[m.id] || devLast[m.id] || '' })),
       checkedAt: nowHm(),
     });
   })().finally(() => {

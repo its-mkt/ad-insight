@@ -303,6 +303,18 @@ export default defineConfig(({ command }) => ({
   server: {
     port: 2000,
     strictPort: true,
+    // 로컬에서도 계정 관리의 그룹웨어 직원 전체 명단이 보이게, 명단 요청(gw-auth.php?members)만 cafe24 로 넘긴다 (2026-12-02 사용자 요청).
+    // 관리자 로그인 토큰으로 cafe24 가 등급을 확인한 뒤 준다 — 로컬에 그룹웨어 DB 접속 정보는 두지 않는다. 그룹웨어 세션 발급(그 밖의 요청)은 넘기지 않는다
+    proxy: APP_BASE.startsWith('/its/')
+      ? {
+          [`${APP_BASE}gw-auth.php`]: {
+            target: 'https://itketweb.cafe24.com',
+            changeOrigin: true,
+            secure: true,
+            bypass: (req) => (/[?&]members=/.test(req.url || '') ? undefined : req.url),
+          },
+        }
+      : undefined,
   },
   preview: {
     port: 2000,
