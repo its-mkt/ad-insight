@@ -1,0 +1,40 @@
+import type { QuoteRawRow, QuoteRow } from '../../types/dashboard';
+import { originGroupOf, ORIGIN_GROUPS } from '../../utils/quoteOrigin';
+import type { GodomallQuotes } from '../types/analytics';
+import { godoCount } from './metrics';
+
+/**
+ * 화면별 통계의 견적 건수 — 종합 요약·견적 상세와 같은 값(아이티켓 + zbyhp·cadkorea + 전화문의 합산, 2026-12-02 사용자 요청).
+ * 월 합계는 견적 통계(quotes), 일별·접수처별은 견적 원본(quotesRaw)에서 센다. asOf 는 자료가 있는 마지막 날 (진행 중인 달의 전월 동기간 비교 기준)
+ */
+export function siteQuotesOf(quotes: QuoteRow[], quotesRaw: QuoteRawRow[], asOf: string): GodomallQuotes {
+  const monthly: Record<string, number> = {};
+  const daily: Record<string, number> = {};
+  const bySite: Record<string, Record<string, number>> = {};
+  quotes.forEach((r) => (monthly[r.month] = (monthly[r.month] || 0) + r.count));
+  quotesRaw.forEach((r) => {
+    const day = (r.date || '').slice(0, 10);
+    if (!day) return;
+    daily[day] = (daily[day] || 0) + 1;
+    const m = (bySite[day.slice(0, 7)] ||= {});
+    const g = originGroupOf(r);
+    m[g] = (m[g] || 0) + 1;
+  });
+  return { asOf, source: '아이티켓·zbyhp·cadkorea·전화문의 합산', monthly, daily, bySite };
+}
+
+/** 접수처별 건수 (KPI 아래 줄) — 종합 요약과 같은 순서, 0건도 남긴다 */
+export const siteQuoteDetail = (src: GodomallQuotes | null | undefined, month: string): Array<[string, number]> => {
+  const m = src?.bySite?.[month];
+  return m ? ORIGIN_GROUPS.map((g): [string, number] => [g, m[g] ?? 0]) : [];
+};
+
+/**
+ * 견적 증감의 비교 값 — 진행 중인 달(자료 마지막 날이 그 달)은 전월 1일~같은 날짜, 마감된 달은 전월 전체 (2026-11-19 사용자 결정, 종합 요약과 같음).
+ * 일별 값이 없으면 전월 전체
+ */
+export function quotePrevOf(src: GodomallQuotes | null | undefined, month: string, prevMonth: string | undefined): { prev: number | null; cmpLabel: string } {
+  const day = src?.asOf?.startsWith(month) && src.daily ? +src.asOf.slice(8, 10) : 0;
+  if (day) return { prev: godoCount(src, prevMonth, day), cmpLabel: '전월 동기간' };
+  return { prev: godoCount(src, prevMonth, null), cmpLabel: '전월' };
+}

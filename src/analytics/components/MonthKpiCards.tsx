@@ -1,6 +1,7 @@
 import type { GodomallQuotes, MonthData, SiteId, ViewTab } from '../types/analytics';
 import { dur, fmt, pct } from '../utils/format';
-import { godoCount, metricOf, tracksEstimate } from '../utils/metrics';
+import { metricOf, tracksEstimate } from '../utils/metrics';
+import { quotePrevOf, siteQuoteDetail } from '../utils/siteQuotes';
 import { analyticsHref } from '../../utils/route';
 import { VIEW_TITLES } from '../utils/views';
 import { KpiCardsGrid, type KpiItem } from './KpiCardsGrid';
@@ -34,7 +35,6 @@ export function MonthKpiCards({
   prevKey: prevK,
   onOpenTab,
 }: MonthKpiCardsProps) {
-  const partialDays = m.partial ? m.daily.length : null;
   const name = (label: string) => `${+m.month.slice(5)}월 ${label}${m.partial ? ' (진행 중)' : ''}`;
   const link = (tab: ViewTab) => ({
     href: analyticsHref(site, { tab, q: '' }),
@@ -44,7 +44,7 @@ export function MonthKpiCards({
 
   // 방문자당 체류시간 — 진행 중인 달은 일별 합산 기준 (전월 비교 없이 아래 줄 값으로만 쓴다)
   const daySum = (k: 'userEngagementDuration' | 'activeUsers') => m.daily.reduce((a, r) => a + (r[k] || 0), 0);
-  const curDur = partialDays
+  const curDur = m.partial
     ? (daySum('activeUsers') ? daySum('userEngagementDuration') / daySum('activeUsers') : 0)
     : (m.total.activeUsers ? m.total.userEngagementDuration / m.total.activeUsers : 0);
 
@@ -52,24 +52,16 @@ export function MonthKpiCards({
   const sessions = metricOf(m, 'sessions');
   const views = metricOf(m, 'screenPageViews');
 
-  // 기기 비중 (세션 기준) — PC·모바일
-  const devSessions = (m.devices || []).reduce((a, d) => a + d.sessions, 0);
-  const devShare = (cat: string) => pct((m.devices || []).find((d) => d.deviceCategory === cat)?.sessions || 0, devSessions);
-
   const items: KpiItem[] = [];
 
   // 1. 대표 전환 — 견적을 세는 사이트(아이티켓)는 견적 요청, 아니면(온코어) 회원가입
   if (tracksEstimate([m])) {
-    const godoEst = godoCount(godoQuotes, m.month, partialDays);
+    // 견적 건수는 종합 요약·견적 상세와 같은 합산값(아이티켓·zbyhp·cadkorea·전화문의)과 같은 비교 기준 — 아래 줄은 접수처별 (2026-12-02 사용자 요청)
+    const godoEst = godoQuotes?.monthly[m.month] ?? null;
     const ga4Est = m.conv?.total?.estimate?.sessions || 0;
-    const estPrev =
-      godoEst != null
-        ? godoCount(godoQuotes, prevK ?? prev?.month, null)
-        : prev?.conv ? prev.conv.total.estimate?.sessions || 0 : null;
-    const cats = godoQuotes?.byCategory?.[m.month];
-    const catItems: Array<[string, number]> = cats
-      ? Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 3)
-      : [];
+    const cmp = godoEst != null ? quotePrevOf(godoQuotes, m.month, prevK ?? prev?.month) : null;
+    const estPrev = cmp ? cmp.prev : prev?.conv ? prev.conv.total.estimate?.sessions || 0 : null;
+    const siteItems = siteQuoteDetail(godoQuotes, m.month);
     items.push({
       label: name('견적 요청'),
       value: godoEst ?? ga4Est,
@@ -77,10 +69,13 @@ export function MonthKpiCards({
       loading: !!godoQuotesLoading,
       cur: godoEst ?? ga4Est,
       prev: estPrev,
-      cmpLabel: '전월',
-      // 견적문의 시트 연동이 실패하면 GA4 완료화면 세션을 대신 보여 주고 아래 줄에 기준을 적는다
-      detail: godoEst != null ? catItems : [['기준', 'GA4 완료화면']],
-      title: godoEst != null ? `견적문의 시트 실접수 기준 (GA4 완료화면 세션 ${fmt(ga4Est)}건)` : '시트 연동 실패 — GA4 견적 완료화면 세션 기준',
+      cmpLabel: cmp?.cmpLabel ?? '전월',
+      // 견적 통계를 못 받으면 GA4 완료화면 세션을 대신 보여 주고 아래 줄에 기준을 적는다
+      detail: godoEst != null ? siteItems : [['기준', 'GA4 완료화면']],
+      title:
+        godoEst != null
+          ? `아이티켓·zbyhp·cadkorea·전화문의 합산 (종합 요약과 같은 값) · itket.com GA4 견적 완료화면 세션 ${fmt(ga4Est)}건`
+          : '견적 통계 연동 실패 — itket.com GA4 견적 완료화면 세션 기준',
       link: link('conversion'),
     });
   } else {
@@ -98,7 +93,7 @@ export function MonthKpiCards({
     });
   }
 
-  // 2. 방문자 — 아래 줄: 신규 · 기기 비중
+  // 2. 방문자 — 아래 줄: 신규 (기기 비중은 기기별 통계와 같은 값이라 뺐다, 2026-12-02)
   items.push({
     label: name('방문자'),
     value: visitors,
@@ -108,7 +103,7 @@ export function MonthKpiCards({
     cmpLabel: '전월',
     detail: [
       ['신규', `${fmt(metricOf(m, 'newUsers'))}명`],
-      ...(devSessions ? ([['PC', devShare('desktop')], ['모바일', devShare('mobile')]] as Array<[string, string]>) : []),
+      ['재방문', `${fmt(Math.max(0, visitors - metricOf(m, 'newUsers')))}명`],
     ],
     title: `일별 방문자 합산 (고도몰 통계와 같은 방식) · 월 순 방문자 ${fmt(m.total.activeUsers)}명`,
     link: link('conversion'),

@@ -567,6 +567,7 @@ export const App: React.FC = () => {
                 <Suspense fallback={<SkeletonView title={VIEW_TITLES.analytics} />}>
                 <AnalyticsView
                   site={site}
+                  adData={viewData}
                   selectedMonth={viewMonth}
                   yearTotal={yearTotal}
                   onSelectMonth={(m: string) => {

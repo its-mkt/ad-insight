@@ -158,6 +158,8 @@ export interface GodomallQuotes {
   monthly: Record<string, number>;
   daily?: Record<string, number>;
   byCategory?: Record<string, Record<string, number>>;
+  /** 달 → 접수처(itket·zbyhp·cadkorea·전화/톡플러스) → 건수 — ad-insight 견적 통계로 채운 경우 (utils/siteQuotes) */
+  bySite?: Record<string, Record<string, number>>;
 }
 
 export interface InternalFilterConfig {

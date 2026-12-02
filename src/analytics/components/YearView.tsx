@@ -95,7 +95,7 @@ export function YearView({
           prev: hasPyData ? quoteOf(pyMonths) : null,
           cmpLabel: prevLabel,
           detail: [['회원가입', `${fmt(signTotal)}건`]],
-          title: '고도몰 DB 견적 실접수 건수 기준',
+          title: '아이티켓·zbyhp·cadkorea·전화문의 합산 (종합 요약과 같은 값)',
         }
       : {
           label: name('회원가입'),

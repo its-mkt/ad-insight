@@ -9,6 +9,7 @@ import type {
 } from '../types/analytics';
 import { fmt, pct } from '../utils/format';
 import { CONV_BY, godoCount } from '../utils/metrics';
+import { quotePrevOf } from '../utils/siteQuotes';
 import { CardHeader } from './CardHeader';
 import { Card } from './Card';
 import { KpiCardsGrid } from './KpiCardsGrid';
@@ -204,11 +205,10 @@ export function ConversionSection({
           const isEstimate = d.id === 'estimate';
           const isSignup = d.id === 'signup';
 
-          const godoEst = isEstimate ? godoCount(godoQuotes, monthData.month, null) : null;
-          // 진행 중인 달도 전월 전체와 비교한다 (KPI 공통 기준, 사용자 결정 2026-11-16)
-          const prevGodoEst = isEstimate
-            ? godoCount(godoQuotes, prevK ?? prevMonthData?.month, null)
-            : null;
+          // 견적은 GA4 요약 탭·종합 요약과 같은 합산값·비교 기준 (진행 중인 달은 전월 동기간, 2026-12-02)
+          const godoEst = isEstimate ? godoQuotes?.monthly[monthData.month] ?? null : null;
+          const estCmp = isEstimate && godoEst != null ? quotePrevOf(godoQuotes, monthData.month, prevK ?? prevMonthData?.month) : null;
+          const prevGodoEst = estCmp ? estCmp.prev : null;
 
           const godoSign = isSignup ? godoCount(godoSignups, monthData.month, null) : null;
           const prevGodoSign = isSignup
@@ -227,20 +227,15 @@ export function ConversionSection({
                 ? (prevMonthData.conv.total[d.id] || {}).sessions
                 : null;
 
-          const cats =
-            isEstimate && godoQuotes && godoQuotes.byCategory
-              ? godoQuotes.byCategory[monthData.month]
-              : null;
-
           const name = getDefShortName(d);
           // 실데이터(시트·회원 DB)가 있는 지표인데 연동이 실패하면 GA4 완료화면 세션으로 대신하고 아래 줄에 기준을 적는다
           // 실데이터가 연동되는 사이트(아이티켓)에서 그 연동이 실패했을 때만 '대체값'이다 — 온코어 가입은 원래 GA4 기준
           const fallback = actualCount == null && (isEstimate || (isSignup && godoSignups != null));
-          // 모든 카드에 아래 줄: 견적은 카테고리, 나머지는 전환율(완료 화면을 본 세션 ÷ 전체 세션)
+          // 모든 카드에 아래 줄: GA4 전환율(완료 화면을 본 세션 ÷ 전체 세션). 견적은 그 GA4 완료 세션 수도 함께 (카테고리는 견적 상세에 있어 뺐다, 2026-12-02)
           const rate: [string, string] = ['전환율', pct(t.sessions, monthData.total.sessions)];
           const detail: Array<[string, string | number]> =
-            isEstimate && !fallback && cats
-              ? Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 3)
+            isEstimate && !fallback
+              ? [['GA4 완료', t.sessions], rate]
               : fallback
                 ? [['기준', 'GA4 완료화면'], rate]
                 : [rate];
@@ -252,10 +247,10 @@ export function ConversionSection({
             loading: isLoading,
             cur,
             prev: pv ?? null,
-            cmpLabel: '전월',
+            cmpLabel: estCmp?.cmpLabel ?? '전월',
             detail,
             title: `${actualCount != null
-              ? (isEstimate ? '견적문의 시트 실접수 기준' : '고도몰 회원 DB 가입일 기준')
+              ? (isEstimate ? '아이티켓·zbyhp·cadkorea·전화문의 합산 (종합 요약과 같은 값)' : '고도몰 회원 DB 가입일 기준')
               : 'GA4 완료화면을 본 세션 기준'} · 전환율은 GA4 완료화면을 본 세션 ÷ 전체 세션`,
           };
         })}
@@ -264,8 +259,8 @@ export function ConversionSection({
       {/* 실데이터(시트·회원 DB) 안내 — 아이티켓만 연동돼 있어 온코어에서는 두지 않는다 */}
       {(godoQuotes || godoSignups) && (
       <p className="conv-note">
-        견적 요청은 고도몰 견적문의 시트(접수날짜 열), 회원가입은 고도몰 회원 DB(가입일) 기준이며 15분 캐시로 조회합니다.
-        연동이 실패하면 GA4 완료화면 세션(가입은 마지막 저장된 월 합계)을 대신 보여 주고, 그때는 카드 아래 줄에 "기준 GA4 완료화면"이 표시됩니다.
+        견적 요청은 종합 요약과 같은 아이티켓·zbyhp·cadkorea·전화문의 합산 건수, 회원가입은 고도몰 회원 DB(가입일) 기준입니다.
+        아래 유입 경로별 표와 "GA4 완료"·전환율은 GA4 를 수집하는 itket.com 만의 완료화면 세션입니다 (zbyhp·cadkorea·전화문의는 GA4 수집 없음).
       </p>
       )}
 
