@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { Checkbox, RadioGroup } from '@its-mkt/its-ui';
 import { Button } from './Button';
@@ -29,7 +29,34 @@ export interface ExportSheetItem {
   unit?: string;
   /** 묶음 — 묶음이 바뀌는 줄 위에 구분선을 긋는다 (목록 순서대로) */
   group?: string;
+  /** 합칠 줄 이름 — 같은 row 의 시트(목록에서 이웃)는 한 줄로 보이고, 단위 칸의 단추로 하나씩 고른다. 담는 값은 첫 시트의 desc */
+  row?: string;
 }
+
+/** 표 한 줄 — 시트 하나, 또는 같은 row 로 합친 시트들 */
+interface SheetRow {
+  key: string;
+  name: string;
+  desc: string;
+  group?: string;
+  items: ExportSheetItem[];
+}
+
+/** 같은 row 의 이웃 시트를 한 줄로 묶는다 */
+const rowsOf = (sheets: ExportSheetItem[]): SheetRow[] =>
+  sheets.reduce<SheetRow[]>((rows, s) => {
+    const last = rows[rows.length - 1];
+    if (s.row && last?.name === s.row && last.items[0].row === s.row) last.items.push(s);
+    else rows.push({ key: s.key, name: s.row || s.name, desc: s.desc, group: s.group, items: [s] });
+    return rows;
+  }, []);
+
+/** 단추 단위의 공통 앞부분 — '월 × 매체'·'월 × 키워드' → ['월 ×', ['매체', '키워드']] */
+const splitUnits = (units: string[]): [string, string[]] => {
+  const head = units.map((u) => u.split(' × ')[0]);
+  const same = units.every((u) => u.includes(' × ')) && head.every((h) => h === head[0]);
+  return same ? [`${head[0]} ×`, units.map((u) => u.slice(head[0].length + 3))] : ['', units];
+};
 
 interface ExportDialogProps {
   /** 창 열림 */
@@ -83,6 +110,12 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
   const allSelected = selected.length === sheets.length;
   const toggleAll = () => setChecked(Object.fromEntries(sheets.map((s) => [s.key, !allSelected])));
   const toggle = (key: string) => setChecked((c) => ({ ...c, [key]: !c[key] }));
+  /** 합친 줄 체크 — 모두 골랐으면 모두 풀고, 아니면 모두 고른다 */
+  const toggleRow = (keys: string[]) => {
+    const on = !keys.every((k) => checked[k]);
+    setChecked((c) => ({ ...c, ...Object.fromEntries(keys.map((k) => [k, on])) }));
+  };
+  const rows = rowsOf(sheets);
 
   const download = async () => {
     try {
@@ -152,7 +185,7 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
         <div className="modal-section">
           <label className="modal-section-label">2. 포함할 데이터 항목</label>
 
-          {/* 시트 표 — 줄 아무 데나 눌러도 체크된다 (키보드는 체크칸에서 Space). 머리글 체크칸은 전체 선택·해제, 묶음이 바뀌는 줄 위에는 구분선 */}
+          {/* 시트 표 — 줄 아무 데나 눌러도 체크된다 (키보드는 체크칸에서 Space). 같은 값을 단위만 달리 나눈 시트는 한 줄로 합치고 단위 단추로 고른다. 머리글 체크칸은 전체 선택·해제, 묶음이 바뀌는 줄 위에는 구분선 */}
           <div className="sheet-checklist">
             <table className="its-table-hover sheet-table">
               <thead>
@@ -170,24 +203,58 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
                 </tr>
               </thead>
               <tbody>
-                {sheets.map(({ key, name, desc, unit, group }, i) => (
-                  <tr
-                    key={key}
-                    className={'sheet-row' + (checked[key] ? ' is-checked' : '') + (i > 0 && group !== sheets[i - 1].group ? ' is-group-start' : '')}
-                    onClick={() => toggle(key)}
-                  >
-                    <td className="col-check">
-                      <Checkbox checked={!!checked[key]} onCheckedChange={() => toggle(key)} onClick={(e) => e.stopPropagation()} aria-label={name} />
-                    </td>
-                    <td className="col-name">
-                      {name}
-                      {/* 휴대폰은 담는 값 열을 숨기고 이름 아래 흐린 글자로 보인다 */}
-                      <span className="sheet-desc-inline">{desc}</span>
-                    </td>
-                    <td className="col-unit">{unit || '–'}</td>
-                    <td className="col-desc">{desc}</td>
-                  </tr>
-                ))}
+                {rows.map(({ key, name, desc, group, items }, i) => {
+                  const keys = items.map((it) => it.key);
+                  const on = keys.filter((k) => checked[k]).length;
+                  const [prefix, labels] = splitUnits(items.map((it) => it.unit || ''));
+                  return (
+                    <tr
+                      key={key}
+                      className={'sheet-row' + (on ? ' is-checked' : '') + (i > 0 && group !== rows[i - 1].group ? ' is-group-start' : '')}
+                      onClick={() => toggleRow(keys)}
+                    >
+                      <td className="col-check">
+                        <Checkbox
+                          checked={on === keys.length ? true : on ? 'indeterminate' : false}
+                          onCheckedChange={() => toggleRow(keys)}
+                          onClick={(e) => e.stopPropagation()}
+                          aria-label={name}
+                        />
+                      </td>
+                      <td className="col-name">
+                        {name}
+                        {/* 휴대폰은 담는 값 열을 숨기고 이름 아래 흐린 글자로 보인다 */}
+                        <span className="sheet-desc-inline">{desc}</span>
+                      </td>
+                      <td className="col-unit">
+                        {items.length === 1 ? (
+                          items[0].unit || '–'
+                        ) : (
+                          <span className="unit-picks">
+                            {prefix && <span className="unit-prefix">{prefix}</span>}
+                            {items.map((it, j) => (
+                              <Button
+                                key={it.key}
+                                size="xs"
+                                variant={checked[it.key] ? 'primary' : 'default'}
+                                className="unit-pick"
+                                aria-pressed={!!checked[it.key]}
+                                title={it.name}
+                                onClick={(e: React.MouseEvent) => {
+                                  e.stopPropagation();
+                                  toggle(it.key);
+                                }}
+                              >
+                                {labels[j]}
+                              </Button>
+                            ))}
+                          </span>
+                        )}
+                      </td>
+                      <td className="col-desc">{desc}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
