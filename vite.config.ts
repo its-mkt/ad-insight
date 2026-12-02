@@ -135,7 +135,8 @@ export default defineConfig(({ command }) => ({
       closeBundle() {
         const src = path.resolve(__dirname, 'data/latest.json');
         const destDir = path.resolve(__dirname, 'dist/data');
-        if (fs.existsSync(src)) {
+        // cafe24 빌드에는 로컬 데이터 스냅숏을 넣지 않는다 (올리면 로그인 없이 받을 수 있게 됨)
+        if (fs.existsSync(src) && !process.env.APP_BASE) {
           fs.mkdirSync(destDir, { recursive: true });
           fs.copyFileSync(src, path.join(destDir, 'latest.json'));
         }
