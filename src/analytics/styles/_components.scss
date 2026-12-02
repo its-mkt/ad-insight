@@ -873,34 +873,6 @@
   }
 }
 
-.btn-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  background: var(--card);
-  border: 1px solid var(--line2);
-  color: var(--ink2);
-  font-size: 0.75rem;
-  font-weight: 500;
-  height: var(--h-40);
-  padding: 0 0.75rem;
-  border-radius: var(--radius-btn);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  white-space: nowrap;
-
-  svg {
-    flex: none;
-    color: inherit;
-  }
-
-  &:hover {
-    background: var(--accbg);
-    border-color: var(--acc);
-    color: var(--acc);
-  }
-}
-
 .btn-search {
   display: inline-flex;
   align-items: center;

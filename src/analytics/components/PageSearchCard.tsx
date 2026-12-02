@@ -1,4 +1,4 @@
-import { ArrowLeft, Search, ShoppingBag } from 'lucide-react';
+import { Search, ShoppingBag } from 'lucide-react';
 import { monthLabel } from '../utils/format';
 import { Button as ItsButton, TextInput } from '@its-mkt/its-ui';
 import { Button } from './Button';
@@ -15,7 +15,6 @@ interface PageSearchCardProps {
   onSubmit: (q: string, m: string) => void;
   onSelectQuickTag: (q: string) => void;
   onChangeMonth: (m: string) => void;
-  onBackToDashboard?: () => void;
 }
 
 export function PageSearchCard({
@@ -28,7 +27,6 @@ export function PageSearchCard({
   onSubmit,
   onSelectQuickTag,
   onChangeMonth,
-  onBackToDashboard,
 }: PageSearchCardProps) {
   return (
     <Card
@@ -45,17 +43,6 @@ export function PageSearchCard({
             </span>
           </span>
         </h2>
-        {onBackToDashboard && (
-          <Button
-            size="sm"
-            className="btn-back"
-            onClick={onBackToDashboard}
-            title="대시보드 메인으로 돌아가기"
-            icon={<ArrowLeft size={13} aria-hidden="true" />}
-          >
-            대시보드로 복귀
-          </Button>
-        )}
       </div>
 
       <form

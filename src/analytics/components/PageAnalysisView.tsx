@@ -29,7 +29,6 @@ interface PageAnalysisViewProps {
   liveUrl: string;
   onOpenPage: (query: string, month?: string) => void;
   onChangeMonthOnly: (month: string) => void;
-  onBackToDashboard?: () => void;
 }
 
 export function PageAnalysisView({
@@ -42,7 +41,6 @@ export function PageAnalysisView({
   liveUrl,
   onOpenPage,
   onChangeMonthOnly,
-  onBackToDashboard,
 }: PageAnalysisViewProps) {
   const [inputQ, setInputQ] = useState(pageQ);
   const { pageRes, pageBusy, fallbackSeries } = usePageAnalysis(
@@ -150,7 +148,6 @@ export function PageAnalysisView({
             onChangeMonthOnly(nextM);
           }
         }}
-        onBackToDashboard={onBackToDashboard}
       />
 
       {bodyContent}

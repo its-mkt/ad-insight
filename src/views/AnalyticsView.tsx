@@ -198,7 +198,6 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
             if (m && m !== selectedMonth) onSelectMonth(m);
           }}
           onChangeMonthOnly={onSelectMonth}
-          onBackToDashboard={() => go({ tab: 'overview', q: '' })}
         />
       );
     }
