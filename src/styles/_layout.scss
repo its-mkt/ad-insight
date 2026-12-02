@@ -119,7 +119,7 @@
     flex: 1;
     min-width: 0;
 
-    .dd-trigger {
+    .its-dropdown-trigger {
       width: 100%;
       height: 2rem;
       padding: 0 0.5rem 0 0.5rem;
@@ -134,12 +134,12 @@
       }
     }
 
-    &.open .dd-trigger {
+    &.open .its-dropdown-trigger {
       border-color: var(--acc);
       background: var(--accbg);
     }
 
-    .dd-menu .dd-opt {
+    .its-dropdown-menu .its-dropdown-opt {
       font-size: 0.875rem;
     }
   }
@@ -359,7 +359,7 @@
     flex: 1 1 auto;
   }
 
-  .month-picker {
+  .its-month-picker {
     flex: none;
   }
 
@@ -370,7 +370,7 @@
   }
 
   // 일·기간으로 보는 중에는 월 선택을 옅게 — 월을 고르면 일·기간이 풀린다 (일·기간 달력은 그대로 또렷하게)
-  &.day-mode .month-picker > :not(.date-picker) {
+  &.day-mode .its-month-picker > :not(.its-date-picker) {
     opacity: 0.55;
     transition: opacity 0.15s ease;
 
@@ -430,77 +430,10 @@
   }
 }
 
-.its-btn {
-  border: 1px solid transparent;
-  background: var(--card);
-  color: var(--ink);
-  border-radius: 0;
-  padding: 0 0.75rem;
-  height: 2rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  box-shadow: none;
-
-  &:hover {
-    background: var(--accbg);
-    color: var(--accink);
-  }
-
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-
-  // 강조 버튼 (Button variant="primary")
-  &.acc {
-    background: var(--acc);
-    color: #fff;
-    font-weight: 600;
-
-    &:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--acc) 88%, #000);
-      color: #fff;
-    }
-  }
-
-  &.its-btn-sm {
-    font-size: 0.875rem;
-  }
-
-  &.its-btn-xs {
-    height: 1.75rem;
-    padding: 0 0.5rem;
-    font-size: 0.75rem;
-  }
-
-  // 아이콘 + 글자
-  &.its-btn-icon {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    white-space: nowrap;
-  }
-
-  &.ic {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    white-space: nowrap;
-
-    svg {
-      width: 1rem;
-      height: 1rem;
-      flex: none;
-    }
-  }
-
-  &.burger,
-  &.sclose {
-    display: none;
-  }
-
-  @include mixins.touch-target;
+// 헤더·사이드바의 메뉴 열기·닫기 버튼 — 휴대폰 배치에서만 보인다 (버튼 모양은 its-ui .its-btn)
+.its-btn.burger,
+.its-btn.sclose {
+  display: none;
 }
 
 .scrim {

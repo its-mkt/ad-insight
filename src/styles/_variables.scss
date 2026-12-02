@@ -1,45 +1,50 @@
-/* ── 토큰: 포인트 인디고 + 매체 색 ── */
+/* ── 토큰 ──
+   공용 색·크기는 its-ui 토큰(--its-*)이 원본이다 (라이트·다크 값도 its-ui 가 정한다). 이 서비스의 스타일은 예전 이름(--acc 등)으로 쓰므로 별칭을 둔다.
+   매체 색(--c-*)은 its-ui 차트 색 1~8 에 잇고, 서비스 전용 토큰(--grp-* · --col-* · --c-g2 · --c-n2 · --star · --hdr-btn …)만 여기서 값을 정한다 */
 :root {
-  --bg: #f4f6f9;
-  --side: #fff;
-  --card: #fff;
-  --ink: #1b2230;
-  --ink2: #394255;
-  --sub: #586174;
-  --line: #e4e8ee;
-  --skel-hi: #f3f5f8; /* 스켈레톤 위를 지나가는 밝은 띠 */
-  --line2: #cfd5de;
-  --badge-h: 1.5rem; /* 뱃지(.pill · .cr-n · .cpa-badge) 공통 높이 */
-  --acc: #2d5fd1;
-  --accbg: #e6edfb;
-  --accink: #2449a8;
-  --ok: #13803a;
-  --up: #c62a37;
-  --err: #c62a37; /* 입력 검증 오류 (테두리·안내 문구) */
-  --down: #1d68cd;
-  --warn: #7a4a00;
+  --bg: var(--its-bg);
+  --side: var(--its-side);
+  --card: var(--its-card);
+  --ink: var(--its-ink);
+  --ink2: var(--its-ink2);
+  --sub: var(--its-sub);
+  --line: var(--its-line);
+  --line2: var(--its-line2);
+  --skel-hi: var(--its-skel-hi);
+  --acc: var(--its-acc);
+  --accbg: var(--its-accbg);
+  --accink: var(--its-accink);
+  --ok: var(--its-ok);
+  --up: var(--its-up);
+  --err: var(--its-err); /* 입력 검증 오류 (테두리·안내 문구) */
+  --down: var(--its-down);
+  --warn: var(--its-warn);
+  --warnbg: var(--its-warnbg);
+  --bar: var(--its-bar);
+  --bar2: var(--its-bar2);
+  --th: var(--its-th);
+  // 매체 색 — g · n · m · ka · it · pink · etc · rest 순서로 its-ui 차트 색 1~8 (CHANGELOG 1.0.0)
+  --c-g: var(--its-chart-1);
+  --c-n: var(--its-chart-2);
+  --c-m: var(--its-chart-3);
+  --c-ka: var(--its-chart-4);
+  --c-it: var(--its-chart-5);
+  --c-pink: var(--its-chart-6);
+  --c-etc: var(--its-chart-7);
+  --c-rest: var(--its-chart-8);
+
+  // 서비스 전용
+  --badge-h: 1.5rem; /* 뱃지(.pill · .cr-n · .cpa-badge) 공통 높이 — .its-badge-sm 이 1.25rem 으로 바꾼다 */
   --star: #ffc800; // 즐겨찾기 별 (라이트·다크 공통)
-  --warnbg: #fbeccb;
-  --bar: #2d5fd1;
-  --bar2: #b7c6ee;
   --sh: none;
-  --c-g: #0e8fae;
   --c-g2: #9bd3e2;
-  --c-n: #2e9162;
   --c-n2: #9fd1b8;
-  --c-m: #7b5cb8;
-  --c-ka: #d99b00;
-  --c-etc: #c98a1a;
-  --c-it: #c9573f;
-  --c-pink: #b84e82;
-  --c-rest: #8f97a8;
   --grp-naver-bg: #f2faf5;
   --grp-naver-ink: #166534;
   --grp-naver-hov: #e6f6ec;
   --grp-google-bg: #fdf4f3;
   --grp-google-ink: #b42318;
   --grp-google-hov: #fbe8e6;
-  --th: 4rem;
   --hdr-btn: 2.25rem; // 헤더 버튼(메뉴·검색·테마·프로필) 한 변
   // 표 열 너비 — 같은 종류의 칸은 어느 표에서든 같은 너비 (머리글+정렬 아이콘과 전체 기간 최댓값이 들어가는 폭)
   --col-date: 6.5rem; // 날짜 (2026-11-04 · 26.11.04)
@@ -49,147 +54,30 @@
   --col-amount: 8rem; // 금액 (광고비·판매 금액, 9자리 + "원")
   --col-source: 14rem; // 유입 경로
   --col-duration: 7.5rem; // 체류시간 ("1시간 23분")
-  color-scheme: light;
 }
 
-:root[data-theme='dark'] {
-  --bg: #12151b;
-  --side: #171b22;
-  --card: #1b2029;
-  --ink: #eef1f6;
-  --ink2: #cdd3de;
-  --sub: #9aa3b2;
-  --line: #283040;
-  --skel-hi: #343d50;
-  --line2: #374156;
-  --acc: #4a74dc;
-  --accbg: #1f2a44;
-  --accink: #a8c0f5;
-  --ok: #3ecf5f;
-  --up: #ff6369;
-  --err: #ff6369;
-  --down: #5b8bf7;
-  --warn: #f0c060;
-  --warnbg: #3a2f14;
-  --bar: #7ea1ee;
-  --bar2: #2b3a5e;
-  --sh: none;
-  --c-g: #3cbcdc;
+@mixin dark-tokens {
   --c-g2: #1f4f5e;
-  --c-n: #3cc477;
   --c-n2: #1f5c3a;
-  --c-m: #a98af0;
-  --c-ka: #f2c12e;
-  --c-etc: #e0a53c;
-  --c-it: #ee7a5f;
-  --c-pink: #e07aaa;
-  --c-rest: #6a7585;
   --grp-naver-bg: #13241b;
   --grp-naver-ink: #86efac;
   --grp-naver-hov: #182e23;
   --grp-google-bg: #2a1817;
   --grp-google-ink: #fca5a5;
   --grp-google-hov: #351e1c;
-  color-scheme: dark;
+}
+
+:root[data-theme='dark'] {
+  @include dark-tokens;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #12151b;
-    --side: #171b22;
-    --card: #1b2029;
-    --ink: #eef1f6;
-    --ink2: #cdd3de;
-    --sub: #9aa3b2;
-    --line: #283040;
-    --skel-hi: #343d50;
-    --line2: #374156;
-    --acc: #4a74dc;
-    --accbg: #1f2a44;
-    --accink: #a8c0f5;
-    --ok: #3ecf5f;
-    --up: #ff6369;
-    --err: #ff6369;
-    --down: #5b8bf7;
-    --warn: #f0c060;
-    --warnbg: #3a2f14;
-    --bar: #7ea1ee;
-    --bar2: #2b3a5e;
-    --sh: none;
-    --c-g: #3cbcdc;
-    --c-g2: #1f4f5e;
-    --c-n: #3cc477;
-    --c-n2: #1f5c3a;
-    --c-m: #a98af0;
-    --c-ka: #f2c12e;
-    --c-etc: #e0a53c;
-    --c-it: #ee7a5f;
-    --c-pink: #e07aaa;
-    --c-rest: #6a7585;
-    --grp-naver-bg: #13241b;
-    --grp-naver-ink: #86efac;
-    --grp-naver-hov: #182e23;
-    --grp-google-bg: #2a1817;
-    --grp-google-ink: #fca5a5;
-    --grp-google-hov: #351e1c;
-    color-scheme: dark;
+    @include dark-tokens;
   }
 }
 
+// 전역 기본(글꼴·박스 크기·포커스·표·목록)은 its-ui 가 넣는다 — 여기에는 서비스 전용만
 html {
-  font-size: 100%; // 브라우저 글자 크기 설정을 따른다 (기본 16px)
   min-width: 360px;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  word-break: keep-all;
-  overflow-wrap: break-word;
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font: 0.875rem/1.5 'Pretendard Variable', 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;
-  letter-spacing: -0.005em;
-  -webkit-font-smoothing: antialiased;
-}
-
-button,
-input,
-select,
-textarea,
-pre,
-code {
-  font-family: inherit;
-}
-
-:focus-visible {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
-}
-
-.its-muted {
-  color: var(--sub);
-}
-
-ul,
-ol {
-  margin: 0;
-  padding-left: 1.25rem;
-}
-
-li + li {
-  margin-top: 0.25rem;
-}
-
-code {
-  font-size: 0.75rem;
-  line-height: 1.5;
-  background: var(--card);
-  border: 1px solid transparent;
-  border-radius: 0;
-  padding: 0 0.25rem;
-  word-break: break-all;
 }

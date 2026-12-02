@@ -19,35 +19,6 @@
   position: relative;
 }
 
-.its-legend {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  font-size: 0.75rem;
-  color: var(--sub);
-  margin-top: auto;
-  padding-top: 0.75rem;
-  flex-wrap: wrap;
-
-  i {
-    display: inline-block;
-    width: 0.75rem;
-    height: 0.75rem;
-    border-radius: 0;
-    margin-right: 0.25rem;
-    vertical-align: -0.0625rem;
-
-    &.cur  { background: var(--bar); }
-    &.prev { background: var(--bar2); }
-  }
-}
-
-.its-legend-note {
-  color: var(--sub);
-  font-size: 0.75rem;
-  margin-left: auto;
-}
-
 .leg-item {
   cursor: pointer;
   display: inline-flex;

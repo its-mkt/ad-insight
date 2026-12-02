@@ -156,53 +156,8 @@ p.small {
   color: var(--sub);
 }
 
+// 밑줄 탭 바(its-ui TabBar) 안 서비스 전용 — 광고비 11위 이하 캠페인 더보기
 .its-tabs {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0;
-  margin: 0 0 1rem;
-  border-bottom: 1px solid var(--line);
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--sub);
-    cursor: pointer;
-    transition: color 0.12s, border-color 0.12s;
-    white-space: nowrap;
-
-    &:hover:not(.on):not(:disabled) {
-      color: var(--ink);
-      border-bottom-color: var(--line2);
-    }
-
-    // 결과가 없어 누를 수 없는 탭 — 옅게 보이고, 손 모양 커서·호버 효과를 끈다
-    &:disabled {
-      opacity: 0.4;
-      cursor: default;
-    }
-
-    &.on {
-      color: var(--acc);
-      font-weight: 600;
-      border-bottom-color: var(--acc);
-
-      .its-tab-count {
-        background: var(--accbg);
-        color: var(--accink);
-      }
-    }
-  }
-
   // 광고비 11위 이하 캠페인 — 탭 바 오른쪽 아래에 목록을 연다
   .kw-more-chev {
     width: 0.75rem;
@@ -579,48 +534,6 @@ tr.grp-accordion:not(.its-total-row) .grp-acc-title {
 tr.kw-more-row td {
   text-align: center;
   padding: 0.5rem 0.5rem !important;
-}
-
-// 표 아래 더보기 버튼 줄 — 가운데 정렬
-.its-more-wrap {
-  display: flex;
-  justify-content: center;
-  padding: 0.5rem 0 0.25rem;
-}
-
-// 공용 더보기 버튼 (MoreButton) — 탭 바 '더보기'와 같은 크기·색·화살표
-.its-more-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  background: none;
-  border: none;
-  color: var(--sub);
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 0.12s;
-
-  &:hover {
-    color: var(--ink);
-  }
-
-  svg {
-    width: 0.75rem;
-    height: 0.75rem;
-    flex-shrink: 0;
-    transition: transform 0.12s;
-
-    &.open {
-      transform: rotate(180deg);
-    }
-  }
-
-  @include mixins.touch-target;
 }
 
 .tbl-src {
@@ -1266,34 +1179,6 @@ tr.kw-more-row td {
   }
 }
 
-.its-chip {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 0;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  background: var(--card);
-  min-width: 0;
-
-  &::before {
-    content: '';
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: var(--acc);
-    flex: none;
-  }
-
-  &.s {
-    background: var(--accbg);
-    border-color: color-mix(in srgb, var(--acc) 25%, transparent);
-    color: var(--accink);
-    font-weight: 600;
-  }
-}
-
 /* ── 어드민 관리 (views/AdminView) ── */
 .admin-view {
   position: relative;
@@ -1424,7 +1309,7 @@ tr.kw-more-row td {
       max-width: 100%;
     }
     // 등급 선택칸 — 표 줄 높이에 맞춰 낮게 (다른 화면의 드롭다운은 2rem 그대로)
-    .dd .dd-trigger {
+    .its-dropdown .its-dropdown-trigger {
       height: 1.5rem;
     }
     // 상태 두 칸 토글 (승인 / 해제·거절) — 표 줄에 맞게 낮게, 칠해진 칸은 상태 색 (승인 초록 · 해제·거절 회색)
@@ -1464,50 +1349,8 @@ tr.kw-more-row td {
   }
 }
 
-// 로그인 모달 바탕 — 지금 화면 위 전체를 덮는다 (헤더 .top z-index 5 보다 위)
-.login-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  justify-content: center;
-  padding: 1rem;
-  overflow-y: auto;
-  background: color-mix(in srgb, var(--bg) 65%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.its-card.login-modal {
-  position: relative;
-  width: 100%;
-  max-width: 26rem;
-  // 창 가운데 — 창보다 높으면 위에서부터 보이고 바탕이 스크롤된다
-  margin: auto;
-  padding: 2rem 1.75rem;
-  text-align: center;
-  border: 1px solid var(--line2);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2), 0 1px 4px rgba(0, 0, 0, 0.1);
-
-  .login-close {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border: 0;
-    background: transparent;
-    color: var(--sub);
-    cursor: pointer;
-
-    &:hover {
-      color: var(--ink);
-    }
-  }
-
+// 로그인·계정 창 안 내용 (창 틀·닫기 버튼·제목·문단은 its-ui Modal)
+.its-card.its-modal {
   .gate-icon {
     width: 3.25rem;
     height: 3.25rem;
@@ -1519,20 +1362,6 @@ tr.kw-more-row td {
     background: var(--accbg);
     border: 1px solid var(--acc);
     color: var(--acc);
-  }
-
-  h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--ink);
-  }
-
-  p {
-    margin: 0 0 1.25rem;
-    font-size: 0.875rem;
-    color: var(--sub);
-    line-height: 1.5;
   }
 
   .gate-form {
@@ -1580,7 +1409,7 @@ tr.kw-more-row td {
 }
 
 // 내 계정 설정 창 (Layout/AccountSettings) — 로그인 창과 같은 카드, 글은 왼쪽 정렬
-.its-card.login-modal.acct-modal {
+.its-card.its-modal.acct-modal {
   max-width: 28rem;
   text-align: left;
 
@@ -1666,13 +1495,13 @@ tr.kw-more-row td {
 }
 
 // 접속 관문(AccessGate) — 로그인 모달과 같은 카드를 바탕 없이 화면 전체에 띄운다
-.login-backdrop.access-gate {
+.its-modal-backdrop.access-gate {
   background: var(--bg);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
-.login-backdrop.access-gate {
+.its-modal-backdrop.access-gate {
 
   // 로그인 버튼 밑 "계정이 없으신가요? 회원가입"
   p.gate-switch {
@@ -1771,7 +1600,8 @@ tr.kw-more-row td {
     padding: 0;
     justify-content: center;
 
-    span {
+    // 버튼 글자만 숨긴다 — 안쪽 아바타 이니셜(span)은 남긴다
+    > span {
       display: none;
     }
   }
@@ -1891,7 +1721,8 @@ tr.kw-more-row td {
     justify-content: center;
     border-radius: 0;
 
-    span {
+    // 버튼 글자만 숨긴다 — 안쪽 아바타 이니셜(span)은 남긴다
+    > span {
       display: none;
     }
   }
@@ -1964,10 +1795,10 @@ tr.kw-more-row td {
       width: 100%;
       gap: 0.5rem;
     }
-    .month-picker .date-picker {
+    .its-month-picker .its-date-picker {
       margin-left: 0;
     }
-    .month-picker .mp-year .dd-trigger {
+    .its-month-picker .its-month-picker-year .its-dropdown-trigger {
       min-width: 0;
       padding: 0 0.375rem 0 0.5rem;
     }
@@ -2057,17 +1888,16 @@ tr.kw-more-row td {
     flex-basis: 12rem;
   }
 
-  // 기간 조작부(‹ 연·월 › 달력 초기화) — 화면 전체 숫자를 바꾸는 손가락 조작이라 헤더 버튼(--hdr-btn)과 같은 높이로 키운다 (2rem=28px 는 누르기 어렵다)
+  // 기간 조작부(‹ 연·월 › 달력) — 화면 전체 숫자를 바꾸는 손가락 조작이라 헤더 버튼(--hdr-btn)과 같은 높이로 키운다 (2rem=28px 는 누르기 어렵다)
   .period-nav-bar {
-    .month-picker,
-    .date-picker {
+    .its-month-picker,
+    .its-date-picker {
       height: var(--hdr-btn);
     }
-    .month-picker .mp-step,
-    .date-picker .dp-clear {
+    .its-month-picker .its-month-picker-step {
       width: var(--hdr-btn);
     }
-    .date-picker .dp-trigger {
+    .its-date-picker .its-date-picker-trigger {
       min-width: var(--hdr-btn);
     }
     .period-nav-left > .its-btn.ic {
@@ -2228,18 +2058,18 @@ td > .its-empty {
       flex: 1 1 0;
       min-width: 0;
 
-      .dd-trigger {
+      .its-dropdown-trigger {
         width: 100%;
         min-width: 0;
       }
 
-      .dd-value {
+      .its-dropdown-value {
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
       }
 
-      &.disabled .dd-trigger {
+      &.disabled .its-dropdown-trigger {
         opacity: 0.5;
         cursor: not-allowed;
       }
@@ -2976,7 +2806,7 @@ td > .its-empty {
 }
 
 // 이메일 인증번호 2단계 — 보낸 주소 안내·인증번호 칸·다시 보내기/이메일 바꾸기
-.its-card.login-modal {
+.its-card.its-modal {
   p.gate-code-sent {
     margin: 0;
     font-size: 0.8125rem;
@@ -3035,10 +2865,10 @@ td > .its-empty {
 }
 
 // 권한 확인 중 카드 — 뼈대 위 가운데. 금방 끝나면 보이지 않게 0.3초 뒤 서서히 나타난다
-.login-backdrop.access-checking-backdrop {
+.its-modal-backdrop.access-checking-backdrop {
   animation: access-checking-in 0.25s ease-out 0.3s both;
 
-  .its-card.login-modal.access-checking {
+  .its-card.its-modal.access-checking {
     max-width: 22rem;
     text-align: center;
 
@@ -3053,7 +2883,7 @@ td > .its-empty {
 }
 
 // 자물쇠 둘레를 도는 링 — 확인 중임을 보여 준다
-.its-card.login-modal .gate-icon.gate-icon-spin {
+.its-card.its-modal .gate-icon.gate-icon-spin {
   position: relative;
   border-color: var(--line2);
 
@@ -3099,8 +2929,8 @@ td > .its-empty {
     opacity: 0.4;
   }
 
-  .login-backdrop.access-checking-backdrop,
-  .its-card.login-modal .gate-icon.gate-icon-spin::after {
+  .its-modal-backdrop.access-checking-backdrop,
+  .its-card.its-modal .gate-icon.gate-icon-spin::after {
     animation: none;
   }
 }
@@ -3185,7 +3015,7 @@ td > .its-empty {
 }
 
 // 접속 화면 바깥 틀 — 왼쪽 서비스 소개(강조색 패널) + 오른쪽 카드. 휴대폰에서는 소개가 카드 위로 짧게 붙는다
-.login-backdrop.access-gate {
+.its-modal-backdrop.access-gate {
   .access-gate-shell {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
@@ -3195,7 +3025,7 @@ td > .its-empty {
     border: 1px solid var(--line2);
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.08);
 
-    .its-card.login-modal {
+    .its-card.its-modal {
       max-width: none;
       margin: 0;
       border: 0;
@@ -3288,7 +3118,7 @@ td > .its-empty {
 }
 
 // 계정 정보 수정 창 (admin/MemberEditModal) — 입력칸 모양은 내 계정 설정(.acct-modal)과 같고, 아래에 취소·저장
-.its-card.login-modal.member-edit-modal {
+.its-card.its-modal.member-edit-modal {
   h2 {
     margin-bottom: 1rem;
   }
@@ -3302,7 +3132,7 @@ td > .its-empty {
 }
 
 // 등급 변경 확인 창 — 뷰어 → 운영자 흐름, 달라지는 점 한 줄, 취소·바꾸기 버튼
-.its-card.login-modal.role-change-modal {
+.its-card.its-modal.role-change-modal {
   .role-change-flow {
     display: flex;
     align-items: center;
