@@ -1,8 +1,10 @@
-name: Deploy Dashboard to GitHub Pages
+# 2026-12-02 its.itket.com/ad-insight/ 를 닫았다 — 앱은 cafe24(yarn deploy:cafe24)에만 올리고, Pages 에는 같은 경로의 cafe24 주소로 넘기는 페이지만 둔다 (pages-redirect/)
+name: Deploy redirect page to GitHub Pages
 
 on:
   push:
     branches: [main]
+    paths: ["pages-redirect/**", ".github/workflows/deploy.yml"]
   workflow_dispatch:
 
 permissions:
@@ -19,19 +21,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # 릴리즈 표기(같은 날 배포 순번)를 git 이력에서 세므로 전체 이력이 필요
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: yarn
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-      - name: Build production bundle
-        run: yarn build
+      - name: Redirect page (모든 경로를 cafe24 로)
+        run: |
+          mkdir -p site
+          cp pages-redirect/index.html site/index.html
+          cp pages-redirect/index.html site/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site
 
   deploy:
     needs: build
