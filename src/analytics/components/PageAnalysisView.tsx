@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CategoryFilter, buildCategoryFilter, matchesCategory, useCategoryFilterState } from '../../components/common/CategoryFilter';
 import { PeriodNavSlot } from '../../components/common/PeriodNav';
+import type { DayRange } from '../../utils/dayRange';
 import { categoryFromText, goodsCategoryOf } from '../../utils/categoryText';
 import { usePageAnalysis } from '../hooks/usePageAnalysis';
 import type { MonthData, NamesMap } from '../types/analytics';
@@ -25,6 +26,8 @@ interface PageAnalysisViewProps {
   siteUrl: string;
   pageQ: string;
   pageM: string;
+  /** 기간 선택 바의 일·기간 — 있으면 그 기간으로 조회 (없으면 pageM 한 달) */
+  range?: DayRange | null;
   keys: string[];
   months: Record<string, MonthData>;
   names: NamesMap;
@@ -36,6 +39,7 @@ export function PageAnalysisView({
   siteUrl,
   pageQ,
   pageM,
+  range,
   keys,
   months,
   names,
@@ -50,6 +54,7 @@ export function PageAnalysisView({
     liveUrl,
     keys,
     months,
+    range,
   );
 
   useEffect(() => {

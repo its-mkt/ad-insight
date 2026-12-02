@@ -476,7 +476,9 @@ export const App: React.FC = () => {
               note={guestNote}
               maxDay={guest ? guestLastDay() : undefined}
               dayNote={
-                searchDay && (currentView === 'purchases' || currentView === 'devices' || currentView === 'analytics')
+                searchDay && currentView === 'analytics'
+                  ? `페이지 분석은 선택한 기간(비교는 전월 동기간 ${cmpRangeText(searchDay)}), 다른 탭은 월 단위라 ${+searchDay.to.slice(5, 7)}월 전체 기준입니다`
+                  : searchDay && (currentView === 'purchases' || currentView === 'devices')
                   ? `${VIEW_TITLES[currentView]}는 월 단위라 ${+searchDay.to.slice(5, 7)}월 전체 기준으로 표시됩니다`
                   : searchDay && !isSearchView && currentView !== 'admin' && currentView !== 'usage'
                   ? dayCovered
@@ -570,6 +572,7 @@ export const App: React.FC = () => {
                   adData={viewData}
                   selectedMonth={viewMonth}
                   yearTotal={yearTotal}
+                  dayRange={searchDay}
                   onSelectMonth={(m: string) => {
                     clearPeriodModes();
                     setSelectedYear(m.slice(0, 4));

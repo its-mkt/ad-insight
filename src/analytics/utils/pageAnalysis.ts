@@ -2,6 +2,17 @@ import type { NamesMap, PageAnalysisResult } from '../types/analytics';
 import type { KpiItem } from '../components/KpiCardsGrid';
 import { dur, fmt, pct } from './format';
 import { prevKey } from './metrics';
+import { daysBetween } from '../../utils/dayRange';
+
+/** 결과의 기간 이름 — 일·기간 조회면 '12.1' · '11.10~11.16', 아니면 '12월' (KPI 이름 앞에 붙인다) */
+export function pagePeriodName(result: PageAnalysisResult): string {
+  const { from, to, month } = result;
+  if (from && to) {
+    const d = (k: string) => `${+k.slice(5, 7)}.${+k.slice(8, 10)}`;
+    return from === to ? d(from) : `${d(from)}~${d(to)}`;
+  }
+  return month ? `${+month.slice(5)}월` : '';
+}
 
 /**
  * 쿼리(URL, 상품번호 등)로부터 화면 표시용 제목과 부제목을 도출합니다.
@@ -34,6 +45,13 @@ export function buildPageDailySeries(
   result: PageAnalysisResult,
   targetMonth: string,
 ): { dates: string[]; views: number[] } {
+  const dmapOf = () => Object.fromEntries((result.daily || []).map((x) => [x.date, x.screenPageViews]));
+  // 일·기간 조회는 고른 날짜만
+  if (result.from && result.to) {
+    const dm = dmapOf();
+    const dates = daysBetween(result.from, result.to);
+    return { dates, views: dates.map((d) => dm[d] || 0) };
+  }
   const days = result.partial
     ? +new Date()
         .toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
@@ -61,6 +79,7 @@ export function buildPageDailySeries(
  * 페이지 분석 KPI 4장 — 월 화면과 같은 규칙(ad-insight KpiCard): 이름에 기간, 단위, 비교 하나(전월), 아래 줄.
  * 전월 비교는 페이지 월별 값(monthly)이 있는 조회수·방문자만 하고, 나머지는 '– 전월 값 없음'.
  * 진행 중인 달은 전월 동기간(전월 1일~같은 날짜, result.prevSame) 비교 — 방문자 증감은 양쪽 모두 일별 방문자 합으로 잰다 (2026-12-02)
+ * 일·기간 조회(result.from·to)는 전월 같은 날짜 구간(result.prevSame)과 비교 — 방문자는 양쪽 모두 그 구간의 방문자 수
  */
 export function buildPageKpis(result: PageAnalysisResult): KpiItem[] {
   const t = result.total || {};
@@ -68,10 +87,12 @@ export function buildPageKpis(result: PageAnalysisResult): KpiItem[] {
   const users = t.activeUsers || 0;
   const sessions = t.sessions || 0;
   const month = result.month || '';
-  const name = (label: string) => (month ? `${+month.slice(5)}월 ` : '') + label + (result.partial ? ' (진행 중)' : '');
+  const period = pagePeriodName(result);
+  const name = (label: string) => (period ? `${period} ` : '') + label + (result.partial ? ' (진행 중)' : '');
   const prevRow = month ? (result.monthly || []).find((r) => r.month === prevKey(month)) : undefined;
-  const mtd = !!result.partial;
-  const cmpLabel = mtd ? '전월 동기간' : '전월';
+  const range = !!(result.from && result.to);
+  const mtd = !!result.partial && !range;
+  const cmpLabel = mtd || range ? '전월 동기간' : '전월';
   const ps = result.prevSame;
   const dayUsers = (result.daily || []).every((r) => typeof r.activeUsers === 'number')
     ? (result.daily || []).reduce((a, r) => a + (r.activeUsers || 0), 0)
@@ -85,7 +106,7 @@ export function buildPageKpis(result: PageAnalysisResult): KpiItem[] {
       value: views,
       unit: '회',
       cur: views,
-      prev: mtd ? ps?.screenPageViews ?? null : prevRow ? prevRow.screenPageViews : null,
+      prev: range || mtd ? ps?.screenPageViews ?? null : prevRow ? prevRow.screenPageViews : null,
       cmpLabel,
       detail: [['방문자당', users ? `${(views / users).toFixed(1)}회` : '―']],
     },
@@ -94,10 +115,10 @@ export function buildPageKpis(result: PageAnalysisResult): KpiItem[] {
       value: users,
       unit: '명',
       cur: mtd ? dayUsers : users,
-      prev: mtd ? (dayUsers != null ? ps?.activeUsers ?? null : null) : prevRow ? prevRow.activeUsers : null,
+      prev: range ? ps?.activeUsers ?? null : mtd ? (dayUsers != null ? ps?.activeUsers ?? null : null) : prevRow ? prevRow.activeUsers : null,
       cmpLabel,
       detail: [['세션', `${fmt(sessions)}회`]],
-      title: mtd ? '증감은 일별 방문자 합 기준 (전월 1일~같은 날짜와 비교)' : undefined,
+      title: range ? '전월 같은 날짜 구간의 방문자와 비교' : mtd ? '증감은 일별 방문자 합 기준 (전월 1일~같은 날짜와 비교)' : undefined,
     },
     {
       label: name('처음 들어온 방문'),

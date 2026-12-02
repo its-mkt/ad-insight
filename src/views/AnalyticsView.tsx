@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { DashboardData, SiteId } from '../types/dashboard';
+import type { DayRange } from '../utils/dayRange';
 import { useQuoteStats } from '../hooks/useQuoteStats';
 import { siteQuotesOf } from '../analytics/utils/siteQuotes';
 import { View } from '../components/common/View';
@@ -32,6 +33,8 @@ interface AnalyticsViewProps {
   selectedMonth: string;
   /** 기간 선택 바의 연도 합계(월 '전체') — 켜지면 그 해 연간 요약을 보여 준다 */
   yearTotal: boolean;
+  /** 기간 선택 바의 일·기간 — 페이지 분석만 그 기간으로 조회한다 (나머지 탭은 월 단위) */
+  dayRange?: DayRange | null;
   /** 화면 안에서 달을 고를 때 (연간 표의 달 누르기·URL 분석의 달 바꾸기) — 기간 선택 바도 그 달로 바뀐다 */
   onSelectMonth: (month: string) => void;
   /** 광고·견적 데이터 — 아이티켓의 견적 건수를 종합 요약과 같은 합산값(아이티켓·zbyhp·cadkorea·전화문의)으로 쓴다. 없으면 수집기 웹앱의 견적문의 시트 값 */
@@ -45,7 +48,7 @@ const NO_QUOTES = { quotes: [], quotesRaw: [], quotesExtra: [] };
  * 데이터는 itket-analytics 수집기 웹앱에서 사이트별로 받고(광고 데이터와 별개), 기간은 다른 메뉴와 같은 기간 선택 바를 쓴다.
  * 탭·URL 분석 검색어는 주소 파라미터(?tab=…&q=…)로 남는다 (analytics/utils/route).
  */
-export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMonth, yearTotal, onSelectMonth, adData }) => {
+export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMonth, yearTotal, dayRange, onSelectMonth, adData }) => {
   const [state, setState] = useState<{ data?: DashboardPayload; error?: string }>({});
   const [tick, setTick] = useState(0);
   const [route, setRoute] = useState<AnalyticsRoute>(readAnalyticsRoute);
@@ -100,6 +103,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMont
             route={route}
             go={go}
             selectedMonth={selectedMonth}
+            dayRange={dayRange}
             showYear={showYear}
             onSelectMonth={onSelectMonth}
             adData={adData}
@@ -148,13 +152,14 @@ interface AnalyticsBodyProps {
   route: AnalyticsRoute;
   go: (next: AnalyticsRoute) => void;
   selectedMonth: string;
+  dayRange?: DayRange | null;
   showYear: boolean;
   onSelectMonth: (month: string) => void;
   adData?: DashboardData;
 }
 
 /** 받은 데이터로 탭 본문을 그린다 (당월·전월은 5분마다 새로 받는다) */
-const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go, selectedMonth, showYear, onSelectMonth, adData }) => {
+const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go, selectedMonth, dayRange, showYear, onSelectMonth, adData }) => {
   const { data: gaData, keys, latestKey, godoQuotesLoading } = useDashboardData(initial);
   // 아이티켓 견적은 종합 요약·견적 상세와 같은 합산값으로 바꿔 끼운다 (2026-12-02 사용자 요청: itket·zbyhp·cadkorea 취합). 온코어는 견적 전환이 없다
   const useAdQuotes = site === 'itket' && !!adData && adData.quotes.length > 0;
@@ -188,6 +193,7 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
           siteUrl={data.siteUrl}
           pageQ={route.q}
           pageM={pageM}
+          range={dayRange}
           keys={keys}
           months={data.months}
           names={data.names}
