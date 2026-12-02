@@ -211,8 +211,7 @@
       // 높이는 옆 드롭다운(.its-dropdown-trigger)과 같게 둔다
       .its-input {
         min-width: 14rem;
-        height: 2rem;
-        padding: 0 0.75rem;
+        @include mixins.filter-input;
       }
     }
 
