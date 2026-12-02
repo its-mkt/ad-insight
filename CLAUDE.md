@@ -5,6 +5,12 @@
 화면·표·차트를 만들거나 고칠 때는 **`src/components/common/` 의 공용 컴포넌트를 먼저 쓴다.**
 같은 모양의 마크업(`<div className="…">` 직접 작성)을 새로 복사해 넣지 않는다.
 
+### its-ui 기반 (2026-12-02)
+- 공용 컴포넌트의 원본은 사내 라이브러리 **its-ui** (`@its-mkt/its-ui`, 문서 https://its.itket.com/its-ui/) 다. `common/*.tsx`·`charts/*.tsx` 는 대부분 its-ui 를 다시 내보내는 얇은 파일이고, 화면은 계속 `common/` 에서 가져온다
+- 클래스는 its-ui 이름(`.its-card` · `.its-btn` · `.its-kpi-card` 등)을 쓴다. 옛 이름(`.card` · `.btn` · `.kpi`)과의 대응은 its-ui 저장소의 `docs/classMap.ts` (`C:\0.Project\its-ui\docs\classMap.ts`)
+- 색·크기 토큰의 원본은 `--its-*` 이고 `_variables.scss` 의 `--acc` 등은 별칭이다. 기본 모양은 its-ui 스타일에 두고, 프로젝트 SCSS 에는 이 서비스에만 필요한 덮어쓰기만 둔다
+- 여러 서비스가 함께 쓸 만한 범용 컴포넌트·수정은 이 프로젝트에 만들지 말고 its-ui 에 넣고 버전을 올린다
+
 ### 작업 순서
 1. 만들기 전에 아래 표와 `src/components/common/`, `src/components/charts/` 를 먼저 확인한다
 2. 맞는 컴포넌트가 있으면 그대로 쓰고, 모자라면 **props 를 추가해 확장**한다 (기존 사용처의 DOM·클래스는 바꾸지 않는다)
