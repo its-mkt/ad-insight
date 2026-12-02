@@ -121,11 +121,11 @@ export async function setGwRole(row: Pick<GwMemberRow, 'id' | 'name'>, role: GwR
   setState({ rows: state.rows?.map((r) => (r.id === row.id ? { ...r, role } : r)) ?? null });
 }
 
-/** 그룹웨어 직원 명단 상태 — 처음 쓸 때 한 번 받는다 */
-export function useGwMembers(): GwMembersState {
+/** 그룹웨어 직원 명단 상태 — 처음 쓸 때 한 번 받는다 (enabled 가 false 면 받지 않는다 — cafe24 빌드가 아니면 명단 주소가 없다) */
+export function useGwMembers(enabled = true): GwMembersState {
   const snap = useSyncExternalStore(subscribe, () => state);
   useEffect(() => {
-    if (!state.rows && !loading) void loadGwMembers();
-  }, []);
+    if (enabled && !state.rows && !loading) void loadGwMembers();
+  }, [enabled]);
   return snap;
 }
