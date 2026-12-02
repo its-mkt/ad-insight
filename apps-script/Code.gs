@@ -1544,6 +1544,8 @@ function memberRows_(ss) {
  */
 function accessOf_(accessToken) {
   if (!accessToken) return { role: 'guest' };
+  // cafe24 화면(그룹웨어 로그인)이 보낸 열람 토큰 — 서명을 확인해 뷰어로만 연다
+  if (String(accessToken).indexOf('gw.') === 0) return gwAccessOf_(accessToken);
   const email = tokenEmail_(accessToken);
   if (!email) return { role: 'invalid' };
   const cache = CacheService.getScriptCache(), ck = 'acc:' + email;
@@ -1558,6 +1560,22 @@ function accessOf_(accessToken) {
   }
   cache.put(ck, JSON.stringify(acc), ACCESS_CACHE_SEC_);
   return acc;
+}
+/**
+ * 그룹웨어 열람 토큰 확인 (cafe24 빌드, 2026-12-02) — gw.아이디.만료(유닉스 초).서명(HMAC-SHA256 hex)
+ * 서명은 cafe24 의 gw-auth.php 가 그룹웨어 서버 세션을 확인한 뒤 만든다. 비밀값은 스크립트 속성 GW_SECRET (cafe24 의 ad-insight-gw-secret.php 와 같은 값).
+ * 그룹웨어 임직원은 뷰어(member)로만 연다 — 원문(고객 정보)·관리 화면은 its.itket.com 의 승인 계정만
+ */
+function gwAccessOf_(token) {
+  const secret = PROPS.getProperty('GW_SECRET') || '';
+  const m = /^gw\.([a-z0-9_]{2,30})\.(\d{9,11})\.([0-9a-f]{64})$/.exec(String(token));
+  if (!secret || !m) return { role: 'invalid' };
+  if (Number(m[2]) < Date.now() / 1000) return { role: 'invalid' };
+  const sig = Utilities.computeHmacSha256Signature(m[1] + '.' + m[2], secret)
+    .map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); })
+    .join('');
+  if (sig !== m[3]) return { role: 'invalid' };
+  return { email: 'gw:' + m[1], name: m[1], role: 'member' };
 }
 /** 예전 이름 — 최고 관리자인지만 볼 때 */
 function isAdminToken_(ss, accessToken) { return accessOf_(accessToken).role === 'admin'; }

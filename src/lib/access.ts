@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 import { appendQuery, getCfg, webAppUrl } from './webApp';
 import { parseRoute } from '../utils/route';
 import { prefetchJson } from './prefetch';
+import { GW_AUTH, gwSession } from './gwAuth';
 
 /**
  * 열람 권한 — 수집기 웹앱(Apps Script)이 로그인 토큰과 데이터 시트의 admins·members 명단으로 판정한다.
@@ -22,6 +23,8 @@ export const ACCESS_CHANGED_EVENT = 'adi:access-changed';
 /** 지금 로그인 토큰 (없으면 '') */
 export async function currentAccessToken(): Promise<string> {
   const { data } = await supabase.auth.getSession();
+  // cafe24 빌드는 관리자 로그인이 없으면 그룹웨어 세션으로 받은 열람 토큰을 쓴다 (lib/gwAuth)
+  if (GW_AUTH && !data.session) return (await gwSession().catch(() => null))?.token || '';
   return data.session?.access_token || '';
 }
 

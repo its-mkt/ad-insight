@@ -6,6 +6,7 @@ import { SkeletonView } from '../common/SkeletonView';
 import { Modal } from '../common/Modal';
 import { DevLoginButton, GateError, LoginForm, ProfileFields, SignupForm, SignupSteps } from './LoginForm';
 import { currentAccessToken, fetchAccessRole } from '../../lib/access';
+import { GW_AUTH, goGroupwareLogin } from '../../lib/gwAuth';
 
 /** 권한 확인이 이보다 오래 걸리면 새로 고침 안내를 띄운다 */
 const ACCESS_SLOW_MS = 10 * 1000;
@@ -46,6 +47,14 @@ const GateBrand: React.FC = () => (
     </span>
     <p className="gate-brand-name">아이티스 광고 인사이트</p>
     <p className="gate-brand-lead">광고 성과·견적·방문 흐름을 한 화면에서 봅니다.</p>
+    {GW_AUTH ? (
+      <ul className="gate-brand-points">
+        <li>
+          <ShieldCheck size="1rem" aria-hidden="true" />
+          그룹웨어에 로그인한 임직원만 열람
+        </li>
+      </ul>
+    ) : (
     <ul className="gate-brand-points">
       <li>
         <ShieldCheck size="1rem" aria-hidden="true" />
@@ -60,6 +69,7 @@ const GateBrand: React.FC = () => (
         한 계정으로 광고 인사이트·애널리틱스
       </li>
     </ul>
+    )}
     <p className="gate-brand-foot">계정·권한 문의는 마케팅팀으로 연락해 주세요.</p>
   </aside>
 );
@@ -216,6 +226,39 @@ export const AccessGate: React.FC<{ children: React.ReactNode }> = ({ children }
   // 권한 확인 중 — 대부분 승인된 사람이므로 잠금 카드 대신 대시보드 모양 로딩을 보여 준다 (화면이 열릴 때 들썩이지 않게)
   if (loading && !signingUp) {
     return <AccessChecking />;
+  }
+
+  // cafe24 빌드 — 앱 로그인 폼은 없다. 그룹웨어 확인이나 열람 토큰 확인이 실패하면 다시 시도·그룹웨어 로그인만 안내한다
+  if (GW_AUTH) {
+    if (tab === 'signup') {
+      // '관리자 로그인' 을 누르면 기존 계정(관리자용) 로그인 폼을 연다
+      return (
+        <GateCard icon={<Lock size="1.25rem" aria-hidden="true" />} title="관리자 로그인" desc="관리자 계정으로 로그인하면 원문 데이터·관리 화면을 볼 수 있습니다.">
+          <LoginForm showDevLogin={false} />
+          <p className="gate-switch">
+            <Button variant="link" data-btn="gate-groupware" onClick={() => setTab('login')}>
+              그룹웨어 로그인으로 돌아가기
+            </Button>
+          </p>
+        </GateCard>
+      );
+    }
+    return (
+      <GateCard icon={<ShieldOff size="1.25rem" aria-hidden="true" />} title="그룹웨어 로그인을 확인하지 못했습니다" desc="그룹웨어에 다시 로그인한 뒤 이 주소를 열어 주세요.">
+        <Button variant="primary" type="button" className="btn-login" data-btn="gw-login" onClick={goGroupwareLogin}>
+          그룹웨어 로그인
+        </Button>
+        <p className="gate-switch">
+          <Button variant="link" type="button" data-btn="access-retry" onClick={() => window.location.reload()}>
+            다시 시도
+          </Button>
+          {' · '}
+          <Button variant="link" type="button" data-btn="gate-admin-login" onClick={() => setTab('signup')}>
+            관리자 로그인
+          </Button>
+        </p>
+      </GateCard>
+    );
   }
 
   // 로그인 전 — 대시보드(미리보기)를 그리지 않고 첫 화면부터 로그인·회원가입 폼을 보여 준다 (데이터는 받지 않는다, 2026-11-20 사용자 결정)

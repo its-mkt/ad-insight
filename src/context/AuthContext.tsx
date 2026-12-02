@@ -20,6 +20,7 @@ import { useAccessRole } from '../hooks/useAccessRole';
 import { clearCachedPayloads } from '../utils/payloadCache';
 import { squareJpeg } from '../utils/image';
 import { readString, removeKey, writeJSON, writeString } from '../utils/storage';
+import { GW_AUTH, GW_LOGOUT_URL, goGroupwareLogin, gwSession } from '../lib/gwAuth';
 
 export interface AuthUser {
   id: string;
@@ -143,6 +144,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     // 예전 방식(코드 내장 비밀번호)으로 운영에 남은 로컬 세션 제거
     if (!import.meta.env.DEV) removeKey(DEV_ADMIN_KEY);
+
+    // cafe24 빌드 — 앱 로그인 없이 그룹웨어 로그인으로 연다. 그룹웨어에 로그인하지 않았으면 그룹웨어 로그인 화면으로 보낸다
+    // 관리자는 화면 안의 관리자 로그인(기존 계정)으로 들어오면 그 계정 등급으로 본다
+    if (GW_AUTH) {
+      const applyGroupware = () =>
+        gwSession()
+          .then((s) => {
+            if (!s) return goGroupwareLogin();
+            setUser({ id: `gw:${s.id}`, email: s.id, name: s.name });
+            setSessionLoading(false);
+          })
+          // 확인 자체가 실패하면(서버 오류) 비로그인으로 두어 오류 안내가 보이게 한다
+          .catch(() => setSessionLoading(false));
+      supabase.auth
+        .getSession()
+        .then(({ data: { session } }) => {
+          if (!session?.user) return applyGroupware();
+          setUser(toAuthUser(session.user));
+          setSessionLoading(false);
+        })
+        .catch(applyGroupware);
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((event, session) => {
+        if (session?.user) setUser(toAuthUser(session.user));
+        else if (event === 'SIGNED_OUT') void applyGroupware();
+      });
+      window.addEventListener(ACCESS_CHANGED_EVENT, refreshRole);
+      return () => {
+        subscription.unsubscribe();
+        window.removeEventListener(ACCESS_CHANGED_EVENT, refreshRole);
+      };
+    }
 
     // 1. Supabase Auth 세션 확인
     supabase.auth
@@ -368,6 +402,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
+    // cafe24 빌드 — 그룹웨어 열람이면 그룹웨어에서 로그아웃, 관리자 로그인이면 관리자만 로그아웃하고 그룹웨어 열람으로 돌아간다
+    if (GW_AUTH && user?.id.startsWith('gw:')) {
+      window.location.href = GW_LOGOUT_URL;
+      return;
+    }
     setSignupInProgress(false);
     removeKey(DEV_ADMIN_KEY);
     // 기억한 권한(12시간)과 저장한 응답은 남긴다 — 같은 계정이 다시 로그인하면 권한 확인·데이터를 기다리지 않고 바로 연다 (2026-11-19 사용자 결정: 공용 PC 없음).
