@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type {
   GodomallQuotes,
   GodomallSignups,
@@ -19,6 +20,8 @@ interface YearSummaryTableProps {
   godoSignups: GodomallSignups | null;
   godoQuotes?: GodomallQuotes | null;
   onSelectMonth: (monthKey: string) => void;
+  /** 제목 줄 오른쪽 끝 도구 (연간 요약의 그래프/표 탭) */
+  tools?: ReactNode;
 }
 
 const TABLE_METRICS: MetricKey[] = [
@@ -35,6 +38,7 @@ export function YearSummaryTable({
   godoSignups,
   godoQuotes,
   onSelectMonth,
+  tools,
 }: YearSummaryTableProps) {
   const val = (k: string, key: MetricKey) =>
     months[k] ? metricOf(months[k], key) : 0;
@@ -60,6 +64,7 @@ export function YearSummaryTable({
         id="headingYearSummary"
         title="월별 요약"
         sub="행을 누르면 해당 월 상세 분석으로 이동"
+        actions={tools}
       />
 
       <TableWrap>

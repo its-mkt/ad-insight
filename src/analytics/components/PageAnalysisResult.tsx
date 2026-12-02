@@ -31,7 +31,8 @@ export function PageAnalysisResult({
   onOpenPage,
 }: PageAnalysisResultProps) {
   const isDrawer = variant === 'drawer';
-  const [dailyMode, setDailyMode] = useChartTableMode();
+  // 화면별 통계는 표를 먼저 보여 주고 그래프는 전환으로 (2026-12-02 사용자 요청)
+  const [dailyMode, setDailyMode] = useChartTableMode('table');
   const t = r.total || {};
   const views = t.screenPageViews || 0;
   const rMonth = r.month || fallbackMonth;
