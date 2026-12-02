@@ -1,40 +1,28 @@
 import { FolderOpen, Search, ShoppingBag } from 'lucide-react';
-import { CategoryFilter, type CategoryFilterModel } from '../../components/common/CategoryFilter';
 import { Muted } from '../../components/common/Muted';
-import { monthLabel } from '../utils/format';
 import { Button as ItsButton, TextInput } from '@its-mkt/its-ui';
 import { Button } from './Button';
 import { Card } from './Card';
-import { Dropdown } from './Dropdown';
 
 interface PageSearchCardProps {
   inputQ: string;
-  pageM: string;
-  validMonths: string[];
   topPages: string[];
   topGoods: ReadonlyArray<readonly [string, string]>;
   /** 카테고리를 골랐을 때 보여 줄 카테고리 목록 페이지 [카테고리 코드, 이름] */
   topCategories: ReadonlyArray<readonly [string, string]>;
-  /** 빠른 검색 1차·2차 카테고리 필터 */
-  catFilter: CategoryFilterModel;
   onInputChange: (val: string) => void;
-  onSubmit: (q: string, m: string) => void;
+  onSubmit: (q: string) => void;
   onSelectQuickTag: (q: string) => void;
-  onChangeMonth: (m: string) => void;
 }
 
 export function PageSearchCard({
   inputQ,
-  pageM,
-  validMonths,
   topPages,
   topGoods,
   topCategories,
-  catFilter,
   onInputChange,
   onSubmit,
   onSelectQuickTag,
-  onChangeMonth,
 }: PageSearchCardProps) {
   return (
     <Card
@@ -58,7 +46,7 @@ export function PageSearchCard({
         id="pgForm"
         onSubmit={(e) => {
           e.preventDefault();
-          onSubmit(inputQ, pageM);
+          onSubmit(inputQ);
         }}
       >
         <div className="search-wrap">
@@ -88,13 +76,6 @@ export function PageSearchCard({
             <option key={p} value={p} />
           ))}
         </datalist>
-        <Dropdown
-          className="search-month-select"
-          ariaLabel="분석 월"
-          value={pageM}
-          options={validMonths.map((k) => ({ value: k, label: monthLabel(k) }))}
-          onChange={onChangeMonth}
-        />
         <Button
           type="submit"
           variant="primary"
@@ -104,11 +85,6 @@ export function PageSearchCard({
           조회
         </Button>
       </form>
-
-      <div className="quick-filter">
-        <span className="quick-filter-label">빠른 검색</span>
-        <CategoryFilter filter={catFilter} />
-      </div>
 
       <div className="chips">
         {!topPages.length && !topCategories.length && !topGoods.length && (

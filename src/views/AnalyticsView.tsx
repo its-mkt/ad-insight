@@ -197,7 +197,6 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
             go({ tab: 'page', q: (q ?? '').trim() });
             if (m && m !== selectedMonth) onSelectMonth(m);
           }}
-          onChangeMonthOnly={onSelectMonth}
         />
       );
     }

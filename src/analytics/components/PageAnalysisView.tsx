@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { buildCategoryFilter, matchesCategory, useCategoryFilterState } from '../../components/common/CategoryFilter';
+import { CategoryFilter, buildCategoryFilter, matchesCategory, useCategoryFilterState } from '../../components/common/CategoryFilter';
+import { PeriodNavSlot } from '../../components/common/PeriodNav';
 import { categoryFromText, goodsCategoryOf } from '../../utils/categoryText';
 import { usePageAnalysis } from '../hooks/usePageAnalysis';
 import type { MonthData, NamesMap } from '../types/analytics';
 import { fmt } from '../utils/format';
-import { isGap } from '../utils/metrics';
 import { EmptyState } from './EmptyState';
 import { Card } from './Card';
 import { Note } from './Note';
@@ -30,7 +30,6 @@ interface PageAnalysisViewProps {
   names: NamesMap;
   liveUrl: string;
   onOpenPage: (query: string, month?: string) => void;
-  onChangeMonthOnly: (month: string) => void;
 }
 
 export function PageAnalysisView({
@@ -42,7 +41,6 @@ export function PageAnalysisView({
   names,
   liveUrl,
   onOpenPage,
-  onChangeMonthOnly,
 }: PageAnalysisViewProps) {
   const [inputQ, setInputQ] = useState(pageQ);
   const catState = useCategoryFilterState();
@@ -58,10 +56,6 @@ export function PageAnalysisView({
     setInputQ(pageQ);
   }, [pageQ]);
 
-  const validMonths = keys
-    .slice()
-    .reverse()
-    .filter((k) => !isGap(months[k]));
   const latestMonth = months[keys[keys.length - 1]] || ({} as MonthData);
 
   // 빠른 검색 카테고리 필터 — 상품은 상품명, 카테고리 목록 페이지는 카테고리 이름으로 분류한다 (견적·판매와 같은 규칙)
@@ -150,24 +144,19 @@ export function PageAnalysisView({
 
   return (
     <>
+      {/* 빠른 검색 카테고리 필터는 다른 화면처럼 위 기간 바에 둔다 (월은 기간 바의 기준월을 그대로 쓴다) */}
+      <PeriodNavSlot active={!!catFilter.cat1} onReset={() => catState.setCat1('')}>
+        <CategoryFilter filter={catFilter} />
+      </PeriodNavSlot>
+
       <PageSearchCard
         inputQ={inputQ}
-        pageM={pageM}
-        validMonths={validMonths}
         topPages={topPages}
         topGoods={topGoods}
         topCategories={topCategories}
-        catFilter={catFilter}
         onInputChange={setInputQ}
-        onSubmit={(q, m) => onOpenPage(q, m)}
+        onSubmit={(q) => onOpenPage(q, pageM)}
         onSelectQuickTag={(q) => onOpenPage(q, pageM)}
-        onChangeMonth={(nextM) => {
-          if (pageQ) {
-            onOpenPage(pageQ, nextM);
-          } else {
-            onChangeMonthOnly(nextM);
-          }
-        }}
       />
 
       {bodyContent}

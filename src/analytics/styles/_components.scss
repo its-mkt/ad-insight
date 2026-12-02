@@ -15,7 +15,7 @@
     display: flex;
     align-items: center;
 
-    // 높이·안쪽 여백은 다른 필터 입력칸과 같게 (옆 월 드롭다운·조회 버튼 2rem)
+    // 높이·안쪽 여백은 다른 필터 입력칸과 같게 (옆 조회 버튼 2rem)
     .its-input {
       width: 100%;
       @include mixins.filter-input;
@@ -36,20 +36,6 @@
       border-color: transparent;
       background: transparent;
     }
-  }
-}
-
-// 빠른 검색 위 1차·2차 카테고리 필터 줄
-.quick-filter {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-
-  &-label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--sub);
   }
 }
 
