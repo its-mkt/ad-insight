@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { useDismiss } from '../../hooks/useDismiss';
 import { useAuth } from '../../context/AuthContext';
-import { LogOut, Palette, Settings, User, Users, type LucideIcon } from 'lucide-react';
+import { Eye, LogOut, Palette, Settings, User, Users, type LucideIcon } from 'lucide-react';
 import { SkelBar } from '../common/SkeletonView';
 import { Avatar } from '../common/Avatar';
 import { StatusBadge } from '../common/StatusBadge';
@@ -137,7 +137,12 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
           )}
 
           <div className="pm-group" role="group">
-            <MenuItem icon={LogOut} label="로그아웃" btn="logout" onClick={pick(() => void logout())} />
+            {/* cafe24 의 관리자 로그인은 관리자만 로그아웃하고 그룹웨어 열람(일반 보기)으로 돌아가므로 이름을 그에 맞춘다 (2026-12-02 사용자 결정) */}
+            {GW_AUTH && !isGroupware ? (
+              <MenuItem icon={Eye} label="일반 보기로 전환" btn="logout" onClick={pick(() => void logout())} />
+            ) : (
+              <MenuItem icon={LogOut} label="로그아웃" btn="logout" onClick={pick(() => void logout())} />
+            )}
           </div>
         </div>
       )}
