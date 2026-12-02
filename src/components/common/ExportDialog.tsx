@@ -4,6 +4,7 @@ import { Checkbox, RadioGroup } from '@its-mkt/its-ui';
 import { Button } from './Button';
 import { Dropdown } from './Dropdown';
 import { Modal } from './Modal';
+import { Th } from './Th';
 
 /** 기간 고르는 방식 한 가지 — options 가 있으면 드롭다운으로 고르고, 없으면 key 하나로 정해진다 */
 export interface ExportPeriodMode {
@@ -24,6 +25,8 @@ export interface ExportSheetItem {
   key: string;
   name: string;
   desc: string;
+  /** 나뉘는 단위 (예: '월', '월 × 키워드', '일') — 표의 단위 열 */
+  unit?: string;
   /** 묶음 제목 — 있으면 같은 묶음끼리 제목 아래 모아 보여 준다 (목록 순서대로) */
   group?: string;
 }
@@ -76,6 +79,13 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
   const selected = sheets.filter((s) => checked[s.key]).map((s) => s.key);
   const allSelected = selected.length === sheets.length;
   const toggleAll = () => setChecked(Object.fromEntries(sheets.map((s) => [s.key, !allSelected])));
+  const toggle = (key: string) => setChecked((c) => ({ ...c, [key]: !c[key] }));
+  /** 묶음 줄 체크 — 모두 골랐으면 모두 풀고, 아니면 모두 고른다 */
+  const toggleGroup = (keys: string[]) => {
+    const on = !keys.every((k) => checked[k]);
+    setChecked((c) => ({ ...c, ...Object.fromEntries(keys.map((k) => [k, on])) }));
+  };
+  const groupKeys = (group: string) => sheets.filter((s) => s.group === group).map((s) => s.key);
 
   const download = async () => {
     try {
@@ -139,19 +149,57 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
             </Button>
           </div>
 
+          {/* 시트 표 — 줄 아무 데나 눌러도 체크된다 (키보드는 체크칸에서 Space). 묶음 줄 체크칸은 그 묶음 전체를 고르고 푼다 */}
           <div className="sheet-checklist">
-            {sheets.map(({ key, name, desc, group }, i) => (
-              <React.Fragment key={key}>
-                {group && group !== sheets[i - 1]?.group && <div className="sheet-group-label">{group}</div>}
-                <Checkbox
-                  className="sheet-item"
-                  checked={!!checked[key]}
-                  onCheckedChange={(v) => setChecked((c) => ({ ...c, [key]: v === true }))}
-                  label={name}
-                  description={desc}
-                />
-              </React.Fragment>
-            ))}
+            <table className="its-table-hover sheet-table">
+              <thead>
+                <tr>
+                  <Th className="col-check" tip="">
+                    <span className="its-sr-only">선택</span>
+                  </Th>
+                  <Th tip="">시트</Th>
+                  <Th className="col-unit" tip="">단위</Th>
+                  <Th className="col-desc" tip="">담는 값</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {sheets.map(({ key, name, desc, unit, group }, i) => {
+                  const keys = group ? groupKeys(group) : [];
+                  const picked = keys.filter((k) => checked[k]).length;
+                  return (
+                    <React.Fragment key={key}>
+                      {group && group !== sheets[i - 1]?.group && (
+                        <tr className="sheet-group-row" onClick={() => toggleGroup(keys)}>
+                          <td className="col-check">
+                            <Checkbox
+                              checked={picked === keys.length ? true : picked ? 'indeterminate' : false}
+                              onCheckedChange={() => toggleGroup(keys)}
+                              onClick={(e) => e.stopPropagation()}
+                              aria-label={group + ' 모두 고르기'}
+                            />
+                          </td>
+                          <td colSpan={3}>
+                            {group} <span className="sheet-group-count">{picked}/{keys.length}</span>
+                          </td>
+                        </tr>
+                      )}
+                      <tr className={'sheet-row' + (checked[key] ? ' is-checked' : '')} onClick={() => toggle(key)}>
+                        <td className="col-check">
+                          <Checkbox checked={!!checked[key]} onCheckedChange={() => toggle(key)} onClick={(e) => e.stopPropagation()} aria-label={name} />
+                        </td>
+                        <td className="col-name">
+                          {name}
+                          {/* 휴대폰은 담는 값 열을 숨기고 이름 아래 흐린 글자로 보인다 */}
+                          <span className="sheet-desc-inline">{desc}</span>
+                        </td>
+                        <td className="col-unit">{unit || '–'}</td>
+                        <td className="col-desc">{desc}</td>
+                      </tr>
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>

@@ -680,7 +680,8 @@ table.kv th {
 // 바탕·창 틀·닫기 버튼은 its-ui Modal. 여기는 넓은 창(머리·본문·바닥 3단)으로 덧입힌다. 다른 창과 섞이지 않게 .export-modal 안에만 둔다
 // -------------------------------------------------------------
 .its-card.its-modal.export-modal {
-  max-width: 35rem;
+  // 시트 표의 담는 값이 한 줄에 들어가게 넓힌다 (휴대폰은 화면 폭에 맞춰 줄어든다)
+  max-width: 46rem;
   padding: 0;
   text-align: left;
   display: flex;
@@ -785,33 +786,125 @@ table.kv th {
   }
 
   // 포함할 시트 — its-ui Checkbox 를 테두리 칸으로
+  // 시트 표 — 줄을 눌러 고른다. 묶음 줄은 옅은 바탕, 휴대폰은 담는 값 열을 이름 아래로 내린다
   .sheet-checklist {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+    border: 1px solid var(--line2);
+    border-radius: var(--radius-btn);
+    overflow: hidden;
+  }
 
-    // 묶음 제목 (광고·견적 / 방문·전환) — 목록이 길어 묶어 보여 준다
-    .sheet-group-label {
-      margin-top: 0.5rem;
-      font-size: 0.75rem;
-      font-weight: 600;
+  .sheet-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+
+    th,
+    td {
+      padding: 0.4375rem 0.625rem;
+      text-align: left;
+      vertical-align: middle;
+      border-bottom: 1px solid var(--line2);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .col-check {
+      width: 2.25rem;
+      padding-right: 0;
+    }
+
+    .col-unit {
+      width: 9rem;
+      color: var(--ink2);
+      white-space: nowrap;
+    }
+
+    .col-desc {
       color: var(--sub);
+    }
 
-      &:first-child {
-        margin-top: 0;
+    .sheet-row {
+      cursor: pointer;
+
+      .col-name {
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      &.is-checked {
+        background: var(--accbg);
       }
     }
 
-    .sheet-item {
-      display: flex;
-      padding: 0.625rem 0.75rem;
-      border: 1px solid var(--line2);
+    .sheet-group-row {
+      cursor: pointer;
+      background: var(--bg);
 
-      .its-check-label {
-        flex: 1;
+      td {
+        font-size: 0.75rem;
         font-weight: 600;
-        cursor: pointer;
+        color: var(--ink2);
       }
+
+      .sheet-group-count {
+        margin-left: 0.25rem;
+        font-weight: 500;
+        color: var(--sub);
+      }
+    }
+
+    .sheet-desc-inline {
+      display: none;
+    }
+
+    @include mixins.mobile {
+      .col-desc {
+        display: none;
+      }
+
+      .col-unit {
+        width: auto;
+      }
+
+      .sheet-row .col-name {
+        white-space: normal;
+      }
+
+      .sheet-desc-inline {
+        display: block;
+        margin-top: 0.125rem;
+        font-size: 0.75rem;
+        font-weight: 400;
+        color: var(--sub);
+      }
+    }
+  }
+
+
+  .modal-footer {
+    padding: 1rem 1.5rem;
+    background: var(--side);
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+
+    .footer-summary {
+      font-size: 0.75rem;
+      color: var(--sub);
+
+      b {
+        color: var(--ink);
+      }
+    }
+
+    .footer-acts {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
     }
   }
 
