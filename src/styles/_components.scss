@@ -56,7 +56,7 @@
     overflow-wrap: anywhere; // 카테고리·매체 이름이 길어도 카드 밖으로 넘치지 않게
 
     // 큰 값 뒤에 덧붙인 보조 값(견적 카드의 "/판매 건수" 등)은 작고 흐리게
-    small.muted {
+    small.its-muted {
       font-size: 1rem;
       font-weight: 500;
       letter-spacing: 0;
@@ -263,7 +263,7 @@
   color: var(--sub);
 }
 
-.card {
+.its-card {
   background: var(--card);
   border: 1px solid transparent;
   border-radius: 0;
@@ -285,13 +285,13 @@
     gap: 0.5rem;
     flex-wrap: wrap;
 
-    // 제목 · 설명(.muted)은 왼쪽에 gap 간격으로 붙이고, 탭 같은 조작부만 오른쪽 끝으로 보낸다
-    > .seg,
-    > .h3-tools {
+    // 제목 · 설명(.its-muted)은 왼쪽에 gap 간격으로 붙이고, 탭 같은 조작부만 오른쪽 끝으로 보낸다
+    > .its-segmented,
+    > .its-card-tools {
       margin-left: auto;
     }
 
-    .muted {
+    .its-muted {
       font-size: 0.75rem;
       font-weight: 400;
     }
@@ -305,7 +305,7 @@
     margin: 0.75rem 0 0;
   }
 
-  &.tw {
+  &.its-table-wrap {
     padding: 1.25rem;
   }
 
@@ -318,12 +318,12 @@
     }
   }
 
-  .chip,
+  .its-chip,
   code {
     background: var(--bg);
   }
 
-  .chip.s {
+  .its-chip.s {
     background: var(--accbg);
   }
 }
@@ -349,8 +349,8 @@ svg.lucide {
   font-size: 0.875rem;
 }
 
-span.seg,
-.seg {
+span.its-segmented,
+.its-segmented {
   display: inline-flex;
   gap: 0.25rem;
   background: var(--card);
@@ -407,7 +407,7 @@ span.seg,
       border-color: color-mix(in srgb, var(--acc) 40%, transparent);
       box-shadow: none;
 
-      .tab-cnt {
+      .its-tab-count {
         background: rgba(255, 255, 255, 0.25);
         color: #fff;
       }
@@ -417,13 +417,13 @@ span.seg,
   }
 }
 
-:root[data-theme='dark'] span.seg,
-:root[data-theme='dark'] .seg {
+:root[data-theme='dark'] span.its-segmented,
+:root[data-theme='dark'] .its-segmented {
   background: var(--side);
 }
 
 /* ── 툴팁 (Tooltip) ── */
-.tt {
+.its-tooltip {
   position: fixed;
   z-index: 9000;
   max-width: 28rem;
@@ -446,7 +446,7 @@ span.seg,
   to   { opacity: 1; transform: translateY(calc(-100% - 0.5rem)); }
 }
 
-/* ── 드롭다운 공통 (트리거·펼침 패널) — .seg 와 같은 각진 테두리·높이 ── */
+/* ── 드롭다운 공통 (트리거·펼침 패널) — .its-segmented 와 같은 각진 테두리·높이 ── */
 .dd {
   position: relative;
   display: inline-flex;
@@ -677,7 +677,7 @@ span.seg,
   }
 }
 
-.seg-mini {
+.its-segmented-mini {
   padding: 0.25rem;
   gap: 0.25rem;
 
@@ -686,7 +686,7 @@ span.seg,
     font-size: 0.625rem;
     font-weight: 500;
 
-    .tab-cnt {
+    .its-tab-count {
       height: 1rem;
       font-size: 0.625rem;
       padding: 0 0.25rem;
@@ -704,7 +704,7 @@ span.seg,
     margin-bottom: 0;
   }
 
-  .card {
+  .its-card {
     margin-bottom: 0;
     display: flex;
     flex-direction: column;
@@ -754,45 +754,45 @@ thead th {
   font-weight: 600;
 }
 
-td.n,
-th.n {
+td.its-num,
+th.its-num {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 // 설명이 있는 머리글(정렬·일반 모두): 글자 옆 ⓘ 로 툴팁이 있음을 알린다
-th .th-tip {
+th .its-th-tip {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
 }
 
-th .th-tip-ico {
+th .its-th-tip-icon {
   width: 0.75rem;
   height: 0.75rem;
   flex-shrink: 0;
   color: var(--sub);
 }
 
-th.sortable,
-th.n.sortable {
+th.its-sortable,
+th.its-num.its-sortable {
   cursor: pointer;
   user-select: none;
   transition: color 0.15s ease, background-color 0.15s ease;
 
-  .th-sort-inner {
+  .its-th-sort-inner {
     display: inline-flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.25rem;
   }
 
-  &.c .th-sort-inner {
+  &.its-center .its-th-sort-inner {
     justify-content: center;
   }
 
-  .th-sort-icon {
+  .its-th-sort-icon {
     width: 0.75rem !important;
     height: 0.75rem !important;
     display: inline-block !important;
@@ -814,7 +814,7 @@ th.n.sortable {
   &:hover {
     color: var(--ink);
 
-    .th-sort-icon.inactive {
+    .its-th-sort-icon.inactive {
       opacity: 0.75;
     }
   }
@@ -826,7 +826,7 @@ th.n.sortable {
 }
 
 // ── 견적 원본 어드민 테이블 ─────────────────────────────────────────
-.card-admin-quotes {
+.its-card-admin-quotes {
   .qr-head {
     display: flex;
     justify-content: space-between;
@@ -939,7 +939,7 @@ th.n.sortable {
       }
 
       // 높이는 옆 드롭다운(.dd-trigger)과 같게 둔다
-      .input {
+      .its-input {
         min-width: 14rem;
         height: 2rem;
         padding: 0 0.75rem;
@@ -1105,8 +1105,8 @@ th.n.sortable {
       font-size: 0.75rem;
       color: var(--ink2);
 
-      // 받는 중: 꼬리표 글자 자리만큼의 막대 (공용 .skel 색·깜빡임)
-      &.skel {
+      // 받는 중: 꼬리표 글자 자리만큼의 막대 (공용 .its-skeleton 색·깜빡임)
+      &.its-skeleton {
         display: inline-block;
         width: 3.5rem;
         height: 0.75rem;
@@ -1222,7 +1222,7 @@ th.n.sortable {
       gap: 0.75rem;
       min-width: 0;
 
-      .notice {
+      .its-notice {
         margin-bottom: 0;
         padding: 0.375rem 0.75rem;
       }
@@ -1237,19 +1237,19 @@ th.n.sortable {
   }
 }
 
-td.c,
-th.c {
+td.its-center,
+th.its-center {
   text-align: center;
   white-space: nowrap;
 }
 
 // 표의 가운데 정렬 칸 안 상태 뱃지는 글자 길이와 상관없이 같은 폭으로 — 위아래 행의 뱃지 가장자리가 맞는다
-td.c .st {
+td.its-center .its-status {
   min-width: 6.5rem;
 }
 
-// 작은 뱃지 — 뱃지 높이(--badge-h)를 쓰는 .pill · .st · .cr-n · .cpa-badge 에 붙인다 (컴포넌트는 size/badgeSize="sm")
-.badge-sm {
+// 작은 뱃지 — 뱃지 높이(--badge-h)를 쓰는 .pill · .its-status · .cr-n · .cpa-badge 에 붙인다 (컴포넌트는 size/badgeSize="sm")
+.its-badge-sm {
   --badge-h: 1.25rem;
 }
 
@@ -1288,7 +1288,7 @@ table.data-tbl-map .col-d-name {
 }
 
 // 행 호버 강조 — 접힌 줄과 일반 줄에만. 펼친 줄(.open)·그 상세 행(.cr-detail-row)·펼쳐진 하위 목록(.kw-cat-child, .kw-child)은 색을 바꾸지 않는다
-table.stk tbody tr:not(.grp):not(.kw-more-row):not(.open):not(.cr-detail-row):not(.kw-cat-child):not(.kw-child):hover td {
+table.its-table-hover tbody tr:not(.its-total-row):not(.kw-more-row):not(.open):not(.cr-detail-row):not(.kw-cat-child):not(.kw-child):hover td {
   background: color-mix(in srgb, var(--ink) 2.5%, transparent);
 }
 
@@ -1297,14 +1297,14 @@ tr:last-child th {
   border-bottom: 0;
 }
 
-tr.grp td {
+tr.its-total-row td {
   background: var(--accbg);
   color: var(--accink);
   font-weight: 600;
 }
 
 // 합계 줄 이름 옆의 범위 표시 (예: "(143개 그룹)")
-tr.grp .grp-total-cnt {
+tr.its-total-row .grp-total-cnt {
   margin-left: 0.375rem;
   font-size: 0.75rem;
   font-weight: 400;
@@ -1315,7 +1315,7 @@ td.ind {
   padding-left: 3rem;
 }
 
-.sub-t {
+.its-sub {
   font-size: 0.75rem;
   color: var(--sub);
 }
@@ -1327,7 +1327,7 @@ table.kv th {
   font-size: 0.875rem;
 }
 
-.tw {
+.its-table-wrap {
   overflow: auto;
 }
 
@@ -1439,7 +1439,7 @@ table.kv th {
   }
 }
 
-.st {
+.its-status {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1472,7 +1472,7 @@ table.kv th {
   }
 }
 
-.empty {
+.its-empty {
   padding: 2.5rem 1.5rem;
   text-align: center;
   color: var(--ink2);
@@ -1488,13 +1488,13 @@ table.kv th {
 }
 
 /* ── 페이지 번호 (Pagination) ── */
-.pagination {
+.its-pagination {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
   justify-content: center;
 
-  .pag-btn {
+  .its-pagination-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1534,14 +1534,14 @@ table.kv th {
       outline-offset: 1px;
     }
 
-    &.pag-arrow {
+    &.its-pagination-arrow {
       color: var(--ink2);
     }
 
     @include mixins.touch-target($axis: y);
   }
 
-  .pag-ellipsis {
+  .its-pagination-ellipsis {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1554,7 +1554,7 @@ table.kv th {
   }
 }
 /* ── 안내 박스 (Notice) ── */
-.notice {
+.its-notice {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1582,7 +1582,7 @@ table.kv th {
 }
 
 /* ── 토스트 (Toast) — 저장·승인 결과를 헤더 바로 아래 가운데에 잠깐 띄운다 ── */
-.toast-host {
+.its-toast-host {
   position: fixed;
   top: calc(var(--th) + 0.75rem);
   left: 50%;
@@ -1597,7 +1597,7 @@ table.kv th {
   pointer-events: none;
 }
 
-.toast {
+.its-toast {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1637,12 +1637,12 @@ table.kv th {
   }
 }
 
-.toast-msg {
+.its-toast-msg {
   flex: 1;
   line-height: 1.4;
 }
 
-.toast-close {
+.its-toast-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1673,7 +1673,7 @@ table.kv th {
 }
 
 /* ── 입력칸 (TextInput) ── */
-.input {
+.its-input {
   padding: 0.5rem 0.75rem;
   font: inherit;
   font-size: 0.875rem;
@@ -1693,7 +1693,7 @@ table.kv th {
   }
 }
 
-.link-btn {
+.its-link-btn {
   background: none;
   border: none;
   cursor: pointer;
@@ -1724,7 +1724,7 @@ table.kv th {
 
 /* ── 건수 배지 ── */
 
-.tab-cnt {
+.its-tab-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1740,7 +1740,7 @@ table.kv th {
   transition: background-color 0.12s, color 0.12s;
 }
 
-.sr-only {
+.its-sr-only {
   position: absolute;
   width: 1px; height: 1px;
   overflow: hidden;
@@ -1751,7 +1751,7 @@ table.kv th {
 /* ── 스켈레톤 (common/SkeletonView): 첫 데이터가 오기 전 자리표시 ──
    회색 면 위로 밝은 띠가 왼쪽에서 오른쪽으로 지나간다 (shimmer). 크기·모양은 각 자리표시가 정한다.
    띠는 화면 기준(background-attachment: fixed)이라 여러 막대에 한 줄로 이어져 지나간다 */
-.skel {
+.its-skeleton {
   display: block;
   width: 100%;
   height: 1rem;
@@ -1783,34 +1783,34 @@ table.kv th {
 }
 
 // 순위형 막대 목록 자리표시 (SkelList)
-.skel-list {
+.its-skeleton-list {
   display: flex;
   align-items: center;
   gap: 0.75rem;
 
-  > .skel {
+  > .its-skeleton {
     flex: none;
   }
 }
 
-.skel-list-track {
+.its-skeleton-list-track {
   flex: 1;
   min-width: 0;
 }
 
 // 화면 안 부분 자리표시 (표·카드) — 전체 화면 자리표시(.skel-view)와 함께 쓴다
-.skel-card {
+.its-skeleton-card {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-.skel-table {
+.its-skeleton-table {
   display: flex;
   flex-direction: column;
 }
 
-.skel-row {
+.its-skeleton-row {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
@@ -1823,13 +1823,13 @@ table.kv th {
 }
 
 // 글자 줄 안에 들어가는 자리표시 (제목 옆 배지·문장 안 값)
-.skel-inline {
+.its-skeleton-inline {
   display: inline-block;
   vertical-align: middle;
 }
 
 // 실제 표 안의 자리표시 행
-.skel-tr td {
+.its-skeleton-tr td {
   padding-top: 0.75rem;
   padding-bottom: 0.75rem;
 }
@@ -1846,8 +1846,8 @@ table.kv th {
   margin: 0 0.25rem;
 }
 
-th.future,
-td.future {
+th.its-future,
+td.its-future {
   opacity: 0.3;
 }
 
@@ -2123,7 +2123,7 @@ td.future {
 }
 
 // 필터 줄의 초기화 버튼 — 옆 드롭다운과 높이를 맞춘다
-.btn.ic.filter-reset {
+.its-btn.ic.filter-reset {
   flex: none;
   width: 2rem;
   height: 2rem;
@@ -2206,7 +2206,7 @@ td.future {
 }
 
 // 새로 고침처럼 받는 동안 아이콘을 돌리는 버튼 (Button icon + className="is-spinning")
-.btn.is-spinning svg {
+.its-btn.is-spinning svg {
   animation: btn-spin 0.9s linear infinite;
 }
 
@@ -2217,7 +2217,7 @@ td.future {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn.is-spinning svg {
+  .its-btn.is-spinning svg {
     animation: none;
   }
 }

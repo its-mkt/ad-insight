@@ -20,10 +20,10 @@ import { MemberEditModal, type MemberEditTarget } from './MemberEditModal';
 import { decideMember, deleteMember, loadMembers, sendPasswordGuide, useMembers, type MemberRole, type MemberStatus } from '../../hooks/useMembers';
 
 const STATUS_TEXT: Record<MemberStatus, { label: string; level: StatusLevel }> = {
-  pending: { label: '승인 대기', level: 'warn' },
+  pending: { label: '승인 대기', level: 'neutral' },
   approved: { label: '승인됨', level: 'ok' },
-  rejected: { label: '거절', level: 'err' },
-  revoked: { label: '해제', level: 'err' },
+  rejected: { label: '거절', level: 'warn' },
+  revoked: { label: '해제', level: 'warn' },
 };
 
 const STATUS_TITLE: Record<MemberStatus, string> = {
@@ -79,7 +79,7 @@ export const MemberApprovals: React.FC = () => {
           이메일 인증번호로 이메일 본인 여부는 확인됐습니다. 승인 전에 요청자가 열람해도 되는 사람인지 팀즈·전화로 확인해 주세요. 확인되지 않으면 거절합니다.
         </Notice>
       )}
-      <table className="stk member-table">
+      <table className="its-table-hover member-table">
         <thead>
           <tr>
             <Th className="col-mem-name">담당자</Th>
@@ -117,7 +117,7 @@ export const MemberApprovals: React.FC = () => {
                     // 바꿀 권한이 없으면 뱃지만
                     if (!canDecide || !STATUS_TEXT[r.status]) {
                       return (
-                        <StatusBadge level={STATUS_TEXT[r.status]?.level || 'warn'} size="sm">
+                        <StatusBadge level={STATUS_TEXT[r.status]?.level || 'neutral'} size="sm">
                           {STATUS_TEXT[r.status]?.label || r.status}
                         </StatusBadge>
                       );

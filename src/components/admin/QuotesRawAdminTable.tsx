@@ -280,7 +280,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         <div className="qr-head-meta">
           <h3 className="qr-title">
             {isPhone ? '전화문의 원본 리스트' : '견적 접수 원본 리스트'} (Google 스프레드시트 연동)
-            <span className="qr-count muted">
+            <span className="qr-count its-muted">
               총 <b>{fmt(siteTotal)}</b>건 중 <b>{fmt(filteredQuotesWithIndex.length)}</b>건 표시
             </span>
           </h3>
@@ -426,7 +426,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
       </div>
 
       <div className="qr-table-wrap">
-        <table className="tbl tw stk qr-table">
+        <table className="tbl its-table-wrap its-table-hover qr-table">
           <thead>
             <tr>
               {showSiteCol && <SortableTh sortKey="site" activeKey={sortKey} order={sortOrder} onSort={handleSort} className="col-site">사이트</SortableTh>}
@@ -524,7 +524,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
                       ) : (
                         // 광고 유입은 꼬리표(광고 이름)가 실데이터로 와서, 받는 동안 자리만 잡아 둔다
                         loading &&
-                        q.source?.includes('광고') && <span className="qr-src-detail skel" aria-hidden="true" />
+                        q.source?.includes('광고') && <span className="qr-src-detail its-skeleton" aria-hidden="true" />
                       )}
                     </td>
                     {isPhone && (

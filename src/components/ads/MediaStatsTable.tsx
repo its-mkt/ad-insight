@@ -115,14 +115,14 @@ const DeltaCells: React.FC<{ s: Stat; p: Stat; total: number; prevTotal: number 
   const prevShare = prevTotal ? (p.cost / prevTotal) * 100 : null;
   return (
     <>
-      <NumTd className="sub-t"><DeltaSpan a={s.imp} b={p.imp} /></NumTd>
-      <NumTd className="sub-t"><DeltaSpan a={s.clk} b={p.clk} /></NumTd>
-      <NumTd className="sub-t"><DeltaSpan a={ctrOf(s)} b={ctrOf(p)} /></NumTd>
-      <NumTd className="sub-t"><DeltaSpan a={s.conv} b={p.conv} /></NumTd>
-      <NumTd className="sub-t"><DeltaSpan a={cpcOf(s)} b={cpcOf(p)} /></NumTd>
-      <NumTd className="sub-t"><DeltaSpan a={cpaOf(s)} b={cpaOf(p)} /></NumTd>
-      <NumTd className="sub-t"><DeltaSpan a={s.cost} b={p.cost} /></NumTd>
-      <NumTd className="sub-t"><DeltaSpan a={share} b={prevShare} points /></NumTd>
+      <NumTd className="its-sub"><DeltaSpan a={s.imp} b={p.imp} /></NumTd>
+      <NumTd className="its-sub"><DeltaSpan a={s.clk} b={p.clk} /></NumTd>
+      <NumTd className="its-sub"><DeltaSpan a={ctrOf(s)} b={ctrOf(p)} /></NumTd>
+      <NumTd className="its-sub"><DeltaSpan a={s.conv} b={p.conv} /></NumTd>
+      <NumTd className="its-sub"><DeltaSpan a={cpcOf(s)} b={cpcOf(p)} /></NumTd>
+      <NumTd className="its-sub"><DeltaSpan a={cpaOf(s)} b={cpaOf(p)} /></NumTd>
+      <NumTd className="its-sub"><DeltaSpan a={s.cost} b={p.cost} /></NumTd>
+      <NumTd className="its-sub"><DeltaSpan a={share} b={prevShare} points /></NumTd>
     </>
   );
 };
@@ -217,7 +217,7 @@ export const MediaCompareTable: React.FC<CompareProps> = ({ rows, prevRows, cmpL
         <StatCells s={s} total={t} bold={head.total} />
       </GroupAccordionRow>
       {p && openRows.has(key) && (
-        <GroupChildRow label={<span className="sub-t">{cmpLabel} 대비</span>}>
+        <GroupChildRow label={<span className="its-sub">{cmpLabel} 대비</span>}>
           <DeltaCells s={s} p={p} total={t} prevTotal={pt} />
         </GroupChildRow>
       )}
@@ -262,13 +262,13 @@ export const MediaCompareTable: React.FC<CompareProps> = ({ rows, prevRows, cmpL
           emptyMessage="선택한 기간의 검색광고 실적이 없습니다."
         />
       ) : (
-      <table className="stk media-stats-table">
+      <table className="its-table-hover media-stats-table">
         <StatCols />
         <thead>
           <tr>
             <Th>매체</Th>
             {COLS.map(({ key, label }) => (
-              <Th key={key} className="n">
+              <Th key={key} className="its-num">
                 {label}
               </Th>
             ))}
@@ -420,7 +420,7 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
       tools={tools}
     >
       {tabs}
-      <table className={`stk media-stats-table${withDelta ? ' with-delta' : ''}`}>
+      <table className={`its-table-hover media-stats-table${withDelta ? ' with-delta' : ''}`}>
         <StatCols withDelta={withDelta} />
         <thead>
           <tr>
@@ -428,11 +428,11 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
               캠페인 › 광고그룹
             </SortableTh>
             {cols.map(({ key, label: l }) => (
-              <SortableTh key={key} sortKey={key} activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="n">
+              <SortableTh key={key} sortKey={key} activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="its-num">
                 {l}
               </SortableTh>
             ))}
-            {withDelta && <Th className="n">광고비 증감</Th>}
+            {withDelta && <Th className="its-num">광고비 증감</Th>}
           </tr>
         </thead>
         <tbody>

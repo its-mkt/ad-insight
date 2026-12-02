@@ -178,7 +178,7 @@ export const SearchDialog: React.FC<SearchDialogProps> = ({
 
   return (
     <div className="login-backdrop search-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`card search-dialog${hasHistory ? ' has-history' : ''}`} role="dialog" aria-modal="true" aria-label="검색">
+      <div className={`its-card search-dialog${hasHistory ? ' has-history' : ''}`} role="dialog" aria-modal="true" aria-label="검색">
         <form
           className="sd-form"
           role="search"

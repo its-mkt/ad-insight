@@ -1,46 +1,11 @@
 import React from 'react';
-import { EmptyState, type EmptyStateProps } from './EmptyState';
+import type { EmptyStateProps } from '@its-mkt/its-ui';
+import { EmptyState } from './EmptyState';
 import { AccordionChevron } from './AccordionChevron';
 import { fmt } from '../../utils/format';
 
-interface NumTdProps extends Omit<React.TdHTMLAttributes<HTMLTableCellElement>, 'children'> {
-  /** 숫자 — 천 단위 쉼표로 표시. null·undefined 면 fallback 을 보여 준다 */
-  value?: number | null;
-  /** 숫자 뒤에 붙는 단위 (원·건·개 …) */
-  unit?: string;
-  /** 굵게 */
-  bold?: boolean;
-  /** 값이 없을 때 글자 */
-  fallback?: React.ReactNode;
-  /** value 대신 이미 만든 글자(비율·CPA 등)를 줄 때 */
-  children?: React.ReactNode;
-}
-
-/** 표의 숫자 칸(오른쪽 정렬). value+unit 으로 만들거나 children 으로 직접 준다 */
-export const NumTd: React.FC<NumTdProps> = ({ value, unit = '', bold, fallback = '–', className, children, ...rest }) => {
-  const content = children !== undefined ? children : value == null ? fallback : `${fmt(value)}${unit}`;
-  return (
-    <td {...rest} className={`n${className ? ` ${className}` : ''}`}>
-      {bold ? <b>{content}</b> : content}
-    </td>
-  );
-};
-
-interface TotalRowProps {
-  /** 첫 칸 글자 */
-  label?: React.ReactNode;
-  /** tr.grp 뒤에 덧붙일 클래스 (cr-total·kw-total 등) */
-  className?: string;
-  children: React.ReactNode;
-}
-
-/** 표 맨 아래 합계 줄 (tr.grp) — 나머지 칸은 children 으로 */
-export const TotalRow: React.FC<TotalRowProps> = ({ label = '합계', className, children }) => (
-  <tr className={`grp${className ? ` ${className}` : ''}`}>
-    <td>{label}</td>
-    {children}
-  </tr>
-);
+// 숫자 칸·합계 줄은 its-ui 것을 그대로 쓴다 (클래스 .its-num · tr.its-total-row)
+export { NumTd, TotalRow, type NumTdProps, type TotalRowProps } from '@its-mkt/its-ui';
 
 interface TreeParentRowProps {
   label: React.ReactNode;
@@ -102,7 +67,7 @@ export const MonthHeadCells: React.FC<{
 }> = ({ columns, label, isFuture }) => (
   <>
     {columns.map((mo) => (
-      <th key={mo} className={`n${isFuture?.(mo) ? ' future' : ''}`}>
+      <th key={mo} className={`its-num${isFuture?.(mo) ? ' its-future' : ''}`}>
         {label(mo)}
       </th>
     ))}
@@ -140,21 +105,21 @@ const cellOf = (v: CellValue) => (typeof v === 'number' ? fmt(v) : v);
 /** 월별 표의 한 줄 — 라벨 + 월별 숫자 칸 + 합계 칸 */
 export const MonthRow: React.FC<MonthRowProps> = ({ label, columns, value, total, totalBold, isFuture, sub, grp, onToggle, open = false, child }) => (
   <tr
-    className={grp ? 'grp' : onToggle ? `kw-cat-parent${open ? ' open' : ''}` : child ? 'kw-cat-child' : undefined}
+    className={grp ? 'its-total-row' : onToggle ? `kw-cat-parent${open ? ' open' : ''}` : child ? 'kw-cat-child' : undefined}
     onClick={onToggle}
     style={onToggle ? { cursor: 'pointer' } : undefined}
   >
-    <td className={child ? 'sub-t kw-cat-child-label' : sub ? 'sub-t' : undefined}>
+    <td className={child ? 'its-sub kw-cat-child-label' : sub ? 'its-sub' : undefined}>
       {onToggle && <AccordionChevron variant="tree" open={open} />}
       {label}
     </td>
     {columns.map((mo) => (
-      <td key={mo} className={`n${sub ? ' sub-t' : ''}${isFuture?.(mo) ? ' future' : ''}`}>
+      <td key={mo} className={`its-num${sub ? ' its-sub' : ''}${isFuture?.(mo) ? ' its-future' : ''}`}>
         {cellOf(value(mo))}
       </td>
     ))}
     {total !== undefined && (
-      <td className={`n${sub ? ' sub-t' : ''}`}>{totalBold ? <b>{cellOf(total)}</b> : cellOf(total)}</td>
+      <td className={`its-num${sub ? ' its-sub' : ''}`}>{totalBold ? <b>{cellOf(total)}</b> : cellOf(total)}</td>
     )}
   </tr>
 );

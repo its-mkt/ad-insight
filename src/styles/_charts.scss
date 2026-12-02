@@ -19,7 +19,7 @@
   position: relative;
 }
 
-.leg {
+.its-legend {
   display: flex;
   align-items: center;
   gap: 0.5rem 1rem;
@@ -42,7 +42,7 @@
   }
 }
 
-.leg-note {
+.its-legend-note {
   color: var(--sub);
   font-size: 0.75rem;
   margin-left: auto;
@@ -228,10 +228,10 @@
 }
 
 /* ── 유입 매체 도넛 차트 ──
- * 범례(.leg)는 빼야 다른 차트처럼 가로 한 줄이 된다 (id 선택자가 .leg 의 가로 배치를 이긴다) */
-#overview-src > div:not(.leg),
-#quotes-src > div:not(.leg),
-#quotes-origin > div:not(.leg) {
+ * 범례(.its-legend)는 빼야 다른 차트처럼 가로 한 줄이 된다 (id 선택자가 .its-legend 의 가로 배치를 이긴다) */
+#overview-src > div:not(.its-legend),
+#quotes-src > div:not(.its-legend),
+#quotes-origin > div:not(.its-legend) {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -316,7 +316,7 @@
   gap: 0;
 }
 
-.leg.src-bar-leg {
+.its-legend.src-bar-leg {
   i {
     display: inline-block;
     width: 1.25rem;
@@ -656,7 +656,7 @@
 /* 좁은 카드(견적 상세): 막대가 눌리지 않게 이름·값은 윗줄, 막대는 아랫줄 전체 폭으로 둔다 */
 #quotes-src .src-bar-row,
 #quotes-origin .src-bar-row,
-.card-quotes-monthly .src-bar-row {
+.its-card-quotes-monthly .src-bar-row {
   flex-wrap: wrap;
   row-gap: 0.25rem;
 
@@ -674,7 +674,7 @@
 
 #quotes-src .src-bar-head .src-bar-bars,
 #quotes-origin .src-bar-head .src-bar-bars,
-.card-quotes-monthly .src-bar-head .src-bar-bars {
+.its-card-quotes-monthly .src-bar-head .src-bar-bars {
   display: none;
 }
 
@@ -685,7 +685,7 @@
   flex-direction: column;
   gap: 0.75rem;
 
-  .leg {
+  .its-legend {
     margin-top: 0;
   }
 

@@ -2,9 +2,12 @@ import React from 'react';
 import type { DataAuditReport } from '../../utils/dataAudit';
 import { TableFootnote } from '../common/TableFootnote';
 import { SkelBar, SkelRows } from '../common/SkeletonView';
-import { StatusBadge } from '../common/StatusBadge';
+import { StatusBadge, type StatusLevel } from '../common/StatusBadge';
 import { Card } from '../common/Card';
 import { Th } from '../common/Th';
+
+/** 점검 결과 → 뱃지 단계 — 불일치(err)는 주황, 참고(warn)는 회색 */
+const AUDIT_BADGE: Record<DataAuditReport['checks'][number]['level'], StatusLevel> = { ok: 'ok', warn: 'neutral', err: 'warn' };
 
 interface DataAuditTableProps {
   audit: DataAuditReport;
@@ -20,16 +23,16 @@ export const DataAuditTable: React.FC<DataAuditTableProps> = ({ audit, loading =
       title="실시간 데이터 매칭 · 통계 무결성 검증"
       subtitle={
         loading ? (
-          <SkelBar w="6rem" h="1.25rem" className="skel-inline" />
+          <SkelBar w="6rem" h="1.25rem" className="its-skeleton-inline" />
         ) : (
-          <StatusBadge size="sm" level={audit.overallLevel === 'ok' ? 'ok' : 'chk'}>
+          <StatusBadge size="sm" level={audit.overallLevel === 'ok' ? 'ok' : 'warn'}>
             {audit.passedCount}/{audit.totalCount} 항목 통과
           </StatusBadge>
         )
       }
     >
-      <div className="tw">
-        <table className="stk data-tbl data-tbl-audit" id="tbDataAudit">
+      <div className="its-table-wrap">
+        <table className="its-table-hover data-tbl data-tbl-audit" id="tbDataAudit">
           <colgroup>
             <col className="col-d-name" />
             <col />
@@ -39,7 +42,7 @@ export const DataAuditTable: React.FC<DataAuditTableProps> = ({ audit, loading =
             <tr>
               <Th>검증 항목</Th>
               <Th>실시간 대조 수치 및 검증 상세</Th>
-              <Th className="c">결과</Th>
+              <Th className="its-center">결과</Th>
             </tr>
           </thead>
           <tbody>
@@ -51,10 +54,10 @@ export const DataAuditTable: React.FC<DataAuditTableProps> = ({ audit, loading =
                 </td>
                 <td>
                   <div>{chk.summary}</div>
-                  <div className="sub-t">{chk.detail}</div>
+                  <div className="its-sub">{chk.detail}</div>
                 </td>
-                <td className="c">
-                  <StatusBadge size="sm" level={chk.level}>
+                <td className="its-center">
+                  <StatusBadge size="sm" level={AUDIT_BADGE[chk.level]}>
                     {chk.badgeText}
                   </StatusBadge>
                 </td>

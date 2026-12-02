@@ -487,11 +487,11 @@ export const MultiChart: React.FC<MultiChartProps> = ({
   );
 
   return (
-    <div className={`card card-chart ${id ? `card-chart-${id}` : ''}`} id={id ? `card-chart-${id}` : undefined} data-card={id || 'chart'}>
+    <div className={`its-card its-card-chart ${id ? `its-card-chart-${id}` : ''}`} id={id ? `card-chart-${id}` : undefined} data-card={id || 'chart'}>
       <h3>
         {title}
         {tools ? (
-          <div className="h3-tools">
+          <div className="its-card-tools">
             {tools}
             <span className="h3-tool-sep" />
             {typeControl}

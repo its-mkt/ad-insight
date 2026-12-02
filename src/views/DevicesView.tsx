@@ -362,7 +362,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
         ) : chVisits.measured && channelMode === 'chart' ? (
           <RowBarsChart id="chDeviceChannels" mode="share" series={deviceSeries(tableDevices)} rows={channelChartRows} unit="%" />
         ) : chVisits.measured ? (
-          <table className="stk" id="tbDeviceChannels">
+          <table className="its-table-hover" id="tbDeviceChannels">
             <colgroup>
               <col />
               {tableDevices.map((d) => (
@@ -377,15 +377,15 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
               <tr>
                 <Th rowSpan={2}>채널</Th>
                 {tableDevices.map((d) => (
-                  <Th key={d} colSpan={3} className="c">{DEVICE_LABELS[d]}</Th>
+                  <Th key={d} colSpan={3} className="its-center">{DEVICE_LABELS[d]}</Th>
                 ))}
               </tr>
               <tr>
                 {tableDevices.map((d) => (
                   <React.Fragment key={d}>
-                    <Th className="n">방문</Th>
-                    <Th className="n">{convName}</Th>
-                    <Th className="n">전환율</Th>
+                    <Th className="its-num">방문</Th>
+                    <Th className="its-num">{convName}</Th>
+                    <Th className="its-num">전환율</Th>
                   </React.Fragment>
                 ))}
               </tr>
@@ -434,7 +434,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
         {adRows.length && adMode === 'chart' ? (
           <RowBarsChart id="chDeviceAds" mode="share" series={deviceSeries(adDevices)} rows={adChartRows} unit="%" valuesHidden={reveal} />
         ) : adRows.length ? (
-          <table className="stk" id="tbDeviceAds">
+          <table className="its-table-hover" id="tbDeviceAds">
             <colgroup>
               <col />
               <col className="col-dev-count" />
@@ -447,12 +447,12 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
             <thead>
               <tr>
                 <Th>매체 · 기기</Th>
-                <Th className="n">{reveal ? '노출 비중' : '노출'}</Th>
-                <Th className="n">{reveal ? '클릭 비중' : '클릭'}</Th>
-                <Th className="n">CTR</Th>
-                <Th className="n">{reveal ? '광고전환 비중' : '광고전환'}</Th>
-                <Th className="n">평균 CPC</Th>
-                <Th className="n">{reveal ? '광고비 비중' : '광고비'}</Th>
+                <Th className="its-num">{reveal ? '노출 비중' : '노출'}</Th>
+                <Th className="its-num">{reveal ? '클릭 비중' : '클릭'}</Th>
+                <Th className="its-num">CTR</Th>
+                <Th className="its-num">{reveal ? '광고전환 비중' : '광고전환'}</Th>
+                <Th className="its-num">평균 CPC</Th>
+                <Th className="its-num">{reveal ? '광고비 비중' : '광고비'}</Th>
               </tr>
             </thead>
             <tbody>
@@ -509,7 +509,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
         {saleCollected && saleMode === 'chart' ? (
           <RowBarsChart id="chDeviceSales" mode="share" series={saleSeries} rows={saleChartRows} unit="%" valuesHidden={reveal} />
         ) : saleCollected ? (
-          <table className="stk" id="tbDeviceSales">
+          <table className="its-table-hover" id="tbDeviceSales">
             <colgroup>
               <col />
               <col className="col-dev-count" />
@@ -519,9 +519,9 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
             <thead>
               <tr>
                 <Th>주문 형태</Th>
-                <Th className="n">판매 건수</Th>
-                <Th className="n">비중</Th>
-                <Th className="n">판매 금액</Th>
+                <Th className="its-num">판매 건수</Th>
+                <Th className="its-num">비중</Th>
+                <Th className="its-num">판매 금액</Th>
               </tr>
             </thead>
             <tbody>

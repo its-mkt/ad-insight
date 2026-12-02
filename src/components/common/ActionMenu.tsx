@@ -102,7 +102,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({ items, ariaLabel, icon: 
       <button
         type="button"
         ref={btnRef}
-        className={`btn ic btn-sm act-menu-btn${open ? ' on' : ''}`}
+        className={`its-btn ic its-btn-sm act-menu-btn${open ? ' on' : ''}`}
         data-btn="action-menu"
         aria-haspopup="menu"
         aria-expanded={open}

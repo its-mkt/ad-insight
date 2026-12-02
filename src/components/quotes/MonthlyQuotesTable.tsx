@@ -307,7 +307,7 @@ export const MonthlyQuotesTable: React.FC<MonthlyQuotesTableProps> = ({
               )}
             </SourceShareTable>
           ) : (
-          <table className="stk quotes-group-table" style={allPeriod ? { minWidth: 'auto' } : undefined}>
+          <table className="its-table-hover quotes-group-table" style={allPeriod ? { minWidth: 'auto' } : undefined}>
             <colgroup>
               <col className="col-mo-label" />
               {allMonths.map((mo) => (
@@ -319,7 +319,7 @@ export const MonthlyQuotesTable: React.FC<MonthlyQuotesTableProps> = ({
               <tr>
                 <Th>{groupNoun}</Th>
                 <MonthHeadCells columns={allMonths} label={colLabel} isFuture={isFuture} />
-                <Th className="n">합계</Th>
+                <Th className="its-num">합계</Th>
               </tr>
             </thead>
             <tbody>

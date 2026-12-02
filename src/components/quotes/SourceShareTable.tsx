@@ -24,12 +24,12 @@ interface SourceShareTableProps {
 export const SourceShareTable: React.FC<SourceShareTableProps> = ({ items, emptyMessage, tableId = 'tbQuoteSource', nameLabel = '매체', total, children }) => {
   if (!items.length) return <EmptyState message={emptyMessage} />;
   return (
-    <table className="stk" id={tableId}>
+    <table className="its-table-hover" id={tableId}>
       <thead>
         <tr>
           <Th>{nameLabel}</Th>
-          <Th className="n">건수</Th>
-          <Th className="n">점유율</Th>
+          <Th className="its-num">건수</Th>
+          <Th className="its-num">점유율</Th>
         </tr>
       </thead>
       <tbody>

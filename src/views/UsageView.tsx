@@ -235,7 +235,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
           {activeTab === 'views' && (
             <>
               {cur.views.length ? (
-                <table className="stk usage-table">
+                <table className="its-table-hover usage-table">
                   <colgroup>
                     <col />
                     <col className="col-us-count" />
@@ -246,10 +246,10 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   <thead>
                     <tr>
                       <Th>화면</Th>
-                      <Th className="n" tip="방문|그 화면을 연 기기 수를 날마다 더한 값 (같은 기기는 하루 1회)">방문</Th>
-                      <Th className="n">페이지뷰</Th>
-                      <Th className="n">총 체류시간</Th>
-                      <Th className="n" tip="평균 체류|총 체류시간 ÷ 페이지뷰">평균 체류</Th>
+                      <Th className="its-num" tip="방문|그 화면을 연 기기 수를 날마다 더한 값 (같은 기기는 하루 1회)">방문</Th>
+                      <Th className="its-num">페이지뷰</Th>
+                      <Th className="its-num">총 체류시간</Th>
+                      <Th className="its-num" tip="평균 체류|총 체류시간 ÷ 페이지뷰">평균 체류</Th>
                     </tr>
                   </thead>
                   <tbody>
@@ -276,7 +276,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   계정별 기록 함수가 아직 없습니다. Supabase SQL Editor에서 <code>supabase/usage.sql</code>을 다시 실행하면 그때부터 계정별 기록이 쌓입니다.
                 </Notice>
               ) : cur.accounts.length ? (
-                <table className="stk usage-table usage-accounts">
+                <table className="its-table-hover usage-table usage-accounts">
                   <colgroup>
                     <col className="col-us-name" />
                     <col className="col-us-company" />
@@ -293,10 +293,10 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <Th>회사</Th>
                       <Th>팀</Th>
                       <Th>이메일</Th>
-                      <Th className="n" tip="이용한 날|그 계정으로 로그인해 화면을 연 날 수 (펼친 줄은 그 화면을 연 날 수)">이용한 날</Th>
-                      <Th className="n">페이지뷰</Th>
-                      <Th className="n">총 체류시간</Th>
-                      <Th className="n" tip="마지막 접속|그 계정의 마지막 기록 시각 (한국 시간)">마지막 접속</Th>
+                      <Th className="its-num" tip="이용한 날|그 계정으로 로그인해 화면을 연 날 수 (펼친 줄은 그 화면을 연 날 수)">이용한 날</Th>
+                      <Th className="its-num">페이지뷰</Th>
+                      <Th className="its-num">총 체류시간</Th>
+                      <Th className="its-num" tip="마지막 접속|그 계정의 마지막 기록 시각 (한국 시간)">마지막 접속</Th>
                     </tr>
                   </thead>
                   <tbody>
@@ -348,7 +348,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   카테고리 기록 함수가 아직 없습니다. Supabase SQL Editor에서 <code>supabase/usage.sql</code>을 다시 실행하면 그때부터 기록이 쌓입니다.
                 </Notice>
               ) : cur.categoryGroups.length ? (
-                <table className="stk usage-table">
+                <table className="its-table-hover usage-table">
                   <colgroup>
                     <col />
                     <col className="col-us-count" />
@@ -359,10 +359,10 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   <thead>
                     <tr>
                       <Th>카테고리</Th>
-                      <Th className="n" tip="방문|그 카테고리를 고른 기기 수를 날마다 더한 값 (같은 기기는 하루 1회)">방문</Th>
-                      <Th className="n" tip="선택|카테고리 필터(카테고리 효율·키워드·견적 목록)로 고르거나, 표에서 카테고리 줄을 펼치거나, 카테고리로 검색한 횟수">선택</Th>
-                      <Th className="n" tip="필터 체류|카테고리 필터를 그 카테고리로 둔 채 실제로 본 시간 (줄 펼침·카테고리 검색은 시간을 세지 않음)">필터 체류</Th>
-                      <Th className="n" tip="선택당 체류|필터 체류 ÷ 선택">선택당 체류</Th>
+                      <Th className="its-num" tip="방문|그 카테고리를 고른 기기 수를 날마다 더한 값 (같은 기기는 하루 1회)">방문</Th>
+                      <Th className="its-num" tip="선택|카테고리 필터(카테고리 효율·키워드·견적 목록)로 고르거나, 표에서 카테고리 줄을 펼치거나, 카테고리로 검색한 횟수">선택</Th>
+                      <Th className="its-num" tip="필터 체류|카테고리 필터를 그 카테고리로 둔 채 실제로 본 시간 (줄 펼침·카테고리 검색은 시간을 세지 않음)">필터 체류</Th>
+                      <Th className="its-num" tip="선택당 체류|필터 체류 ÷ 선택">선택당 체류</Th>
                     </tr>
                   </thead>
                   <tbody>
@@ -409,7 +409,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
           )}
           {activeTab === 'daily' && (
             <>
-              <table className="stk usage-table">
+              <table className="its-table-hover usage-table">
                 <colgroup>
                   <col />
                   <col className="col-us-count" />
@@ -420,10 +420,10 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                 <thead>
                   <tr>
                     <Th>{monthly ? '월' : '날짜'}</Th>
-                    <Th className="n" tip="방문|그날 접속한 기기 수 (같은 기기는 하루 1회, 월은 날마다 더한 값)">방문</Th>
-                    <Th className="n">페이지뷰</Th>
-                    <Th className="n">체류시간</Th>
-                    <Th className="n" tip="방문당 체류|체류시간 ÷ 방문">방문당 체류</Th>
+                    <Th className="its-num" tip="방문|그날 접속한 기기 수 (같은 기기는 하루 1회, 월은 날마다 더한 값)">방문</Th>
+                    <Th className="its-num">페이지뷰</Th>
+                    <Th className="its-num">체류시간</Th>
+                    <Th className="its-num" tip="방문당 체류|체류시간 ÷ 방문">방문당 체류</Th>
                   </tr>
                 </thead>
                 <tbody>

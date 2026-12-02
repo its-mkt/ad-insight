@@ -33,7 +33,7 @@ export const Modal: React.FC<ModalProps> = ({ open, onClose, labelledBy, classNa
 
   return (
     <div className={`login-backdrop${backdropClassName ? ` ${backdropClassName}` : ''}`} onMouseDown={(e) => dismissible && e.target === e.currentTarget && onClose()}>
-      <div className={`card login-modal${className ? ` ${className}` : ''}`} role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
+      <div className={`its-card login-modal${className ? ` ${className}` : ''}`} role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
         {dismissible && (
           <button type="button" className="login-close" aria-label="닫기" onClick={onClose}>
             <X size="1rem" aria-hidden="true" />

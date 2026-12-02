@@ -38,7 +38,7 @@ export const GroupAccordionRow: React.FC<GroupAccordionRowProps> = ({
   children,
 }) => (
   <tr
-    className={`${plain ? '' : 'grp '}grp-accordion${tone ? ` ${tone}` : ''}${open ? ' open' : ''}`}
+    className={`${plain ? '' : 'its-total-row '}grp-accordion${tone ? ` ${tone}` : ''}${open ? ' open' : ''}`}
     onClick={canOpen ? onToggle : undefined}
     style={canOpen ? undefined : { cursor: 'default' }}
     title={!canOpen ? undefined : open ? `클릭하여 ${toggleLabel} 접기` : `클릭하여 ${toggleLabel} 펼치기`}

@@ -69,7 +69,7 @@ const GateCard: React.FC<GateCardProps> = (props) => (
   <div className="login-backdrop access-gate">
     <div className="access-gate-shell">
       <GateBrand />
-      <div className="card login-modal" role="main" aria-labelledby="access-gate-title">
+      <div className="its-card login-modal" role="main" aria-labelledby="access-gate-title">
         <GateCardBody {...props} />
       </div>
     </div>

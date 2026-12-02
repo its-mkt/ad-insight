@@ -302,8 +302,8 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
         </TabBar>
       )}
 
-      <div className="tw">
-        <table className="stk" id="tbKw">
+      <div className="its-table-wrap">
+        <table className="its-table-hover" id="tbKw">
           <colgroup>
             <col className="col-kw-name" />
             <col className="col-kw-imp" />
@@ -326,12 +326,12 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
               <thead>
                 <tr>
                   <Th>캠페인 › 광고그룹 › 키워드</Th>
-                  <Th className="n">노출</Th>
-                  <Th className="n">클릭</Th>
-                  <Th className="n">CTR</Th>
-                  <Th className="n">광고전환</Th>
-                  <Th className="n">평균 CPC</Th>
-                  <Th className="n">광고비</Th>
+                  <Th className="its-num">노출</Th>
+                  <Th className="its-num">클릭</Th>
+                  <Th className="its-num">CTR</Th>
+                  <Th className="its-num">광고전환</Th>
+                  <Th className="its-num">평균 CPC</Th>
+                  <Th className="its-num">광고비</Th>
                 </tr>
               </thead>
               <tbody>
@@ -356,7 +356,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                     {selectedCamp ? '광고그룹 › 키워드' : '캠페인 › 광고그룹 › 키워드'}
                   </SortableTh>
                   {NUMERIC_COLS.map(({ key, label }) => (
-                    <SortableTh key={key} sortKey={key} activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="n">
+                    <SortableTh key={key} sortKey={key} activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="its-num">
                       {label}
                     </SortableTh>
                   ))}
@@ -475,7 +475,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
         </table>
 
         {safeKwIdx === 0 && visibleCount < topGroups.length && (
-          <div className="kw-more-wrap">
+          <div className="its-more-wrap">
             <MoreButton
               label={`그룹 더보기 (+${Math.min(topGroups.length - visibleCount, 10)}개 · 전체 ${topGroups.length}개)`}
               onClick={() => setVisibleCount((v) => Math.min(v + 10, topGroups.length))}

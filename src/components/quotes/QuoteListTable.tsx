@@ -235,8 +235,8 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
         <EmptyState message="조건에 맞는 견적 접수 내역이 없습니다." />
       ) : (
         <>
-          <div className="tw">
-            <table className={`stk with-subject ql-table${renderDetail ? ' ql-expandable' : ''}`} id={tableId}>
+          <div className="its-table-wrap">
+            <table className={`its-table-hover with-subject ql-table${renderDetail ? ' ql-expandable' : ''}`} id={tableId}>
               {/* 열 폭을 고정한다 — 필터·페이지에 따라 칸 너비가 달라지지 않게 */}
               <colgroup>
                 <col className="ql-col-origin" />
