@@ -1,6 +1,6 @@
 import React from 'react';
 import { AppHeader } from '@its-mkt/its-ui';
-import { Search, Share } from 'lucide-react';
+import { Search, SquareArrowRightExit } from 'lucide-react';
 import { HeaderProfileMenu } from './HeaderProfileMenu';
 import { Button } from '../common/Button';
 import type { ThemeMode } from '../../utils/theme';
@@ -44,7 +44,7 @@ export const Header: React.FC<HeaderProps> = ({ title, titleDetail, titleAction,
     actions={
       <>
         {onExport && (
-          <Button iconOnly icon={Share} className="btn-export" id="btn-export" data-btn="export-excel" aria-label="내보내기 (엑셀·PDF)" title="내보내기 (엑셀·PDF)" onClick={onExport} />
+          <Button iconOnly icon={SquareArrowRightExit} className="btn-export" id="btn-export" data-btn="export-excel" aria-label="내보내기 (엑셀·PDF)" title="내보내기 (엑셀·PDF)" onClick={onExport} />
         )}
         <Button iconOnly icon={Search} className="btn-search" id="btn-search" data-btn="search" aria-label="검색" title="검색 (Ctrl+K)" onClick={onSearch} />
         {/* 헤더 프로필 & 로그인 유도 버튼 (맨 오른쪽) */}
