@@ -439,7 +439,6 @@ export const App: React.FC = () => {
             }
             themeMode={themeMode}
             onThemeMode={handleThemeMode}
-            onNavigate={handleNavigate}
             onLogin={openLogin}
             onSearch={preview ? openPreviewLogin : () => setSearchOpen(true)}
           />

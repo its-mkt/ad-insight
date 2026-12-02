@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { useDismiss } from '../../hooks/useDismiss';
 import { useAuth } from '../../context/AuthContext';
-import { ArrowLeftRight, LogOut, Palette, Settings, User, Users, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, LogOut, Palette, Settings, User, type LucideIcon } from 'lucide-react';
 import { SkelBar } from '../common/SkeletonView';
 import { Avatar } from '../common/Avatar';
 import { StatusBadge } from '../common/StatusBadge';
@@ -10,7 +10,6 @@ import { AccountSettings } from './AccountSettings';
 import { GW_AUTH } from '../../lib/gwAuth';
 import { ROLE_LABEL } from '../../lib/permissions';
 import type { ThemeMode } from '../../utils/theme';
-import type { ViewId } from '../../types/dashboard';
 
 interface HeaderProfileMenuProps {
   /** 미로그인 상태에서 누르면 로그인 모달을 연다 */
@@ -19,8 +18,6 @@ interface HeaderProfileMenuProps {
   themeMode?: ThemeMode;
   /** 메뉴에서 테마를 고를 때 (없으면 테마 줄을 두지 않는다) */
   onThemeMode?: (mode: ThemeMode) => void;
-  /** 관리자 바로가기(계정 관리)로 화면을 옮길 때 (없으면 바로가기를 두지 않는다) */
-  onNavigate?: (view: ViewId) => void;
 }
 
 /** 메뉴 한 줄 — 아이콘 + 이름 */
@@ -41,8 +38,8 @@ const THEME_OPTIONS: { value: ThemeMode; label: string; title: string }[] = [
 const shownThemeMode = (mode: ThemeMode): ThemeMode =>
   mode !== 'system' ? mode : window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
 
-export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, themeMode = 'system', onThemeMode, onNavigate }) => {
-  const { user, isLoggedIn, role, can, isSignedIn, loading, logout } = useAuth();
+export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, themeMode = 'system', onThemeMode }) => {
+  const { user, isLoggedIn, role, isSignedIn, loading, logout } = useAuth();
   /** cafe24 빌드에서 그룹웨어 로그인으로 보는 중 (앱 계정 없음) */
   const isGroupware = GW_AUTH && !!user?.id.startsWith('gw:');
   // 승인된 일반 계정도 로그인한 상태라 프로필·로그아웃을 보여 준다 (관리자 표시만 다르다)
@@ -95,7 +92,7 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
         )}
       </button>
 
-      {/* 계정 메뉴 — 내 정보 · 계정 · 테마 · (관리자 바로가기) · 로그아웃 */}
+      {/* 계정 메뉴 — 내 정보 · 계정 · 테마 · 로그아웃 (계정 관리는 사이드바 메뉴로만 — 2026-12-02 사용자 결정) */}
       {open && isSignedIn && (
         <div role="menu" className="pm-pop" aria-label="계정 메뉴">
           <div className="pm-user">
@@ -112,14 +109,16 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
             </div>
           </div>
 
+          {/* cafe24 빌드는 이름·소속을 그룹웨어가 정해 '내 계정 설정'을 두지 않는다 (2026-12-02 사용자 결정) — 그룹웨어 열람이면 관리자 로그인만 */}
+          {(isGroupware || !GW_AUTH) && (
           <div className="pm-group" role="group" aria-label="계정">
-            {/* cafe24 빌드의 그룹웨어 열람은 이 앱 계정이 없다 — 계정 설정 대신 관리자 로그인(기존 계정) */}
             {isGroupware ? (
               <MenuItem icon={User} label="관리자 로그인" btn="admin-login" onClick={pick(onLogin)} />
             ) : (
               <MenuItem icon={Settings} label="내 계정 설정" btn="account-settings" onClick={pick(() => setSettingsOpen(true))} />
             )}
           </div>
+          )}
 
           {onThemeMode && (
           <div className="pm-group pm-theme" role="group" aria-label="테마">
@@ -129,12 +128,6 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
             </span>
             <SegmentedControl<ThemeMode> size="sm" options={THEME_OPTIONS} value={shownThemeMode(themeMode)} onChange={onThemeMode} />
           </div>
-          )}
-
-          {can('members') && onNavigate && (
-            <div className="pm-group" role="group" aria-label="관리자">
-              <MenuItem icon={Users} label="계정 관리" btn="menu-members" onClick={pick(() => onNavigate('members'))} />
-            </div>
           )}
 
           <div className="pm-group" role="group">
