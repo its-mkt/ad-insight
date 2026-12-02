@@ -1587,3 +1587,42 @@ tfoot tr.its-total-row td {
   }
 }
 
+
+// 5. 일별 추이 그래프/표 전환 (월 화면·페이지 분석) — 제목 줄 오른쪽 도구 묶음 + 일별 표
+.chart-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.daily-table {
+  max-height: 32rem;
+  overflow: auto;
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--card);
+  }
+
+  .th-date,
+  .td-date {
+    width: var(--col-date);
+    min-width: 7.5rem;
+    white-space: nowrap;
+  }
+
+  .td-date.weekend {
+    color: var(--sub);
+  }
+
+  .th-stat,
+  .td-stat {
+    width: var(--col-count);
+    min-width: 6.5rem;
+    white-space: nowrap;
+  }
+}

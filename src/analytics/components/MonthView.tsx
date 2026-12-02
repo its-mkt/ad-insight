@@ -11,7 +11,10 @@ import type {
   ViewTab,
 } from '../types/analytics';
 import { k2v, lateStartDay, METRICS, okCmp, prevKey, suspOf, tracksEstimate } from '../utils/metrics';
+import { CardChartTableTabs } from '../../components/common/SegmentedControl';
+import { useChartTableMode } from '../../hooks/useChartTableMode';
 import { DailyChart } from './BarChart';
+import { DailyTable } from './DailyTable';
 import { Card } from './Card';
 import { ConversionSection } from './ConversionSection';
 import { MonthViewSkeleton } from './DashboardSkeleton';
@@ -75,6 +78,7 @@ export function MonthView({
   onOpenPage,
   onOpenTab,
 }: MonthViewProps) {
+  const [dailyMode, setDailyMode] = useChartTableMode();
   const m = months[monthKey];
   if (!m) {
     return <MonthViewSkeleton tab={currentTab} hasEstimate={tracksEstimate(Object.values(months))} />;
@@ -131,17 +135,37 @@ export function MonthView({
           >
             <h2 id="headingDailyChart">
               <span>일별 추이</span>
-              <SegmentedControl
-                items={METRICS}
-                value={chartMetric}
-                onChange={onChangeChartMetric}
-              />
+              <span className="chart-tools">
+                {/* 지표 고르기는 그래프에만 — 표는 다섯 지표를 한 번에 보여 준다 */}
+                {dailyMode === 'chart' && (
+                  <SegmentedControl
+                    items={METRICS}
+                    value={chartMetric}
+                    onChange={onChangeChartMetric}
+                  />
+                )}
+                <CardChartTableTabs id="seg-daily-mode" value={dailyMode} onChange={setDailyMode} />
+              </span>
             </h2>
-            <DailyChart
-              vals={series.map((r) => r[chartMetric])}
-              dates={m.daily.map((r) => r.date)}
-              unit={chartMetric === 'signups' ? '건' : ''}
-            />
+            {dailyMode === 'chart' ? (
+              <DailyChart
+                vals={series.map((r) => r[chartMetric])}
+                dates={m.daily.map((r) => r.date)}
+                unit={chartMetric === 'signups' ? '건' : ''}
+              />
+            ) : (
+              <DailyTable
+                dates={m.daily.map((r) => r.date)}
+                columns={METRICS.map(([key, label]) => ({
+                  key,
+                  label,
+                  vals: series.map((r) => r[key]),
+                  unit: key === 'signups' ? '건' : undefined,
+                }))}
+                foot={<>합계는 <b>날짜별 값을 더한 값</b>이라 세션·페이지뷰 등이 위 월 KPI(월 전체 집계)와 조금 다를 수 있습니다 · 회원가입은 가입 완료 화면 기준</>}
+                footUnit="단위: 명·회·건"
+              />
+            )}
           </Card>
 
           <WhyCard />

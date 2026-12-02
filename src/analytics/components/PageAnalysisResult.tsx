@@ -1,7 +1,10 @@
 import type { PageAnalysisResult as PageAnalysisData } from '../types/analytics';
 import { SUSP_MIN_PV, SUSP_RATIO } from '../utils/metrics';
 import { buildPageDailySeries, buildPageKpis } from '../utils/pageAnalysis';
+import { CardChartTableTabs } from '../../components/common/SegmentedControl';
+import { useChartTableMode } from '../../hooks/useChartTableMode';
 import { DailyChart } from './BarChart';
+import { DailyTable } from './DailyTable';
 import { Card } from './Card';
 import { CardHeader } from './CardHeader';
 import { EmptyState } from './EmptyState';
@@ -28,6 +31,7 @@ export function PageAnalysisResult({
   onOpenPage,
 }: PageAnalysisResultProps) {
   const isDrawer = variant === 'drawer';
+  const [dailyMode, setDailyMode] = useChartTableMode();
   const t = r.total || {};
   const views = t.screenPageViews || 0;
   const rMonth = r.month || fallbackMonth;
@@ -62,6 +66,16 @@ export function PageAnalysisResult({
     </>
   );
 
+  const dailyModeTabs = (
+    <CardChartTableTabs id={isDrawer ? 'seg-drawer-daily-mode' : 'seg-page-daily-mode'} value={dailyMode} onChange={setDailyMode} />
+  );
+  const dailyBody =
+    dailyMode === 'chart' ? (
+      <DailyChart vals={sv} dates={dates} unit="" />
+    ) : (
+      <DailyTable dates={dates} columns={[{ key: 'views', label: '조회수', vals: sv }]} />
+    );
+
   const body = (
     <>
       {ratio > SUSP_RATIO && views > SUSP_MIN_PV && (
@@ -85,8 +99,8 @@ export function PageAnalysisResult({
           className="card-page-daily-views"
           id="sectionDrawerDailyViews"
         >
-          <CardHeader title="일별 조회수" sub={fetchedSub} />
-          <DailyChart vals={sv} dates={dates} unit="" />
+          <CardHeader title="일별 조회수" sub={fetchedSub} actions={dailyModeTabs} />
+          {dailyBody}
         </Card>
       ) : (
         <Card
@@ -99,8 +113,9 @@ export function PageAnalysisResult({
               일별 조회수 — “{q}”{' '}
               <span className="sub-title">{fetchedSub}</span>
             </span>
+            {dailyModeTabs}
           </h2>
-          <DailyChart vals={sv} dates={dates} unit="" />
+          {dailyBody}
         </Card>
       )}
 
