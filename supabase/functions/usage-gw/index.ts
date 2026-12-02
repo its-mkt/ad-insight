@@ -15,6 +15,12 @@ const WHOAMI_URL =
 /** 호출을 허용할 화면 주소 */
 const ALLOWED_ORIGINS = ['https://itketweb.cafe24.com'];
 
+// 등급별 권한 — 화면 src/lib/permissions.ts · 웹앱 ROLE_PERMS_ 와 함께 고친다 (2026-12-02: 일반·전체·관리·소유)
+/** 이용 현황(계정별 포함)을 받는 등급 — 소유·관리·전체 */
+const USAGE_ROLES = new Set(['admin', 'manager', 'full']);
+/** 계정 관리(마지막 접속)를 받는 등급 — 소유·관리 */
+const MEMBERS_ROLES = new Set(['admin', 'manager']);
+
 const TOKEN_RE = /^gw\.([a-z0-9_]{2,30})\.(\d{9,11})\.([0-9a-f]{64})$/;
 
 /** 확인한 토큰 (서명 → 아이디·만료) — 같은 서버 인스턴스 안에서만 기억한다 */
@@ -29,7 +35,7 @@ const cors = (origin: string | null): Record<string, string> => ({
 
 const reply = (status: number, origin: string | null, body: string | null = null) => new Response(status === 204 ? null : body, { status, headers: cors(origin) });
 
-/** 웹앱 whoami 가 판정한 등급 (admin·manager·member·guest·invalid …), 확인 실패면 null */
+/** 웹앱 whoami 가 판정한 등급 (admin·manager·full·member·guest·invalid …), 확인 실패면 null */
 async function whoamiRole(token: string): Promise<string | null> {
   try {
     const res = await fetch(`${WHOAMI_URL}?whoami=1&access_token=${encodeURIComponent(token)}`);
@@ -85,11 +91,11 @@ Deno.serve(async (req: Request) => {
     return reply(400, origin);
   }
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  // 이용 현황 — cafe24 의 그룹웨어 운영자는 Supabase 로그인이 없어 여기서 받는다 (계정별 포함). 최고 관리자·관리자(웹앱 whoami)만
+  // 이용 현황 — cafe24 의 그룹웨어 직원은 Supabase 로그인이 없어 여기서 받는다 (계정별 포함). 소유·관리·전체(웹앱 whoami)만
   if (body.action === 'stats') {
     const role = await whoamiRole(String(body.token || ''));
     if (role === null) return reply(502, origin);
-    if (role !== 'admin' && role !== 'manager') return reply(403, origin);
+    if (!USAGE_ROLES.has(role)) return reply(403, origin);
     const day = /^\d{4}-\d{2}-\d{2}$/;
     const from = String(body.from || ''), to = String(body.to || '');
     if (!day.test(from) || !day.test(to)) return reply(400, origin);
@@ -97,11 +103,11 @@ Deno.serve(async (req: Request) => {
     if (error) return reply(500, origin);
     return new Response(JSON.stringify(data ?? {}), { status: 200, headers: { ...cors(origin), 'Content-Type': 'application/json' } });
   }
-  // 계정 관리 화면 — 그룹웨어 아이디별 마지막 접속. 최고 관리자·관리자(웹앱 whoami)만 받는다
+  // 계정 관리 화면 — 그룹웨어 아이디별 마지막 접속. 소유·관리(웹앱 whoami)만 받는다
   if (body.action === 'last') {
     const role = await whoamiRole(String(body.token || ''));
     if (role === null) return reply(502, origin);
-    if (role !== 'admin' && role !== 'manager') return reply(403, origin);
+    if (!MEMBERS_ROLES.has(role)) return reply(403, origin);
     const { data, error } = await db.rpc('usage_gw_last');
     if (error) return reply(500, origin);
     const last: Record<string, string> = {};

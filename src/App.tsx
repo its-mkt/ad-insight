@@ -34,6 +34,7 @@ import { trackCategoryOpen, trackPageview } from './lib/usage';
 import { LoginModal } from './components/Layout/LoginModal';
 import { ToastHost } from './components/common/Toast';
 import { SearchDialog } from './components/Layout/SearchDialog';
+import { isPermissionView, VIEW_PERMISSION } from './lib/permissions';
 import { useAuth } from './context/AuthContext';
 import { openPreviewLogin, usePreviewMode } from './context/PreviewModeContext';
 import { dayPeriodOf, monthToDateCompareOf, rangeDays, rangeLabel, sameRangeLastMonth, type DayRange } from './utils/dayRange';
@@ -61,7 +62,7 @@ export const App: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState(() => parseRoute().query);
   const [searchTab, setSearchTab] = useState<SearchTab | undefined>();
   const [searchOpen, setSearchOpen] = useState(false);
-  const { isLoggedIn, isSuperAdmin, canView, loading: authLoading } = useAuth();
+  const { isLoggedIn, can, canView, loading: authLoading } = useAuth();
   const [loginOpen, setLoginOpen] = useState(false);
   // 로그인 전 미리보기(예시 데이터) — 로그인·검색 버튼은 접속 화면의 로그인·회원가입 창을 연다 (검색 창은 예시 숫자를 가리지 못해 열지 않는다)
   const preview = usePreviewMode();
@@ -85,8 +86,9 @@ export const App: React.FC = () => {
     setSite(next);
     window.history.pushState(null, '', routePath(next, currentView, searchQuery));
   };
-  // 로그인한 관리자만 보는 설정·운영 화면 (데이터 연결·어드민·계정 관리·이용 현황)
-  const loginOnlyView = currentView === 'data' || currentView === 'admin' || currentView === 'members' || currentView === 'usage';
+  // 등급별로 여는 설정·운영 화면 (데이터 연결·견적 원본 관리·계정 관리·이용 현황) — 권한 표는 lib/permissions
+  const loginOnlyView = isPermissionView(currentView);
+  const canOpenView = !isPermissionView(currentView) || can(VIEW_PERMISSION[currentView]);
   // 수집기 웹앱이 아직 연결되지 않은 사이트는 데이터 화면 대신 안내만 보여 준다 (데이터 연결·어드민·이용 현황은 사이트와 상관없다)
   const oncorePending = site === 'oncore' && !siteConnected(site) && !loginOnlyView;
 
@@ -344,8 +346,8 @@ export const App: React.FC = () => {
       // 로그인 전 미리보기에는 로그인 카드가 이미 떠 있으므로 관리자 로그인 창을 겹쳐 띄우지 않는다
       if (!wasLoggedIn.current && !preview) setLoginOpen(true);
     }
-    // 견적 원본 관리(화면 id admin)는 최고 관리자만 — 관리자가 주소(/admin)로 들어오면 종합 요약으로
-    else if (currentView === 'admin' && !isSuperAdmin) handleNavigate('overview');
+    // 등급에 없는 화면(예: 전체 등급의 계정 관리, 관리 등급의 견적 원본 관리)을 주소로 들어오면 종합 요약으로
+    else if (!canOpenView) handleNavigate('overview');
     // 온코어는 승인된 계정(등급 무관)과 로그인 전 미리보기(예시 데이터)에서 볼 수 있다. 그 밖에는 아이티켓으로 + 로그인 모달
     if (site === 'oncore' && !canView && !preview) {
       setSite('itket');
@@ -355,7 +357,7 @@ export const App: React.FC = () => {
     // 관리자가 찾은 고객사 이름이 로그아웃 상태 화면에 남지 않게 한다
     if (wasLoggedIn.current && !isLoggedIn) SITES.forEach((s) => clearRecentSearches(true, s));
     wasLoggedIn.current = isLoggedIn;
-  }, [authLoading, isLoggedIn, isSuperAdmin, canView, currentView, site, preview]);
+  }, [authLoading, isLoggedIn, canOpenView, canView, currentView, site, preview]);
 
   useEffect(() => {
     // 뒤로·앞으로 가거나 앱 안 링크(navigateTo)로 주소가 바뀌면 사이트·화면을 주소에 맞춘다
@@ -568,18 +570,18 @@ export const App: React.FC = () => {
                 />
               )}
               {currentView === 'data' && authLoading && <SkeletonView title={VIEW_TITLES.data} variant="table" />}
-              {currentView === 'data' && isLoggedIn && (
+              {currentView === 'data' && can('data') && (
                 <DataView loading={!hasData && (status === 'init' || isSyncing)} data={data} categoryMap={categoryMap} status={status} />
               )}
               {/* 로그인 세션을 확인하는 동안은 표 자리표시, 로그인한 경우에만 어드민 화면 */}
               {currentView === 'admin' && authLoading && <SkeletonView title={VIEW_TITLES.admin} variant="table" />}
-              {currentView === 'admin' && isSuperAdmin && (
+              {currentView === 'admin' && can('sources') && (
                 <AdminView data={data} isSyncing={isSyncing || status === 'init'} selectedMonth={viewMonth} allPeriod={allPeriod} yearTotal={yearTotal} dayRange={searchDay} onUpdateQuotesRaw={updateQuotesRaw} onUpdateQuotesSites={updateQuotesSites} onReload={load} />
               )}
               {currentView === 'members' && authLoading && <SkeletonView title={VIEW_TITLES.members} variant="table" />}
-              {currentView === 'members' && isLoggedIn && <MembersView />}
+              {currentView === 'members' && can('members') && <MembersView />}
               {currentView === 'usage' && authLoading && <SkeletonView title={VIEW_TITLES.usage} variant="table" />}
-              {currentView === 'usage' && isLoggedIn && <UsageView
+              {currentView === 'usage' && can('usage') && <UsageView
                   selectedMonth={usageRecentOn ? usageRecentOn.to.slice(0, 7) : viewMonth}
                   allPeriod={usageRecentOn ? false : allPeriod}
                   yearTotal={usageRecentOn ? false : yearTotal}

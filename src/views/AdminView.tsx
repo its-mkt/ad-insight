@@ -16,7 +16,7 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 /** 카테고리 저장 실패 → 알림 문구 */
 const saveErrorText = (error?: string): string =>
   error === 'forbidden'
-    ? '카테고리를 저장할 권한이 없습니다. 소유자만 저장할 수 있습니다.'
+    ? '카테고리를 저장할 권한이 없습니다. 소유·관리 등급만 저장할 수 있습니다.'
     : error === 'network'
       ? '네트워크 문제로 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'
       : '카테고리를 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
@@ -60,7 +60,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
   const [pendingOverrides, setPendingOverrides] = useState<Map<string, string>>(new Map());
   // 저장 전 변경의 원래 값 (quoteKey → 처음 바꾸기 전 카테고리) — 표에 '이전: ○○' 흔적으로 보여 준다
   const [originals, setOriginals] = useState<Map<string, string>>(new Map());
-  const { user } = useAuth();
+  const { user, can } = useAuth();
+  const canEditCategory = can('categories');
 
   // 수정을 시작하기 전 전체 원장 — 되돌리기 때 이 상태로 돌린다
   const baseQuotes = React.useRef<QuoteRawRow[]>(data.quotesRaw || []);
@@ -225,10 +226,11 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
           originals={originals}
           loading={isSyncing}
           detailsPending={quoteDetailsPending(data, isSyncing)}
-          onUpdateQuoteCategory={handleUpdateQuoteCategory}
+          // 표준 카테고리 수정은 권한 있는 등급만 (전체는 보기만 — lib/permissions 의 categories)
+          onUpdateQuoteCategory={canEditCategory ? handleUpdateQuoteCategory : undefined}
           changedCount={pendingOverrides.size}
-          onSave={handleSaveOverrides}
-          onReset={handleResetChanges}
+          onSave={canEditCategory ? handleSaveOverrides : undefined}
+          onReset={canEditCategory ? handleResetChanges : undefined}
           saving={saving}
         />
       </div>

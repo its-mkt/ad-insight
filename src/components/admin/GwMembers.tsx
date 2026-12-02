@@ -14,20 +14,15 @@ import { Dropdown, type DropdownOption } from '../common/Dropdown';
 import { useAuth } from '../../context/AuthContext';
 import { lastAtText } from '../../utils/usageFormat';
 import { loadGwMembers, setGwRole, useGwMembers, type GwMemberRow, type GwRole } from '../../hooks/useGwMembers';
+import { GW_ROLE_ACCESS, GW_ROLE_ORDER, ROLE_DESC, ROLE_TIP, gwRoleLabel, gwRoleTargets } from '../../lib/permissions';
 
-const ROLE_LABEL: Record<GwRole, string> = { member: '뷰어', manager: '운영자', blocked: '차단' };
-const ROLE_EFFECT: Record<GwRole, string> = {
-  member: '그룹웨어 로그인으로 대시보드를 봅니다 (고객 정보는 가림, 진행 중인 달은 어제까지).',
-  manager: '별도 로그인 없이 원문 데이터(고객 정보 포함)·계정 관리·데이터 연결까지 씁니다.',
-  blocked: '그룹웨어에 로그인해 있어도 광고 인사이트를 열 수 없습니다.',
-};
-const ALL_OPTIONS: DropdownOption<GwRole>[] = [
-  { value: 'member', label: ROLE_LABEL.member, title: '대시보드만' },
-  { value: 'manager', label: ROLE_LABEL.manager, title: '대시보드 + 원문 데이터·계정 관리·데이터 연결' },
-  { value: 'blocked', label: ROLE_LABEL.blocked, title: '열람 불가' },
-];
-// 등급별 정렬 — 운영자, 차단, 뷰어 순 (그 안에서는 그룹웨어 순서)
-const ROLE_ORDER: Record<GwRole, number> = { manager: 0, blocked: 1, member: 2 };
+// 등급 이름·설명·고를 수 있는 순서는 lib/permissions 한곳에서 정한다
+const roleDesc = (role: GwRole) => ROLE_DESC[GW_ROLE_ACCESS[role]] || '';
+const ALL_OPTIONS: DropdownOption<GwRole>[] = GW_ROLE_ORDER.map((r) => ({ value: r, label: gwRoleLabel(r), title: roleDesc(r) }));
+// 등급별 정렬 — 관리, 전체, 차단, 일반 순 (그 안에서는 그룹웨어 순서)
+const ROLE_SORT: Record<GwRole, number> = { manager: 0, full: 1, blocked: 2, member: 3 };
+/** '관리자 로그인 계정' 칸에 모으는 등급 — 원문을 보는 등급(관리·전체) */
+const ELEVATED: readonly GwRole[] = ['manager', 'full'];
 
 interface RoleChange {
   row: GwMemberRow;
@@ -36,19 +31,20 @@ interface RoleChange {
 
 /**
  * 그룹웨어 직원 — 계정 관리 화면 맨 위 (cafe24 빌드 전용, 2026-12-02 사용자 결정).
- * 명단은 그룹웨어 DB 의 재직 직원이고, 등급(뷰어·운영자·차단)을 고르면 확인 창에서 한 번 더 확인한 뒤 웹앱이 바꾼다.
- * 운영자 지정·해제는 소유자만, 운영자는 뷰어의 차단·차단 풀기만 한다 (웹앱도 같은 규칙으로 막는다). 내 줄은 바꾸지 못한다
+ * 명단은 그룹웨어 DB 의 재직 직원이고, 등급(일반·전체·관리·차단)을 고르면 확인 창에서 한 번 더 확인한 뒤 웹앱이 바꾼다.
+ * 바꿀 수 있는 등급은 gwRoleTargets (소유 모두 · 관리는 관리 아닌 직원을 일반·전체·차단 사이로 · 전체는 일반→전체·차단, 차단→일반).
+ * 웹앱도 같은 규칙으로 막는다. 내 줄은 바꾸지 못한다
  */
 interface GwMembersProps {
-  /** managers: 운영자 등급 직원만 보여 주는 '관리자 로그인 계정' 칸 (검색·새로고침 없음, 등급은 위 그룹웨어 직원 표에서 바꾼다) */
+  /** managers: 관리·전체 등급 직원만 보여 주는 '관리자 로그인 계정' 칸 (검색·새로고침 없음, 등급은 위 그룹웨어 직원 표에서 바꾼다) */
   variant?: 'all' | 'managers';
 }
 
 export const GwMembers: React.FC<GwMembersProps> = ({ variant = 'all' }) => {
   const managersOnly = variant === 'managers';
   const { rows, error, busy, refreshing, checkedAt } = useGwMembers();
-  const { isSuperAdmin, user } = useAuth();
-  // 그룹웨어로 들어온 운영자는 'gw:아이디' — 내 줄은 바꾸지 못한다
+  const { role: myRole, user } = useAuth();
+  // 그룹웨어로 들어온 직원은 'gw:아이디' — 내 줄은 바꾸지 못한다
   const myGwId = user?.id.startsWith('gw:') ? user.id.slice(3) : '';
   const [query, setQuery] = useState('');
   const [change, setChange] = useState<RoleChange | null>(null);
@@ -58,9 +54,9 @@ export const GwMembers: React.FC<GwMembersProps> = ({ variant = 'all' }) => {
     const q = query.trim().toLowerCase();
     return rows
       .map((r, i) => ({ r, i }))
-      .filter(({ r }) => !managersOnly || r.role === 'manager')
+      .filter(({ r }) => !managersOnly || ELEVATED.includes(r.role))
       .filter(({ r }) => !q || [r.name, r.id, r.team, r.position].some((v) => v.toLowerCase().includes(q)))
-      .sort((a, b) => ROLE_ORDER[a.r.role] - ROLE_ORDER[b.r.role] || a.i - b.i)
+      .sort((a, b) => ROLE_SORT[a.r.role] - ROLE_SORT[b.r.role] || a.i - b.i)
       .map(({ r }) => r);
   }, [rows, query, managersOnly]);
   const count = (role: GwRole) => rows?.filter((r) => r.role === role).length ?? 0;
@@ -69,7 +65,7 @@ export const GwMembers: React.FC<GwMembersProps> = ({ variant = 'all' }) => {
     <Card
       name={managersOnly ? 'gw-managers' : 'gw-members'}
       title={managersOnly ? '관리자 로그인 계정' : '그룹웨어 직원'}
-      subtitle={managersOnly ? (rows ? `그룹웨어 직원 중 운영자 ${count('manager')}명 · 등급은 위 표에서 바꿉니다` : undefined) : rows ? `재직 ${rows.length}명 · 운영자 ${count('manager')} · 차단 ${count('blocked')}${checkedAt ? ` · ${checkedAt} 기준` : ''}` : undefined}
+      subtitle={managersOnly ? (rows ? `그룹웨어 직원 중 관리 ${count('manager')} · 전체 ${count('full')} · 등급은 위 표에서 바꿉니다` : undefined) : rows ? `재직 ${rows.length}명 · 관리 ${count('manager')} · 전체 ${count('full')} · 차단 ${count('blocked')}${checkedAt ? ` · ${checkedAt} 기준` : ''}` : undefined}
       tools={
         managersOnly ? undefined : <Button size="sm" icon={RefreshCw} className={refreshing ? 'is-spinning' : undefined} disabled={refreshing} aria-busy={refreshing} data-btn="gw-members-refresh" onClick={() => void loadGwMembers()}>
           새로고침
@@ -91,7 +87,7 @@ export const GwMembers: React.FC<GwMembersProps> = ({ variant = 'all' }) => {
             <Th className="col-gw-company">회사</Th>
             <Th className="col-gw-team">부서</Th>
             <Th className="col-gw-last" tip="마지막 접속|광고 인사이트를 마지막으로 연 시각 (한국 시간, 그룹웨어 로그인 기록은 12.02부터)">마지막 접속</Th>
-            <Th className="col-gw-role" tip="등급|뷰어: 대시보드만 · 운영자: 별도 로그인 없이 원문 데이터·계정 관리 · 차단: 열람 불가 (운영자 지정·해제는 소유자만)">등급</Th>
+            <Th className="col-gw-role" tip={`등급|${ROLE_TIP}`}>등급</Th>
           </tr>
         </thead>
         <tbody>
@@ -100,9 +96,10 @@ export const GwMembers: React.FC<GwMembersProps> = ({ variant = 'all' }) => {
           ) : (
             list.map((r) => {
               const mine = r.id === myGwId;
-              // 운영자 지정·해제는 소유자만 — 운영자는 뷰어·차단 사이만 바꾼다
-              const canEdit = !managersOnly && !mine && (isSuperAdmin || r.role !== 'manager');
-              const options = isSuperAdmin ? ALL_OPTIONS : ALL_OPTIONS.filter((o) => o.value !== 'manager');
+              // 내 등급으로 바꿀 수 있는 등급만 고르게 한다 (지금 등급은 맨 위에 그대로 둔다)
+              const targets = gwRoleTargets(myRole, r.role);
+              const canEdit = !managersOnly && !mine && targets.length > 0;
+              const options = ALL_OPTIONS.filter((o) => o.value === r.role || targets.includes(o.value));
               return (
                 <tr key={r.id} className={r.role === 'blocked' ? 'is-blocked' : undefined}>
                   <td title={[r.name, r.position].filter(Boolean).join(' ') || undefined}>
@@ -123,7 +120,7 @@ export const GwMembers: React.FC<GwMembersProps> = ({ variant = 'all' }) => {
                         fixedMenu
                       />
                     ) : (
-                      ROLE_LABEL[r.role]
+                      gwRoleLabel(r.role)
                     )}
                   </td>
                 </tr>
@@ -132,7 +129,7 @@ export const GwMembers: React.FC<GwMembersProps> = ({ variant = 'all' }) => {
           )}
         </tbody>
       </table>
-      {list && list.length === 0 && !error && <EmptyState message={managersOnly ? '운영자로 지정한 그룹웨어 직원이 없습니다. 위 그룹웨어 직원 표에서 등급을 운영자로 바꾸면 여기에 나옵니다.' : query ? '찾는 직원이 없습니다.' : '그룹웨어 직원 명단이 비어 있습니다.'} />}
+      {list && list.length === 0 && !error && <EmptyState message={managersOnly ? '관리·전체 등급인 그룹웨어 직원이 없습니다. 위 그룹웨어 직원 표에서 등급을 운영자로 바꾸면 여기에 나옵니다.' : query ? '찾는 직원이 없습니다.' : '그룹웨어 직원 명단이 비어 있습니다.'} />}
       {change && (
         <ConfirmDialog
           open
@@ -142,15 +139,15 @@ export const GwMembers: React.FC<GwMembersProps> = ({ variant = 'all' }) => {
           description={
             <>
               {change.row.name || change.row.id} 님({change.row.id})의 등급을 바꿉니다.
-              <span className="role-change-flow" aria-label={`${ROLE_LABEL[change.row.role]}에서 ${ROLE_LABEL[change.to]}로`}>
-                <span className="role-change-from">{ROLE_LABEL[change.row.role]}</span>
+              <span className="role-change-flow" aria-label={`${gwRoleLabel(change.row.role)}에서 ${gwRoleLabel(change.to)}(으)로`}>
+                <span className="role-change-from">{gwRoleLabel(change.row.role)}</span>
                 <ArrowRight size="1rem" aria-hidden="true" />
-                <span className="role-change-to">{ROLE_LABEL[change.to]}</span>
+                <span className="role-change-to">{gwRoleLabel(change.to)}</span>
               </span>
-              <span className="role-change-effect">{ROLE_EFFECT[change.to]}</span>
+              <span className="role-change-effect">{roleDesc(change.to)}</span>
             </>
           }
-          confirmLabel={`${ROLE_LABEL[change.to]}로 바꾸기`}
+          confirmLabel={`${gwRoleLabel(change.to)} 등급으로 바꾸기`}
           onConfirm={() => setGwRole(change.row, change.to)}
         />
       )}

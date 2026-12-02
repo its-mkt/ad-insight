@@ -495,8 +495,9 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
                         </Tooltip>
                       </td>
                     )}
-                    {isPhone ? (
-                      <td>
+                    {/* 전화 문의와, 카테고리를 고칠 권한이 없는 등급(onUpdateQuoteCategory 없음 — 전체)은 글자로만 */}
+                    {isPhone || !onUpdateQuoteCategory ? (
+                      <td className={isPhone ? undefined : 'qr-cat'}>
                         <Tooltip content={q.category}>
                           <span className="cell-truncate">{q.category || '–'}</span>
                         </Tooltip>

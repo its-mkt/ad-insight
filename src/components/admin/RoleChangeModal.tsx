@@ -4,11 +4,11 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { setMemberRole, type MemberRole } from '../../hooks/useMembers';
 
 /** 등급 이름 — 계정 관리 표와 같은 이름 */
-export const ROLE_LABEL: Record<MemberRole, string> = { member: '뷰어', manager: '운영자' };
+export const ROLE_LABEL: Record<MemberRole, string> = { member: '일반', manager: '관리' };
 
 /** 바꾼 뒤 달라지는 것 — 창에서 한 줄로 알려 준다 */
 const ROLE_EFFECT: Record<MemberRole, string> = {
-  manager: '대시보드에 더해 원문 데이터·계정 관리(뷰어 승인·거절·해제)·이용 현황·데이터 연결을 볼 수 있게 됩니다.',
+  manager: '대시보드에 더해 원문 데이터·계정 관리(일반 계정 승인·거절·해제)·이용 현황·데이터 연결을 볼 수 있게 됩니다.',
   member: '대시보드만 볼 수 있게 되고, 원문 데이터·계정 관리·이용 현황·데이터 연결은 닫힙니다.',
 };
 

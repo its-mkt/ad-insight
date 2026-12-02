@@ -1301,11 +1301,11 @@ function doGet(e) {
   // 데이터의 관문은 로그인 토큰 + 명단이다. 키는 서버끼리 쓰는 doPost 쓰기 동작에만 쓴다 (2026-11-19 보안 점검)
   // 로그인 전 미리보기 — 기기별 비중만 준다 (절대값 없음, 2026-11-19 사용자 결정: 기기별 통계는 비중만 공개). 로그인 없이 통과
   if (p.preview === 'devices') return json_(previewDeviceShares_());
-  if (!isStaffRole_(acc.role) && acc.role !== 'member') return json_({ error: 'login_required', role: acc.role });
+  if (!canDo_(acc.role, 'view')) return json_({ error: 'login_required', role: acc.role });
   const out = { served: Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm') };
   // 시트는 일별 기록 요청에서만 연다 — 스냅숏 응답은 캐시만 읽으므로 열 필요가 없다 (요청마다 0.3~1초)
   if (p.daily) return json_(dailyHistResponse_(SpreadsheetApp.openById(CFG.SHEET_ID), p.daily, out));
-  const isAdmin = isStaffRole_(acc.role); // 관리자도 원문(가리지 않은 값)을 받는다 (2026-11-19 사용자 결정)
+  const isAdmin = canDo_(acc.role, 'raw'); // 소유·관리·전체는 원문(가리지 않은 값)을 받는다 (2026-11-19·12-02 사용자 결정)
   // 응답 본문은 미리 만들어 둔 스냅숏으로 돌려준다 (시트 30여 개를 요청마다 읽으면 20초 넘게 걸린다)
   return ContentService.createTextOutput('{"served":' + JSON.stringify(out.served) + ',' + apiSnapshot_(isAdmin))
     .setMimeType(ContentService.MimeType.JSON);
@@ -1594,7 +1594,7 @@ function gwAccessOf_(token) {
  * 두 사이트 웹앱이 같은 시트를 읽는다 (등급 캐시는 프로젝트마다 5분 — 바꾼 쪽 웹앱은 바로 반영)
  */
 const GW_ROLE_HEAD_ = ['gw_id', 'role', 'name', 'updated_at', 'updated_by'];
-const GW_ROLES_ = ['member', 'manager', 'blocked'];
+const GW_ROLES_ = ['member', 'full', 'manager', 'blocked']; // 일반 · 전체 · 관리 · 차단 (2026-12-02 사용자 결정)
 function gwRolesSheet_(ss) {
   let sh = ss.getSheetByName('gw_roles');
   if (!sh) {
@@ -1615,7 +1615,7 @@ function gwRoleRows_(ss) {
     return o;
   }).filter((r) => r.gw_id);
 }
-/** 그룹웨어 아이디의 등급 (member · manager · blocked) — 5분 캐시 */
+/** 그룹웨어 아이디의 등급 (member · full · manager · blocked) — 5분 캐시 */
 function gwRoleOf_(id) {
   const cache = CacheService.getScriptCache(), ck = 'gwrole:' + id;
   const hit = cache.get(ck);
@@ -1625,24 +1625,24 @@ function gwRoleOf_(id) {
   cache.put(ck, role, ACCESS_CACHE_SEC_);
   return role;
 }
-/** 그룹웨어 등급 → 열람 권한 (차단은 '해제' 화면) */
+/** 그룹웨어 등급 → 열람 권한 (차단은 '해제' 화면) — 화면 lib/permissions 의 GW_ROLE_ACCESS 와 같음 */
 function gwRoleAccess_(id) {
   const role = gwRoleOf_(id);
-  return role === 'manager' ? 'manager' : role === 'blocked' ? 'revoked' : 'member';
+  return role === 'manager' ? 'manager' : role === 'full' ? 'full' : role === 'blocked' ? 'revoked' : 'member';
 }
 /** 최고 관리자·관리자 — 그룹웨어 직원 등급 목록 (직원 명단은 화면이 cafe24 gw-auth.php?members 에서 받는다) */
 function listGwRoles_(accessToken) {
   const acc = accessOf_(accessToken);
-  if (!isStaffRole_(acc.role)) return { error: 'forbidden' };
+  if (!canDo_(acc.role, 'members')) return { error: 'forbidden' };
   return { success: true, roles: gwRoleRows_(authSheet_()).map(({ row, ...r }) => r), me: acc.email };
 }
 /**
- * 최고 관리자·관리자 — 그룹웨어 직원 등급 바꾸기 (member · manager · blocked).
- * 관리자 지정·해제는 최고 관리자만, 관리자는 일반 직원의 차단·차단 풀기만 한다. 자기 자신은 바꾸지 못한다
+ * 소유·관리 — 그룹웨어 직원 등급 바꾸기 (member · full · manager · blocked).
+ * 바꿀 수 있는 범위는 gwRoleTargets_ (등급별). 자기 자신은 바꾸지 못한다
  */
 function setGwRole_(data) {
   const acc = accessOf_(data.access_token);
-  if (!isStaffRole_(acc.role)) return { error: 'forbidden' };
+  if (!canDo_(acc.role, 'members')) return { error: 'forbidden' };
   const id = String(data.gw_id || '').trim().toLowerCase();
   const role = String(data.role || '');
   if (!/^[a-z0-9_]{2,30}$/.test(id)) return { error: 'bad_id' };
@@ -1653,7 +1653,7 @@ function setGwRole_(data) {
   try {
     const ss = authSheet_(), cur = gwRoleRows_(ss).find((r) => r.gw_id === id);
     const before = cur ? cur.role : 'member';
-    if (acc.role !== 'admin' && (before === 'manager' || role === 'manager')) return { error: 'forbidden' };
+    if (!gwRoleTargets_(acc.role, before).includes(role)) return { error: before === role ? 'same' : 'forbidden' };
     const now = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
     const name = String(data.name || (cur && cur.name) || '').slice(0, 30);
     const row = [id, role, name, now, acc.email];
@@ -1667,7 +1667,32 @@ function setGwRole_(data) {
 /** 예전 이름 — 최고 관리자인지만 볼 때 */
 function isAdminToken_(ss, accessToken) { return accessOf_(accessToken).role === 'admin'; }
 /** 원문 데이터·계정 관리를 받는 등급 (최고 관리자·관리자) */
-function isStaffRole_(role) { return role === 'admin' || role === 'manager'; }
+/**
+ * 등급별 권한 (2026-12-02 사용자 결정: 일반·전체·관리·소유 + 차단) — 화면 src/lib/permissions.ts 의 표와 함께 고친다.
+ * view 대시보드 열람 · raw 원문(고객 정보·오늘 값) · usage 이용 현황 · members 계정 관리 열람·직원 등급(바꿀 수 있는 범위는 gwRoleTargets_)
+ * · accounts 이메일 계정 승인·해제·수정 · categories 견적 원본의 표준 카테고리 저장
+ * 일반: 대시보드만 · 전체: 설정·연동 보기(표준 카테고리 수정 불가, 일반→전체 승급과 일반 차단·해제만) · 관리: 관리 지정·소유 넘기기 외 모두 · 소유: 모두
+ */
+const ROLE_PERMS_ = {
+  admin: ['view', 'raw', 'usage', 'members', 'accounts', 'categories'],
+  manager: ['view', 'raw', 'usage', 'members', 'accounts', 'categories'],
+  full: ['view', 'raw', 'usage', 'members'],
+  member: ['view'],
+};
+function canDo_(role, perm) { return !!(ROLE_PERMS_[role] && ROLE_PERMS_[role].includes(perm)); }
+/** 이메일 계정을 승인·해제·수정하는 등급 — 소유·관리 */
+function isStaffRole_(role) { return canDo_(role, 'accounts'); }
+/**
+ * 내 등급(actor)이 그룹웨어 직원 등급을 from → 무엇으로 바꿀 수 있는지 — 화면 lib/permissions 의 gwRoleTargets 와 같음.
+ * 소유: 모두 · 관리: 관리가 아닌 직원을 일반·전체·차단 사이로 · 전체: 일반→전체·차단, 차단→일반 (강등 불가)
+ */
+function gwRoleTargets_(actor, from) {
+  const to = actor === 'admin' ? GW_ROLES_
+    : actor === 'manager' ? (from === 'manager' ? [] : ['member', 'full', 'blocked'])
+    : actor === 'full' ? (from === 'member' ? ['full', 'blocked'] : from === 'blocked' ? ['member'] : [])
+    : [];
+  return to.filter((x) => x !== from);
+}
 
 /** 열람 요청 — 화면이 인증번호 확인 직후 로그인 토큰과 함께 보낸다. 이미 요청·승인된 이메일이면 그대로 둔다 */
 function requestAccess_(data) {
@@ -1769,9 +1794,9 @@ function updateProfile_(data) {
     return { success: true, listed: true, changed: true };
   } finally { lock.releaseLock(); }
 }
-/** 최고 관리자·관리자 — 가입 요청 목록 (role: member · manager) */
+/** 소유·관리·전체 — 가입 요청 목록 (role: member · manager). 보기만이고, 바꾸기는 isStaffRole_(소유·관리) */
 function listMembers_(accessToken) {
-  if (!isStaffRole_(accessOf_(accessToken).role)) return { error: 'forbidden' };
+  if (!canDo_(accessOf_(accessToken).role, 'members')) return { error: 'forbidden' };
   const ss = authSheet_();
   // owners — 소유자(admins 탭) 이메일. 계정 관리 화면 맨 위에 바꿀 수 없는 줄로 보여 준다
   return { success: true, members: memberRows_(ss).map(({ row, ...m }) => ({ ...m, role: m.role === 'manager' ? 'manager' : 'member' })), owners: adminEmails_(ss) };
@@ -2241,7 +2266,7 @@ function doPostBody_(e) {
     // [F] 어드민 카테고리 수동 지정 저장 (sno 기준 upsert)
     // body: { key, action: 'saveManualCategories', overrides: [{sno, category}, ...], by: '저장한 관리자' }
     if (data.action === 'saveManualCategories' && Array.isArray(data.overrides)) {
-      if (accessOf_(data.access_token).role !== 'admin') return json_({ error: 'forbidden' });
+      if (!canDo_(accessOf_(data.access_token).role, 'categories')) return json_({ error: 'forbidden' }); // 소유·관리 (2026-12-02, 전체는 불가)
       const ss2 = SpreadsheetApp.openById(CFG.SHEET_ID);
       let shOv = ss2.getSheetByName('manual_categories');
       if (!shOv) {

@@ -8,6 +8,7 @@ import { StatusBadge } from '../common/StatusBadge';
 import { SegmentedControl } from '../common/SegmentedControl';
 import { AccountSettings } from './AccountSettings';
 import { GW_AUTH } from '../../lib/gwAuth';
+import { ROLE_LABEL } from '../../lib/permissions';
 import type { ThemeMode } from '../../utils/theme';
 import type { ViewId } from '../../types/dashboard';
 
@@ -41,11 +42,11 @@ const shownThemeMode = (mode: ThemeMode): ThemeMode =>
   mode !== 'system' ? mode : window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
 
 export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, themeMode = 'system', onThemeMode, onNavigate }) => {
-  const { user, isLoggedIn, isSuperAdmin, isSignedIn, loading, logout } = useAuth();
+  const { user, isLoggedIn, role, can, isSignedIn, loading, logout } = useAuth();
   /** cafe24 빌드에서 그룹웨어 로그인으로 보는 중 (앱 계정 없음) */
   const isGroupware = GW_AUTH && !!user?.id.startsWith('gw:');
   // 승인된 일반 계정도 로그인한 상태라 프로필·로그아웃을 보여 준다 (관리자 표시만 다르다)
-  const roleLabel = isSuperAdmin ? '소유자' : isLoggedIn ? '운영자' : '뷰어';
+  const roleLabel = (role && ROLE_LABEL[role]) || ROLE_LABEL.member!;
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -130,7 +131,7 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
           </div>
           )}
 
-          {isLoggedIn && onNavigate && (
+          {can('members') && onNavigate && (
             <div className="pm-group" role="group" aria-label="관리자">
               <MenuItem icon={Users} label="계정 관리" btn="menu-members" onClick={pick(() => onNavigate('members'))} />
             </div>
