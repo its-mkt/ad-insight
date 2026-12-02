@@ -25,7 +25,7 @@ export interface ExportSheetItem {
   key: string;
   name: string;
   desc: string;
-  /** 나뉘는 단위 (예: '월', '월 × 키워드', '일') — 표의 단위 열 */
+  /** 나뉘는 단위 (예: '합계', '키워드', '일별') — 표의 나눔 열. 공통 앞부분('월 × ')이 있으면 합친 줄에서 한 번만 보인다 */
   unit?: string;
   /** 묶음 — 묶음이 바뀌는 줄 위에 구분선을 긋는다 (목록 순서대로) */
   group?: string;
@@ -198,7 +198,7 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
                     />
                   </Th>
                   <Th tip="">시트</Th>
-                  <Th className="col-unit" tip="">단위</Th>
+                  <Th className="col-unit" tip="">나눔 (월별)</Th>
                   <Th className="col-desc" tip="">담는 값</Th>
                 </tr>
               </thead>
