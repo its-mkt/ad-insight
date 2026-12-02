@@ -43,6 +43,18 @@ if (!args.has('--any-branch') && (branch !== 'main' || dirty)) {
   process.exit(1);
 }
 
+// 비밀번호를 물을 수 없는 곳(Claude Code 의 ! 실행 등)이면 Windows 새 콘솔 창에서 다시 실행한다 — 비밀번호는 그 창에서만 입력
+if (!dryRun && !process.env.CAFE24_FTP_PASSWORD && !process.stdin.isTTY) {
+  if (process.platform === 'win32' && !process.env.CAFE24_DEPLOY_WINDOW) {
+    const rest = process.argv.slice(2).join(' ');
+    execSync(`start "cafe24 배포" cmd /k "set CAFE24_DEPLOY_WINDOW=1&& yarn deploy:cafe24 ${rest}"`, { cwd: ROOT, stdio: 'ignore', shell: 'cmd.exe' });
+    console.log('▶ 비밀번호 입력용 새 창을 열었습니다. 그 창에서 비밀번호를 입력하면 배포가 이어집니다.');
+    process.exit(0);
+  }
+  console.error('✖ 비밀번호를 물을 수 없는 터미널입니다. 직접 연 터미널에서 실행하거나 CAFE24_FTP_PASSWORD 를 설정하세요.');
+  process.exit(1);
+}
+
 // 2) cafe24 경로로 빌드 (.htaccess 는 vite.config 가 만든다)
 console.log(`▶ 빌드 (APP_BASE=${APP_BASE}, ${branch} ${git('rev-parse --short HEAD')})`);
 run('yarn build', { APP_BASE });
