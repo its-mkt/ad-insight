@@ -1,4 +1,5 @@
 @use 'variables' as *;
+@use '../../styles/mixins';
 
 .sbox {
   display: flex;
@@ -14,8 +15,10 @@
     display: flex;
     align-items: center;
 
+    // 높이·안쪽 여백은 다른 필터 입력칸과 같게 (옆 월 드롭다운·조회 버튼 2rem)
     .its-input {
       width: 100%;
+      @include mixins.filter-input;
       padding-right: 2.5rem; // 지우기 버튼 자리
 
       // 추천 목록(datalist) 화살표는 지우기 버튼과 겹쳐 숨긴다 — 입력하면 추천 목록은 그대로 뜬다
