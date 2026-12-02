@@ -1,11 +1,29 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { MonthData, PageAnalysisResult } from '../types/analytics';
-import { isGap } from '../utils/metrics';
+import { isGap, prevKey } from '../utils/metrics';
 import { wrongSite } from '../utils/site';
 import { fetchWebapp } from '../lib/webapp';
 
 const PAGE_CACHE_TTL_MS = 120_000; // 2 minutes
 const pageCache: Record<string, { t: number; v: PageAnalysisResult }> = {};
+
+/** 전월 1일~day 일의 조회수·일별 방문자 합 — 전월 페이지 조회(마감된 달이라 수집기가 1시간 캐시)로 센다. 실패하면 null */
+async function fetchPrevSame(liveUrl: string, month: string, q: string, day: number): Promise<PageAnalysisResult['prevSame'] | null> {
+  const pm = prevKey(month);
+  const key = `${pm}|${q.toLowerCase()}`;
+  let prev: PageAnalysisResult | undefined = pageCache[key]?.v;
+  if (!prev) {
+    prev = await fetchWebapp<PageAnalysisResult>(liveUrl, `mode=page&month=${encodeURIComponent(pm)}&q=${encodeURIComponent(q)}`).catch(() => undefined);
+    if (!prev || prev.error || wrongSite(liveUrl, prev) || prev.month !== pm) return null;
+    pageCache[key] = { t: Date.now(), v: prev };
+  }
+  const rows = (prev.daily || []).filter((r) => +r.date.slice(8, 10) <= day);
+  const hasUsers = rows.every((r) => typeof r.activeUsers === 'number');
+  return {
+    screenPageViews: rows.reduce((a, r) => a + (r.screenPageViews || 0), 0),
+    activeUsers: hasUsers ? rows.reduce((a, r) => a + (r.activeUsers || 0), 0) : null,
+  };
+}
 
 export interface PathStoreSeriesItem {
   month: string;
@@ -63,6 +81,17 @@ export function usePageAnalysis(
         }
         setPageRes(result);
         setPageBusy(false);
+        // 진행 중인 달은 전월 같은 날짜까지와 비교한다 (2026-11-19 사용자 결정) — 전월 조회를 한 번 더 받아 일별 값을 같은 날짜까지 더한다
+        const base = result;
+        if (!base.error && base.partial && base.daily?.length) {
+          const day = base.daily.reduce((a, r) => Math.max(a, +r.date.slice(8, 10) || 0), 0);
+          fetchPrevSame(liveUrl, pageM, pageQ, day).then((prevSame) => {
+            if (cancelled || !prevSame) return;
+            const next = { ...base, prevSame };
+            pageCache[cacheKey] = { t: Date.now(), v: next };
+            setPageRes(next);
+          });
+        }
       })
       .catch(() => {
         if (cancelled) return;

@@ -269,8 +269,10 @@ export interface PageAnalysisResult {
     sessions?: number;
     userEngagementDuration?: number;
   };
-  daily?: Array<{ date: string; screenPageViews: number }>;
+  daily?: Array<{ date: string; screenPageViews: number; activeUsers?: number }>;
   monthly?: PageAnalysisMonthlyRow[];
+  /** 진행 중인 달의 비교 값 — 전월 1일~같은 날짜의 조회수·일별 방문자 합 (화면이 전월 조회로 채운다, hooks/usePageAnalysis) */
+  prevSame?: { screenPageViews: number; activeUsers: number | null };
   sources?: PageAnalysisSourceRow[];
   devices?: PageAnalysisDeviceRow[];
   urls?: PageAnalysisUrlRow[];
