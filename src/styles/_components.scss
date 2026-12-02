@@ -774,19 +774,7 @@ table.kv th {
     }
   }
 
-  .section-head-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.625rem;
-
-    .modal-section-label {
-      margin-bottom: 0;
-    }
-  }
-
-  // 포함할 시트 — its-ui Checkbox 를 테두리 칸으로
-  // 시트 표 — 줄을 눌러 고른다. 묶음 줄은 옅은 바탕, 휴대폰은 담는 값 열을 이름 아래로 내린다
+  // 시트 표 — 줄을 눌러 고른다. 묶음이 바뀌는 줄 위에 구분선, 휴대폰은 담는 값 열을 이름 아래로 내린다
   .sheet-checklist {
     border: 1px solid var(--line2);
     border-radius: var(--radius-btn);
@@ -836,22 +824,10 @@ table.kv th {
       &.is-checked {
         background: var(--accbg);
       }
-    }
 
-    .sheet-group-row {
-      cursor: pointer;
-      background: var(--bg);
-
-      td {
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: var(--ink2);
-      }
-
-      .sheet-group-count {
-        margin-left: 0.25rem;
-        font-weight: 500;
-        color: var(--sub);
+      // 묶음(광고·견적·판매 / GA4)이 바뀌는 줄 — 위에 조금 굵은 구분선
+      &.is-group-start td {
+        border-top: 2px solid color-mix(in srgb, var(--line2), var(--sub) 30%);
       }
     }
 
