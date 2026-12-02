@@ -1,0 +1,1742 @@
+@use 'variables' as *;
+
+.sbox {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 0.75rem;
+
+  .search-wrap {
+    flex: 1;
+    min-width: 12rem;
+    position: relative;
+    display: flex;
+    align-items: center;
+
+    .its-input {
+      width: 100%;
+      padding-right: 2.5rem; // 지우기 버튼 자리
+
+      // 추천 목록(datalist) 화살표는 지우기 버튼과 겹쳐 숨긴다 — 입력하면 추천 목록은 그대로 뜬다
+      &::-webkit-calendar-picker-indicator {
+        display: none !important;
+      }
+    }
+
+    // 입력칸 안 오른쪽 끝 지우기 버튼 (its-ui 아이콘 버튼)
+    .btn-clear {
+      position: absolute;
+      right: 0.25rem;
+      top: 50%;
+      transform: translateY(-50%);
+      border-color: transparent;
+      background: transparent;
+    }
+  }
+}
+
+.chips {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.5rem 0 0;
+
+  // 빠른 검색 — its-ui 작은 버튼, 긴 경로는 말줄임
+  .its-btn {
+    max-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.75rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.kpi {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 1rem 1rem;
+  box-shadow: var(--sh);
+
+  .sub1 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sub-top {
+    margin-top: 0.25rem;
+  }
+
+  .sub-warn {
+    margin-top: 0.25rem;
+    color: var(--warn);
+  }
+
+  .sub-tight {
+    margin-top: 2px;
+  }
+
+  .label {
+    color: var(--sub);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    margin: 0.25rem 0 0.35rem;
+    color: var(--ink);
+  }
+
+  .sub1 {
+    font-size: 0.75rem;
+  }
+}
+
+
+// KPI 카드 — ad-insight KpiCard 와 같은 읽는 법 (이름에 기간 → 큰 값·단위 → 증감 한 줄 → 아래 줄 → 누르면 이동).
+// 바탕은 증감 방향만 따라 옅게 물든다 (올라감 --up · 내려감 --down, 좋고 나쁨과 무관). 모서리·글자는 analytics 규칙.
+.kpi {
+  &.up {
+    background: color-mix(in srgb, var(--up) 6%, var(--card));
+    border-color: color-mix(in srgb, var(--up) 18%, transparent);
+  }
+
+  &.down {
+    background: color-mix(in srgb, var(--down) 6%, var(--card));
+    border-color: color-mix(in srgb, var(--down) 18%, transparent);
+  }
+
+  .kpi-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .kpi-link-ico {
+    flex: none;
+    color: var(--sub);
+    transition: color 0.15s ease;
+  }
+
+  .value-unit {
+    margin-left: 0.125rem;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--sub);
+  }
+
+  .kpi-detail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.375rem;
+    margin-top: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--sub);
+
+    b {
+      font-weight: 600;
+      color: var(--ink2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    i {
+      margin-right: 0.375rem;
+      font-style: normal;
+      color: var(--line2);
+    }
+  }
+
+  .kpi-detail-item {
+    white-space: nowrap;
+  }
+
+  // 휴대폰: 줄이 꺾이면 구분선(|)이 줄 앞에 남으므로 구분선 대신 간격으로
+  @media (max-width: $bp-md) {
+    .kpi-detail {
+      gap: 0.125rem 0.625rem;
+
+      i {
+        display: none;
+      }
+    }
+  }
+
+  // 누르면 관련 화면으로 — 카드 전체가 링크
+  &.kpi-link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+
+    &:hover {
+      border-color: var(--line2);
+
+      .kpi-link-ico {
+        color: var(--acc);
+      }
+    }
+
+    &.up:hover {
+      border-color: color-mix(in srgb, var(--up) 45%, transparent);
+    }
+
+    &.down:hover {
+      border-color: color-mix(in srgb, var(--down) 45%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--acc);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  height: var(--h-20);
+  padding: 0 0.5rem;
+  border-radius: var(--radius-btn);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  margin-right: 0.35rem;
+
+  &.up {
+    color: var(--up);
+    background: color-mix(in srgb, var(--up) 10%, transparent);
+  }
+
+  &.down {
+    color: var(--down);
+    background: color-mix(in srgb, var(--down) 10%, transparent);
+  }
+
+  &.flat {
+    color: var(--sub);
+    background: color-mix(in srgb, var(--sub) 10%, transparent);
+  }
+
+  small {
+    font-size: 0.625rem;
+    font-weight: 400;
+    opacity: 0.85;
+  }
+}
+
+// 카드 기본 모양은 its-ui(.its-card). 여기는 이 대시보드만의 덧입힘 — 제목은 CardHeader 의 h2
+.its-card {
+  &.spaced {
+    margin-top: 1.25rem;
+  }
+
+  h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 0 0 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+
+    .sub-title {
+      color: var(--sub);
+      font-size: 0.75rem;
+      font-weight: 400;
+      letter-spacing: normal;
+    }
+  }
+
+  // CardHeader — its-ui 카드 제목(h3)과 같은 구성을 h2 로: 제목·보조 글자는 왼쪽에 붙이고 도구만 오른쪽 끝
+  .card-head-bar > h2 {
+    justify-content: flex-start;
+    gap: 0.5rem;
+
+    .its-muted {
+      font-size: 0.75rem;
+      font-weight: 400;
+      letter-spacing: normal;
+    }
+
+    > .its-card-tools {
+      margin-left: auto;
+    }
+  }
+}
+
+.conv-filter-bar {
+  margin: -0.25rem 0 0.75rem;
+}
+
+.why-card {
+  margin-top: 1rem;
+  padding: 0; // 접기·펼치기 줄(its-ui Accordion)이 카드 가장자리까지
+
+  // 카드 하나에 칸 하나 — 칸 구분선은 빼고, 줄·본문 여백은 카드 여백(1.25rem)과 같게
+  .its-accordion,
+  .its-accordion-item {
+    border: 0;
+  }
+
+  .its-accordion-trigger {
+    padding: 0.75rem 1.25rem;
+  }
+
+  .its-accordion-inner {
+    padding: 0 1.25rem 1.25rem;
+  }
+
+  .why-body {
+    font-size: 0.875rem;
+  }
+
+  .why-intro {
+    margin: 0;
+  }
+
+  .why-tw {
+    margin-top: 0.5rem;
+  }
+
+  .why-list {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+    line-height: 1.7;
+  }
+
+  .why-foot {
+    margin: 0.75rem 0 0;
+    color: var(--sub);
+  }
+}
+
+// 구간 선택 기본 모양은 its-ui(.its-segmented). 여기는 덧입힘
+.its-segmented {
+  &.full {
+    display: flex;
+    width: 100%;
+
+    button {
+      flex: 1;
+      justify-content: center;
+      white-space: nowrap;
+    }
+  }
+
+  // 사이드바 사이트 선택 — 버튼 32px
+  &.seg-md button {
+    height: var(--h-32);
+    padding: 0 0.5rem;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  .its-card {
+    margin-bottom: 0;
+  }
+}
+
+.live {
+  display: grid;
+  grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr);
+  column-gap: 2.5rem;
+  row-gap: 1rem;
+  align-items: stretch;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 1rem;
+  box-shadow: var(--sh);
+
+  // 접힌 줄도 펼친 상자와 같은 여백 (.live 의 padding 을 그대로 쓴다)
+  &.live-collapsed {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .live-collapsed-content {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 0.875rem;
+    color: var(--ink);
+    flex-wrap: wrap;
+
+    .live-collapsed-label {
+      font-weight: 600;
+      color: var(--sub);
+      font-size: 0.75rem;
+    }
+
+    .live-collapsed-val {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .live-collapsed-sub {
+      color: var(--sub);
+      font-size: 0.75rem;
+    }
+  }
+
+  // 펼치기/접기 — its-ui 작은 버튼, 휴대폰에서 두 줄로 꺾이지 않게
+  .btn-live-toggle {
+    flex: none;
+  }
+
+  .num {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    margin: 0 0 0.25rem;
+
+    &.msg {
+      font-size: 1rem;
+      line-height: 1.5;
+      margin: 0;
+
+      + .label {
+        margin-top: 0.25rem;
+      }
+    }
+  }
+
+  .live-head {
+    display: flex;
+    align-items: center;
+    min-height: var(--h-32); // 두 열 머리줄 높이를 같게 — 오른쪽은 접기 버튼(32px)이 들어간다
+    margin-bottom: 0.5rem;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  // 제목과 접기 버튼을 한 줄 양 끝에 — 위치를 띄우지(absolute) 않고 흐름 안에 둔다
+  .live-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+
+    span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .label {
+    color: var(--sub);
+    font-size: 0.75rem;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--ok); // 실시간 연결 정상 (증감 색 아님)
+    margin-right: 0.5rem;
+    animation: pulse 1.6s infinite;
+
+    &.off {
+      background: var(--sub);
+      animation: none;
+    }
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.5rem;
+    height: var(--h-24);
+    padding: 0 0.5rem;
+    border-radius: var(--radius-btn);
+    font-size: 0.75rem;
+    font-weight: 600;
+    vertical-align: middle;
+    letter-spacing: 0;
+
+    &.up {
+      color: var(--up);
+    }
+
+    &.down {
+      color: var(--down);
+    }
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.875rem;
+  }
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+
+    + li {
+      border-top: 1px solid var(--line);
+    }
+
+    &:first-child {
+      padding-top: 0.25rem;
+    }
+
+    span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    span:last-child {
+      flex: none;
+    }
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.roll {
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: top;
+
+  > i,
+  > b {
+    grid-area: 1 / 1;
+    font-style: normal;
+    font-weight: inherit;
+  }
+
+  > i {
+    user-select: none;
+    animation: rollOut 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+
+  > b {
+    animation: rollIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  &.roll-down {
+    > i {
+      animation-name: rollOutDown;
+    }
+
+    > b {
+      animation-name: rollInDown;
+    }
+  }
+
+  &.gone {
+    max-width: 1ch;
+    animation: collapseW 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+}
+
+@keyframes rollOut {
+  to {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes rollIn {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes rollOutDown {
+  to {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes rollInDown {
+  from {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes collapseW {
+  to {
+    max-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roll > i {
+    display: none;
+  }
+
+  .roll > b,
+  .roll.gone {
+    animation: none;
+  }
+}
+
+.chart-stats {
+  display: flex;
+  gap: 1.75rem;
+  flex-wrap: wrap;
+  margin: -0.25rem 0 1rem;
+
+  div {
+    min-width: 5.75rem;
+  }
+
+  .label {
+    font-size: 0.75rem;
+    color: var(--sub);
+  }
+
+  .value {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  small {
+    font-size: 0.75rem;
+    color: var(--sub);
+    font-weight: 400;
+    margin-left: 0.25rem;
+  }
+}
+
+.chart {
+  position: relative;
+
+  svg {
+    touch-action: pan-y;
+
+    rect.hit-area,
+    rect.hit-area:hover {
+      fill: transparent;
+      cursor: pointer;
+    }
+
+    text.bar-value {
+      fill: var(--ink2);
+      font-size: 0.75rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+
+      &.max {
+        fill: var(--hi-ink);
+      }
+    }
+
+    text.weekend {
+      fill: var(--weekend);
+    }
+
+    text.wd-lbl {
+      font-size: 0.625rem;
+    }
+
+    rect.day-bar {
+      fill: var(--bar);
+
+      &.weekend {
+        fill: var(--bar);
+        opacity: 0.42;
+      }
+
+      &.max {
+        fill: var(--hi);
+      }
+
+      &.partial {
+        fill: url(#ph);
+        stroke: var(--bar);
+        stroke-width: 1;
+      }
+
+    }
+
+    .partial-fill {
+      fill: var(--bar);
+    }
+
+    rect.hover-band {
+      fill: var(--accbg);
+      opacity: 0;
+
+      &.on {
+        opacity: 0.7;
+      }
+    }
+
+    line.avg {
+      stroke: var(--ink2);
+      stroke-dasharray: 4 4;
+      stroke-width: 1.2;
+    }
+
+    text.avg-label {
+      font-size: 0.75rem;
+      paint-order: stroke;
+      stroke: var(--card);
+      stroke-width: 4px;
+      stroke-linejoin: round;
+      fill: var(--ink2);
+      font-weight: 600;
+    }
+  }
+}
+
+.tip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--card);
+  border: 1px solid var(--line2);
+  border-radius: 0;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  white-space: nowrap;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 0.08s;
+
+  b {
+    display: block;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+
+    &.pct-inline {
+      display: inline;
+      font-size: 0.75rem;
+
+      &.up {
+        color: var(--up);
+      }
+
+      &.down {
+        color: var(--down);
+      }
+    }
+  }
+
+  span {
+    color: var(--sub);
+  }
+}
+
+// 범례 줄·네모 크기는 its-ui Legend(.its-legend). 여기는 차트 막대 모양별 네모(평일·주말·진행 중·최고·평균)만
+.its-legend.legend {
+  margin-top: 0.5rem;
+  padding-top: 0;
+
+  i {
+    &.s-bar {
+      background: var(--bar);
+    }
+
+    &.s-we {
+      background: var(--bar);
+      opacity: 0.42;
+    }
+
+    &.s-pt {
+      background: repeating-linear-gradient(135deg, var(--bar) 0 2px, transparent 2px 4px);
+      box-shadow: inset 0 0 0 1px var(--bar);
+    }
+
+    &.s-hi {
+      background: var(--hi);
+    }
+
+    &.s-avg {
+      width: 1rem;
+      height: 0;
+      border-radius: 0;
+      border-top: 2px dashed var(--ink2);
+      vertical-align: 0.125rem;
+    }
+  }
+}
+
+.sec-src {
+  font-size: 0.75rem;
+  color: var(--sub);
+  margin: 1.5rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  line-height: 1.5;
+
+  &::before {
+    content: '출처';
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ink2);
+    background: var(--line);
+    padding: 0.125rem 0.375rem;
+    border-radius: 0;
+    margin-right: 0.25rem;
+    line-height: 1.2;
+  }
+
+  a {
+    color: var(--sub);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--acc);
+    }
+  }
+
+  span {
+    color: var(--sub);
+  }
+
+  span + span::before,
+  a + a::before,
+  a + span::before,
+  span + a::before {
+    content: '·';
+    margin-right: 0.5rem;
+  }
+}
+
+.card-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+
+  h2 {
+    margin-bottom: 0 !important;
+  }
+}
+
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--card);
+  border: 1px solid var(--line2);
+  color: var(--ink2);
+  font-size: 0.75rem;
+  font-weight: 500;
+  height: var(--h-40);
+  padding: 0 0.75rem;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+
+  svg {
+    flex: none;
+    color: inherit;
+  }
+
+  &:hover {
+    background: var(--accbg);
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+}
+
+.btn-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+
+  svg {
+    flex: none;
+  }
+}
+
+.chip-goods {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 16rem;
+
+  svg {
+    flex: none;
+    color: var(--acc);
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+}
+
+.flag-warning {
+  display: inline-flex;
+  align-items: center;
+  color: #eab308;
+  margin-right: 0.35rem;
+  vertical-align: middle;
+
+  svg {
+    flex: none;
+  }
+}
+
+.goods-tag {
+  background: var(--accbg);
+  color: var(--acc);
+  border: 1px solid rgba(94, 106, 210, 0.2);
+  border-radius: var(--radius-btn);
+  font-size: 0.625rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  height: var(--h-16);
+  padding: 0 0.35rem;
+  margin-right: 0.375rem;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+.page-title {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.page-sub {
+  font-size: 0.75rem;
+  color: var(--sub);
+  margin-left: 0.25rem;
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+.btn-excel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: var(--h-32);
+  padding: 0 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-radius: var(--radius-btn);
+  background: var(--card);
+  border: 1px solid var(--line2);
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+
+  svg {
+    flex: none;
+    color: #10b981; // 엑셀을 연상시키는 그린
+  }
+
+  &:hover {
+    background: var(--accbg);
+    border-color: #10b981;
+    color: var(--ink);
+  }
+
+  &:active {
+    transform: translateY(1px);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+  }
+}
+
+// -------------------------------------------------------------
+// ExportModal (데이터 엑셀 내보내기 모달)
+// -------------------------------------------------------------
+// 바탕·창 틀·닫기 버튼은 its-ui Modal. 여기는 넓은 창(머리·본문·바닥 3단)으로 덧입힌다
+.its-card.its-modal.export-modal {
+  max-width: 35rem;
+  padding: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-header {
+  padding: 1.25rem 3.5rem 1.25rem 1.5rem; // 오른쪽은 its-ui 닫기 버튼(위·오른쪽 0.75rem, 2rem) 자리
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+
+  .modal-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+
+    .modal-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 0;
+      background: var(--its-okbg);
+      color: var(--its-ok);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    h2 {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0;
+      line-height: 1.3;
+    }
+
+    .modal-sub {
+      font-size: 0.75rem;
+      color: var(--sub);
+      margin: 0.25rem 0 0;
+      line-height: 1.4;
+    }
+  }
+}
+
+.modal-body {
+  padding: 1.125rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+  max-height: 75vh;
+  overflow-y: auto;
+}
+
+.modal-section {
+  .modal-section-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 0.625rem;
+    display: block;
+  }
+}
+
+// 기간 고르기 — its-ui RadioGroup(가로) + 고른 방식의 조작 한 줄
+.period-options {
+  gap: 1.25rem;
+}
+
+.period-control {
+  margin-top: 0.75rem;
+
+  .period-control-box {
+    min-width: 12rem;
+  }
+
+  // 현재 보고 있는 화면 — 고칠 것이 없어 값만 보인다
+  .period-badge-box {
+    display: inline-flex;
+    align-items: center;
+    height: 2rem;
+    padding: 0 0.75rem;
+    background: var(--its-accbg);
+    color: var(--its-accink);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+}
+
+.section-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.625rem;
+
+  .modal-section-label {
+    margin-bottom: 0;
+  }
+}
+
+// 포함할 시트 — its-ui Checkbox 를 테두리 칸으로
+.sheet-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  .sheet-item {
+    display: flex;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--line2);
+
+    .its-check-label {
+      flex: 1;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  }
+}
+
+.modal-footer {
+  padding: 1rem 1.5rem;
+  background: var(--side);
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+
+  .footer-summary {
+    font-size: 0.75rem;
+    color: var(--sub);
+
+    b {
+      color: var(--ink);
+    }
+  }
+
+  .footer-acts {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Table Data Columns & Metric Uniformity System
+   (동일 유형의 통계 셀 열 너비 균등화 및 일관성 확보)
+   -------------------------------------------------------------------------- */
+
+// 공통 통계 셀 기본 규칙
+th.th-stat,
+td.td-stat {
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// 모던 프로그레스 바 트랙 시스템 (초슬림 2px 마이크로 트랙)
+.progress-track {
+  width: 100%;
+  height: 2px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 0.35rem;
+
+  .progress-fill {
+    height: 100%;
+    background: var(--acc);
+    opacity: 0.85;
+    border-radius: 999px;
+    transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+// 카드 일체형 테이블 (Flush Table Architecture - 이중 박스 해소 및 일체화)
+.card-conversion,
+.card-shop,
+.card-popular-pages,
+.card-year-summary,
+.card-page-conversions,
+.card-page-monthly,
+.card-page-sources,
+.card-page-devices,
+.card-page-urls,
+.card-page-events {
+  padding: 0;
+  overflow: hidden;
+
+  .card-head-bar,
+  > h2 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.875rem 1.5rem;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.015em;
+
+    .sub-title {
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--sub);
+
+      &::before {
+        content: "·";
+        margin-right: 0.4rem;
+        color: var(--line2);
+      }
+    }
+  }
+
+  .card-head-bar h2 {
+    margin: 0;
+    padding: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.015em;
+    border: 0;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .table-wrap {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  table {
+    th:first-child,
+    td:first-child {
+      padding-left: 1.5rem;
+    }
+
+    th:last-child,
+    td:last-child {
+      padding-right: 1.5rem;
+    }
+  }
+
+  .tbl-foot {
+    margin: 0;
+    padding: 0.65rem 1.5rem;
+    background: var(--side);
+    border-top: 1px solid var(--line);
+    font-size: 0.75rem;
+    color: var(--sub);
+    line-height: 1.5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+
+    .foot-left,
+    .foot-desc {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .foot-right,
+    .foot-unit {
+      margin-left: auto;
+      color: var(--ink2);
+      font-weight: 500;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+// 순위(Rank) 인디케이터 (절제된 모노스페이스 넘버링)
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+  width: var(--h-20);
+  height: var(--h-20);
+  border-radius: 0;
+
+  &.top-1 {
+    color: var(--ink);
+    font-weight: 700;
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+
+  &.top-2 {
+    color: var(--ink2);
+    font-weight: 600;
+  }
+
+  &.top-3 {
+    color: var(--ink2);
+    font-weight: 600;
+  }
+}
+
+// 코드 마이크로 뱃지
+.code-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  height: var(--h-20);
+  padding: 0 0.4rem;
+  border-radius: 0;
+  vertical-align: middle;
+  background: var(--side);
+  border: 1px solid var(--line2);
+  color: var(--sub);
+  font-weight: 500;
+}
+
+// 전환 테이블 수치 및 비율 인라인 스타일
+.conv-num {
+  font-variant-numeric: tabular-nums;
+
+  &.active {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  &.zero {
+    color: var(--sub);
+    opacity: 0.3;
+    font-weight: 400;
+  }
+}
+
+.conv-total-pill {
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.rate-badge {
+  font-weight: 600;
+  color: var(--acc);
+  font-variant-numeric: tabular-nums;
+}
+
+.rate-zero {
+  color: var(--sub);
+  opacity: 0.3;
+  font-variant-numeric: tabular-nums;
+}
+
+// 텍스트/항목 컬럼이 셀 너비를 절대 초과하지 않고 한 줄로 유지되도록 바운딩
+td.td-entity,
+td.td-name,
+td.td-page {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  word-break: keep-all;
+
+  .cell-text {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    word-break: keep-all;
+    display: block;
+    transition: color 0.12s ease;
+
+    * {
+      white-space: nowrap;
+      word-break: keep-all;
+    }
+  }
+}
+
+// 합계 줄 색·굵기는 its-ui(tr.its-total-row). 여기는 표 위쪽과 나누는 선만
+tfoot tr.its-total-row td {
+  border-top: 1px solid var(--line2);
+  border-bottom: 0;
+}
+
+// 1. 전환 분석 테이블 (.card-conversion table)
+.card-conversion table {
+  .th-entity {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    width: auto;
+    min-width: 15rem;
+  }
+
+  .td-entity {
+    width: auto;
+    min-width: 15rem;
+    white-space: nowrap;
+  }
+
+  // 트래픽 규모 지표 (세션, 방문자) - 균일한 6.5rem(104px)
+  .th-traffic,
+  .td-traffic {
+    width: 6.5rem;
+    min-width: 6.5rem;
+    white-space: nowrap;
+  }
+
+  // 3대 전환 목적 지표 (견적 요청, 회원가입, 주문) - 완벽히 동일한 6.75rem(108px)
+  .th-conv,
+  .td-conv {
+    width: 6.75rem;
+    min-width: 6.75rem;
+    white-space: nowrap;
+  }
+
+  // 전체 전환 합계 - 전환 목적 지표와 동일한 6.75rem(108px)
+  .th-conv-total,
+  .td-conv-total {
+    width: 6.75rem;
+    min-width: 6.75rem;
+    white-space: nowrap;
+  }
+
+  // 전환율(%) 지표 - 6rem(96px)
+  .th-rate,
+  .td-rate {
+    width: 6rem;
+    min-width: 6rem;
+    white-space: nowrap;
+  }
+}
+
+// 2. 고도몰 인기 항목 테이블 (.card-shop table)
+.card-shop table {
+  // 순번 (#) - 컴팩트하게 중앙 정렬 및 대칭 패딩
+  .th-rank,
+  .td-rank {
+    width: 4rem;
+    min-width: 4rem;
+    max-width: 4.25rem;
+    padding-left: 1.25rem !important;
+    padding-right: 1.25rem !important;
+    text-align: center;
+    color: var(--sub);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  // 상품명 / 항목명 (가변 확장)
+  .th-name {
+    width: auto;
+    min-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .td-name {
+    width: auto;
+    min-width: 16rem;
+    white-space: nowrap;
+  }
+
+  // 식별 코드 (상품번호, 카테고리 코드 등 - 중앙 정렬로 알약 뱃지 균형 배치)
+  .th-code,
+  .td-code {
+    width: 8.25rem;
+    min-width: 8.25rem;
+    max-width: 9rem;
+    text-align: center;
+    white-space: nowrap;
+    color: var(--sub);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // 통계 지표: 조회수와 비율은 동일한 6.5rem(104px) 균등 너비로 일치
+  .th-stat,
+  .td-stat {
+    width: 6.5rem;
+    min-width: 6.5rem;
+    white-space: nowrap;
+  }
+}
+
+// 3. 인기 페이지 TOP 15 (.card-popular-pages table)
+.card-popular-pages table {
+  // 순번 (#) - .card-shop과 완벽히 동일한 너비 및 대칭 중앙 정렬 부여
+  .th-rank,
+  .td-rank {
+    width: 4rem;
+    min-width: 4rem;
+    max-width: 4.25rem;
+    padding-left: 1.25rem !important;
+    padding-right: 1.25rem !important;
+    text-align: center;
+    color: var(--sub);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .th-page,
+  .td-page {
+    width: auto;
+    min-width: 16rem;
+    white-space: nowrap;
+  }
+
+  // 3대 페이지 통계 지표 (조회수, 방문자, 체류) 모두 동일한 6.5rem(104px) 균등 분할 (.card-shop과 통일)
+  .th-stat,
+  .td-stat {
+    width: 6.5rem;
+    min-width: 6.5rem;
+    white-space: nowrap;
+  }
+}
+
+// 4. 연간 월별 요약 테이블 (.card-year-summary table)
+.card-year-summary table {
+  .th-month,
+  td:first-child {
+    width: 8.5rem;
+    min-width: 8.5rem;
+    white-space: nowrap;
+  }
+
+  // 5대 핵심 월간 지표 (방문자(일 합), 세션, PV, 신규 방문자, 가입) 8rem(128px) 이상 단일행 수용
+  .th-stat,
+  td.num {
+    width: 18%;
+    min-width: 8rem;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  // 데이터 미집계 안내 및 빈 달(―) 중앙 정렬 배너
+  .td-notice {
+    text-align: center !important;
+    color: var(--sub);
+    font-size: 0.875rem;
+    padding: 0.85rem 1rem;
+  }
+}
+
+
+
+
+
+/* --------------------------------------------------------------------------
+   Page Slide-over Drawer System (상세 분석 우측 서랍 패널)
+   -------------------------------------------------------------------------- */
+// 바탕·닫기 버튼·Esc·스크롤 잠금은 its-ui Modal. 여기는 가운데 창 대신 오른쪽 서랍 모양으로 덧입힌다
+.its-card.its-modal.page-drawer {
+  max-width: 48rem; // 768px 폭으로 일별 차트와 KPI 넉넉하게 수용
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  border-width: 0 0 0 1px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  animation: drawerSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+
+  // its-ui 닫기 버튼을 머리줄 가운데 높이에 맞춘다
+  > .its-modal-close {
+    top: 1.5rem;
+    right: 1.25rem;
+  }
+
+  @media (max-width: 768px) {
+    max-width: 100%;
+  }
+}
+
+@keyframes drawerSlideIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.drawer-header {
+  padding: 1.25rem 4rem 1.25rem 1.75rem; // 오른쪽은 its-ui 닫기 버튼 자리
+  background: var(--card);
+  border-bottom: 1px solid var(--line2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-shrink: 0;
+
+  .drawer-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+
+    .drawer-badge {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: var(--accbg);
+      color: var(--acc);
+    }
+
+    .drawer-title {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .drawer-sub {
+      font-size: 0.875rem;
+      color: var(--sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .drawer-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+}
+
+.drawer-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem 1.75rem 3rem;
+
+  .drawer-body-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  // Drawer 내에서는 모든 그리드를 1열(Single Column)로 전환하여 가독성 및 테이블 폭 극대화
+  .grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-bottom: 0;
+  }
+
+  .skel-grid-2 {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-bottom: 0;
+  }
+
+  .its-card {
+    margin-bottom: 0;
+    width: 100%;
+  }
+}
+
+// 전환 KPI 아래 실데이터 출처 안내
+.conv-note {
+  font-size: 0.75rem;
+  color: var(--sub);
+  margin: -0.25rem 0 0.75rem;
+  line-height: 1.5;
+}
+
+// 증감 — its-ui Delta(▲▼ %) 뒤에 비교 기준을 작게
+.delta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  margin-right: 0.35rem;
+  white-space: nowrap;
+
+  small {
+    font-size: 0.625rem;
+    color: var(--sub);
+  }
+}
+

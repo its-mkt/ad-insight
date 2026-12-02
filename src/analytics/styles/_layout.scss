@@ -1,0 +1,9 @@
+// 화면별 통계 안 실시간 상자 (앱 틀·사이드바·기간 줄은 ad-insight 것을 쓴다)
+#liveBox {
+  margin-bottom: 1.5rem;
+
+  &:empty {
+    display: none;
+  }
+}
+

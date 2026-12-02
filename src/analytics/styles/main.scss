@@ -1,0 +1,33 @@
+// 화면별 통계(예전 analytics 대시보드) 스타일 — 다른 메뉴에 번지지 않게 화면 틀 안으로 묶는다.
+// .view-analytics : 화면 틀 (views/AnalyticsView)
+// .analytics-layer : 화면 밖(body)에 그려지는 URL 분석 서랍·엑셀 내보내기 창의 바탕 (Modal backdropClassName)
+@use 'sass:meta';
+@use 'variables' as *;
+
+.view-analytics,
+.analytics-layer {
+  @include scope-vars;
+
+  @include meta.load-css('base');
+  @include meta.load-css('layout');
+  @include meta.load-css('components');
+  @include meta.load-css('skeleton');
+  @include meta.load-css('responsive');
+}
+
+[data-theme='dark'] :is(.view-analytics, .analytics-layer) {
+  @include dark-vars;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) :is(.view-analytics, .analytics-layer) {
+    @include dark-vars;
+  }
+}
+
+// 서랍 바탕 자체 — 오른쪽에 붙인다 (바탕은 묶음 밖이라 따로 둔다)
+.its-modal-backdrop.page-drawer-backdrop {
+  justify-content: flex-end;
+  padding: 0;
+  overflow: hidden;
+}

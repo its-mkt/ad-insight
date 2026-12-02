@@ -18,7 +18,7 @@ import { loadUsageStats, USAGE_TRACKING_ON, type UsageByAccount, type UsageDay, 
 import { useGwMembers } from '../hooks/useGwMembers';
 import { ROLE_LABEL, ROLE_TIP, gwRoleLabel } from '../lib/permissions';
 import { useMembers } from '../hooks/useMembers';
-import { GW_AUTH } from '../lib/gwAuth';
+import { GW_LIVE } from '../lib/gwAuth';
 import { addDays, daysBetween, toDayKey, type DayRange } from '../utils/dayRange';
 import { fmt, isOpenPeriod, sumBy } from '../utils/format';
 import { toggledSet } from '../utils/toggleSet';
@@ -90,8 +90,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
           company: m?.company || a.company,
           team: m?.team || a.team,
           position: m?.position || a.position,
-          // cafe24 밖(로컬)은 등급을 정한 직원만 받으므로, 없으면 뷰어
-          role: m ? gwRoleLabel(m.role) : !gw.rows ? '' : GW_AUTH ? '퇴사·명단 없음' : gwRoleLabel('member'),
+          // 로컬 개발 서버는 직원 명단 대신 등급·이용 기록으로 채우므로, 없으면 일반
+          role: m ? gwRoleLabel(m.role) : !gw.rows ? '' : GW_LIVE ? '퇴사·명단 없음' : gwRoleLabel('member'),
         };
       }
       const email = a.email.toLowerCase();

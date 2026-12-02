@@ -1,0 +1,61 @@
+// 색·크기 변수 — its-ui(@its-mkt/its-ui) 디자인 토큰에 잇는다.
+// 라이트·다크 값은 its-ui 가 :root / [data-theme='dark'] / OS 다크 설정으로 바꿔 주므로, 여기서는 이름만 잇는다.
+// its-ui 에 없는 이 대시보드만의 값(브랜드 주황·주말·스켈레톤·높이 단계)만 직접 적는다.
+// 화면별 통계 안에서만 쓰도록 main.scss 가 scope-vars 를 화면 틀(.view-analytics)·서랍/모달 바탕(.analytics-layer)에 붙인다.
+$bp-xl: 1280px;
+$bp-lg: 1024px;
+$bp-md: 768px;
+$bp-sm: 480px;
+
+@mixin dark-vars {
+  --brand: #f59e0b;
+  --hi: #fbbf24;
+  --hi-ink: #fbbf24;
+  --weekend: #ff6369; // 차트 주말 날짜 (증감과 별개)
+  --sh: none;
+}
+
+@mixin scope-vars {
+  // 높이 단계 — 버튼·뱃지·태그의 높이는 위아래 패딩이 아니라 이 값으로 정한다. 패딩은 좌우만 쓴다.
+  // 이 여덟 단계 밖의 높이는 만들지 않는다 (README '디자인 규칙')
+  --h-12: 0.75rem;
+  --h-16: 1rem; // 작은 태그 (상품 태그)
+  --h-20: 1.25rem; // 뱃지·태그·순위 (증감 뱃지, 태그, 코드 표기)
+  --h-24: 1.5rem; // 작은 버튼 — 칩·세그먼트·실시간 토글·닫기
+  --h-32: 2rem; // 기본 버튼·드롭다운·테마 토글·기간 선택 줄
+  --h-40: 2.5rem; // 사이드바 메뉴·검색 줄·모달 버튼
+  --h-48: 3rem; // 휴대폰 손가락 크기
+  --h-64: 4rem;
+
+  // its-ui 토큰 별칭
+  --bg: var(--its-bg);
+  --side: var(--its-side);
+  --card: var(--its-card);
+  --ink: var(--its-ink);
+  --ink2: var(--its-ink2);
+  --sub: var(--its-sub);
+  --line: var(--its-line);
+  --line2: var(--its-line2);
+  --acc: var(--its-acc);
+  --accbg: var(--its-accbg);
+  --accink: var(--its-accink);
+  --ok: var(--its-ok);
+  --up: var(--its-up); // 증감: 올라감 = 빨강
+  --down: var(--its-down); // 증감: 내려감 = 파랑
+  --warn: var(--its-warn);
+  --warnbg: var(--its-warnbg);
+  --bar: var(--its-bar);
+  --bar2: var(--its-bar2);
+  --th: var(--its-th);
+  --radius-btn: 0; // its-ui 디자인 규칙: 각진 모서리
+
+  // 이 대시보드만의 값
+  --brand: #f59e0b; // 브랜드 아이콘·파비콘 색 — ad-insight(파랑)와 탭·사이드바에서 구분되게 주황, 두 테마 같은 값
+  // 마우스 올림 배경 — 글자색을 6% 섞은 중립 회색(두 테마 공통). 선택됨(.on)의 강조색 배경(--accbg)과 구분된다
+  --hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --hi: #f59e0b;
+  --hi-ink: #b45309;
+  --weekend: #d92d3a; // 차트 주말 날짜 (증감과 별개)
+  --sh: none;
+
+}

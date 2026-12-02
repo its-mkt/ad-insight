@@ -4,11 +4,10 @@ import { SegmentedControl, type SegmentOption } from '../common/SegmentedControl
 import { SITE_ENABLED } from '../../utils/route';
 import { useAuth } from '../../context/AuthContext';
 import { isPermissionView, VIEW_PERMISSION } from '../../lib/permissions';
-import { Activity, ChartColumnIncreasing, ChartLine, ClipboardList, Database, DollarSign, FileText, LayoutGrid, MonitorSmartphone, Search, ShoppingCart, UserCog, type LucideIcon } from 'lucide-react';
+import { Activity, AppWindow, ChartColumnIncreasing, ChartLine, ClipboardList, Database, DollarSign, FileText, LayoutGrid, MonitorSmartphone, Search, ShoppingCart, UserCog, type LucideIcon } from 'lucide-react';
 import { AppSidebar, NavItem as ItsNavItem, NavSection } from '@its-mkt/its-ui';
 import { useMembers } from '../../hooks/useMembers';
 import { Button } from '../common/Button';
-import { Dropdown, type DropdownOption } from '../common/Dropdown';
 
 interface SidebarProps {
   currentView: ViewId;
@@ -25,20 +24,6 @@ interface SidebarProps {
   /** 로그인 전 둘러보기 — 수집 시각 배지를 빼고 버전만 둔다 */
   preview?: boolean;
 }
-
-type DashboardId = 'ad-insight' | 'analytics';
-
-/** 브랜드 선택 박스로 오가는 대시보드 — 개발 서버에서는 각 프로젝트의 로컬 서버, 배포본에서는 운영 주소로 간다 */
-const DASHBOARDS: { id: DashboardId; label: string; local: string; live: string }[] = [
-  // 광고 인사이트는 its.itket.com·cafe24 두 곳에 배포되므로 지금 연 곳의 앱 경로로 간다
-  { id: 'ad-insight', label: 'ad-insight', local: 'http://localhost:2000/ad-insight/', live: new URL(import.meta.env.BASE_URL, window.location.origin).href },
-  { id: 'analytics', label: 'analytics', local: 'http://localhost:1000/', live: 'https://its.itket.com/analytics/' },
-];
-const DASHBOARD_OPTIONS: DropdownOption<DashboardId>[] = DASHBOARDS.map((d) => ({ value: d.id, label: d.label, title: import.meta.env.DEV ? d.local : d.live }));
-const goDashboard = (id: DashboardId) => {
-  const d = DASHBOARDS.find((x) => x.id === id);
-  if (d) window.location.href = import.meta.env.DEV ? d.local : d.live;
-};
 
 /** 사이트 선택 — 막아 둔 사이트(route.ts SITE_ENABLED)만 고를 수 없게 둔다. 로그인 전에도 온코어 미리보기(예시 데이터)를 볼 수 있다 (2026-11-19) */
 const siteOptions = (): SegmentOption<SiteId>[] => [
@@ -93,6 +78,12 @@ const NAV_ITEMS: NavItem[] = [
     id: 'devices',
     label: '기기별 통계',
     icon: MonitorSmartphone,
+  },
+  {
+    // 예전 analytics 대시보드 (GA4 방문·전환·페이지) — 화면 안 탭으로 종합 요약·전환 분석·페이지 · 상품·URL 분석을 고른다
+    id: 'analytics',
+    label: '화면별 통계',
+    icon: AppWindow,
   },
 ];
 
@@ -154,7 +145,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       className="side"
       aria-label="대시보드 메뉴"
       brand={
-        // 브랜드: 아이콘은 종합 요약으로, 이름은 대시보드 선택 박스 (ad-insight ↔ analytics) — its-ui AppBrand 는 이름 자리에 선택 박스를 둘 수 없어 이 서비스 모양을 둔다
+        // 브랜드: 아이콘·이름 모두 종합 요약으로 (예전 analytics 대시보드는 '화면별 통계' 메뉴로 합쳐 선택 박스를 없앴다, 2026-12-02)
         <div className="brand" id="brand">
           <a
             className="brand-home"
@@ -170,8 +161,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <i>
               <ChartColumnIncreasing />
             </i>
+            <span className="brand-name">ad-insight</span>
           </a>
-          <Dropdown<DashboardId> className="brand-dd" id="dd-dashboard" aria-label="대시보드 선택" options={DASHBOARD_OPTIONS} value="ad-insight" onChange={goDashboard} />
         </div>
       }
       footer={
