@@ -801,6 +801,12 @@ table.kv th {
     .col-check {
       width: 2.25rem;
       padding-right: 0;
+
+      // 체크 안 된 상자는 안이 비어 글자 기준선에 붙어 줄이 높아진다 — 블록으로 두어 체크 여부와 상관없이 줄 높이를 같게
+      .its-checkbox {
+        display: flex;
+        margin-top: 0;
+      }
     }
 
     .col-unit {
