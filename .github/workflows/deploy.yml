@@ -33,6 +33,61 @@ jobs:
         with:
           path: dist
 
+  # cafe24(itketweb.cafe24.com/its/ad-insight/)에도 같은 화면을 올린다 — 앱 경로만 다른 빌드를 FTP 로 올린다
+  # 필요한 저장소 Secrets: CAFE24_FTP_HOST · CAFE24_FTP_USER · CAFE24_FTP_PASSWORD (없으면 이 단계는 건너뛴다)
+  # 올릴 폴더는 저장소 Variables 의 CAFE24_FTP_DIR (기본 /www/its/ad-insight)
+  deploy-cafe24:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: cafe24-ftp
+      cancel-in-progress: false
+    env:
+      FTP_HOST: ${{ secrets.CAFE24_FTP_HOST }}
+      FTP_USER: ${{ secrets.CAFE24_FTP_USER }}
+      LFTP_PASSWORD: ${{ secrets.CAFE24_FTP_PASSWORD }}
+      FTP_DIR: ${{ vars.CAFE24_FTP_DIR || '/www/its/ad-insight' }}
+    steps:
+      - name: Check FTP secrets
+        id: check
+        run: |
+          if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$LFTP_PASSWORD" ]; then
+            echo "::warning::CAFE24_FTP_* Secrets 가 없어 cafe24 배포를 건너뜁니다"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.ok == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - if: steps.check.outputs.ok == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+      - if: steps.check.outputs.ok == 'true'
+        run: yarn install --frozen-lockfile
+      - name: Build for cafe24 (/its/ad-insight/)
+        if: steps.check.outputs.ok == 'true'
+        run: APP_BASE=/its/ad-insight/ yarn build && rm -f dist/404.html
+      - name: Upload via FTP
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp > /dev/null
+          # 새 파일(assets)을 먼저 올리고 index.html 을 맨 나중에 바꿔, 올리는 도중에 연 화면이 없는 파일을 찾지 않게 한다
+          # 지난 배포의 assets 는 지우지 않는다 (열려 있던 화면이 늦게 부르는 조각 파일이 사라지지 않게)
+          lftp -c "
+            set cmd:fail-exit yes
+            set ftp:ssl-allow no
+            set net:max-retries 2
+            set net:timeout 30
+            open --env-password -u \"$FTP_USER\" ftp://$FTP_HOST
+            mkdir -p -f \"$FTP_DIR\"
+            mirror -R --exclude-glob index.html --verbose=1 dist \"$FTP_DIR\"
+            put -O \"$FTP_DIR\" dist/index.html
+          "
+
   deploy:
     needs: build
     runs-on: ubuntu-latest

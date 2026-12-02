@@ -66,10 +66,34 @@ const hoverOnlyOnPointerDevices = {
 /** 로컬 데이터 파일 요청 — 배포 경로(/ad-insight/)가 붙은 주소와 붙지 않은 주소 모두 */
 const LOCAL_DATA_URL = /^(\/ad-insight)?\/data\/latest\.json/;
 
+/**
+ * 앱 경로 — 기본은 its.itket.com/ad-insight/ (GitHub Pages).
+ * cafe24(itketweb.cafe24.com/its/ad-insight/)용 빌드는 APP_BASE=/its/ad-insight/ 로 만들고, 그때는 .htaccess 도 함께 만든다
+ */
+const APP_BASE = process.env.APP_BASE || '/ad-insight/';
+
+/** Apache(cafe24)용 .htaccess — /its/ad-insight/itket/quotes 처럼 파일이 없는 주소는 index.html 로 열고, index.html 은 캐시하지 않는다 */
+const htaccessOf = (base: string) => `# vite build 가 만든다 (vite.config.ts)
+DirectoryIndex index.html
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase ${base}
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . ${base}index.html [L]
+</IfModule>
+ErrorDocument 404 ${base}index.html
+<IfModule mod_headers.c>
+  <FilesMatch "^index\\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+`;
+
 export default defineConfig(({ command }) => ({
   // 배포 주소가 공용 도메인 아래 경로(https://its.itket.com/ad-insight/)라 파일을 그 경로 기준으로 찾는다.
   // 화면 주소가 /ad-insight/itket/quotes 처럼 깊어져도 같다. 개발 서버도 같은 경로(localhost:2000/ad-insight/)로 연다
-  base: '/ad-insight/',
+  base: APP_BASE,
   // 로컬 개발 서버에서는 배포본과 헷갈리지 않게 -dev 를 붙인다
   define: {
     __APP_RELEASE__: JSON.stringify(command === 'serve' ? `${release.tag}-dev` : release.tag),
@@ -118,6 +142,8 @@ export default defineConfig(({ command }) => ({
         // GitHub Pages 는 /itket/quotes 같은 경로에 파일이 없으면 404.html 을 준다 — 같은 앱을 띄워 주소로 화면을 고른다
         const indexHtml = path.resolve(__dirname, 'dist/index.html');
         if (fs.existsSync(indexHtml)) fs.copyFileSync(indexHtml, path.resolve(__dirname, 'dist/404.html'));
+        // cafe24(Apache)는 404.html 대신 .htaccess 로 같은 일을 한다
+        if (process.env.APP_BASE) fs.writeFileSync(path.resolve(__dirname, 'dist/.htaccess'), htaccessOf(APP_BASE));
       },
     },
   ],

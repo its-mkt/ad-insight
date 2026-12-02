@@ -29,7 +29,8 @@ type DashboardId = 'ad-insight' | 'analytics';
 
 /** 브랜드 선택 박스로 오가는 대시보드 — 개발 서버에서는 각 프로젝트의 로컬 서버, 배포본에서는 운영 주소로 간다 */
 const DASHBOARDS: { id: DashboardId; label: string; local: string; live: string }[] = [
-  { id: 'ad-insight', label: 'ad-insight', local: 'http://localhost:2000/ad-insight/', live: 'https://its.itket.com/ad-insight/' },
+  // 광고 인사이트는 its.itket.com·cafe24 두 곳에 배포되므로 지금 연 곳의 앱 경로로 간다
+  { id: 'ad-insight', label: 'ad-insight', local: 'http://localhost:2000/ad-insight/', live: new URL(import.meta.env.BASE_URL, window.location.origin).href },
   { id: 'analytics', label: 'analytics', local: 'http://localhost:1000/', live: 'https://its.itket.com/analytics/' },
 ];
 const DASHBOARD_OPTIONS: DropdownOption<DashboardId>[] = DASHBOARDS.map((d) => ({ value: d.id, label: d.label, title: import.meta.env.DEV ? d.local : d.live }));
