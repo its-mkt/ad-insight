@@ -1,0 +1,113 @@
+name: Update Dashboard
+
+# 3시간마다 상품·카테고리·게시판 이름표를 갱신하고 화면을 다시 빌드·배포한다. 사람이 할 일 없음.
+# 실적 데이터(GA4 월별·견적·가입)와 빌드 결과(site/)는 저장소에 커밋하지 않는다 — 공개 저장소라 경쟁사·봇이 볼 수 있어서 (2026-11-18).
+# 화면은 열릴 때 수집기 웹앱에서 데이터를 받는다(로그인 없음, 2026-11-19). 수집 단계는 이름표 조회에 쓸 상품 번호를 얻으려고 실행 중에만 받는다.
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/**', 'config/**', 'src/**', 'index.html', 'vite.config.ts', 'package.json', 'yarn.lock', 'tsconfig*.json']
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update-dashboard
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+      - name: 의존성 설치
+        run: yarn install --frozen-lockfile
+      - name: GA4 수집
+        id: collect
+        continue-on-error: true
+        env:
+          GA4_WEBAPP_URL: ${{ secrets.GA4_WEBAPP_URL }}
+          GA4_SERVER_KEY: ${{ secrets.GA4_SERVER_KEY }}
+          GA4_PROPERTY_ID: ${{ secrets.GA4_PROPERTY_ID }}
+          GA4_SERVICE_ACCOUNT: ${{ secrets.GA4_SERVICE_ACCOUNT }}
+        run: node scripts/collect.mjs
+      - name: 상품·카테고리·게시판 이름 조회
+        continue-on-error: true
+        run: node scripts/resolve-names.mjs
+      - name: 온코어 상품·카테고리·게시판 이름 조회
+        continue-on-error: true
+        env:
+          SITE: oncore
+        run: node scripts/resolve-names.mjs
+      - name: 변경분 커밋
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/names.json data/oncore/names.json
+          if git diff --cached --quiet; then echo '변경 없음'; exit 0; fi
+          git commit -m 'chore: 상품·게시판 이름표 자동 갱신'
+          # 실행 중에 누군가 push 했으면(수동 커밋 등) 최신본 위로 얹어 다시 시도한다. 충돌 시 자동 생성 파일은 이번 결과를 우선.
+          for i in 1 2 3; do
+            git pull --rebase -X theirs origin main && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+          exit 1
+      - name: 실패 알림 / 복구 처리
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.collect.outcome }}
+        run: |
+          title='GA4 자동 수집 실패'
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number -q '.[0].number')
+          if [ "$OUTCOME" = "failure" ]; then
+            if [ -z "$open" ]; then
+              gh issue create --title "$title" --body "자동 수집이 실패했습니다. 대시보드는 마지막으로 성공한 데이터를 계속 보여 줍니다.
+
+          원인 확인: [Actions 실행 기록](${{ github.server_url }}/${{ github.repository }}/actions/workflows/update.yml)
+          - 처음 설정이라면 README 의 '처음 한 번만' 을 끝냈는지 확인하세요 (Secret GA4_WEBAPP_URL 1개).
+          - Apps Script 쪽 실행 기록(script.google.com → 실행)에 오류가 없는지, 트리거가 살아 있는지 확인하세요.
+
+          다음 실행에서 성공하면 이 이슈는 자동으로 닫힙니다."
+            fi
+            exit 1
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment '수집이 다시 정상 동작해 자동으로 닫습니다.'
+          fi
+
+  deploy:
+    needs: update
+    # 수집이 실패해도 마지막 성공 데이터로 화면은 계속 배포한다
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - name: 화면 빌드 (실적 데이터 없음)
+        env:
+          GA4_WEBAPP_URL: ${{ secrets.GA4_WEBAPP_URL }}
+        run: yarn build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
