@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import type { DashboardData, SiteId, ViewId } from '../../types/dashboard';
+import type { CategoryMap, DashboardData, SiteId, ViewId } from '../../types/dashboard';
 import { ExportDialog, type ExportPeriodMode } from '../common/ExportDialog';
 import { AD_EXPORT_SHEETS, adExportMonths, adPeriodLabel, exportAdExcel } from '../../utils/adExport';
 import { yearsOf, ymLabel } from '../../utils/allPeriod';
@@ -9,7 +9,12 @@ import { showToast } from '../common/Toast';
 const SHEETS_OF_VIEW: Partial<Record<ViewId, string[]>> = {
   overview: ['kpi'],
   ads: ['spend', 'adgroups'],
+  'cat-efficiency': ['catEff'],
+  keywords: ['keywords'],
   quotes: ['quotes', 'quoteCats'],
+  purchases: ['kpi', 'goods'],
+  devices: ['devicesAd', 'gaDevices'],
+  analytics: ['gaKpi', 'gaDaily', 'gaConv', 'gaPages', 'gaGoods'],
 };
 
 interface AdExportDialogProps {
@@ -18,6 +23,8 @@ interface AdExportDialogProps {
   /** 화면이 받은 데이터 (뷰어는 어제까지로 자른 값) */
   data: DashboardData;
   site: SiteId;
+  /** 광고 → 카테고리 배분표 (카테고리 효율 시트) */
+  categoryMap?: CategoryMap;
   /** 지금 화면 — 처음 체크할 시트를 정한다 */
   currentView: ViewId;
   /** 지금 보는 기간 키 ('YYYY-MM' · 'YYYY' · 'all') */
@@ -27,7 +34,7 @@ interface AdExportDialogProps {
 }
 
 /** 광고 인사이트 엑셀 내보내기 창 (헤더 버튼) — 기간: 지금 보는 기간 · 특정 월 · 연간 · 전체 기간 */
-export const AdExportDialog: React.FC<AdExportDialogProps> = ({ open, onClose, data, site, currentView, currentPeriod, cutoffDay }) => {
+export const AdExportDialog: React.FC<AdExportDialogProps> = ({ open, onClose, data, site, categoryMap, currentView, currentPeriod, cutoffDay }) => {
   const months = useMemo(() => (open ? adExportMonths(data) : []), [open, data]);
   const periodModes = useMemo<ExportPeriodMode[]>(() => {
     const desc = months.slice().reverse();
@@ -43,14 +50,14 @@ export const AdExportDialog: React.FC<AdExportDialogProps> = ({ open, onClose, d
     <ExportDialog
       open={open}
       onClose={onClose}
-      description="화면과 같은 기준의 월별 광고비·견적 숫자를 엑셀(.xlsx)로 받습니다 (고객 정보는 넣지 않습니다)"
+      description="화면과 같은 기준의 월별 광고비·견적·방문 숫자를 엑셀(.xlsx)로 받습니다 (고객 정보는 넣지 않습니다)"
       periodModes={periodModes}
       sheets={[...AD_EXPORT_SHEETS]}
       defaultSheets={SHEETS_OF_VIEW[currentView]}
       periodLabelOf={adPeriodLabel}
       onExport={async (period, sheets) => {
         try {
-          await exportAdExcel(data, { site, period, sheets, cutoffDay });
+          await exportAdExcel(data, { site, period, sheets, cutoffDay, categoryMap });
         } catch (err) {
           console.error('엑셀 내보내기 실패', err);
           showToast('엑셀 파일을 만들지 못했습니다. 다시 시도해 주세요.', 'error');

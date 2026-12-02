@@ -629,6 +629,7 @@ export const App: React.FC = () => {
           onClose={() => setExportOpen(false)}
           data={baseData}
           site={site}
+          categoryMap={categoryMap}
           currentView={currentView}
           currentPeriod={allPeriod ? 'all' : yearTotal ? viewMonth.slice(0, 4) : viewMonth}
           cutoffDay={guestCutDay}

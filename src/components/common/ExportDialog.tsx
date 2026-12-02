@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CheckSquare, Download, FileSpreadsheet, Square } from 'lucide-react';
 import { Checkbox, RadioGroup } from '@its-mkt/its-ui';
 import { Button } from './Button';
@@ -24,6 +24,8 @@ export interface ExportSheetItem {
   key: string;
   name: string;
   desc: string;
+  /** 묶음 제목 — 있으면 같은 묶음끼리 제목 아래 모아 보여 준다 (목록 순서대로) */
+  group?: string;
 }
 
 interface ExportDialogProps {
@@ -49,7 +51,7 @@ interface ExportDialogProps {
 
 /**
  * 엑셀 내보내기 창 — 기간 방식 고르기 + 시트 체크 + 내려받기. 시트를 만드는 일은 onExport 가 한다 (공용은 표현만).
- * 광고 인사이트 헤더 내보내기(Layout/ExportButton)와 화면별 통계(analytics/components/ExportModal)가 함께 쓴다.
+ * 광고 인사이트 헤더 내보내기(Layout/AdExportDialog)가 쓴다 — 화면별 통계 시트도 이 창에서 함께 받는다.
  */
 export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets, periodLabelOf, onExport, description, backdropClassName }: ExportDialogProps) {
   const initialChecked = () => Object.fromEntries(sheets.map((s) => [s.key, !defaultSheets || defaultSheets.includes(s.key)]));
@@ -138,15 +140,17 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
           </div>
 
           <div className="sheet-checklist">
-            {sheets.map(({ key, name, desc }) => (
-              <Checkbox
-                key={key}
-                className="sheet-item"
-                checked={!!checked[key]}
-                onCheckedChange={(v) => setChecked((c) => ({ ...c, [key]: v === true }))}
-                label={name}
-                description={desc}
-              />
+            {sheets.map(({ key, name, desc, group }, i) => (
+              <React.Fragment key={key}>
+                {group && group !== sheets[i - 1]?.group && <div className="sheet-group-label">{group}</div>}
+                <Checkbox
+                  className="sheet-item"
+                  checked={!!checked[key]}
+                  onCheckedChange={(v) => setChecked((c) => ({ ...c, [key]: v === true }))}
+                  label={name}
+                  description={desc}
+                />
+              </React.Fragment>
             ))}
           </div>
         </div>

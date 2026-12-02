@@ -1,11 +1,11 @@
-import type { DashboardData, QuoteRawRow, SiteId, SpendRow } from '../types/dashboard';
+import type { CategoryMap, DashboardData, QuoteRawRow, SiteId, SpendRow } from '../types/dashboard';
 import { quoteStatsOf } from './quoteStats';
 import { firstMonth, inMonths, periodStartsOf, uncollectedMedia, ymLabel } from './allPeriod';
 import { cpaInMonths } from './cpa';
-import { sumBy, THIS_M } from './format';
+import { catSum, LEGACY_ONLY_CATS, quoteCountFor, sumBy, THIS_M } from './format';
 import { MEDIA_KO } from './constants';
 import { originGroupCounts, sourceLabel } from './quoteOrigin';
-import { salesInMonths } from '../data/godomallOrders';
+import { goodsInMonth, salesInMonths } from '../data/godomallOrders';
 import { downloadXlsx, type XlsxSheet } from './xlsx';
 
 /**
@@ -14,15 +14,29 @@ import { downloadXlsx, type XlsxSheet } from './xlsx';
  * data 는 화면이 받은 값(뷰어는 이미 어제까지로 자른 값)을 그대로 받는다.
  */
 
-/** 내보낼 시트 */
+/** 내보낼 시트 — group 은 창에서 묶어 보여 줄 제목 */
+const AD_GROUP = '광고 · 견적 · 판매';
+const GA_GROUP = '방문 · 전환 (화면별 통계 · 기기별 통계)';
 export const AD_EXPORT_SHEETS = [
-  { key: 'kpi', name: '종합 요약 (월별)', desc: '월별 광고비(매체별)·견적·CPA·광고전환(SA)·판매 건수' },
-  { key: 'spend', name: '매체 광고비 (월별)', desc: '월 × 매체 광고비·노출·클릭·CTR·CPC·전환' },
-  { key: 'adgroups', name: '광고그룹별 광고비', desc: '월 × 매체·유형·캠페인·광고그룹별 광고비·노출·클릭·CTR·CPC·전환' },
-  { key: 'quotes', name: '견적 (월별 · 접수처별)', desc: '월별 견적 건수와 접수처(아이티켓·zbyhp·cadkorea·전화) 나눔 — 고객 정보 없음' },
-  { key: 'quoteCats', name: '견적 카테고리 · 유입 경로', desc: '월 × 카테고리 × 유입 경로별 견적 건수' },
+  { key: 'kpi', group: AD_GROUP, name: '종합 요약 (월별)', desc: '월별 광고비(매체별)·견적·CPA·광고전환(SA)·판매 건수' },
+  { key: 'spend', group: AD_GROUP, name: '매체 광고비 (월별)', desc: '월 × 매체 광고비·노출·클릭·CTR·CPC·전환' },
+  { key: 'adgroups', group: AD_GROUP, name: '광고그룹별 광고비', desc: '월 × 매체·유형·캠페인·광고그룹별 광고비·노출·클릭·CTR·CPC·전환' },
+  { key: 'catEff', group: AD_GROUP, name: '카테고리 효율', desc: '월 × 카테고리 광고비·클릭·전환·견적·CPA (카테고리 효율 화면과 같은 배분)' },
+  { key: 'keywords', group: AD_GROUP, name: '키워드', desc: '월 × 매체·캠페인·광고그룹·키워드별 광고비·노출·클릭·CTR·CPC·전환·입찰가·품질지수' },
+  { key: 'quotes', group: AD_GROUP, name: '견적 (월별 · 접수처별)', desc: '월별 견적 건수와 접수처(아이티켓·zbyhp·cadkorea·전화) 나눔 — 고객 정보 없음' },
+  { key: 'quoteCats', group: AD_GROUP, name: '견적 카테고리 · 유입 경로', desc: '월 × 카테고리 × 유입 경로별 견적 건수' },
+  { key: 'goods', group: AD_GROUP, name: '구매 제품', desc: '월 × 제품별 결제 주문·수량·금액 (고도몰 결제완료 기준, 고객 정보 없음)' },
+  { key: 'devicesAd', group: AD_GROUP, name: '기기별 광고', desc: '월 × 매체 × 기기(PC·모바일·태블릿) 광고비·노출·클릭·CTR·CPC·전환' },
+  { key: 'gaKpi', group: GA_GROUP, name: 'GA4 방문 요약 (월별)', desc: '방문자·신규 방문자·세션·페이지뷰·회원가입·견적요청·체류시간' },
+  { key: 'gaDaily', group: GA_GROUP, name: 'GA4 일별 추이', desc: '날짜별 방문자·세션·페이지뷰·회원가입·견적요청' },
+  { key: 'gaConv', group: GA_GROUP, name: 'GA4 유입 매체 · 전환', desc: '월 × 소스/매체별 세션·방문자·전환(견적·가입·주문)·전환율' },
+  { key: 'gaPages', group: GA_GROUP, name: 'GA4 인기 페이지 TOP 50', desc: '월마다 경로별 조회수·방문자·체류시간·상품명' },
+  { key: 'gaGoods', group: GA_GROUP, name: 'GA4 조회 상품 TOP 50', desc: '월마다 쇼핑몰 상품별 조회수 순위' },
+  { key: 'gaDevices', group: GA_GROUP, name: 'GA4 기기별 방문 · 전환', desc: '월 × 기기 세션·견적 완료·주문 완료 (기기별 통계 화면과 같은 값)' },
 ] as const;
 export type AdExportSheet = (typeof AD_EXPORT_SHEETS)[number]['key'];
+/** 화면별 통계 수집기 웹앱에서 받아야 하는 시트 (누를 때 받는다) */
+const GA_PAYLOAD_SHEETS: string[] = ['gaKpi', 'gaDaily', 'gaConv', 'gaPages', 'gaGoods'];
 
 /** 기간 키 — 'YYYY-MM'(한 달) · 'YYYY'(그 해) · 'all'(전체 기간) */
 export const adPeriodLabel = (key: string): string =>
@@ -69,6 +83,8 @@ function groupSpend(rows: SpendRow[], keyOf: (r: SpendRow) => string[]): { key: 
 
 export interface AdExportOptions {
   site: SiteId;
+  /** 광고 → 카테고리 배분표 (카테고리 효율 시트) */
+  categoryMap?: CategoryMap;
   /** 기간 키 */
   period: string;
   sheets: string[];
@@ -77,7 +93,7 @@ export interface AdExportOptions {
 }
 
 /** 시트 내용만 만든다 (내려받기는 exportAdExcel) */
-export function buildAdSheets(data: DashboardData, { site, period, sheets, cutoffDay }: AdExportOptions): XlsxSheet[] {
+export function buildAdSheets(data: DashboardData, { site, period, sheets, cutoffDay, categoryMap }: AdExportOptions): XlsxSheet[] {
   const stats = quoteStatsOf(data);
   const months = monthsOfPeriod(adExportMonths(data), period);
   const inPeriod = inMonths(months);
@@ -108,6 +124,8 @@ export function buildAdSheets(data: DashboardData, { site, period, sheets, cutof
       ['CPA 기준', `광고비 ÷ 견적. 광고비와 견적을 모두 모으기 시작한 ${starts.cpaFrom ? ymLabel(starts.cpaFrom) : '달'}부터만 계산 (그 전은 빈칸)`],
       ['미수집', "'미수집'은 그 매체의 광고비를 아직 모으지 않은 기간, 빈칸은 계산할 수 없거나 모으기 전인 값 (추정치로 채우지 않음)"],
       ['단위', '금액 원, CTR %, CPC 원 (반올림). 전환은 구글 부분 전환 때문에 소수가 있어 소수 둘째 자리까지 (화면은 정수로 반올림)'],
+      ...(sheets.includes('catEff') ? [['카테고리 효율', '광고비는 캠페인 → 카테고리 배분표(비율)로 나눈 값, 옛 견적 분류(서버·워크스테이션 등)는 화면처럼 광고비 비율로 나눠 셈 — 카테고리 효율 화면과 같은 값']] : []),
+      ...(sheets.some((k) => k.startsWith('ga')) ? [['GA4 시트', '화면별 통계·기기별 통계와 같은 수집값. 아이티켓 견적요청은 위 견적 기준과 같은 합산값. 진행 중인 달을 뷰어가 받으면 일별 값만 어제까지 넣고, 달 합계로만 받는 값(유입·페이지·상품·기기)은 마감 후 반영']] : []),
     ],
   });
 
@@ -161,6 +179,36 @@ export function buildAdSheets(data: DashboardData, { site, period, sheets, cutof
     });
   }
 
+  if (sheets.includes('catEff') && categoryMap) {
+    // 카테고리 효율 화면과 같은 계산 — 달마다 배분한 광고비, 견적은 quoteCountFor(옛 분류는 광고비 비율로 나눔)
+    const rows: XlsxSheet['rows'] = [['월', '카테고리', '광고비', '클릭', '전환', '견적', 'CPA']];
+    months.forEach((mo) => {
+      const sm = data.spend.filter((r) => r.month === mo);
+      const qm = stats.quotes.filter((r) => r.month === mo);
+      const cost = catSum(categoryMap, sm, (r) => r.cost);
+      const clk = catSum(categoryMap, sm, (r) => r.clk);
+      const conv = catSum(categoryMap, sm, (r) => r.conv);
+      const keys = [...new Set([...Object.keys(cost), ...qm.map((r) => r.category).filter((c) => !!c && !LEGACY_ONLY_CATS.has(c))])];
+      keys
+        .map((k) => ({ k, cost: cost[k] || 0, q: quoteCountFor(qm, k, cost) }))
+        .filter((c) => c.cost >= 0.5 || c.q > 0)
+        .sort((a, b) => b.cost - a.cost || b.q - a.q)
+        .forEach((c) => rows.push([ymLabel(mo), c.k, round(c.cost), round(clk[c.k] || 0), round(conv[c.k] || 0, 2), c.q, mo >= starts.cpaFrom && c.q > 0 ? round(c.cost / c.q) : '']));
+    });
+    out.push({ name: '카테고리 효율', rows });
+  }
+
+  if (sheets.includes('keywords')) {
+    const list = data.keywords.filter(inPeriod).sort((a, b) => a.month.localeCompare(b.month) || mediaRank(a.media) - mediaRank(b.media) || b.cost - a.cost);
+    out.push({
+      name: '키워드',
+      rows: [
+        ['월', '매체', '유형', '캠페인', '광고그룹', '키워드', '일치 방식', '광고비', '노출', '클릭', 'CTR (%)', 'CPC', '전환', '입찰가', '품질지수'],
+        ...list.map((r) => [ymLabel(r.month), mediaKo(r.media), r.type || '', r.campaign, r.adgroup, r.keyword, r.match || '', r.cost, r.imp, r.clk, ctrOf(r.clk, r.imp), cpcOf(r.cost, r.clk), round(r.conv, 2), r.bid || '', r.quality || '']),
+      ],
+    });
+  }
+
   if (sheets.includes('quotes')) {
     const labels = originGroupCounts([], site).map(([k]) => k);
     const rowOf = (label: string, list: string[]) => {
@@ -182,11 +230,100 @@ export function buildAdSheets(data: DashboardData, { site, period, sheets, cutof
     out.push({ name: '견적 카테고리·유입', rows: [['월', '카테고리', '유입 경로', '건수'], ...rows.map((r) => [ymLabel(r.month), r.category, sourceLabel(r.source), r.count])] });
   }
 
+  if (sheets.includes('goods')) {
+    // 구매 상세 화면과 같은 값 — 뷰어의 진행 중인 달은 어제 결제분까지 (goodsInMonth 가 자른다)
+    const rows: XlsxSheet['rows'] = [['월', '제품명', '제품번호', '주문', '수량', '금액']];
+    months.forEach((mo) => {
+      (goodsInMonth(mo) || [])
+        .slice()
+        .sort((a, b) => b.amount - a.amount || b.orders - a.orders)
+        .forEach((g) => rows.push([ymLabel(mo), g.name, g.no, g.orders, g.qty, g.amount]));
+    });
+    out.push({ name: '구매 제품', rows });
+  }
+
   return out;
 }
 
-/** 시트를 만들어 내려받는다 — 파일 이름: 광고인사이트_아이티켓_2026-11.xlsx */
+/** 기기별 광고·GA4 기기별 시트 — 기기 자료 모듈은 누를 때 받는다 */
+async function buildDeviceSheets(months: string[], { site, sheets, cutoffDay }: AdExportOptions): Promise<XlsxSheet[]> {
+  const { AD_DEVICE_ROWS, DEVICE_KEYS, DEVICE_LABELS, loadGa4Devices } = await import('../data/deviceStats');
+  // 달 합계로만 받는 값(구글 기기별 광고·GA4)은 뷰어가 받으면 진행 중인 달을 뺀다 — 네이버 기기별 광고는 어제까지 일별로 쌓아 그대로 쓴다 (기기별 통계 화면과 같음)
+  const live = (mo: string) => !!cutoffDay && mo === THIS_M;
+  const out: XlsxSheet[] = [];
+  if (sheets.includes('devicesAd')) {
+    const set = new Set(months);
+    const map = new Map<string, Metric & { month: string; media: string; device: (typeof DEVICE_KEYS)[number] }>();
+    AD_DEVICE_ROWS.forEach((r) => {
+      if (!set.has(r.month) || (r.media === 'Google' && live(r.month))) return;
+      const k = `${r.month}|${r.media}|${r.device}`;
+      const cur = map.get(k) || { month: r.month, media: r.media, device: r.device, cost: 0, imp: 0, clk: 0, conv: 0 };
+      cur.cost += r.cost;
+      cur.imp += r.imp;
+      cur.clk += r.clk;
+      cur.conv += r.conv;
+      map.set(k, cur);
+    });
+    const list = [...map.values()].sort((a, b) => a.month.localeCompare(b.month) || mediaRank(a.media) - mediaRank(b.media) || DEVICE_KEYS.indexOf(a.device) - DEVICE_KEYS.indexOf(b.device));
+    out.push({
+      name: '기기별 광고',
+      rows: [
+        ['월', '매체', '기기', '광고비', '노출', '클릭', 'CTR (%)', 'CPC', '전환'],
+        ...list.map((m) => [ymLabel(m.month), mediaKo(m.media), DEVICE_LABELS[m.device], round(m.cost), m.imp, m.clk, ctrOf(m.clk, m.imp), cpcOf(m.cost, m.clk), round(m.conv, 2)]),
+      ],
+    });
+  }
+  if (sheets.includes('gaDevices')) {
+    const got = await loadGa4Devices(months, site);
+    const rows: XlsxSheet['rows'] = [['월', '기기', '세션', '견적 완료', '주문 완료']];
+    months.forEach((mo) => {
+      const g = got[mo];
+      if (!g || live(mo) || !Object.keys(g.sessions).length) return;
+      DEVICE_KEYS.forEach((d) => {
+        const sessions = g.sessions[d];
+        if (sessions == null) return;
+        const est = g.conv?.estimate;
+        const ord = g.conv?.order;
+        rows.push([ymLabel(mo), DEVICE_LABELS[d], sessions, est ? est[d] ?? 0 : '', ord ? ord[d] ?? 0 : '']);
+      });
+    });
+    out.push({ name: 'GA4 기기별', rows });
+  }
+  return out;
+}
+
+/** 화면별 통계 시트 — 수집기 웹앱에서 받는다 (화면별 통계 화면과 같은 값, 아이티켓 견적은 광고 인사이트 합산값) */
+async function buildGaPayloadSheets(data: DashboardData, { site, period, sheets, cutoffDay }: AdExportOptions): Promise<XlsxSheet[]> {
+  const [{ loadSitePayload }, { buildGaSheets }] = await Promise.all([import('../analytics/hooks/useDashboardData'), import('../analytics/utils/exportExcel')]);
+  const res = await loadSitePayload(site);
+  if (!res.data) throw new Error(`화면별 통계 데이터를 받지 못했습니다 (${res.error || 'unknown'})`);
+  const months = monthsOfPeriod(Object.keys(res.data.months).filter((m) => m <= THIS_M).sort(), period);
+  let quotes: { monthly: Record<string, number>; daily: Record<string, number> } | null = null;
+  if (site === 'itket' && data.quotes.length) {
+    const stats = quoteStatsOf(data);
+    const monthly: Record<string, number> = {};
+    const daily: Record<string, number> = {};
+    stats.quotes.forEach((r) => (monthly[r.month] = (monthly[r.month] || 0) + r.count));
+    stats.quotesRaw.forEach((r) => {
+      const d = (r.date || '').slice(0, 10);
+      if (d) daily[d] = (daily[d] || 0) + 1;
+    });
+    quotes = { monthly, daily };
+  }
+  return buildGaSheets(res.data, { months, sheets, quotes, cutoffDay });
+}
+
+/** 시트를 만들어 내려받는다 — 파일 이름: 광고인사이트_아이티켓_2026-11.xlsx. 기기·GA4 시트는 고른 경우에만 그 자료를 받는다 */
 export async function exportAdExcel(data: DashboardData, options: AdExportOptions): Promise<void> {
   const tag = options.period === 'all' ? '전체기간' : options.period;
-  await downloadXlsx(`광고인사이트_${SITE_KO[options.site] || options.site}_${tag}.xlsx`, buildAdSheets(data, options));
+  const { sheets } = options;
+  const months = monthsOfPeriod(adExportMonths(data), options.period);
+  const [devices, ga] = await Promise.all([
+    sheets.some((k) => k === 'devicesAd' || k === 'gaDevices') ? buildDeviceSheets(months, options) : Promise.resolve([]),
+    sheets.some((k) => GA_PAYLOAD_SHEETS.includes(k)) ? buildGaPayloadSheets(data, options) : Promise.resolve([]),
+  ]);
+  // 시트 순서: 광고 시트 → 기기별 광고 → GA4 (방문 요약·일별·유입·페이지·상품) → GA4 기기별
+  const gaDevice = devices.filter((s) => s.name.startsWith('GA4'));
+  const adDevice = devices.filter((s) => !s.name.startsWith('GA4'));
+  await downloadXlsx(`광고인사이트_${SITE_KO[options.site] || options.site}_${tag}.xlsx`, [...buildAdSheets(data, options), ...adDevice, ...ga, ...gaDevice]);
 }

@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download } from 'lucide-react';
 import type { DashboardData, SiteId } from '../types/dashboard';
 import { useQuoteStats } from '../hooks/useQuoteStats';
 import { siteQuotesOf } from '../analytics/utils/siteQuotes';
@@ -12,7 +11,6 @@ import { VIEW_TITLES } from '../utils/constants';
 import { analyticsHref } from '../utils/route';
 import { ymLabel } from '../utils/allPeriod';
 import { EmptyState } from '../analytics/components/EmptyState';
-import { ExportModal } from '../analytics/components/ExportModal';
 import { LivePanel } from '../analytics/components/LivePanel';
 import { MonthView } from '../analytics/components/MonthView';
 import { PageAnalysisView } from '../analytics/components/PageAnalysisView';
@@ -157,7 +155,7 @@ interface AnalyticsBodyProps {
 
 /** 받은 데이터로 탭 본문을 그린다 (당월·전월은 5분마다 새로 받는다) */
 const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go, selectedMonth, showYear, onSelectMonth, adData }) => {
-  const { data: gaData, keys, years, latestKey, godoQuotesLoading } = useDashboardData(initial);
+  const { data: gaData, keys, latestKey, godoQuotesLoading } = useDashboardData(initial);
   // 아이티켓 견적은 종합 요약·견적 상세와 같은 합산값으로 바꿔 끼운다 (2026-12-02 사용자 요청: itket·zbyhp·cadkorea 취합). 온코어는 견적 전환이 없다
   const useAdQuotes = site === 'itket' && !!adData && adData.quotes.length > 0;
   const stats = useQuoteStats(useAdQuotes && adData ? adData : NO_QUOTES);
@@ -175,7 +173,6 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
   const [annMetric, setAnnMetric] = useState<MetricKey>('sessions');
   const [shopTab, setShopTab] = useState<ShopTabKey>('goods');
   const [convBy, setConvBy] = useState<ConvByKey>('byMedium');
-  const [exportOpen, setExportOpen] = useState(false);
   // 표의 페이지를 누르면 옆에서 여는 URL 분석 창
   const [drawerQuery, setDrawerQuery] = useState<string | null>(null);
 
@@ -183,7 +180,6 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
   const hasMonth = !!data.months[selectedMonth];
   // URL 분석은 고른 달에 수집본이 없으면 최신 달로 본다
   const pageM = hasMonth ? selectedMonth : latestKey;
-  const sel = showYear ? year : selectedMonth;
 
   const body = (() => {
     if (route.tab === 'page') {
@@ -255,16 +251,7 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
 
   return (
     <>
-      {keys.length > 0 && (
-        <div className="analytics-tools">
-          <Button size="xs" className="btn-analytics-export" data-btn="analytics-export" onClick={() => setExportOpen(true)}>
-            <Download size="0.875rem" aria-hidden="true" />
-            엑셀 내보내기
-          </Button>
-        </div>
-      )}
       {body}
-      <ExportModal isOpen={exportOpen} onClose={() => setExportOpen(false)} data={data} currentSel={sel} keys={keys} years={years} />
       <PageDrawer
         isOpen={!!drawerQuery}
         onClose={() => setDrawerQuery(null)}

@@ -1,246 +1,122 @@
 import type { DashboardPayload } from '../types/analytics';
+import type { XlsxSheet } from '../../utils/xlsx';
 import { metricOf, okM } from './metrics';
 
-export interface ExportFilterOptions {
-  period: string; // '2026-10' or '2026'
-  sheets: {
-    kpi: boolean;
-    daily: boolean;
-    conv: boolean;
-    pages: boolean;
-    goods: boolean;
-  };
+/** 화면별 통계(GA4) 시트 키 */
+export type GaSheetKey = 'gaKpi' | 'gaDaily' | 'gaConv' | 'gaPages' | 'gaGoods';
+
+export interface GaSheetOptions {
+  /** 내보낼 달 ('YYYY-MM', 오래된 순) */
+  months: string[];
+  sheets: string[];
+  /** 견적 실접수 — 달별·날짜별 건수 (아이티켓은 광고 인사이트와 같은 합산값). 없으면 수집기 웹앱의 견적문의 값 */
+  quotes?: { monthly: Record<string, number>; daily: Record<string, number> } | null;
+  /** 진행 중인 달을 어디까지 셌는지 (뷰어는 어제) — 그 뒤 날짜는 빼고, 달 합계로만 받는 값(유입·페이지·상품)은 그 달을 뺀다 */
+  cutoffDay?: string;
 }
 
-export async function exportFilteredExcel(
-  data: DashboardPayload,
-  options: ExportFilterOptions,
-) {
-  const XLSX = await import('xlsx');
-  const { period, sheets } = options;
-  const wb = XLSX.utils.book_new();
+const avgSec = (dur: number, users: number) => (users ? Math.round(dur / users) : 0);
+const mo = (k: string) => `${k.slice(0, 4)}년 ${+k.slice(5)}월`;
 
-  // 1. 연간인 경우 (예: '2026')
-  if (/^\d{4}$/.test(period)) {
-    const year = period;
-    const months = Array.from(
-      { length: 12 },
-      (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`,
-    );
+/**
+ * 화면별 통계(GA4·고도몰) 시트 — 달마다 수집기 웹앱이 준 값 그대로 (추정으로 채우지 않는다).
+ * 여러 달이면 한 시트에 '월' 열을 붙여 달마다 이어 쓴다 (TOP 50 은 달마다의 순위).
+ */
+export function buildGaSheets(data: DashboardPayload, { months, sheets, quotes, cutoffDay }: GaSheetOptions): XlsxSheet[] {
+  const out: XlsxSheet[] = [];
+  const cutM = cutoffDay?.slice(0, 7);
+  const quoteMonth = (k: string) => quotes?.monthly[k] ?? data.godoQuotes?.monthly?.[k];
+  const quoteDay = (d: string) => quotes?.daily[d] ?? data.godoQuotes?.daily?.[d] ?? 0;
+  const signMonth = (k: string) => data.godoSignups?.monthly?.[k];
+  const got = months.filter((k) => okM(data.months, k));
+  /** 달 합계로만 받는 값을 쓸 수 있는 달 — 뷰어는 진행 중인 달(오늘 값이 섞임)을 뺀다 */
+  const closedOk = got.filter((k) => !(cutM && k >= cutM));
 
-    if (sheets.kpi || sheets.daily) {
-      const summaryRows: Array<Array<string | number>> = [
-        ['월', '방문자', '신규 방문자', '세션', '페이지뷰', '회원가입 (실가입)', '견적요청 (실접수)'],
-      ];
-
-      for (const mKey of months) {
-        const m = data.months[mKey];
-        const godoSign = data.godoSignups?.monthly?.[mKey];
-        const godoEst = data.godoQuotes?.monthly?.[mKey];
-
-        if (m && okM(data.months, mKey)) {
-          summaryRows.push([
-            `${+mKey.slice(5)}월`,
-            metricOf(m, 'activeUsers'),
-            metricOf(m, 'newUsers'),
-            metricOf(m, 'sessions'),
-            metricOf(m, 'screenPageViews'),
-            godoSign != null ? godoSign : metricOf(m, 'signups'),
-            godoEst != null ? godoEst : (m.conv?.total?.estimate?.sessions || 0),
-          ]);
-        } else {
-          summaryRows.push([
-            `${+mKey.slice(5)}월`,
-            0,
-            0,
-            0,
-            0,
-            godoSign != null ? godoSign : 0,
-            godoEst != null ? godoEst : 0,
-          ]);
-        }
+  if (sheets.includes('gaKpi')) {
+    const rows: XlsxSheet['rows'] = [['월', '방문자 (일별 합산)', '순 방문자 (월 중복제거)', '신규 방문자', '세션', '페이지뷰', '회원가입 (실가입)', '견적요청 (실접수)', '평균 체류시간(초)']];
+    months.forEach((k) => {
+      const m = okM(data.months, k);
+      if (!m) return void rows.push([mo(k), '미수집', '', '', '', '', signMonth(k) ?? '', quoteMonth(k) ?? '', '']);
+      if (cutM && k === cutM) {
+        // 뷰어 — 일별 값을 마지막 날까지만 더한다 (월 중복제거·체류시간은 달 합계뿐이라 빈칸)
+        const days = (m.daily || []).filter((d) => d.date <= cutoffDay!);
+        const sum = (f: 'activeUsers' | 'newUsers' | 'sessions' | 'screenPageViews') => days.reduce((a, d) => a + (d[f] || 0), 0);
+        rows.push([mo(k), sum('activeUsers'), '', sum('newUsers'), sum('sessions'), sum('screenPageViews'), signMonth(k) ?? '', quoteMonth(k) ?? '', '']);
+        return;
       }
-
-      const ws = XLSX.utils.aoa_to_sheet(summaryRows);
-      XLSX.utils.book_append_sheet(wb, ws, `${year}년_월별요약`);
-    }
-
-    if (wb.SheetNames.length === 0) {
-      alert('선택된 데이터 항목이 없습니다.');
-      return;
-    }
-
-    XLSX.writeFile(wb, `아이티켓_연간실적_${year}.xlsx`);
-    return;
-  }
-
-  // 2. 특정 월인 경우 (예: '2026-10')
-  const m = data.months[period];
-  if (!m) {
-    alert(`${period}의 데이터가 존재하지 않습니다.`);
-    return;
-  }
-
-  // 시트 1: 핵심 지표 요약
-  if (sheets.kpi) {
-    const godoSign = data.godoSignups?.monthly?.[period];
-    const godoEst = data.godoQuotes?.monthly?.[period];
-
-    const kpiRows: Array<Array<string | number>> = [
-      ['지표명', `${period} 실적`, '비고'],
-      ['방문자 (일별 합산)', metricOf(m, 'activeUsers'), '고도몰 통계 기준'],
-      ['순 방문자 (월 중복제거)', m.total.activeUsers, 'GA4 기준'],
-      ['신규 방문자', metricOf(m, 'newUsers'), ''],
-      ['세션', metricOf(m, 'sessions'), ''],
-      ['페이지뷰', metricOf(m, 'screenPageViews'), ''],
-      ['회원가입 (실가입)', godoSign != null ? godoSign : metricOf(m, 'signups'), '고도몰 DB 기준'],
-      ['견적요청 (실접수)', godoEst != null ? godoEst : (m.conv?.total?.estimate?.sessions || 0), '고도몰 DB 기준'],
-      [
-        '평균 체류시간(초)',
-        m.total.activeUsers
-          ? Math.round(m.total.userEngagementDuration / m.total.activeUsers)
-          : 0,
-        '방문자당',
-      ],
-    ];
-    const wsKpi = XLSX.utils.aoa_to_sheet(kpiRows);
-    XLSX.utils.book_append_sheet(wb, wsKpi, '핵심지표');
-  }
-
-  // 시트 2: 일별 추이
-  if (sheets.daily && m.daily && m.daily.length > 0) {
-    const dailyRows: Array<Array<string | number>> = [
-      ['날짜', '방문자', '신규 방문자', '세션', '페이지뷰', '회원가입', '견적요청 (실접수)', '평균 체류시간(초)'],
-    ];
-    for (const d of m.daily) {
-      const signupsVal =
-        (m.signups || []).find((s) => s.date === d.date)?.count || 0;
-      const estVal = data.godoQuotes?.daily?.[d.date] || 0;
-      const avgDur = d.activeUsers
-        ? Math.round(d.userEngagementDuration / d.activeUsers)
-        : 0;
-      dailyRows.push([
-        d.date,
-        d.activeUsers || 0,
-        d.newUsers || 0,
-        d.sessions || 0,
-        d.screenPageViews || 0,
-        signupsVal,
-        estVal,
-        avgDur,
-      ]);
-    }
-    const wsDaily = XLSX.utils.aoa_to_sheet(dailyRows);
-    XLSX.utils.book_append_sheet(wb, wsDaily, '일별추이');
-  }
-
-  // 시트 3: 유입 매체별 전환
-  if (sheets.conv && m.conv && m.sources) {
-    const defs = m.conv.defs || [];
-    const header = [
-      '유입 매체',
-      '세션',
-      '방문자',
-      ...defs.map((d) => d.name),
-      '전체 전환',
-      '전환율(%)',
-    ];
-    const convRows: Array<Array<string | number>> = [header];
-
-    const maps: Record<string, Map<string, number>> = {};
-    for (const d of defs) {
-      maps[d.id] = new Map(
-        (m.conv.byMedium?.[d.id] || []).map((r) => [r.k, r.s]),
-      );
-    }
-
-    for (const src of m.sources) {
-      let totalConv = 0;
-      const convValues: number[] = [];
-      for (const d of defs) {
-        const s = maps[d.id]?.get(src.sessionSourceMedium) || 0;
-        convValues.push(s);
-        totalConv += s;
-      }
-      const rate = src.sessions
-        ? +((totalConv / src.sessions) * 100).toFixed(2)
-        : 0;
-      convRows.push([
-        src.sessionSourceMedium,
-        src.sessions,
-        src.activeUsers,
-        ...convValues,
-        totalConv,
-        rate,
-      ]);
-    }
-    const wsConv = XLSX.utils.aoa_to_sheet(convRows);
-    XLSX.utils.book_append_sheet(wb, wsConv, '유입매체_전환');
-  }
-
-  // 시트 4: 인기 페이지 TOP 50
-  if (sheets.pages && m.pages && m.pages.length > 0) {
-    const pageRows: Array<Array<string | number>> = [
-      ['순위', '페이지 경로', '상품명(매핑)', '조회수', '방문자', '평균 체류시간(초)'],
-    ];
-    m.pages.slice(0, 50).forEach((p, idx) => {
-      const goodsMatch = p.pagePath.match(/[?&]goodsNo=(\d+)/);
-      const goodsName =
-        goodsMatch && data.names?.goods?.[goodsMatch[1]]
-          ? data.names.goods[goodsMatch[1]]
-          : '';
-      const avgDur = p.activeUsers
-        ? Math.round(p.userEngagementDuration / p.activeUsers)
-        : 0;
-      pageRows.push([
-        idx + 1,
-        p.pagePath,
-        goodsName,
-        p.screenPageViews,
-        p.activeUsers,
-        avgDur,
+      if (cutM && k > cutM) return;
+      rows.push([
+        mo(k),
+        metricOf(m, 'activeUsers'),
+        m.total.activeUsers,
+        metricOf(m, 'newUsers'),
+        metricOf(m, 'sessions'),
+        metricOf(m, 'screenPageViews'),
+        signMonth(k) ?? metricOf(m, 'signups'),
+        quoteMonth(k) ?? m.conv?.total?.estimate?.sessions ?? '',
+        avgSec(m.total.userEngagementDuration, m.total.activeUsers),
       ]);
     });
-    const wsPages = XLSX.utils.aoa_to_sheet(pageRows);
-    XLSX.utils.book_append_sheet(wb, wsPages, '인기페이지');
+    out.push({ name: 'GA4 방문 요약', rows });
   }
 
-  // 시트 5: 고도몰 인기 상품 TOP 50
-  if (sheets.goods && m.goods && m.goods.length > 0) {
-    const goodsRows: Array<Array<string | number>> = [
-      ['순위', '상품명', '상품번호', '조회수'],
-    ];
-    m.goods.slice(0, 50).forEach((g, idx) => {
-      const gName = data.names?.goods?.[g.id] || `상품 #${g.id}`;
-      goodsRows.push([idx + 1, gName, g.id, g.views]);
+  if (sheets.includes('gaDaily')) {
+    const rows: XlsxSheet['rows'] = [['날짜', '방문자', '신규 방문자', '세션', '페이지뷰', '회원가입', '견적요청 (실접수)', '평균 체류시간(초)']];
+    got.forEach((k) => {
+      const m = data.months[k];
+      (m.daily || [])
+        .filter((d) => !cutoffDay || d.date <= cutoffDay)
+        .forEach((d) => {
+          rows.push([
+            d.date,
+            d.activeUsers || 0,
+            d.newUsers || 0,
+            d.sessions || 0,
+            d.screenPageViews || 0,
+            (m.signups || []).find((s) => s.date === d.date)?.count || 0,
+            quoteDay(d.date),
+            avgSec(d.userEngagementDuration, d.activeUsers),
+          ]);
+        });
     });
-    const wsGoods = XLSX.utils.aoa_to_sheet(goodsRows);
-    XLSX.utils.book_append_sheet(wb, wsGoods, '인기상품');
+    out.push({ name: 'GA4 일별 추이', rows });
   }
 
-  if (wb.SheetNames.length === 0) {
-    alert('선택된 데이터 시트가 없습니다. 최소 1개 이상의 항목을 선택해 주세요.');
-    return;
+  if (sheets.includes('gaConv')) {
+    // 전환 이름은 달마다 같지 않을 수 있어 모든 달의 이름을 모아 열로 둔다
+    const defs = [...new Map(closedOk.flatMap((k) => data.months[k].conv?.defs || []).map((d) => [d.id, d])).values()];
+    const rows: XlsxSheet['rows'] = [['월', '유입 매체', '세션', '방문자', ...defs.map((d) => d.name), '전체 전환', '전환율(%)']];
+    closedOk.forEach((k) => {
+      const m = data.months[k];
+      if (!m.conv || !m.sources) return;
+      const maps = Object.fromEntries(defs.map((d) => [d.id, new Map((m.conv?.byMedium?.[d.id] || []).map((r) => [r.k, r.s]))]));
+      m.sources.forEach((src) => {
+        const vals = defs.map((d) => maps[d.id]?.get(src.sessionSourceMedium) || 0);
+        const total = vals.reduce((a, n) => a + n, 0);
+        rows.push([mo(k), src.sessionSourceMedium, src.sessions, src.activeUsers, ...vals, total, src.sessions ? +((total / src.sessions) * 100).toFixed(2) : 0]);
+      });
+    });
+    out.push({ name: 'GA4 유입 매체·전환', rows });
   }
 
-  XLSX.writeFile(wb, `아이티켓_실적분석_${period}.xlsx`);
-}
+  if (sheets.includes('gaPages')) {
+    const rows: XlsxSheet['rows'] = [['월', '순위', '페이지 경로', '상품명(매핑)', '조회수', '방문자', '평균 체류시간(초)']];
+    closedOk.forEach((k) => {
+      (data.months[k].pages || []).slice(0, 50).forEach((p, i) => {
+        const no = p.pagePath.match(/[?&]goodsNo=(\d+)/)?.[1];
+        rows.push([mo(k), i + 1, p.pagePath, (no && data.names?.goods?.[no]) || '', p.screenPageViews, p.activeUsers, avgSec(p.userEngagementDuration, p.activeUsers)]);
+      });
+    });
+    out.push({ name: 'GA4 인기 페이지', rows });
+  }
 
-export function exportDashboardExcel(
-  data: DashboardPayload,
-  period: string,
-  _isPage?: boolean,
-  _pageQ?: string,
-  _pageM?: string,
-) {
-  exportFilteredExcel(data, {
-    period,
-    sheets: {
-      kpi: true,
-      daily: true,
-      conv: true,
-      pages: true,
-      goods: true,
-    },
-  });
+  if (sheets.includes('gaGoods')) {
+    const rows: XlsxSheet['rows'] = [['월', '순위', '상품명', '상품번호', '조회수']];
+    closedOk.forEach((k) => {
+      (data.months[k].goods || []).slice(0, 50).forEach((g, i) => rows.push([mo(k), i + 1, data.names?.goods?.[g.id] || `상품 #${g.id}`, g.id, g.views]));
+    });
+    out.push({ name: 'GA4 조회 상품', rows });
+  }
+
+  return out;
 }
