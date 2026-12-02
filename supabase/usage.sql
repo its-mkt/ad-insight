@@ -280,10 +280,12 @@ grant execute on function public.usage_gw_last() to service_role;
 
 
 -- 3. 조회 — 로그인한 계정만. p_exclude_logged_in 이면 한 번이라도 로그인했던 기기(관리자)는 뺀다
-create or replace function public.usage_stats(
+-- 조회 본체 (2026-12-02 분리) — 권한 확인 없이 계산만 한다. service_role(서버 함수)과 아래 usage_stats 만 부른다
+create or replace function public.usage_stats_core(
   p_from date,
   p_to date,
-  p_exclude_logged_in boolean default false
+  p_exclude_logged_in boolean,
+  p_accounts boolean
 ) returns json
 language plpgsql
 stable
@@ -293,10 +295,6 @@ as $$
 declare
   v_result json;
 begin
-  if auth.uid() is null then
-    raise exception 'login required' using errcode = '42501';
-  end if;
-
   -- 같은 날 같은 브라우저(device_id)는 기기 키를 하나로 고정한다
   -- (하루 중 IP 가 바뀌거나 창을 다른 모니터로 옮겨 화면 크기가 달라져도 1회)
   with dkey as (
@@ -389,7 +387,7 @@ begin
     'category_since', (select min(visit_date) from public.usage_category_daily),
     -- 계정별 이용 — 관리자만 받는다 (그 외 계정은 null). 이름·회사·팀은 가입 때 넣은 정보
     -- 그룹웨어 계정(usage_gw_daily)도 함께 — 아이디는 'gw:아이디', 이메일 칸은 '그룹웨어 · 아이디', 회사·팀은 빈칸
-    'accounts', case when public.usage_is_admin() then coalesce((
+    'accounts', case when p_accounts then coalesce((
       with ud as (
         select visit_date, user_id::text as uid, view, pageviews, active_seconds, last_at
         from public.usage_user_daily
@@ -436,10 +434,32 @@ begin
         group by x.uid, au.email, au.raw_user_meta_data, gl.name, gl.company, gl.team, gl.position
       ) a
     ), '[]'::json) end,
-    'account_since', case when public.usage_is_admin() then least((select min(visit_date) from public.usage_user_daily), (select min(visit_date) from public.usage_gw_daily)) end
+    'account_since', case when p_accounts then least((select min(visit_date) from public.usage_user_daily), (select min(visit_date) from public.usage_gw_daily)) end
   ) into v_result;
 
   return v_result;
+end;
+$$;
+
+revoke all on function public.usage_stats_core(date, date, boolean, boolean) from public, anon, authenticated;
+grant execute on function public.usage_stats_core(date, date, boolean, boolean) to service_role;
+
+-- 로그인한 계정용 — 계정별(accounts)은 usage_admins 에 있는 관리자만. 그룹웨어 운영자는 서버 함수 usage-gw(action stats)가 usage_stats_core 를 부른다
+create or replace function public.usage_stats(
+  p_from date,
+  p_to date,
+  p_exclude_logged_in boolean default false
+) returns json
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'login required' using errcode = '42501';
+  end if;
+  return public.usage_stats_core(p_from, p_to, p_exclude_logged_in, public.usage_is_admin());
 end;
 $$;
 

@@ -29,6 +29,16 @@ const cors = (origin: string | null): Record<string, string> => ({
 
 const reply = (status: number, origin: string | null, body: string | null = null) => new Response(status === 204 ? null : body, { status, headers: cors(origin) });
 
+/** 웹앱 whoami 가 판정한 등급 (admin·manager·member·guest·invalid …), 확인 실패면 null */
+async function whoamiRole(token: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${WHOAMI_URL}?whoami=1&access_token=${encodeURIComponent(token)}`);
+    return String(((await res.json()) as { role?: string }).role || '');
+  } catch {
+    return null;
+  }
+}
+
 /** 열람 토큰이 유효하면 그룹웨어 아이디, 아니면 null */
 async function gwIdOf(token: string): Promise<string | null> {
   const m = TOKEN_RE.exec(token);
@@ -59,6 +69,8 @@ Deno.serve(async (req: Request) => {
   let body: {
     action?: unknown;
     token?: unknown;
+    from?: unknown;
+    to?: unknown;
     name?: unknown;
     company?: unknown;
     team?: unknown;
@@ -73,16 +85,22 @@ Deno.serve(async (req: Request) => {
     return reply(400, origin);
   }
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  // 이용 현황 — cafe24 의 그룹웨어 운영자는 Supabase 로그인이 없어 여기서 받는다 (계정별 포함). 최고 관리자·관리자(웹앱 whoami)만
+  if (body.action === 'stats') {
+    const role = await whoamiRole(String(body.token || ''));
+    if (role === null) return reply(502, origin);
+    if (role !== 'admin' && role !== 'manager') return reply(403, origin);
+    const day = /^\d{4}-\d{2}-\d{2}$/;
+    const from = String(body.from || ''), to = String(body.to || '');
+    if (!day.test(from) || !day.test(to)) return reply(400, origin);
+    const { data, error } = await db.rpc('usage_stats_core', { p_from: from, p_to: to, p_exclude_logged_in: false, p_accounts: true });
+    if (error) return reply(500, origin);
+    return new Response(JSON.stringify(data ?? {}), { status: 200, headers: { ...cors(origin), 'Content-Type': 'application/json' } });
+  }
   // 계정 관리 화면 — 그룹웨어 아이디별 마지막 접속. 최고 관리자·관리자(웹앱 whoami)만 받는다
   if (body.action === 'last') {
-    const token = String(body.token || '');
-    let role = '';
-    try {
-      const res = await fetch(`${WHOAMI_URL}?whoami=1&access_token=${encodeURIComponent(token)}`);
-      role = String(((await res.json()) as { role?: string }).role || '');
-    } catch {
-      return reply(502, origin);
-    }
+    const role = await whoamiRole(String(body.token || ''));
+    if (role === null) return reply(502, origin);
     if (role !== 'admin' && role !== 'manager') return reply(403, origin);
     const { data, error } = await db.rpc('usage_gw_last');
     if (error) return reply(500, origin);
