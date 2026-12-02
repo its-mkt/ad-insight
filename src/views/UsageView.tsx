@@ -323,9 +323,9 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                 <table className="its-table-hover usage-table usage-accounts">
                   <colgroup>
                     <col className="col-us-name" />
-                    <col />
+                    <col className="col-us-id" />
                     <col className="col-us-company" />
-                    <col className="col-us-team" />
+                    <col />
                     <col className="col-us-role" />
                     <col className="col-us-count" />
                     <col className="col-us-count" />

@@ -2315,18 +2315,19 @@ td > .its-empty {
   }
 }
 
-// 계정별 이용 — 담당자·아이디·회사·부서·등급 칸. 아이디(이메일)는 남는 폭을 쓰고, 글자가 넘치면 말줄임 (마우스를 올리면 전체)
+// 계정별 이용 — 담당자·아이디·회사·부서·등급 칸. 부서는 남는 폭을 쓰고(그룹웨어 부서명이 길다), 글자가 넘치면 말줄임 (마우스를 올리면 전체)
 .usage-table.usage-accounts {
-  min-width: 62rem;
+  min-width: 70rem;
 
   .col-us-name {
-    width: 7rem;
+    width: 8rem;
+  }
+  // 이메일(itsmkt1307@gmail.com)이 다 들어가는 폭
+  .col-us-id {
+    width: 13rem;
   }
   .col-us-company {
-    width: 7rem;
-  }
-  .col-us-team {
-    width: 6rem;
+    width: 10rem;
   }
   .col-us-role {
     width: 5rem;
