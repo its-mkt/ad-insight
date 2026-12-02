@@ -19,7 +19,7 @@ interface HeaderProps {
   onLogin: () => void;
   /** 헤더 검색 버튼 → 검색창 */
   onSearch: () => void;
-  /** 헤더 엑셀 내보내기 버튼 → 내보내기 창 (없으면 버튼을 두지 않는다 — 설정·운영 화면, 로그인 전) */
+  /** 헤더 내보내기(엑셀·PDF) 버튼 → 내보내기 창 (없으면 버튼을 두지 않는다 — 설정·운영 화면, 로그인 전) */
   onExport?: () => void;
 }
 
@@ -44,7 +44,7 @@ export const Header: React.FC<HeaderProps> = ({ title, titleDetail, titleAction,
     actions={
       <>
         {onExport && (
-          <Button iconOnly icon={Download} className="btn-export" id="btn-export" data-btn="export-excel" aria-label="엑셀 내보내기" title="엑셀 내보내기" onClick={onExport} />
+          <Button iconOnly icon={Download} className="btn-export" id="btn-export" data-btn="export-excel" aria-label="내보내기 (엑셀·PDF)" title="내보내기 (엑셀·PDF)" onClick={onExport} />
         )}
         <Button iconOnly icon={Search} className="btn-search" id="btn-search" data-btn="search" aria-label="검색" title="검색 (Ctrl+K)" onClick={onSearch} />
         {/* 헤더 프로필 & 로그인 유도 버튼 (맨 오른쪽) */}
