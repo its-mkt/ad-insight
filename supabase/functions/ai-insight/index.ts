@@ -97,9 +97,12 @@ const json = (body: unknown, status: number, origin: string | null) =>
 
 /** 로그인 토큰이 유효하고, 수집기 웹앱이 승인 회원으로 보는지 */
 async function canView(token: string): Promise<boolean> {
-  const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!);
-  const { data, error } = await sb.auth.getUser(token);
-  if (error || !data.user) return false;
+  // cafe24 화면(그룹웨어 로그인)의 열람 토큰은 Supabase 계정이 아니다 — 서명 확인은 웹앱 whoami 가 한다
+  if (!token.startsWith('gw.')) {
+    const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!);
+    const { data, error } = await sb.auth.getUser(token);
+    if (error || !data.user) return false;
+  }
   try {
     const url = `${WHOAMI_URL}${WHOAMI_URL.includes('?') ? '&' : '?'}whoami=1&access_token=${encodeURIComponent(token)}`;
     const res = await fetch(url);

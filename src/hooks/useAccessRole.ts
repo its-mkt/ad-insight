@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { type AccessRole, currentAccessToken, fetchAccessRole, prefetchDashboardData } from '../lib/access';
 import { readRoleCache, writeRoleCache } from '../lib/roleCache';
+import { GW_AUTH, goGroupwareLogin } from '../lib/gwAuth';
 
 /**
  * 계정이 바뀌거나 다시 확인을 요청하면 열람 권한을 웹앱에 묻는다 (토큰 갱신처럼 계정이 그대로면 묻지 않는다).
@@ -48,7 +49,8 @@ export function useAccessRole(sessionLoading: boolean, userKey: string, roleTick
       .then((next) => {
         if (!alive) return;
         // 만료된 로그인은 지우고 로그인 화면으로 (setTimeout: 인증 콜백 안에서 Supabase 를 다시 부르면 멈출 수 있다)
-        if (next === 'invalid') setTimeout(() => supabase.auth.signOut(), 0);
+        // cafe24 빌드는 그룹웨어 로그인을 다시 받는다
+        if (next === 'invalid') setTimeout(() => (GW_AUTH && uid.startsWith('gw:') ? goGroupwareLogin() : supabase.auth.signOut()), 0);
         // 확인에 실패(null)했는데 기억한 권한이 있으면 그대로 둔다 — 웹앱 일시 장애로 잠기지 않게
         if (next === null && remembered) return;
         setRole(next);

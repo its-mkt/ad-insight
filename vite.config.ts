@@ -90,6 +90,63 @@ ErrorDocument 404 ${base}index.html
 </IfModule>
 `;
 
+/**
+ * cafe24 빌드는 앱 로그인(Supabase) 대신 그룹웨어 로그인으로 연다 (2026-12-02 사용자 결정).
+ * 화면은 같은 서버의 gw-auth.php 에서 그룹웨어 세션으로 서명된 열람 토큰을 받고, 데이터 웹앱이 그 서명을 확인한다
+ */
+const GW_AUTH = APP_BASE.startsWith('/its/');
+
+/**
+ * 그룹웨어 세션 확인 PHP — 그룹웨어 로그인(/its2/lib/login.php)이 서버 세션에 남기는 ITS_USERID 를 보고(쿠키만으로는 믿지 않는다),
+ * 로그인했으면 12시간짜리 열람 토큰(gw.아이디.만료.서명)을 준다. 서명 비밀값은 웹 폴더 밖 ad-insight-gw-secret.php 에 둔다 (저장소에 넣지 않음).
+ * ?verify=토큰 은 수집기 웹앱이 토큰이 진짜인지 묻는 곳 — 비밀값을 웹앱에 나눠 두지 않으려고 서명 확인은 여기서만 한다.
+ * 그룹웨어 서버가 옛 PHP(5.x)라 http_response_code·?? 같은 새 문법을 쓰지 않는다
+ */
+const GW_AUTH_PHP = `<?php
+// vite build 가 만든다 (vite.config.ts) — 그룹웨어 로그인 확인 후 광고 인사이트 열람 토큰 발급
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+function gwSecret() {
+  $f = dirname($_SERVER['DOCUMENT_ROOT']) . '/ad-insight-gw-secret.php';
+  $s = file_exists($f) ? include $f : '';
+  return (is_string($s) && strlen($s) >= 32) ? $s : '';
+}
+// 수집기 웹앱의 토큰 확인 — {"ok":true,"id":"…"} 또는 {"ok":false}
+if (isset($_GET['verify'])) {
+  $t = (string) $_GET['verify'];
+  $secret = gwSecret();
+  $ok = false;
+  if ($secret !== '' && preg_match('/^gw\.([a-z0-9_]{2,30})\.(\d{9,11})\.([0-9a-f]{64})$/', $t, $m) && (int) $m[2] > time()) {
+    $ok = hash_hmac('sha256', $m[1] . '.' . $m[2], $secret) === $m[3];
+  }
+  echo $ok ? json_encode(array('ok' => true, 'id' => $m[1], 'exp' => (int) $m[2])) : '{"ok":false}';
+  exit;
+}
+session_start();
+$id = isset($_SESSION['ITS_USERID']) ? (string) $_SESSION['ITS_USERID'] : '';
+$cookieId = isset($_COOKIE['ITS_ID']) ? (string) $_COOKIE['ITS_ID'] : '';
+if ($id === '' || strtolower($cookieId) !== strtolower($id) || !preg_match('/^[A-Za-z0-9_]{2,30}$/', $id)) {
+  header('HTTP/1.1 401 Unauthorized');
+  echo '{"error":"login_required","login":"/its2/login.php"}';
+  exit;
+}
+$secret = gwSecret();
+if ($secret === '') {
+  header('HTTP/1.1 500 Internal Server Error');
+  echo '{"error":"not_configured"}';
+  exit;
+}
+$id = strtolower($id);
+$exp = time() + 12 * 3600;
+$sig = hash_hmac('sha256', $id . '.' . $exp, $secret);
+$name = isset($_SESSION['ITS_USERNAME']) ? (string) $_SESSION['ITS_USERNAME'] : '';
+if ($name !== '' && function_exists('iconv')) {
+  $u = @iconv('EUC-KR', 'UTF-8//IGNORE', $name);
+  if ($u !== false) $name = $u;
+}
+echo json_encode(array('id' => $id, 'name' => $name, 'exp' => $exp, 'token' => 'gw.' . $id . '.' . $exp . '.' . $sig));
+`;
+
 export default defineConfig(({ command }) => ({
   // 배포 주소가 공용 도메인 아래 경로(https://its.itket.com/ad-insight/)라 파일을 그 경로 기준으로 찾는다.
   // 화면 주소가 /ad-insight/itket/quotes 처럼 깊어져도 같다. 개발 서버도 같은 경로(localhost:2000/ad-insight/)로 연다
@@ -98,6 +155,7 @@ export default defineConfig(({ command }) => ({
   define: {
     __APP_RELEASE__: JSON.stringify(command === 'serve' ? `${release.tag}-dev` : release.tag),
     __APP_COMMIT__: JSON.stringify(release.commit),
+    __GW_AUTH__: JSON.stringify(GW_AUTH),
   },
   css: {
     postcss: { plugins: [hoverOnlyOnPointerDevices] },
@@ -145,6 +203,7 @@ export default defineConfig(({ command }) => ({
         if (fs.existsSync(indexHtml)) fs.copyFileSync(indexHtml, path.resolve(__dirname, 'dist/404.html'));
         // cafe24(Apache)는 404.html 대신 .htaccess 로 같은 일을 한다
         if (process.env.APP_BASE) fs.writeFileSync(path.resolve(__dirname, 'dist/.htaccess'), htaccessOf(APP_BASE));
+        if (GW_AUTH) fs.writeFileSync(path.resolve(__dirname, 'dist/gw-auth.php'), GW_AUTH_PHP);
       },
     },
   ],
