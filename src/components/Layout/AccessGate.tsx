@@ -243,6 +243,18 @@ export const AccessGate: React.FC<{ children: React.ReactNode }> = ({ children }
         </GateCard>
       );
     }
+    // 계정 관리에서 차단한 그룹웨어 직원 — 그룹웨어 로그인은 됐지만 열람할 수 없다
+    if (isSignedIn && role === 'revoked') {
+      return (
+        <GateCard icon={<ShieldOff size="1.25rem" aria-hidden="true" />} title="열람 권한이 없습니다" desc="관리자가 이 그룹웨어 계정의 광고 인사이트 열람을 막았습니다. 필요하면 마케팅팀에 문의해 주세요.">
+          <p className="gate-switch">
+            <Button variant="link" type="button" data-btn="gate-admin-login" onClick={() => setTab('signup')}>
+              관리자 로그인
+            </Button>
+          </p>
+        </GateCard>
+      );
+    }
     return (
       <GateCard icon={<ShieldOff size="1.25rem" aria-hidden="true" />} title="그룹웨어 로그인을 확인하지 못했습니다" desc="그룹웨어에 다시 로그인한 뒤 이 주소를 열어 주세요.">
         <Button variant="primary" type="button" className="btn-login" data-btn="gw-login" onClick={goGroupwareLogin}>

@@ -49,7 +49,12 @@ const ROLE_OPTIONS: DropdownOption<MemberRole>[] = [
  * 승인·거절·해제는 상태 칸의 두 칸 토글(승인 / 해제·거절)로 바꾸고 (2026-11-19 사용자 요청 — 뱃지 드롭다운 대신), 비밀번호 안내·소유자 넘기기·삭제는 줄 끝 설정 버튼 메뉴에 둔다 — 삭제는 메뉴에서 한 번 더 눌러 확인한 뒤 명단(과 로그인 계정)에서 지운다
  * 등급(일반·관리자) 변경과 삭제는 최고 관리자만, 관리자는 일반 계정의 승인·거절·해제만 한다 (웹앱도 같은 규칙으로 막는다)
  */
-export const MemberApprovals: React.FC = () => {
+interface MemberApprovalsProps {
+  /** 카드 제목 (기본 '가입 요청·열람 권한', cafe24 그룹웨어 화면은 '관리자 로그인 계정') */
+  title?: string;
+}
+
+export const MemberApprovals: React.FC<MemberApprovalsProps> = ({ title = '가입 요청·열람 권한' }) => {
   const { rows, error, busy, pending, refreshing, checkedAt } = useMembers();
   const { isSuperAdmin, user } = useAuth();
   const myEmail = (user?.email || '').toLowerCase();
@@ -63,7 +68,7 @@ export const MemberApprovals: React.FC = () => {
   return (
     <Card
       name="members"
-      title="가입 요청·열람 권한"
+      title={title}
       subtitle={rows ? `승인 대기 ${pending}건 · 전체 ${rows.length}명${checkedAt ? ` · ${checkedAt} 기준` : ''}` : undefined}
       tools={
         // 받는 동안 아이콘이 돌고 다시 누를 수 없다 — 끝나면 제목 줄의 '○○:○○ 기준'이 바뀐다

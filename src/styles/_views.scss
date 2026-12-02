@@ -1248,6 +1248,37 @@ tr.kw-more-row td {
     white-space: nowrap;
   }
 
+  // 그룹웨어 직원 표 (계정 관리, cafe24) — 계정 표 모양을 그대로 쓰고 열 구성만 다르다
+  .gw-members-filter {
+    max-width: 16rem;
+    margin-bottom: 0.75rem;
+  }
+  .member-table.gw-member-table {
+    min-width: 48rem;
+    .col-gw-name {
+      width: 18%; // 이니셜 동그라미 + 이름 + 직급
+    }
+    .col-gw-id {
+      width: 13%;
+    }
+    .col-gw-company {
+      width: 16%;
+    }
+    .col-gw-team {
+      width: 17%;
+    }
+    .col-gw-last {
+      width: 18%;
+    }
+    .col-gw-role {
+      width: 18%;
+    }
+    // 차단한 직원은 흐리게
+    tr.is-blocked td:not(:last-child) {
+      color: var(--sub);
+    }
+  }
+
   // 승인·거절·해제·삭제는 설정 버튼 메뉴(ActionMenu)로 — 다른 칸처럼 왼쪽에 맞춘다
   // 계정 표 — 불러오기 전(자리표시)·후, 상태·등급이 바뀌어도 열 너비가 그대로이게 고정한다
   // 소속·이메일은 너비를 주지 않아 남는 폭을 나눠 쓴다
