@@ -23,8 +23,8 @@ interface SearchKeywordTableProps {
 
 /** 검색 결과 '키워드' 탭의 표 */
 export const SearchKeywordTable: React.FC<SearchKeywordTableProps> = ({ keywords, limit, sortKey: kKey, order: kOrd, onSort: kSort }) => (
-  <div className="tw">
-    <table className="stk" id="tbSearchKeywords">
+  <div className="its-table-wrap">
+    <table className="its-table-hover" id="tbSearchKeywords">
       <colgroup>
         <col className="col-skw-name" />
         {KEYWORD_COLS.map((c) => (
@@ -35,7 +35,7 @@ export const SearchKeywordTable: React.FC<SearchKeywordTableProps> = ({ keywords
         <tr>
           <Th>키워드</Th>
           {KEYWORD_COLS.map((c) => (
-            <SortableTh key={c.key} className="n" sortKey={c.key} activeKey={kKey} order={kOrd} onSort={kSort}>
+            <SortableTh key={c.key} className="its-num" sortKey={c.key} activeKey={kKey} order={kOrd} onSort={kSort}>
               {c.label}
             </SortableTh>
           ))}

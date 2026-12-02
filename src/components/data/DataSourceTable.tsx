@@ -36,8 +36,8 @@ export const DataSourceTable: React.FC<DataSourceTableProps> = ({ sourceRows, lo
           키워드 <small>SA</small> / 배너 <small>DA</small>
         </span>
       </div>
-      <div className="tw">
-        <table className="stk data-tbl">
+      <div className="its-table-wrap">
+        <table className="its-table-hover data-tbl">
           <colgroup>
             <col className="col-d-name" />
             <col />
@@ -47,7 +47,7 @@ export const DataSourceTable: React.FC<DataSourceTableProps> = ({ sourceRows, lo
             <tr>
               <Th>소스</Th>
               <Th>수집 방식 · 현재 적재량</Th>
-              <Th className="c">상태</Th>
+              <Th className="its-center">상태</Th>
             </tr>
           </thead>
           <tbody>
@@ -55,15 +55,15 @@ export const DataSourceTable: React.FC<DataSourceTableProps> = ({ sourceRows, lo
               <tr key={idx}>
                 <td>
                   <MediaPill media={row.media} variant={row.variant} /> {row.titleSuffix}
-                  <div className="sub-t">{row.desc}</div>
+                  <div className="its-sub">{row.desc}</div>
                 </td>
                 <td>
                   <div>{row.method}</div>
-                  <div className="sub-t">{loading ? <SkelBar w="14rem" h="0.75rem" /> : row.liveSummary}</div>
+                  <div className="its-sub">{loading ? <SkelBar width="14rem" height="0.75rem" /> : row.liveSummary}</div>
                 </td>
-                <td className="c">
+                <td className="its-center">
                   {loading ? (
-                    <SkelBar w="4.5rem" h="1.25rem" />
+                    <SkelBar width="4.5rem" height="1.25rem" />
                   ) : (
                     <StatusBadge size="sm" level={row.statusCls as StatusLevel}>{row.statusLabel}</StatusBadge>
                   )}

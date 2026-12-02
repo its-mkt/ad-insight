@@ -453,7 +453,7 @@ export const DevLoginButton: React.FC<{ /** 로그인한 뒤 부른다 */ onDone
   return (
     <button
       type="button"
-      className="btn btn-dev-login"
+      className="its-btn btn-dev-login"
       data-btn="dev-login"
       onClick={() => {
         loginAsDevAdmin();

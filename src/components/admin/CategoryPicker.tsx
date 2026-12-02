@@ -78,7 +78,7 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
       <Dropdown
         className={cls}
         fixedMenu
-        ariaLabel="1차 카테고리 선택"
+        aria-label="1차 카테고리 선택"
         value={cat1}
         options={cat1Options}
         onChange={(v) => onChange(v)}
@@ -86,7 +86,7 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
       <Dropdown
         className={cls}
         fixedMenu
-        ariaLabel="2차 카테고리 선택"
+        aria-label="2차 카테고리 선택"
         value={cat2}
         disabled={!node || cat2List.length === 0}
         options={cat2Options}

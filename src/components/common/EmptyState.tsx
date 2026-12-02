@@ -1,27 +1,9 @@
 import React from 'react';
+import { EmptyState as ItsEmptyState, type EmptyStateProps } from '@its-mkt/its-ui';
 
-export interface EmptyStateProps {
-  message?: React.ReactNode;
-  subMessage?: React.ReactNode;
-  className?: string;
-  style?: React.CSSProperties;
-}
+export type { EmptyStateProps };
 
-export const EmptyState: React.FC<EmptyStateProps> = ({
-  message = '취합된 데이터가 없습니다.',
-  subMessage,
-  className = '',
-  style,
-}) => {
-  return (
-    <div className={`empty ${className}`.trim()} style={style}>
-      {message}
-      {subMessage && (
-        <>
-          <br />
-          <small className="muted">{subMessage}</small>
-        </>
-      )}
-    </div>
-  );
-};
+/** its-ui EmptyState — 기본 문구만 이 서비스 문구("취합된 데이터가 없습니다.")로 둔다 */
+export const EmptyState: React.FC<EmptyStateProps> = ({ message = '취합된 데이터가 없습니다.', ...rest }) => (
+  <ItsEmptyState message={message} {...rest} />
+);

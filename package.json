@@ -8,11 +8,13 @@
     "build": "node scripts/check-gas.mjs && tsc -b && vite build",
     "check:gas": "node scripts/check-gas.mjs",
     "preview": "vite preview",
+    "deploy:cafe24": "node scripts/deploy-cafe24.mjs",
     "verify": "node scripts/verify-sync.mjs",
     "verify:sync": "node scripts/verify-sync.mjs --write",
     "sync:gfa": "node scripts/sync-gfa.js"
   },
   "dependencies": {
+    "@its-mkt/its-ui": "^1.2.0",
     "@supabase/supabase-js": "^2.118.0",
     "lucide-react": "^1.61.0",
     "react": "^19.0.0",
@@ -24,6 +26,7 @@
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
     "sass": "^1.83.0",
+    "ssh2-sftp-client": "^12",
     "typescript": "~5.7.2",
     "vite": "^6.0.5"
   }

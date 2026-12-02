@@ -5,6 +5,12 @@
 화면·표·차트를 만들거나 고칠 때는 **`src/components/common/` 의 공용 컴포넌트를 먼저 쓴다.**
 같은 모양의 마크업(`<div className="…">` 직접 작성)을 새로 복사해 넣지 않는다.
 
+### its-ui 기반 (2026-12-02)
+- 공용 컴포넌트의 원본은 사내 라이브러리 **its-ui** (`@its-mkt/its-ui`, 문서 https://its.itket.com/its-ui/) 다. `common/*.tsx`·`charts/*.tsx` 는 대부분 its-ui 를 다시 내보내는 얇은 파일이고, 화면은 계속 `common/` 에서 가져온다
+- 클래스는 its-ui 이름(`.its-card` · `.its-btn` · `.its-kpi-card` 등)을 쓴다. 옛 이름(`.card` · `.btn` · `.kpi`)과의 대응은 its-ui 저장소의 `docs/classMap.ts` (`C:\0.Project\its-ui\docs\classMap.ts`)
+- 색·크기 토큰의 원본은 `--its-*` 이고 `_variables.scss` 의 `--acc` 등은 별칭이다. 기본 모양은 its-ui 스타일에 두고, 프로젝트 SCSS 에는 이 서비스에만 필요한 덮어쓰기만 둔다
+- 여러 서비스가 함께 쓸 만한 범용 컴포넌트·수정은 이 프로젝트에 만들지 말고 its-ui 에 넣고 버전을 올린다
+
 ### 작업 순서
 1. 만들기 전에 아래 표와 `src/components/common/`, `src/components/charts/` 를 먼저 확인한다
 2. 맞는 컴포넌트가 있으면 그대로 쓰고, 모자라면 **props 를 추가해 확장**한다 (기존 사용처의 DOM·클래스는 바꾸지 않는다)
@@ -16,6 +22,7 @@
 
 | 만들려는 것 | 쓸 것 |
 |---|---|
+| 앱 전체 틀 (헤더·사이드바·휴대폰 서랍) | its-ui `AppShell` + `Layout/Header`(`AppHeader`)·`Layout/Sidebar`(`AppSidebar`·`NavSection`·`NavItem`) — 서랍 열기·닫기·스크롤 잠금은 `AppShell` 이 맡는다 |
 | 화면 바깥 틀 (`view on`) | `View` (`name`, `title`) |
 | 화면 제목·설명 | `ViewHeader`, 출처 줄 `SecSrc` |
 | 화면 위 "※ 기준·집계 방식" 안내 | `ViewNote` |
@@ -53,13 +60,15 @@
 | 아이콘 + 굵은 이름 + 흐린 보조 글자 한 줄 (매체 이름 칸 등) | `IconLabel` (`icon`, `title`, `sub`, `lead`) — 펼침 줄이면 `GroupAccordionRow` |
 | 표 펼침 줄 앞 화살표(›) | `AccordionChevron` (`open`, `variant`, `placeholder`) — `ChevronRight` 를 직접 쓰지 않는다 |
 | 월별 표 한 줄 / 월 머리글 | `MonthRow`, `MonthHeadCells` |
-| 빈 상태 | `EmptyState` (`message`, `subMessage`) — 표 안 한 줄이면 `EmptyRow` (`colSpan`, `common/TableRows`) |
+| 빈 상태 | `EmptyState` (`message`, `description`) — 표 안 한 줄이면 `EmptyRow` (`colSpan`, `common/TableRows`) |
 | 로딩 자리표시 | `SkelBar`, `SkelRows`, `SkelTable`, `SkeletonView` — 화면 안에서 값을 받는 동안은 KPI 칸 `SkelKpi` · 차트 카드 `SkelChartCard` · 막대 목록 `SkelList` (글자 "…"·"불러오는 중"·"수집 전"으로 대신하지 않는다) |
 | 표 줄 끝 설정(톱니) 버튼 + 할 일 메뉴 (승인·해제·삭제 등, 위험 항목은 두 번 눌러 실행) | `ActionMenu` (`items`, `ariaLabel`, `icon`, `align`, 항목 `danger`·`confirmLabel`) — 줄마다 버튼을 늘어놓지 않는다 |
 | 알림 박스 | `Notice` |
 | KPI 아래 자동 인사이트(요약·확대·축소 추천) | `InsightPanel` (`name`, `items`, `basis`, `foot`, Claude 분석은 `aiPage`, 함께 보낼 화면 수치는 `aiData`, 끝난 기간은 `aiClosed`(`isClosedAiPeriod`)(`utils/aiFacts`, 고객 정보·담당자 이름 금지) — 서버 함수 `supabase/functions/ai-insight`) — 문장은 `utils/insights` (`summaryInsight`·`categoryInsights`·`keywordInsights`·`mediaInsights`·`quoteInsights`), 화면에서 문장을 직접 만들지 않는다 |
 | 저장·승인 등 결과 알림 (헤더 아래 가운데, 성공은 3초 뒤 자동 닫힘) | `showToast(message, tone)` (`common/Toast`, 자리는 App 의 `ToastHost`) — 계속 보여야 하는 경고는 `Notice` |
 | 화면 위에 띄우는 창 (흐린 바탕·닫기·Esc) | `Modal` (`open`, `onClose`, `labelledBy`, `className`) — 로그인 창·내 계정 설정 |
+| 실행 전에 한 번 더 묻는 창 (되돌리기·등급 바꾸기 등) | `ConfirmDialog` (`common/ConfirmDialog`, `title`·`description`·`confirmLabel`·`danger`, `onConfirm` 이 Promise 면 끝날 때까지 기다림) — 브라우저 `confirm()` 을 쓰지 않는다 |
+| 헤더 검색창 | `Layout/SearchDialog` (its-ui `SearchDialog`·`SearchGroup`·`SearchItem`·`SearchItemAction`·`SearchMore`), 단축키는 `useSearchHotkey` |
 | 프로필 사진 동그라미 (사진 없으면 이니셜) | `Avatar` (`src`, `name`, `size` sm·lg·xl, `as`) — 원 모양 스타일은 `mixins.avatar-circle` |
 | 표 하단 출처·단위 | `TableFootnote` |
 | 드롭다운·월 선택·페이지 | `Dropdown`, `MonthPicker`, `PeriodNav`, `Pagination` |

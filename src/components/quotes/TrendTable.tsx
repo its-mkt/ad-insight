@@ -34,13 +34,13 @@ export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, tot
   return (
     <Card name={id} id={id} title={title} subtitle={subtitle}>
       {series.length && labels.length ? (
-        <div className="tw">
-          <table className="stk trend-tbl">
+        <div className="its-table-wrap">
+          <table className="its-table-hover trend-tbl">
             <thead>
               <tr>
                 <Th>{nameLabel}</Th>
                 <MonthHeadCells columns={columns} label={(key) => labels[+key]} isFuture={futureOf(null)} />
-                <Th className="n">합계</Th>
+                <Th className="its-num">합계</Th>
               </tr>
             </thead>
             <tbody>

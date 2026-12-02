@@ -54,7 +54,7 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
   if (loading) {
     return (
       <div className="profile-menu" aria-busy="true">
-        <SkelBar w="2.25rem" h="2.25rem" />
+        <SkelBar width="2.25rem" height="2.25rem" />
       </div>
     );
   }
@@ -70,7 +70,7 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
       {/* 헤더 프로필 트리거 버튼 */}
       <button
         type="button"
-        className={`btn ic header-profile-btn${isSignedIn ? ' on' : ''}`}
+        className={`its-btn ic header-profile-btn${isSignedIn ? ' on' : ''}`}
         id="btn-profile"
         data-btn="profile"
         onClick={() => (isSignedIn ? setOpen((v) => !v) : onLogin())}
@@ -100,7 +100,7 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
               {/* 등급 뱃지는 이름 바로 오른쪽에 붙인다 (이메일이 줄 전체 폭을 쓰게) */}
               <div className="pm-user-head">
                 <span className="pm-user-name">{user?.name || roleLabel}</span>
-                <StatusBadge level={isLoggedIn ? 'ok' : 'man'} size="sm">
+                <StatusBadge level={isLoggedIn ? 'ok' : 'neutral'} size="sm">
                   {roleLabel}
                 </StatusBadge>
               </div>
@@ -118,7 +118,7 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
               <Palette size="1rem" aria-hidden="true" />
               테마
             </span>
-            <SegmentedControl<ThemeMode> mini options={THEME_OPTIONS} value={shownThemeMode(themeMode)} onChange={onThemeMode} dataKey="theme-mode" />
+            <SegmentedControl<ThemeMode> size="sm" options={THEME_OPTIONS} value={shownThemeMode(themeMode)} onChange={onThemeMode} />
           </div>
           )}
 

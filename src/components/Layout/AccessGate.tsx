@@ -66,10 +66,10 @@ const GateBrand: React.FC = () => (
 
 /** 접속 화면 한 장 — 왼쪽 서비스 소개 + 오른쪽 카드 (카드 안쪽은 로그인 모달과 같은 모양) */
 const GateCard: React.FC<GateCardProps> = (props) => (
-  <div className="login-backdrop access-gate">
+  <div className="its-modal-backdrop access-gate">
     <div className="access-gate-shell">
       <GateBrand />
-      <div className="card login-modal" role="main" aria-labelledby="access-gate-title">
+      <div className="its-card its-modal" role="main" aria-labelledby="access-gate-title">
         <GateCardBody {...props} />
       </div>
     </div>

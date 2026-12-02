@@ -22,14 +22,16 @@ interface SourceShareTableProps {
 
 /** 비중 표 — 이름·건수·점유율 (기본은 유입 매체) */
 export const SourceShareTable: React.FC<SourceShareTableProps> = ({ items, emptyMessage, tableId = 'tbQuoteSource', nameLabel = '매체', total, children }) => {
+  // 0건 항목은 숨긴다 (합계는 0을 더해도 같다)
+  items = items.filter((s) => (s.count ?? s.v) > 0);
   if (!items.length) return <EmptyState message={emptyMessage} />;
   return (
-    <table className="stk" id={tableId}>
+    <table className="its-table-hover" id={tableId}>
       <thead>
         <tr>
           <Th>{nameLabel}</Th>
-          <Th className="n">건수</Th>
-          <Th className="n">점유율</Th>
+          <Th className="its-num">건수</Th>
+          <Th className="its-num">점유율</Th>
         </tr>
       </thead>
       <tbody>

@@ -15,7 +15,7 @@ const WHOAMI_URL =
   'https://script.google.com/macros/s/AKfycbzQS9yMlp9L_eRaH77QWLsY6GOY7L5hyRk1fkuaAHg8GvJmHHwhPRgr2zWldgbX5-cNcg/exec';
 
 /** 호출을 허용할 화면 주소 */
-const ALLOWED_ORIGINS = ['https://its.itket.com', 'http://localhost:2000', 'http://127.0.0.1:2000'];
+const ALLOWED_ORIGINS = ['https://its.itket.com', 'https://itketweb.cafe24.com', 'http://localhost:2000', 'http://127.0.0.1:2000'];
 
 const VIEW_ROLES = new Set(['admin', 'manager', 'member']);
 

@@ -277,7 +277,7 @@ const Metrics: React.FC<{ stat?: AdStat; loading: boolean }> = ({ stat, loading 
       {METRICS.map((m) => (
         <div key={m.key} className={`cr-m cr-m-${m.key}`}>
           <dt>{m.label}</dt>
-          <dd>{stat ? m.value(stat) : <span className="skel cr-skel" />}</dd>
+          <dd>{stat ? m.value(stat) : <span className="its-skeleton cr-skel" />}</dd>
         </div>
       ))}
     </dl>
@@ -291,7 +291,7 @@ const MetricCells: React.FC<{ stat?: AdStat; loading: boolean }> = ({ stat, load
     <>
       {METRICS.map((m) => (
         <NumTd key={m.key} className={`cr-m-${m.key}${stat || pending ? '' : ' is-empty'}`} aria-busy={pending || undefined}>
-          {stat ? m.value(stat) : pending ? <span className="skel cr-skel" /> : '–'}
+          {stat ? m.value(stat) : pending ? <span className="its-skeleton cr-skel" /> : '–'}
         </NumTd>
       ))}
     </>
@@ -370,7 +370,7 @@ const CreativeItem: React.FC<{
       <b>
         {group.campaign} › {group.adgroup}
       </b>
-      {multi && <span className="cr-n badge-sm">소재 {ads.length}</span>}
+      {multi && <span className="cr-n its-badge-sm">소재 {ads.length}</span>}
     </>
   );
 
@@ -399,7 +399,7 @@ const CreativeItem: React.FC<{
             )}
           </div>
         </td>
-        <td className="c">
+        <td className="its-center">
           {imageCount > 0 ? (
             <span className="cr-count" title={hasUnavailable ? `이미지 ${imageCount}장 · ${UNAVAILABLE_NOTE}` : `이미지 ${imageCount}장`}>
               <Images size="0.75rem" aria-hidden="true" />
@@ -525,7 +525,7 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
                   <SortableTh sortKey="name" activeKey={sortKey} order={sortOrder} onSort={toggleSort}>
                     광고그룹 · 대표 소재
                   </SortableTh>
-                  <SortableTh sortKey="img" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="c">
+                  <SortableTh sortKey="img" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="its-center">
                     이미지
                   </SortableTh>
                   {METRICS.map((m) => (
@@ -535,7 +535,7 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
                       activeKey={sortKey}
                       order={sortOrder}
                       onSort={toggleSort}
-                      className="n"
+                      className="its-num"
                     >
                       {m.label}
                     </SortableTh>
@@ -554,7 +554,7 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
             </table>
           </div>
           {rows.length > PAGE && (
-            <div className="kw-more-wrap">
+            <div className="its-more-wrap">
               {remain > 0 ? (
                 <MoreButton
                   label={`광고그룹 더보기 (+${Math.min(remain, PAGE)}개 · 전체 ${rows.length}개)`}
@@ -585,7 +585,7 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
                 ? '수집된 디스플레이 광고(DA) 배너 소재가 없습니다.'
                 : '조회 조건에 해당하는 소재가 없습니다.'
           }
-          subMessage={
+          description={
             media === 'Google'
               ? 'Google Ads 스크립트 실행 후 자동 수집됩니다.'
               : type === 'DA'

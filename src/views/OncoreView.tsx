@@ -12,7 +12,7 @@ export const OncoreView: React.FC<{ status: SyncStatus }> = ({ status }) => (
   <View name="oncore" title={TITLE}>
     <ViewHeader title={TITLE} description="온코어 광고·견적 현황" status={status} />
     <Card name="oncore-pending" title="온코어 데이터">
-      <EmptyState message="온코어 데이터 연결을 준비하고 있습니다." subMessage="연결 전까지는 아이티켓을 선택해 주세요." />
+      <EmptyState message="온코어 데이터 연결을 준비하고 있습니다." description="연결 전까지는 아이티켓을 선택해 주세요." />
     </Card>
   </View>
 );

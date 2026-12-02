@@ -156,53 +156,8 @@ p.small {
   color: var(--sub);
 }
 
-.kw-tabs {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0;
-  margin: 0 0 1rem;
-  border-bottom: 1px solid var(--line);
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--sub);
-    cursor: pointer;
-    transition: color 0.12s, border-color 0.12s;
-    white-space: nowrap;
-
-    &:hover:not(.on):not(:disabled) {
-      color: var(--ink);
-      border-bottom-color: var(--line2);
-    }
-
-    // 결과가 없어 누를 수 없는 탭 — 옅게 보이고, 손 모양 커서·호버 효과를 끈다
-    &:disabled {
-      opacity: 0.4;
-      cursor: default;
-    }
-
-    &.on {
-      color: var(--acc);
-      font-weight: 600;
-      border-bottom-color: var(--acc);
-
-      .tab-cnt {
-        background: var(--accbg);
-        color: var(--accink);
-      }
-    }
-  }
-
+// 밑줄 탭 바(its-ui TabBar) 안 서비스 전용 — 광고비 11위 이하 캠페인 더보기
+.its-tabs {
   // 광고비 11위 이하 캠페인 — 탭 바 오른쪽 아래에 목록을 연다
   .kw-more-chev {
     width: 0.75rem;
@@ -348,13 +303,13 @@ p.small {
     width: 6.5rem;
   }
 
-  th.n,
-  td.n {
+  th.its-num,
+  td.its-num {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
-  td.n:not(.sub-t) {
+  td.its-num:not(.its-sub) {
     font-size: 0.875rem;
   }
 }
@@ -563,7 +518,7 @@ tr.grp-accordion {
 }
 
 // 강조색 없는 펼침 줄(GroupAccordionRow plain) — 이름만 굵게
-tr.grp-accordion:not(.grp) .grp-acc-title {
+tr.grp-accordion:not(.its-total-row) .grp-acc-title {
   font-weight: 600;
 }
 
@@ -579,48 +534,6 @@ tr.grp-accordion:not(.grp) .grp-acc-title {
 tr.kw-more-row td {
   text-align: center;
   padding: 0.5rem 0.5rem !important;
-}
-
-// 표 아래 더보기 버튼 줄 — 가운데 정렬
-.kw-more-wrap {
-  display: flex;
-  justify-content: center;
-  padding: 0.5rem 0 0.25rem;
-}
-
-// 공용 더보기 버튼 (MoreButton) — 탭 바 '더보기'와 같은 크기·색·화살표
-.more-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  background: none;
-  border: none;
-  color: var(--sub);
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 0.12s;
-
-  &:hover {
-    color: var(--ink);
-  }
-
-  svg {
-    width: 0.75rem;
-    height: 0.75rem;
-    flex-shrink: 0;
-    transition: transform 0.12s;
-
-    &.open {
-      transform: rotate(180deg);
-    }
-  }
-
-  @include mixins.touch-target;
 }
 
 .tbl-src {
@@ -679,7 +592,7 @@ tr.kw-more-row td {
 
 // 주요 · 확장 소재: 표 한 줄에 광고그룹 하나 + 기준월 성과 6개 열, 소재별 문구·이미지는 줄 아래 행으로 펼쳐 본다
 .cr-scroll {
-  // 숨김 머리글(.sr-only, absolute)이 스크롤 상자 밖으로 빠져 페이지가 가로로 늘어나지 않게 기준을 잡는다
+  // 숨김 머리글(.its-sr-only, absolute)이 스크롤 상자 밖으로 빠져 페이지가 가로로 늘어나지 않게 기준을 잡는다
   position: relative;
   overflow-x: auto;
 }
@@ -717,8 +630,8 @@ tr.kw-more-row td {
     font-size: 0.875rem;
   }
 
-  td.c,
-  th.c {
+  td.its-center,
+  th.its-center {
     text-align: center;
   }
 
@@ -895,7 +808,7 @@ tr.kw-more-row td {
     color: var(--ink2);
     line-height: 1.25rem;
 
-    .muted {
+    .its-muted {
       font-weight: 400;
     }
   }
@@ -1167,7 +1080,7 @@ tr.kw-more-row td {
   }
 
 
-  // 이미지 받는 중: 공용 스켈레톤(.skel)과 같은 shimmer
+  // 이미지 받는 중: 공용 스켈레톤(.its-skeleton)과 같은 shimmer
   &.is-loading {
     @include mixins.skel-shimmer;
 
@@ -1266,34 +1179,6 @@ tr.kw-more-row td {
   }
 }
 
-.chip {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 0;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  background: var(--card);
-  min-width: 0;
-
-  &::before {
-    content: '';
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: var(--acc);
-    flex: none;
-  }
-
-  &.s {
-    background: var(--accbg);
-    border-color: color-mix(in srgb, var(--acc) 25%, transparent);
-    color: var(--accink);
-    font-weight: 600;
-  }
-}
-
 /* ── 어드민 관리 (views/AdminView) ── */
 .admin-view {
   position: relative;
@@ -1325,7 +1210,7 @@ tr.kw-more-row td {
     }
 
     // 프로필 메뉴(.lg)와 같은 크기·색 — 사진이 없으면 이니셜
-    .pm-avatar.lg {
+    .its-avatar.lg {
       @include mixins.avatar-circle;
       width: 2.25rem;
       height: 2.25rem;
@@ -1386,7 +1271,7 @@ tr.kw-more-row td {
       display: flex;
       max-width: 100%;
     }
-    .pm-avatar {
+    .its-avatar {
       @include mixins.avatar-circle;
       width: 1.5rem;
       height: 1.5rem;
@@ -1420,39 +1305,39 @@ tr.kw-more-row td {
       width: 5.5%;
     }
     // 불러오는 동안 자리표시 막대가 칸보다 길어 표를 밀어내지 않게
-    .skel {
+    .its-skeleton {
       max-width: 100%;
     }
     // 등급 선택칸 — 표 줄 높이에 맞춰 낮게 (다른 화면의 드롭다운은 2rem 그대로)
-    .dd .dd-trigger {
+    .its-dropdown .its-dropdown-trigger {
       height: 1.5rem;
     }
     // 상태 두 칸 토글 (승인 / 해제·거절) — 표 줄에 맞게 낮게, 칠해진 칸은 상태 색 (승인 초록 · 해제·거절 회색)
     .member-status-seg {
-      .seg {
+      .its-segmented {
         padding: 0.125rem;
         gap: 0.125rem;
       }
 
-      .seg button {
+      .its-segmented button {
         height: 1.25rem;
         padding: 0 0.5rem;
         font-size: 0.75rem;
       }
 
-      .seg-btn-approved.on {
+      .its-segmented-btn-approved.on {
         background: var(--ok);
         border-color: var(--ok);
       }
 
-      .seg-btn-revoked.on,
-      .seg-btn-rejected.on {
+      .its-segmented-btn-revoked.on,
+      .its-segmented-btn-rejected.on {
         background: var(--sub);
         border-color: var(--sub);
       }
 
       // 승인 대기 — 아직 고른 칸이 없으니 승인 칸을 강조색 글자로 눈에 띄게
-      &.is-pending .seg-btn-approved {
+      &.is-pending .its-segmented-btn-approved {
         color: var(--ok);
         font-weight: 600;
       }
@@ -1464,50 +1349,8 @@ tr.kw-more-row td {
   }
 }
 
-// 로그인 모달 바탕 — 지금 화면 위 전체를 덮는다 (헤더 .top z-index 5 보다 위)
-.login-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  justify-content: center;
-  padding: 1rem;
-  overflow-y: auto;
-  background: color-mix(in srgb, var(--bg) 65%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.card.login-modal {
-  position: relative;
-  width: 100%;
-  max-width: 26rem;
-  // 창 가운데 — 창보다 높으면 위에서부터 보이고 바탕이 스크롤된다
-  margin: auto;
-  padding: 2rem 1.75rem;
-  text-align: center;
-  border: 1px solid var(--line2);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2), 0 1px 4px rgba(0, 0, 0, 0.1);
-
-  .login-close {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border: 0;
-    background: transparent;
-    color: var(--sub);
-    cursor: pointer;
-
-    &:hover {
-      color: var(--ink);
-    }
-  }
-
+// 로그인·계정 창 안 내용 (창 틀·닫기 버튼·제목·문단은 its-ui Modal)
+.its-card.its-modal {
   .gate-icon {
     width: 3.25rem;
     height: 3.25rem;
@@ -1519,20 +1362,6 @@ tr.kw-more-row td {
     background: var(--accbg);
     border: 1px solid var(--acc);
     color: var(--acc);
-  }
-
-  h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--ink);
-  }
-
-  p {
-    margin: 0 0 1.25rem;
-    font-size: 0.875rem;
-    color: var(--sub);
-    line-height: 1.5;
   }
 
   .gate-form {
@@ -1568,7 +1397,7 @@ tr.kw-more-row td {
     text-align: left;
   }
 
-  // 공용 .btn 높이(2rem) 대신 위 입력칸(.gate-input)과 같은 높이로 맞춘다
+  // 공용 .its-btn 높이(2rem) 대신 위 입력칸(.gate-input)과 같은 높이로 맞춘다
   .btn-login {
     width: 100%;
     height: 2.625rem;
@@ -1580,7 +1409,7 @@ tr.kw-more-row td {
 }
 
 // 내 계정 설정 창 (Layout/AccountSettings) — 로그인 창과 같은 카드, 글은 왼쪽 정렬
-.card.login-modal.acct-modal {
+.its-card.its-modal.acct-modal {
   max-width: 28rem;
   text-align: left;
 
@@ -1596,7 +1425,7 @@ tr.kw-more-row td {
     }
   }
 
-  .pm-avatar.xl {
+  .its-avatar.xl {
     @include mixins.avatar-circle;
     width: 4rem;
     height: 4rem;
@@ -1612,7 +1441,7 @@ tr.kw-more-row td {
     gap: 0.25rem;
     min-width: 0;
 
-    .muted {
+    .its-muted {
       overflow-wrap: anywhere;
     }
   }
@@ -1623,7 +1452,7 @@ tr.kw-more-row td {
     gap: 0.375rem;
     margin-top: 0.25rem;
 
-    .btn {
+    .its-btn {
       border: 1px solid var(--line2);
     }
   }
@@ -1632,11 +1461,11 @@ tr.kw-more-row td {
     margin: -0.5rem 0 1rem;
   }
 
-  .seg {
+  .its-segmented {
     display: flex;
     margin-bottom: 1rem;
 
-    .seg-btn {
+    .its-segmented-btn {
       flex: 1;
       justify-content: center;
       text-align: center;
@@ -1660,19 +1489,19 @@ tr.kw-more-row td {
     cursor: not-allowed;
   }
 
-  .notice {
+  .its-notice {
     margin: 0;
   }
 }
 
 // 접속 관문(AccessGate) — 로그인 모달과 같은 카드를 바탕 없이 화면 전체에 띄운다
-.login-backdrop.access-gate {
+.its-modal-backdrop.access-gate {
   background: var(--bg);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
-.login-backdrop.access-gate {
+.its-modal-backdrop.access-gate {
 
   // 로그인 버튼 밑 "계정이 없으신가요? 회원가입"
   p.gate-switch {
@@ -1685,7 +1514,7 @@ tr.kw-more-row td {
     flex-wrap: nowrap;
     margin-top: 0;
 
-    .btn {
+    .its-btn {
       flex: 1;
       justify-content: center;
       height: 2.625rem; // 로그인 버튼(.btn-login)과 같은 높이
@@ -1693,7 +1522,7 @@ tr.kw-more-row td {
   }
 
   // 맨 아래 개발 서버 전용 테스트 관리자 버튼 — 실제 로그인 흐름과 떨어뜨린다
-  .btn.btn-dev-login {
+  .its-btn.btn-dev-login {
     margin-top: 1.75rem;
   }
 
@@ -1749,15 +1578,9 @@ tr.kw-more-row td {
 }
 
 /* ── 반응형 미디어 쿼리 ── */
-@include mixins.down(xl) {
-  .kpis {
-    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  }
-}
-
 @include mixins.down(lg) {
-  .app {
-    grid-template-columns: 12rem minmax(0, 1fr);
+  :root {
+    --its-side-w: 12rem;
   }
   .grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1766,12 +1589,13 @@ tr.kw-more-row td {
   .grid.grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .btn.ic {
+  .its-btn.ic {
     width: 2.25rem;
     padding: 0;
     justify-content: center;
 
-    span {
+    // 버튼 글자만 숨긴다 — 안쪽 아바타 이니셜(span)은 남긴다
+    > span {
       display: none;
     }
   }
@@ -1799,162 +1623,24 @@ tr.kw-more-row td {
   body {
     -webkit-tap-highlight-color: transparent;
   }
-  .app {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    min-height: 100dvh;
-  }
-  .wrap {
-    display: contents;
-  }
-  .btn.burger {
-    grid-area: b;
-    display: inline-flex;
-    align-self: center;
-  }
-  // 모바일 헤더 높이 = 버튼(--hdr-btn) + 위아래 여백 0.5rem×2 + 아래 테두리 1px. 기간 조작 바(top)·토스트 위치도 이 값을 따른다
+  // 휴대폰 헤더 높이 = 버튼(--hdr-btn) + 위아래 여백 0.5rem×2 + 아래 테두리 1px. 기간 조작 바(top)·토스트 위치도 이 값을 따른다
   :root {
-    --th: calc(var(--hdr-btn) + 1rem + 1px);
-  }
-  .top {
-    order: 1;
-    position: sticky;
-    top: 0;
-    height: auto;
-    min-height: var(--th);
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: 'b t a';
-    align-content: center;
-    align-items: center;
-    row-gap: 0.25rem;
-    column-gap: 0.75rem;
-    padding: 0.5rem 1rem;
-    background: color-mix(in srgb, var(--card) 95%, transparent);
-    backdrop-filter: none;
-
-    h1 {
-      grid-area: t;
-      line-height: 1.25;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      align-self: center;
-    }
-
-    .ttx,
-    .sp {
-      display: none;
-    }
-
-    .crumb {
-      color: var(--ink);
-      font-weight: 700;
-      line-height: 1.25;
-
-      &::before {
-        content: none;
-      }
-    }
-  }
-  .upd {
-    grid-area: u;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    line-height: 1.2;
-    justify-self: start;
-    align-self: start;
-    height: auto;
-    padding: 0.25rem 0.5rem;
-
-    &::before {
-      width: 0.5rem;
-      height: 0.5rem;
-      margin-right: 0;
-    }
-  }
-  .acts {
-    grid-area: a;
-    align-self: center;
-    gap: 0.5rem;
+    --its-th: calc(var(--hdr-btn) + 1rem + 1px);
   }
   // 아이콘 버튼은 헤더 버튼과 같은 크기(--hdr-btn) — 아이콘 크기는 데스크톱 그대로 둔다
-  .btn.ic {
+  .its-btn.ic {
     width: var(--hdr-btn);
     height: var(--hdr-btn);
     padding: 0;
     justify-content: center;
     border-radius: 0;
 
-    span {
+    // 버튼 글자만 숨긴다 — 안쪽 아바타 이니셜(span)은 남긴다
+    > span {
       display: none;
     }
   }
-  .side {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: min(86vw, 22.75rem);
-    height: auto;
-    z-index: 30;
-    transform: translateX(-104%);
-    visibility: hidden;
-    transition: transform 0.24s ease, visibility 0s 0.24s;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1.25rem;
-    padding: calc(1.25rem + env(safe-area-inset-top)) 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
-    background: var(--side);
-    border-right: 1px solid var(--line);
-
-    &.open {
-      transform: none;
-      visibility: visible;
-      transition: transform 0.24s ease;
-      box-shadow: 0 0 48px rgba(0, 0, 0, 0.35);
-    }
-  }
-  .scrim {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 25;
-    background: rgba(0, 0, 0, 0.5);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s;
-
-    &.on {
-      opacity: 1;
-      pointer-events: auto;
-    }
-  }
-  body.lock {
-    overflow: hidden;
-  }
-  .btn.sclose {
-    display: inline-flex;
-    position: absolute;
-    top: calc(0.75rem + env(safe-area-inset-top));
-    right: 0.75rem;
-  }
-  .brand {
-    padding-right: 3.5rem;
-    min-height: 2.75rem;
-  }
-  .toc .nv {
-    min-height: 2.75rem;
-  }
   .period-nav-bar {
-    order: 2;
     padding: 0.5rem 1rem;
     flex-wrap: wrap;
     gap: 0.5rem;
@@ -1964,10 +1650,10 @@ tr.kw-more-row td {
       width: 100%;
       gap: 0.5rem;
     }
-    .month-picker .date-picker {
+    .its-month-picker .its-date-picker {
       margin-left: 0;
     }
-    .month-picker .mp-year .dd-trigger {
+    .its-month-picker .its-month-picker-year .its-dropdown-trigger {
       min-width: 0;
       padding: 0 0.375rem 0 0.5rem;
     }
@@ -1977,36 +1663,18 @@ tr.kw-more-row td {
       margin-left: 0;
     }
   }
-  .cont {
-    order: 3;
+  .its-shell-main {
     padding: 1.25rem max(1rem, env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
-    width: 100%;
-    min-width: 0;
-  }
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
-  }
-  .kpi {
-    padding: 0.75rem;
-    min-width: 0;
-
-    // 2열이라 큰 값만 줄인다 (24px → 20px)
-    .v {
-      font-size: 1.25rem;
-      margin: 0.25rem 0;
-    }
   }
   .d {
     display: block;
     margin: 0;
   }
-  .card {
+  .its-card {
     padding: 1rem;
     margin-bottom: 0.75rem;
 
-    &.tw {
+    &.its-table-wrap {
       padding: 1rem;
     }
   }
@@ -2020,34 +1688,31 @@ tr.kw-more-row td {
   td {
     padding: 0.75rem 0.5rem;
   }
-  table.stk th {
+  table.its-table-hover th {
     white-space: nowrap;
   }
-  table.stk th:first-child,
-  table.stk td:first-child {
+  table.its-table-hover th:first-child,
+  table.its-table-hover td:first-child {
     position: sticky;
     left: 0;
     z-index: 1;
   }
-  table.stk thead th:first-child {
+  table.its-table-hover thead th:first-child {
     background: var(--bg);
   }
-  table.stk tbody td:first-child {
+  table.its-table-hover tbody td:first-child {
     background: var(--card);
   }
-  table.stk tr.grp td:first-child {
+  table.its-table-hover tr.its-total-row td:first-child {
     background: var(--accbg);
   }
-  table.stk tr.grp.grp-naver td:first-child {
+  table.its-table-hover tr.its-total-row.grp-naver td:first-child {
     background: var(--grp-naver-bg);
   }
-  table.stk tr.grp.grp-google td:first-child {
+  table.its-table-hover tr.its-total-row.grp-google td:first-child {
     background: var(--grp-google-bg);
   }
-  .tip {
-    font-size: 0.875rem;
-  }
-  .leg {
+  .its-legend {
     gap: 0.5rem 0.75rem;
   }
   section {
@@ -2057,25 +1722,24 @@ tr.kw-more-row td {
     flex-basis: 12rem;
   }
 
-  // 기간 조작부(‹ 연·월 › 달력 초기화) — 화면 전체 숫자를 바꾸는 손가락 조작이라 헤더 버튼(--hdr-btn)과 같은 높이로 키운다 (2rem=28px 는 누르기 어렵다)
+  // 기간 조작부(‹ 연·월 › 달력) — 화면 전체 숫자를 바꾸는 손가락 조작이라 헤더 버튼(--hdr-btn)과 같은 높이로 키운다 (2rem=28px 는 누르기 어렵다)
   .period-nav-bar {
-    .month-picker,
-    .date-picker {
+    .its-month-picker,
+    .its-date-picker {
       height: var(--hdr-btn);
     }
-    .month-picker .mp-step,
-    .date-picker .dp-clear {
+    .its-month-picker .its-month-picker-step {
       width: var(--hdr-btn);
     }
-    .date-picker .dp-trigger {
+    .its-date-picker .its-date-picker-trigger {
       min-width: var(--hdr-btn);
     }
-    .period-nav-left > .btn.ic {
+    .period-nav-left > .its-btn.ic {
       width: var(--hdr-btn);
       height: var(--hdr-btn);
     }
   }
-  .pagination .pag-btn {
+  .its-pagination .its-pagination-btn {
     min-width: 2.5rem;
     height: 2.5rem;
   }
@@ -2115,276 +1779,26 @@ tr.kw-more-row td {
   }
 }
 
-// 4개짜리 KPI 묶음은 4열 또는 2열로만 — 자동 맞춤(auto-fit)이면 태블릿 폭에서 3+1 로 갈라져 끝 카드가 외톨이가 된다.
-// 4열이면 카드가 좁아지는 lg(1024px) 이하는 2열로 둔다
-.kpis:has(> :nth-child(4):last-child) {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-
-  @include mixins.down(lg) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 // 빈 표 안내(EmptyRow) — 넓은 표(가로 스크롤)에서는 문구가 표 전체 폭 가운데에 놓여 화면 밖으로 밀린다.
 // 문구를 보이는 폭(카드 안쪽 폭, 100cqi)에 맞추고 왼쪽에 붙여 스크롤해도 따라오게 한다
-.card:has(td > .empty) {
+.its-card:has(td > .its-empty) {
   container-type: inline-size;
 }
-td > .empty {
+td > .its-empty {
   position: sticky;
   left: 0;
   max-width: calc(100cqi - 1rem); // 칸 좌우 여백(0.5rem×2)만큼 뺀다
   box-sizing: border-box;
 }
 
-@include mixins.down(sm) {
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media print {
-  .side,
-  .btn,
-  .seg,
-  .scrim {
+  .its-btn,
+  .its-segmented {
     display: none;
-  }
-  .app {
-    display: block;
-  }
-  .top {
-    position: static;
   }
   .view {
     display: block !important;
     margin-bottom: 2rem;
-  }
-}
-
-// 헤더 검색 — 크기·테두리는 .top .acts > .btn.ic (_layout)
-
-.search-backdrop {
-  align-items: flex-start;
-  padding-top: 12vh;
-}
-
-.card.search-dialog {
-  width: 100%;
-  max-width: 46rem;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  max-height: 76vh;
-  /* 드롭다운 목록이 검색창 밖으로 펼쳐질 수 있어야 해서 잘라내지 않는다 (안쪽 목록은 각자 스크롤) */
-  overflow: visible;
-  border: 1px solid var(--line2);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2), 0 1px 4px rgba(0, 0, 0, 0.1);
-
-  .sd-form {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--line);
-    color: var(--sub);
-    flex-shrink: 0;
-  }
-
-  .sd-input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    background: transparent;
-    color: var(--ink);
-    font-size: 1rem;
-    padding: 0.25rem;
-    outline: none;
-    box-shadow: none;
-
-    &::-webkit-search-cancel-button {
-      display: none;
-    }
-  }
-
-  /* 단계 선택: 캠페인 › 광고그룹 › 키워드. 다른 화면과 같은 Dropdown 을 쓰고, 목록이 창 밖으로 펼쳐질 수 있게 창은 잘라내지 않는다 */
-  .sd-scope {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 1rem;
-    border-bottom: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--sub);
-    font-size: 0.75rem;
-    flex-shrink: 0;
-
-    .seg {
-      flex-shrink: 0;
-    }
-
-    /* 다른 화면의 드롭다운(common/Dropdown)을 그대로 쓰고, 칸 폭만 세 칸이 나눠 갖게 한다 */
-    .sd-dd {
-      flex: 1 1 0;
-      min-width: 0;
-
-      .dd-trigger {
-        width: 100%;
-        min-width: 0;
-      }
-
-      .dd-value {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-
-      &.disabled .dd-trigger {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
-    }
-
-    .sd-scope-go {
-      flex-shrink: 0;
-      height: 2rem;
-      padding: 0 0.875rem;
-      border: 1px solid var(--acc);
-      border-radius: 0;
-      background: var(--acc);
-      color: #fff;
-      font-size: 0.75rem;
-      font-weight: 600;
-      cursor: pointer;
-
-      &:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
-      }
-    }
-  }
-
-  .sd-close {
-    display: inline-flex;
-    padding: 0.25rem;
-    border: 0;
-    background: transparent;
-    color: var(--sub);
-    cursor: pointer;
-  }
-
-  .sd-hint,
-  .sd-summary {
-    margin: 0;
-    padding: 0.75rem 1rem;
-    font-size: 0.875rem;
-    color: var(--sub);
-  }
-
-  .sd-summary {
-    border-bottom: 1px solid var(--line);
-    flex-shrink: 0;
-
-    b {
-      color: var(--ink);
-    }
-  }
-
-  &.has-history {
-    max-width: 56rem;
-  }
-
-  .sd-body {
-    flex: 1;
-    display: flex;
-    min-height: 0;
-  }
-
-  .sd-main {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-
-  .sd-history {
-    width: 16rem;
-    flex-shrink: 0;
-    overflow-y: auto;
-    padding: 0.25rem 0 0.5rem;
-    border-left: 1px solid var(--line);
-  }
-
-  .sd-results {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 0.25rem 0 0.5rem;
-  }
-
-  .sd-group h3 {
-    margin: 0;
-    padding: 0.625rem 1rem 0.25rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--sub);
-
-    span {
-      color: var(--ink2);
-    }
-  }
-
-  .sd-row {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.5rem 1rem;
-    border: 0;
-    background: transparent;
-    color: var(--ink);
-    font: inherit;
-    font-size: 0.875rem;
-    text-align: left;
-    cursor: pointer;
-
-    &:hover,
-    &:focus-visible {
-      background: var(--line);
-      outline: none;
-    }
-  }
-
-  .sd-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .sd-meta {
-    flex-shrink: 0;
-    font-size: 0.75rem;
-    color: var(--sub);
-  }
-
-  .sd-more {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.25rem;
-    padding: 0.625rem 1rem;
-    border: 0;
-    border-top: 1px solid var(--line);
-    background: transparent;
-    color: var(--acc);
-    font: inherit;
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-    flex-shrink: 0;
   }
 }
 
@@ -2407,7 +1821,7 @@ td > .empty {
 }
 
 // 검색 결과 안의 표 컴포넌트는 자기 카드를 쓰므로, 바깥 카드와 겹치지 않게 틀만 없앤다
-#search-list .card {
+#search-list .its-card {
   margin: 0;
   padding: 0;
   border: 0;
@@ -2595,37 +2009,8 @@ td > .empty {
 .search-mention {
   margin-top: 1rem;
 
-  .tw {
+  .its-table-wrap {
     margin-top: 0.5rem;
-  }
-}
-
-@include mixins.mobile {
-  .search-backdrop {
-    padding: 0;
-  }
-
-  .card.search-dialog {
-    max-width: none;
-    max-height: none;
-    height: 100%; // 내용이 많아도 창 안에서 스크롤해 아래 버튼이 잘리지 않게 한다
-    margin: 0;
-
-    // 좁은 화면은 목록을 결과 위에 둔다 — 결과 자리를 지키도록 높이를 제한한다
-    .sd-body {
-      flex-direction: column;
-    }
-
-    .sd-main {
-      order: 1;
-    }
-
-    .sd-history {
-      width: auto;
-      max-height: 11rem;
-      border-left: 0;
-      border-bottom: 1px solid var(--line);
-    }
   }
 }
 
@@ -2690,11 +2075,11 @@ td > .empty {
 }
 
 // 헤더 제목 오른쪽의 검색어 — 길면 말줄임
-.top .crumb {
+.its-app-header .crumb {
   min-width: 0;
 }
 
-.top .crumb-detail {
+.its-app-header .crumb-detail {
   margin-left: 0.5rem;
   max-width: 24rem;
   min-width: 0;
@@ -2705,71 +2090,15 @@ td > .empty {
 }
 
 @include mixins.mobile {
-  .top .crumb-detail {
+  .its-app-header .crumb-detail {
     max-width: 8rem;
   }
 }
 
-// 검색창 — 최근 검색어
-.card.search-dialog .sd-recent {
-  h3 {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .sd-recent-clear {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--sub);
-    font: inherit;
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  .sd-recent-row {
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
-
-  .sd-row {
-    justify-content: flex-start;
-    gap: 0.5rem;
-    padding-right: 2.5rem;
-
-    svg {
-      flex-shrink: 0;
-      color: var(--sub);
-    }
-  }
-
-  .sd-row {
-    padding-right: 4rem;
-  }
-
-  .sd-recent-acts {
-    position: absolute;
-    right: 0.75rem;
-    display: inline-flex;
-    gap: 0.125rem;
-  }
-
-  .sd-recent-del,
-  .sd-star {
-    display: inline-flex;
-    padding: 0.25rem;
-    border: 0;
-    background: transparent;
-    color: var(--sub);
-    cursor: pointer;
-  }
-}
-
 // 검색어 즐겨찾기 별 — 켜지면 채운다
-.card.search-dialog .sd-recent .btn-search-star.on,
-.top .crumb-star.btn-search-star.on {
+// 검색창(its-ui SearchDialog)의 즐겨찾기 별도 헤더 별과 같은 노란색 — its-ui 기본은 강조색
+.its-search-dialog .its-search-dialog-recent-action.btn-search-star.on,
+.its-app-header .crumb-star.btn-search-star.on {
   color: var(--star);
 
   svg {
@@ -2777,7 +2106,7 @@ td > .empty {
   }
 }
 
-.top .crumb-star {
+.its-app-header .crumb-star {
   display: inline-flex;
   flex-shrink: 0;
   margin-left: 0.25rem;
@@ -2789,7 +2118,7 @@ td > .empty {
 }
 
 // 견적 상세 — 읽기 전용 접수 목록 (검색 결과 견적 탭에도 카드 없이 들어간다: .ql-embedded)
-.card-quote-list,
+.its-card-quote-list,
 .ql-embedded {
   .ql-filters {
     display: flex;
@@ -2818,8 +2147,8 @@ td > .empty {
     cursor: pointer;
   }
 
-  // 공용 .pagination 은 inline-flex 라 왼쪽에 붙으므로, 한 줄을 다 쓰게 해 가운데로 모은다
-  .pagination {
+  // 공용 .its-pagination 은 inline-flex 라 왼쪽에 붙으므로, 한 줄을 다 쓰게 해 가운데로 모은다
+  .its-pagination {
     display: flex;
     margin-top: 0.75rem;
   }
@@ -2976,7 +2305,7 @@ td > .empty {
 }
 
 // 이메일 인증번호 2단계 — 보낸 주소 안내·인증번호 칸·다시 보내기/이메일 바꾸기
-.card.login-modal {
+.its-card.its-modal {
   p.gate-code-sent {
     margin: 0;
     font-size: 0.8125rem;
@@ -3035,10 +2364,10 @@ td > .empty {
 }
 
 // 권한 확인 중 카드 — 뼈대 위 가운데. 금방 끝나면 보이지 않게 0.3초 뒤 서서히 나타난다
-.login-backdrop.access-checking-backdrop {
+.its-modal-backdrop.access-checking-backdrop {
   animation: access-checking-in 0.25s ease-out 0.3s both;
 
-  .card.login-modal.access-checking {
+  .its-card.its-modal.access-checking {
     max-width: 22rem;
     text-align: center;
 
@@ -3053,7 +2382,7 @@ td > .empty {
 }
 
 // 자물쇠 둘레를 도는 링 — 확인 중임을 보여 준다
-.card.login-modal .gate-icon.gate-icon-spin {
+.its-card.its-modal .gate-icon.gate-icon-spin {
   position: relative;
   border-color: var(--line2);
 
@@ -3099,8 +2428,8 @@ td > .empty {
     opacity: 0.4;
   }
 
-  .login-backdrop.access-checking-backdrop,
-  .card.login-modal .gate-icon.gate-icon-spin::after {
+  .its-modal-backdrop.access-checking-backdrop,
+  .its-card.its-modal .gate-icon.gate-icon-spin::after {
     animation: none;
   }
 }
@@ -3185,7 +2514,7 @@ td > .empty {
 }
 
 // 접속 화면 바깥 틀 — 왼쪽 서비스 소개(강조색 패널) + 오른쪽 카드. 휴대폰에서는 소개가 카드 위로 짧게 붙는다
-.login-backdrop.access-gate {
+.its-modal-backdrop.access-gate {
   .access-gate-shell {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
@@ -3195,7 +2524,7 @@ td > .empty {
     border: 1px solid var(--line2);
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.08);
 
-    .card.login-modal {
+    .its-card.its-modal {
       max-width: none;
       margin: 0;
       border: 0;
@@ -3288,7 +2617,7 @@ td > .empty {
 }
 
 // 계정 정보 수정 창 (admin/MemberEditModal) — 입력칸 모양은 내 계정 설정(.acct-modal)과 같고, 아래에 취소·저장
-.card.login-modal.member-edit-modal {
+.its-card.its-modal.member-edit-modal {
   h2 {
     margin-bottom: 1rem;
   }
@@ -3301,8 +2630,8 @@ td > .empty {
   }
 }
 
-// 등급 변경 확인 창 — 뷰어 → 운영자 흐름, 달라지는 점 한 줄, 취소·바꾸기 버튼
-.card.login-modal.role-change-modal {
+// 등급 변경 확인 창 (its-ui ConfirmDialog 설명 칸 안) — 뷰어 → 운영자 흐름, 달라지는 점 한 줄
+.its-confirm {
   .role-change-flow {
     display: flex;
     align-items: center;
@@ -3326,20 +2655,14 @@ td > .empty {
   }
 
   .role-change-effect {
+    display: block;
     font-size: 0.8125rem;
     color: var(--ink2);
-  }
-
-  .role-change-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    margin-top: 1.25rem;
   }
 }
 
 /* ── 자동 인사이트 (각 화면 KPI 아래, common/InsightPanel) ── */
-.card-insight {
+.its-card-insight {
   .ins-title-ic {
     color: var(--acc);
   }
@@ -3434,7 +2757,7 @@ td > .empty {
 }
 
 /* 자동 인사이트 — Claude 분석 영역 (InsightPanel 의 aiPage) */
-.card-insight {
+.its-card-insight {
   // 바깥 상자 없이 — 추천 카드들이 각자 테두리를 가지므로 묶음 상자는 겹쳐 보이기만 한다
   .ins-ai {
     margin-bottom: 0.75rem;
@@ -3449,7 +2772,7 @@ td > .empty {
     font-weight: 600;
     color: var(--accink);
 
-    .muted {
+    .its-muted {
       font-weight: 400;
     }
   }
@@ -3463,7 +2786,7 @@ td > .empty {
 }
 
 /* 자동 인사이트 — 핵심 요약(항상 보임) + 자세히 보기 */
-.card-insight {
+.its-card-insight {
   .ins-key {
     padding: 0.75rem 0.875rem;
     border-left: 3px solid var(--acc);
@@ -3483,7 +2806,7 @@ td > .empty {
     color: var(--acc);
   }
 
-  // 다른 더보기 버튼(.kw-more-wrap)처럼 가운데 정렬
+  // 다른 더보기 버튼(.its-more-wrap)처럼 가운데 정렬
   .ins-more {
     display: flex;
     justify-content: center;

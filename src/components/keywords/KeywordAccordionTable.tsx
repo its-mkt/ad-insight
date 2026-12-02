@@ -302,8 +302,8 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
         </TabBar>
       )}
 
-      <div className="tw">
-        <table className="stk" id="tbKw">
+      <div className="its-table-wrap">
+        <table className="its-table-hover" id="tbKw">
           <colgroup>
             <col className="col-kw-name" />
             <col className="col-kw-imp" />
@@ -318,7 +318,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
               <EmptyRow
                 colSpan={7}
                 message="디스플레이 광고(DA)는 키워드 입찰을 진행하지 않습니다."
-                subMessage="타겟팅 배너로 운영되어 키워드 목록이 없습니다."
+                description="타겟팅 배너로 운영되어 키워드 목록이 없습니다."
               />
             </tbody>
           ) : !topGroups.length ? (
@@ -326,12 +326,12 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
               <thead>
                 <tr>
                   <Th>캠페인 › 광고그룹 › 키워드</Th>
-                  <Th className="n">노출</Th>
-                  <Th className="n">클릭</Th>
-                  <Th className="n">CTR</Th>
-                  <Th className="n">광고전환</Th>
-                  <Th className="n">평균 CPC</Th>
-                  <Th className="n">광고비</Th>
+                  <Th className="its-num">노출</Th>
+                  <Th className="its-num">클릭</Th>
+                  <Th className="its-num">CTR</Th>
+                  <Th className="its-num">광고전환</Th>
+                  <Th className="its-num">평균 CPC</Th>
+                  <Th className="its-num">광고비</Th>
                 </tr>
               </thead>
               <tbody>
@@ -344,7 +344,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                         ? '키워드 재구성 이전 기간이라 키워드별 실적이 없습니다.'
                         : '조회 조건에 해당하는 키워드가 없습니다.'
                   }
-                  subMessage={media === 'Google' ? 'Google Ads 스크립트 실행 후 자동 수집됩니다.' : undefined}
+                  description={media === 'Google' ? 'Google Ads 스크립트 실행 후 자동 수집됩니다.' : undefined}
                 />
               </tbody>
             </>
@@ -356,7 +356,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                     {selectedCamp ? '광고그룹 › 키워드' : '캠페인 › 광고그룹 › 키워드'}
                   </SortableTh>
                   {NUMERIC_COLS.map(({ key, label }) => (
-                    <SortableTh key={key} sortKey={key} activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="n">
+                    <SortableTh key={key} sortKey={key} activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="its-num">
                       {label}
                     </SortableTh>
                   ))}
@@ -475,7 +475,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
         </table>
 
         {safeKwIdx === 0 && visibleCount < topGroups.length && (
-          <div className="kw-more-wrap">
+          <div className="its-more-wrap">
             <MoreButton
               label={`그룹 더보기 (+${Math.min(topGroups.length - visibleCount, 10)}개 · 전체 ${topGroups.length}개)`}
               onClick={() => setVisibleCount((v) => Math.min(v + 10, topGroups.length))}

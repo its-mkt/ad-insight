@@ -211,7 +211,6 @@ export const AccountSettings: React.FC<AccountSettingsProps> = ({ open, onClose,
         ]}
         value={tab}
         onChange={setTab}
-        dataKey="account-tab"
       />
       {tab === 'profile' ? <ProfilePanel /> : <PasswordPanel />}
     </Modal>,

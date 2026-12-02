@@ -196,6 +196,8 @@ export const MonthlyQuotesTable: React.FC<MonthlyQuotesTableProps> = ({
   const groupRows = isRep ? (allPeriod ? allReps : yearReps) : allPeriod ? allCats : yearCats;
   const cntGroup = isRep ? cntRep : cntCat;
   const totGroupMonth = isRep ? totRawMonth : totMonth;
+  // 한 기간 표(건수·점유율)는 그 기간에 건이 있는 항목만 — 더보기 개수도 이 목록으로 센다
+  const shownRows = single ? groupRows.filter((k) => cntGroup(curM, k) > 0) : groupRows;
 
   // 범위 탭의 건수: 이 카드 기준의 달별 합계를 더한다
   const monthTotals = useMemo(
@@ -292,7 +294,7 @@ export const MonthlyQuotesTable: React.FC<MonthlyQuotesTableProps> = ({
               tableId={`tbQuotesShare-${group}`}
               nameLabel={groupNoun}
               total={totGroupMonth(curM)}
-              items={groupRows.slice(0, rowLimit).map((k) => {
+              items={shownRows.slice(0, rowLimit).map((k) => {
                 const count = cntGroup(curM, k);
                 const whole = totGroupMonth(curM);
                 const pct = whole > 0 ? (count / whole) * 100 : 0;
@@ -307,7 +309,7 @@ export const MonthlyQuotesTable: React.FC<MonthlyQuotesTableProps> = ({
               )}
             </SourceShareTable>
           ) : (
-          <table className="stk quotes-group-table" style={allPeriod ? { minWidth: 'auto' } : undefined}>
+          <table className="its-table-hover quotes-group-table" style={allPeriod ? { minWidth: 'auto' } : undefined}>
             <colgroup>
               <col className="col-mo-label" />
               {allMonths.map((mo) => (
@@ -319,7 +321,7 @@ export const MonthlyQuotesTable: React.FC<MonthlyQuotesTableProps> = ({
               <tr>
                 <Th>{groupNoun}</Th>
                 <MonthHeadCells columns={allMonths} label={colLabel} isFuture={isFuture} />
-                <Th className="n">합계</Th>
+                <Th className="its-num">합계</Th>
               </tr>
             </thead>
             <tbody>
@@ -351,7 +353,7 @@ export const MonthlyQuotesTable: React.FC<MonthlyQuotesTableProps> = ({
             </tbody>
           </table>
           )}
-          <ShowMoreButton noun={groupNoun} total={groupRows.length} expanded={showAllRows} onToggle={() => setShowAllRows((v) => !v)} />
+          <ShowMoreButton noun={groupNoun} total={shownRows.length} expanded={showAllRows} onToggle={() => setShowAllRows((v) => !v)} />
         </div>
       )}
 

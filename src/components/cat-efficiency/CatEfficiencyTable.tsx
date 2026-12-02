@@ -97,7 +97,7 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
     });
   }, [parentGroups, sortKey, sortOrder]);
 
-  const th = (label: string, key: SortKey, align = 'n') => (
+  const th = (label: string, key: SortKey, align = 'its-num') => (
     <SortableTh sortKey={key} activeKey={sortKey} order={sortOrder} onSort={toggleSort} className={align || undefined}>
       {label}
     </SortableTh>
@@ -118,7 +118,7 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
       title="카테고리별 집행 성과 및 전환 효율 상세"
       subtitle={`(${periodLabel} 기준)`}
     >
-      <table className="stk" id="tbCatEfficiency">
+      <table className="its-table-hover" id="tbCatEfficiency">
         <colgroup>
           <col className="col-eff-name" />
           <col className="col-eff-clk" />

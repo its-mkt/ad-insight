@@ -1,14 +1,9 @@
 import React from 'react';
+import { ExtLink } from '@its-mkt/its-ui';
 import { EXTERNAL_LINKS } from '../../utils/constants';
 
-export type ExtLinkProps = React.AnchorHTMLAttributes<HTMLAnchorElement>;
-
-/** 새 탭으로 여는 외부 링크 — target·rel 을 한 곳에서 관리한다 */
-export const ExtLink: React.FC<ExtLinkProps> = ({ target = '_blank', rel = 'noopener', children, ...rest }) => (
-  <a {...rest} target={target} rel={rel}>
-    {children}
-  </a>
-);
+// 새 탭 외부 링크는 its-ui ExtLink 를 그대로 쓴다
+export { ExtLink, type ExtLinkProps } from '@its-mkt/its-ui';
 
 interface AdApiSourceProps {
   /** 앞 글자 — 표 각주는 '출처:' 로 시작한다 */

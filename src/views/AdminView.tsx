@@ -11,6 +11,7 @@ import { quoteKey } from '../utils/format';
 import { setUnsavedEdits } from '../utils/monthRollover';
 import type { DayRange } from '../utils/dayRange';
 import { showToast } from '../components/common/Toast';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
 
 /** 카테고리 저장 실패 → 알림 문구 */
 const saveErrorText = (error?: string): string =>
@@ -81,6 +82,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
   }, [isDirty]);
 
   const [saving, setSaving] = useState(false);
+  const [resetAsk, setResetAsk] = useState(false);
 
   // 개별 행 카테고리 수동 지정 변경 — 변경된 행을 pendingOverrides에 기록
   const handleUpdateQuoteCategory = (idOrIndex: string | number, newCategory: string) => {
@@ -183,18 +185,17 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
   };
 
   // 변경사항 되돌리기 (최초 로드 상태로 리셋)
-  const handleResetChanges = () => {
-    if (confirm('저장하지 않은 모든 카테고리 수동 변경사항을 되돌리시겠습니까?')) {
-      const original = baseQuotes.current;
-      const count = pendingOverrides.size;
-      setLocalQuotes(toAdminRows(original, baseSites.current));
-      setIsDirty(false);
-      setPendingOverrides(new Map());
-      setOriginals(new Map());
-      if (onUpdateQuotesRaw) onUpdateQuotesRaw(original);
-      if (onUpdateQuotesSites) onUpdateQuotesSites(baseSites.current);
-      showToast(count ? `저장하지 않은 변경 ${count}건을 되돌렸습니다.` : '변경사항을 되돌렸습니다.');
-    }
+  const handleResetChanges = () => setResetAsk(true);
+  const resetChanges = () => {
+    const original = baseQuotes.current;
+    const count = pendingOverrides.size;
+    setLocalQuotes(toAdminRows(original, baseSites.current));
+    setIsDirty(false);
+    setPendingOverrides(new Map());
+    setOriginals(new Map());
+    if (onUpdateQuotesRaw) onUpdateQuotesRaw(original);
+    if (onUpdateQuotesSites) onUpdateQuotesSites(baseSites.current);
+    showToast(count ? `저장하지 않은 변경 ${count}건을 되돌렸습니다.` : '변경사항을 되돌렸습니다.');
   };
 
   // 로그인한 관리자에게만 그려진다 (App 에서 막는다)
@@ -231,6 +232,15 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
           saving={saving}
         />
       </div>
+      <ConfirmDialog
+        open={resetAsk}
+        onOpenChange={setResetAsk}
+        title="저장하지 않은 변경을 되돌릴까요?"
+        description={`저장하지 않은 카테고리 수동 변경 ${pendingOverrides.size}건이 처음 불러온 값으로 돌아갑니다. 되돌린 뒤에는 다시 고쳐야 합니다.`}
+        confirmLabel="되돌리기"
+        danger
+        onConfirm={resetChanges}
+      />
     </div>
   );
 };

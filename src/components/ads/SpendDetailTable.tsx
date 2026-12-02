@@ -72,7 +72,7 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
     <Card name="spend-monthly" tableWrap id="spend-monthly" title={allPeriod ? '연도별 집행 상세 내역' : '월별 집행 상세 내역'}>
       <div>
         {/* 연도 열만 있을 때는 월별 표의 min-width(72rem)가 불필요한 가로 스크롤을 만든다 */}
-        <table className="stk" id="tbSpendDetail" style={allPeriod ? { minWidth: 'auto' } : undefined}>
+        <table className="its-table-hover" id="tbSpendDetail" style={allPeriod ? { minWidth: 'auto' } : undefined}>
           <colgroup>
             <col className="col-mo-label" />
             {allMonths12.map((mo) => (
@@ -84,7 +84,7 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
             <tr>
               <SortableTh sortKey="name" activeKey={sortKey} order={sortOrder} onSort={toggleSort}>구분</SortableTh>
               <MonthHeadCells columns={allMonths12} label={colLabel} isFuture={isFuture} />
-              <SortableTh sortKey="total" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="n">합계</SortableTh>
+              <SortableTh sortKey="total" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="its-num">합계</SortableTh>
             </tr>
           </thead>
           <tbody>

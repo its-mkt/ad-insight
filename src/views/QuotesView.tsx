@@ -265,16 +265,15 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
     const mo = r.date?.slice(0, 7) ?? '';
     return yearTotal ? mo.startsWith(yr) && mo <= curM : mo === curM;
   });
-  const isOtherSite = !!data.site && data.site !== 'itket';
   const listPeriod = period ? period.label : allPeriod ? '전체 기간' : kpiLabel;
   // 접수처 비중 — 아래 접수 목록과 같은 기간·같은 행으로 센다. 전화문의 시트 건은 시트의 경로(전화·톡플러스·메일)로 나눈다
-  // 주요 접수처는 건수가 0이어도 남겨 어디가 비었는지 보이게 한다
+  // 건이 있는 접수처만 보인다 (0건은 막대·표 공용 컴포넌트에서도 숨긴다)
   const originCounts = new Map<string, number>();
   listRows.forEach((r) => {
     const o = originOf(r);
     originCounts.set(o, (originCounts.get(o) || 0) + 1);
   });
-  const originItems = [...new Set([...(isOtherSite ? [] : ['itket', 'zbyhp', 'cadkorea', '전화', '톡플러스']), ...originCounts.keys()])]
+  const originItems = [...originCounts.keys()]
     .map((k) => {
       const count = originCounts.get(k) || 0;
       return { k, c: ORIGIN_COLORS[k] || '--c-etc', count, v: listRows.length ? Math.round((count / listRows.length) * 1000) / 10 : 0 };

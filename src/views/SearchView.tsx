@@ -169,7 +169,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
       <View name="search" title={TITLE}>
         <ViewHeader title={TITLE} description={DESCRIPTION} status={status} />
         <Card name="empty" id="search-empty">
-          <EmptyState message="검색어를 입력해 주세요." subMessage={SEARCH_HINT} />
+          <EmptyState message="검색어를 입력해 주세요." description={SEARCH_HINT} />
         </Card>
       </View>
     );
@@ -188,7 +188,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
       <View name="search" title={TITLE}>
         <ViewHeader title={`"${query}" ${TITLE}`} highlight={query} description={DESCRIPTION} status={status} />
         <Card name="empty" id="search-empty">
-          <EmptyState message={`${periodLabel}에 "${query}" 검색 결과가 없습니다.`} subMessage={SEARCH_HINT} />
+          <EmptyState message={`${periodLabel}에 "${query}" 검색 결과가 없습니다.`} description={SEARCH_HINT} />
           {!allPeriod && (
             <div className="search-actions">
               <Button size="sm" className="btn-search-all" id="btn-search-all" data-btn="search-all" onClick={onSelectAllPeriod}>
@@ -630,7 +630,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                 )}
               </>
             ) : (
-              <p className="leg-note search-login-note">
+              <p className="its-legend-note search-login-note">
                 견적 제목과 고객 정보는 로그인 후 확인할 수 있습니다.{' '}
                 <Button variant="link" className="btn-search-login" id="btn-search-login" data-btn="search-login" onClick={onLogin}>
                   로그인

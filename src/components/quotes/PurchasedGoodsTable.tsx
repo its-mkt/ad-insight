@@ -105,7 +105,7 @@ const OrderSummary: React.FC<{ line: GodoOrderLine; withYear: boolean }> = ({ li
   return (
     <span className="pg-order">
       {isExceptionStatus(line.status) && (
-        <StatusBadge level="chk" size="sm">
+        <StatusBadge level="warn" size="sm">
           {orderStatusLabel(line.status)}
         </StatusBadge>
       )}
@@ -143,7 +143,7 @@ export const PurchasedGoodsTable: React.FC<PurchasedGoodsTableProps> = ({ months
   const withYear = new Set(months.map((m) => m.slice(0, 4))).size > 1 || months.some((m) => m.slice(0, 4) !== String(new Date().getFullYear()));
   const toggle = (no: string) =>
     setOpenRows((prev) => toggledSet(prev, no));
-  const header = (key: SortKey, label: string, align = 'n') => (
+  const header = (key: SortKey, label: string, align = 'its-num') => (
     <SortableTh sortKey={key} activeKey={sortKey} order={sortOrder} onSort={toggleSort} className={align}>
       {label}
     </SortableTh>
@@ -153,7 +153,7 @@ export const PurchasedGoodsTable: React.FC<PurchasedGoodsTableProps> = ({ months
     <Card name="purchases-goods" id="purchases-goods" tableWrap title="구매 제품" subtitle={`(${periodLabel})`}>
       {rows.length ? (
         <>
-          <table className="stk" id="tbPurchasesGoods">
+          <table className="its-table-hover" id="tbPurchasesGoods">
             <colgroup>
               <col />
               <col className="col-pg-date" />
@@ -165,7 +165,7 @@ export const PurchasedGoodsTable: React.FC<PurchasedGoodsTableProps> = ({ months
             <thead>
               <tr>
                 <Th>제품명</Th>
-                {header('latest', '최근 주문일', 'c')}
+                {header('latest', '최근 주문일', 'its-center')}
                 {header('orders', '판매 건수')}
                 {header('qty', '수량')}
                 {header('amount', '금액')}
@@ -179,7 +179,7 @@ export const PurchasedGoodsTable: React.FC<PurchasedGoodsTableProps> = ({ months
                 return (
                   <React.Fragment key={row.no}>
                     <GroupAccordionRow title={row.name} open={open} canOpen={orderLines.length > 0} onToggle={() => toggle(row.no)} toggleLabel="주문 목록" plain>
-                      <td className="c pg-date">{latestOf(row) ? shortDate(latestOf(row), withYear) : <Muted>–</Muted>}</td>
+                      <td className="its-center pg-date">{latestOf(row) ? shortDate(latestOf(row), withYear) : <Muted>–</Muted>}</td>
                       <NumTd value={row.orders} unit="건" />
                       <NumTd value={row.qty} unit="개" />
                       <NumTd value={row.amount} unit="원" bold />
@@ -188,7 +188,7 @@ export const PurchasedGoodsTable: React.FC<PurchasedGoodsTableProps> = ({ months
                     {open &&
                       orderLines.map((line, i) => (
                         <GroupChildRow key={`${line.key}-${i}`} label={<OrderSummary line={line} withYear={withYear} />}>
-                          <td className="c pg-date">{shortDate(line.placed, withYear)}</td>
+                          <td className="its-center pg-date">{shortDate(line.placed, withYear)}</td>
                           {/* 판매 건수 칸 — 주문 한 줄은 1건이라 비워 둔다 (상태는 첫 칸 뱃지) */}
                           <td />
                           <NumTd value={line.qty} unit="개" />

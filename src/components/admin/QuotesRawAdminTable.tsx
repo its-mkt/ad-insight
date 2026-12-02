@@ -280,7 +280,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         <div className="qr-head-meta">
           <h3 className="qr-title">
             {isPhone ? '전화문의 원본 리스트' : '견적 접수 원본 리스트'} (Google 스프레드시트 연동)
-            <span className="qr-count muted">
+            <span className="qr-count its-muted">
               총 <b>{fmt(siteTotal)}</b>건 중 <b>{fmt(filteredQuotesWithIndex.length)}</b>건 표시
             </span>
           </h3>
@@ -362,7 +362,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         <div className="qr-filter-item">
           <Dropdown
             fixedMenu
-            ariaLabel="담당자 필터"
+            aria-label="담당자 필터"
             value={selectedRep}
             options={reps.map((r) => ({ value: r, label: r === 'ALL' ? '담당자 전체' : r || '미지정' }))}
             onChange={(v) => { setSelectedRep(v); setPage(1); }}
@@ -372,7 +372,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         <div className="qr-filter-item">
           <Dropdown
             fixedMenu
-            ariaLabel="1차 카테고리 필터"
+            aria-label="1차 카테고리 필터"
             value={selectedCat1}
             options={cat1List.map((c) => ({
               value: c,
@@ -386,7 +386,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         <div className="qr-filter-item">
           <Dropdown
             fixedMenu
-            ariaLabel="2차 카테고리 필터"
+            aria-label="2차 카테고리 필터"
             value={selectedCat2}
             disabled={cat2List.length === 0}
             options={[
@@ -400,7 +400,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         <div className="qr-filter-item">
           <Dropdown
             fixedMenu
-            ariaLabel={isPhone ? '경로 선택' : '유입경로 선택'}
+            aria-label={isPhone ? '경로 선택' : '유입경로 선택'}
             value={selectedSource}
             options={sources.map((s) => ({ value: s, label: s === 'ALL' ? (isPhone ? '경로 전체' : '유입경로 전체') : s }))}
             onChange={(v) => { setSelectedSource(v); setPage(1); }}
@@ -412,7 +412,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         <div className="qr-filter-item ml-auto">
           <Dropdown
             fixedMenu
-            ariaLabel="페이지당 표시 개수"
+            aria-label="페이지당 표시 개수"
             value={pageSize}
             options={[
               { value: 20, label: '20개씩' },
@@ -426,7 +426,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
       </div>
 
       <div className="qr-table-wrap">
-        <table className="tbl tw stk qr-table">
+        <table className="tbl its-table-wrap its-table-hover qr-table">
           <thead>
             <tr>
               {showSiteCol && <SortableTh sortKey="site" activeKey={sortKey} order={sortOrder} onSort={handleSort} className="col-site">사이트</SortableTh>}
@@ -468,26 +468,26 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
                 return (
                   <tr key={rowKey}>
                     {showSiteCol && <td className="qr-site">{siteLabelOf(q)}</td>}
-                    <td className="qr-sno">{q.sno || (detailsPending ? <SkelBar w="2.5rem" /> : '–')}</td>
+                    <td className="qr-sno">{q.sno || (detailsPending ? <SkelBar width="2.5rem" /> : '–')}</td>
                     <td className="qr-date">
                       {q.date || '–'}
                     </td>
                     <Tooltip content={q.subject}>
                       <td className="qr-subject">
-                        {q.subject || (detailsPending ? <SkelBar w="70%" /> : '–')}
+                        {q.subject || (detailsPending ? <SkelBar width="70%" /> : '–')}
                       </td>
                     </Tooltip>
                     <td>
                       <Tooltip content={q.company}>
-                        <span className="cell-truncate">{q.company || (detailsPending ? <SkelBar w="4rem" /> : '–')}</span>
+                        <span className="cell-truncate">{q.company || (detailsPending ? <SkelBar width="4rem" /> : '–')}</span>
                       </Tooltip>
                     </td>
                     <td>
                       <Tooltip content={q.name}>
-                        <span className="cell-wrap">{q.name || (detailsPending ? <SkelBar w="3rem" /> : '–')}</span>
+                        <span className="cell-wrap">{q.name || (detailsPending ? <SkelBar width="3rem" /> : '–')}</span>
                       </Tooltip>
                     </td>
-                    <td className="qr-email" title={(isPhone ? q.phone : q.email) || undefined}>{(isPhone ? q.phone : q.email) || (detailsPending ? <SkelBar w="6rem" /> : '–')}</td>
+                    <td className="qr-email" title={(isPhone ? q.phone : q.email) || undefined}>{(isPhone ? q.phone : q.email) || (detailsPending ? <SkelBar width="6rem" /> : '–')}</td>
                     {!isPhone && (
                       <td>
                         <Tooltip content={q.salesRep}>
@@ -524,7 +524,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
                       ) : (
                         // 광고 유입은 꼬리표(광고 이름)가 실데이터로 와서, 받는 동안 자리만 잡아 둔다
                         loading &&
-                        q.source?.includes('광고') && <span className="qr-src-detail skel" aria-hidden="true" />
+                        q.source?.includes('광고') && <span className="qr-src-detail its-skeleton" aria-hidden="true" />
                       )}
                     </td>
                     {isPhone && (

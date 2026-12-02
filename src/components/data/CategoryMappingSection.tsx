@@ -42,7 +42,7 @@ export const CategoryMappingSection: React.FC<CategoryMappingSectionProps> = ({ 
           <div className="col">
             <div className="col-h">분류표 1차 ({audit.curMonth} 광고비 상위)</div>
             {loading
-              ? Array.from({ length: 6 }, (_, i) => <SkelBar key={i} h="2rem" />)
+              ? Array.from({ length: 6 }, (_, i) => <SkelBar key={i} height="2rem" />)
               : flowCats.map((c) => (
                   <Chip key={c} tone="s">
                     {c}
@@ -62,8 +62,8 @@ export const CategoryMappingSection: React.FC<CategoryMappingSectionProps> = ({ 
       </Card>
 
       <Card name="mapping" id="cat-mapping" title="표준 카테고리별 매칭 현황" subtitle={`(${audit.curMonth} 기준)`}>
-      <div className="tw">
-        <table className="stk data-tbl data-tbl-map" id="tbCatMappingStatus">
+      <div className="its-table-wrap">
+        <table className="its-table-hover data-tbl data-tbl-map" id="tbCatMappingStatus">
           <colgroup>
             <col className="col-d-name" />
             <col className="col-d-num" />
@@ -74,10 +74,10 @@ export const CategoryMappingSection: React.FC<CategoryMappingSectionProps> = ({ 
           <thead>
             <tr>
               <Th>표준 카테고리</Th>
-              <Th className="n">매칭된 광고그룹 수</Th>
-              <Th className="n">{audit.curMonth} 광고비</Th>
-              <Th className="n">{audit.curMonth} 접수 견적</Th>
-              <Th className="c">매칭 상태</Th>
+              <Th className="its-num">매칭된 광고그룹 수</Th>
+              <Th className="its-num">{audit.curMonth} 광고비</Th>
+              <Th className="its-num">{audit.curMonth} 접수 견적</Th>
+              <Th className="its-center">매칭 상태</Th>
             </tr>
           </thead>
           <tbody>
@@ -90,9 +90,9 @@ export const CategoryMappingSection: React.FC<CategoryMappingSectionProps> = ({ 
                 <NumTd value={item.adgroupCount} unit="개" />
                 <NumTd value={item.curMonthSpend} unit="원" />
                 <NumTd value={item.curMonthQuotes} unit="건" />
-                <td className="c">
+                <td className="its-center">
                   {item.category === '기타' ? (
-                    <StatusBadge size="sm" level="warn">미분류</StatusBadge>
+                    <StatusBadge size="sm" level="neutral">미분류</StatusBadge>
                   ) : (
                     <StatusBadge size="sm" level="ok">정상 매칭</StatusBadge>
                   )}
@@ -104,7 +104,7 @@ export const CategoryMappingSection: React.FC<CategoryMappingSectionProps> = ({ 
               <NumTd value={sumBy(audit.categoryBreakdown, (i) => i.adgroupCount)} unit="개" bold />
               <NumTd value={sumBy(audit.categoryBreakdown, (i) => i.curMonthSpend)} unit="원" bold />
               <NumTd value={sumBy(audit.categoryBreakdown, (i) => i.curMonthQuotes)} unit="건" bold />
-              <td className="c">
+              <td className="its-center">
                 <StatusBadge size="sm" level="ok">100% 일치</StatusBadge>
               </td>
             </TotalRow>

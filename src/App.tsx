@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { SiteId, ViewId } from './types/dashboard';
-import { MOBILE_LAYOUT_QUERY, VALID_VIEWS, VIEW_TITLES } from './utils/constants';
+import { VALID_VIEWS, VIEW_TITLES } from './utils/constants';
 import { normalizeRoutePath, parseRoute, routePath, SITES } from './utils/route';
 import { prevM, THIS_M, THIS_Y } from './utils/format';
 import { fetchDailyHist, siteConnected, useDashboardData } from './hooks/useDashboardData';
 import { Sidebar } from './components/Layout/Sidebar';
 import { Header } from './components/Layout/Header';
-import { Tooltip } from './components/Layout/Tooltip';
+import { AppShell, TipHost, useSearchHotkey } from '@its-mkt/its-ui';
 import { PeriodNav } from './components/common/PeriodNav';
 import { lastMonthOfYear, TOTAL_PERIOD_VIEWS } from './utils/allPeriod';
 
@@ -292,10 +292,10 @@ export const App: React.FC = () => {
     setYearTotalOn(false);
   };
 
-  const closeDrawer = () => {
-    setDrawerOpen(false);
-    document.body.classList.remove('lock');
-  };
+  // 휴대폰 서랍 — 바탕·Esc·뒤 화면 스크롤 잠금·넓은 화면으로 바뀌면 닫기는 its-ui AppShell 이 맡는다
+  const closeDrawer = () => setDrawerOpen(false);
+  // 검색창 단축키 Ctrl·⌘ + K (한글 입력 상태에서도 키 위치로 본다)
+  useSearchHotkey(() => setSearchOpen(true));
 
   const handleNavigate = (view: ViewId) => {
     const target = VALID_VIEWS.includes(view) ? view : 'overview';
@@ -366,39 +366,19 @@ export const App: React.FC = () => {
       setCurrentView(view);
       if (view === 'search') setSearchQuery(query);
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeDrawer();
-      // 한글 입력 상태에서도 되도록 글자 대신 키 위치로 판단한다
-      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') {
-        e.preventDefault();
-        setSearchOpen(true);
-      }
-    };
-    const onResize = () => {
-      if (!window.matchMedia(MOBILE_LAYOUT_QUERY).matches) closeDrawer();
-    };
     window.addEventListener('popstate', onRouteChange);
     window.addEventListener('hashchange', onRouteChange);
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('resize', onResize);
 
     return () => {
       window.removeEventListener('popstate', onRouteChange);
       window.removeEventListener('hashchange', onRouteChange);
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('resize', onResize);
-    };
+      };
   }, []);
 
   // 프로필 메뉴의 테마 고르기 (라이트·다크·시스템)
   const handleThemeMode = (mode: ThemeMode) => {
     applyThemeMode(mode);
     setThemeMode(mode);
-  };
-
-  const handleOpenDrawer = () => {
-    setDrawerOpen(true);
-    document.body.classList.add('lock');
   };
 
   // 표준 카테고리 분류표 (검색 창·카테고리 필터) — 아이티켓은 분류표, 온코어는 온코어 데이터에 쓰인 분류
@@ -409,22 +389,25 @@ export const App: React.FC = () => {
   return (
     <AiInsightContext.Provider value={aiContext}>
     <CategoryHierarchyContext.Provider value={categoryHierarchy}>
-      <div className="app">
+      <AppShell
+        drawerOpen={drawerOpen}
+        onDrawerOpenChange={setDrawerOpen}
+        sidebar={
         <Sidebar
           currentView={currentView}
-          drawerOpen={drawerOpen}
           status={status}
           updated={data.updated}
           sources={data.sources}
           isSyncing={isSyncing}
           onNavigate={handleNavigate}
-          onCloseDrawer={closeDrawer}
           onReload={load}
           site={site}
           onSiteChange={changeSite}
           preview={preview}
         />
-        <div className="wrap">
+        }
+        header={
+        <>
           <Header
             title={VIEW_TITLES[currentView]}
             titleDetail={isSearchView ? searchQuery : undefined}
@@ -444,8 +427,6 @@ export const App: React.FC = () => {
                 </button>
               ) : undefined
             }
-            drawerOpen={drawerOpen}
-            onOpenDrawer={handleOpenDrawer}
             themeMode={themeMode}
             onThemeMode={handleThemeMode}
             onNavigate={handleNavigate}
@@ -501,8 +482,9 @@ export const App: React.FC = () => {
               }
             />
           )}
-          <div className="cont">
-            <main id="main">
+        </>
+        }
+      >
               {oncorePending && <OncoreView status={status} />}
               {isLoading && !oncorePending && (
                 <SkeletonView
@@ -604,11 +586,8 @@ export const App: React.FC = () => {
                   dayRange={usageRecentOn ?? searchDay}
                   onSelectDayRange={setUsageRecent}
                 />}
-            </main>
-          </div>
-        </div>
-      </div>
-      <Tooltip />
+      </AppShell>
+      <TipHost />
       <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
       {/* 저장·승인 결과 알림 (showToast) — 헤더 바로 아래 가운데 */}
       <ToastHost />

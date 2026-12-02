@@ -77,8 +77,8 @@ interface SearchQuoteTableProps {
 
 /** 검색 결과 '견적' 탭의 표 (로그인 상태) — 줄을 누르면 상세가 펼쳐진다 */
 export const SearchQuoteTable: React.FC<SearchQuoteTableProps> = ({ quotes, limit, sortKey: qKey, order: qOrd, onSort: qSort, openQuotes, onToggle: toggleQuote, id = 'tbSearchQuotes' }) => (
-  <div className="tw">
-    <table className="stk" id={id}>
+  <div className="its-table-wrap">
+    <table className="its-table-hover" id={id}>
       <colgroup>
         <col className="col-sq-date" />
         <col className="col-sq-subject" />

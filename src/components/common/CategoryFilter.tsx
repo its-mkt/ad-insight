@@ -116,14 +116,14 @@ export function CategoryFilter({ filter }: { filter: CategoryFilterModel }) {
         options={filter.cat1Options}
         value={filter.cat1}
         onChange={filter.setCat1}
-        ariaLabel="1차 카테고리 필터"
+        aria-label="1차 카테고리 필터"
         id="dd-cat1"
       />
       <Dropdown
         options={filter.cat2Options}
         value={filter.cat2}
         onChange={filter.setCat2}
-        ariaLabel="2차 카테고리 필터"
+        aria-label="2차 카테고리 필터"
         id="dd-cat2"
         disabled={!filter.hasCat2}
       />
