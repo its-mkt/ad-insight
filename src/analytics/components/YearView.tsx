@@ -11,6 +11,8 @@ import { Card } from './Card';
 import { KpiCardsGrid, type KpiItem } from './KpiCardsGrid';
 import { SegmentedControl } from './SegmentedControl';
 import { YearSummaryTable } from './YearSummaryTable';
+import { CardChartTableTabs } from '../../components/common/SegmentedControl';
+import { useChartTableMode } from '../../hooks/useChartTableMode';
 import { SourceNotice, storeSource, type SourceLinkItem } from './SourceNotice';
 
 const yearSources = (siteUrl: string, godo: boolean): SourceLinkItem[] => [
@@ -41,6 +43,9 @@ export function YearView({
   onChangeAnnMetric,
   onSelectMonth,
 }: YearViewProps) {
+  // 월별 추이 그래프와 월별 요약 표는 같은 12개월 값이라 탭 하나로 — 표를 먼저 보여 준다 (2026-12-02 사용자 요청)
+  const [mode, setMode] = useChartTableMode('table');
+  const modeTabs = <CardChartTableTabs id="seg-year-mode" value={mode} onChange={setMode} />;
   const ks = Array.from(
     { length: 12 },
     (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`,
@@ -95,7 +100,7 @@ export function YearView({
           prev: hasPyData ? quoteOf(pyMonths) : null,
           cmpLabel: prevLabel,
           detail: [['회원가입', `${fmt(signTotal)}건`]],
-          title: '고도몰 DB 견적 실접수 건수 기준',
+          title: '아이티켓·zbyhp·cadkorea·전화문의 합산 (종합 요약과 같은 값)',
         }
       : {
           label: name('회원가입'),
@@ -140,6 +145,7 @@ export function YearView({
         items={kpiItems}
       />
 
+      {mode === 'chart' ? (
       <Card
         className="card-monthly-chart"
         id="sectionMonthlyChart"
@@ -147,11 +153,14 @@ export function YearView({
       >
         <h2 id="headingMonthlyChart">
           <span>월별 추이</span>
-          <SegmentedControl
-            items={METRICS}
-            value={annMetric}
-            onChange={onChangeAnnMetric}
-          />
+          <span className="chart-tools">
+            <SegmentedControl
+              items={METRICS}
+              value={annMetric}
+              onChange={onChangeAnnMetric}
+            />
+            {modeTabs}
+          </span>
         </h2>
         <MonthlyChart
           vals={vals}
@@ -167,7 +176,7 @@ export function YearView({
           }}
         />
       </Card>
-
+      ) : (
       <YearSummaryTable
         year={year}
         ks={ks}
@@ -175,7 +184,9 @@ export function YearView({
         godoSignups={godoSignups}
         godoQuotes={godoQuotes}
         onSelectMonth={onSelectMonth}
+        tools={modeTabs}
       />
+      )}
 
       <SourceNotice sources={yearSources(siteUrl, !!godoSignups)} />
     </>

@@ -1256,9 +1256,11 @@ tr.kw-more-row td {
     align-items: center;
     gap: 0.5rem;
     margin-bottom: 0.75rem;
+    // 높이는 옆 회사·부서·등급 드롭다운과 같게 (견적 원본 필터 바 입력칸과 같은 규칙)
     .gw-filter-search {
       flex: 0 1 16rem;
       min-width: 10rem;
+      @include mixins.filter-input;
     }
   }
   .member-table.gw-member-table {

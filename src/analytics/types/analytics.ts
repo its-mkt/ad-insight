@@ -158,6 +158,8 @@ export interface GodomallQuotes {
   monthly: Record<string, number>;
   daily?: Record<string, number>;
   byCategory?: Record<string, Record<string, number>>;
+  /** 달 → 접수처(itket·zbyhp·cadkorea·전화/톡플러스) → 건수 — ad-insight 견적 통계로 채운 경우 (utils/siteQuotes) */
+  bySite?: Record<string, Record<string, number>>;
 }
 
 export interface InternalFilterConfig {
@@ -256,6 +258,11 @@ export interface PageAnalysisEntry {
 export interface PageAnalysisResult {
   q?: string;
   month?: string;
+  /** 일·기간 조회일 때 시작·끝 날 (YYYY-MM-DD, 수집기가 붙인다) — 없으면 month 한 달 */
+  from?: string;
+  to?: string;
+  /** 일·기간을 골랐지만 수집기가 아직 기간 조회를 몰라 월 전체로 답했다 (화면이 붙인다) */
+  rangeUnsupported?: boolean;
   partial?: boolean;
   at?: string;
   offline?: boolean;
@@ -267,8 +274,11 @@ export interface PageAnalysisResult {
     sessions?: number;
     userEngagementDuration?: number;
   };
-  daily?: Array<{ date: string; screenPageViews: number }>;
+  daily?: Array<{ date: string; screenPageViews: number; activeUsers?: number }>;
   monthly?: PageAnalysisMonthlyRow[];
+  /** 전월 동기간 비교 값 (화면이 전월 조회로 채운다, hooks/usePageAnalysis)
+   *  — 진행 중인 달: 전월 1일~같은 날짜의 조회수·일별 방문자 합 / 일·기간: 전월 같은 날짜 구간의 조회수·방문자 */
+  prevSame?: { screenPageViews: number; activeUsers: number | null };
   sources?: PageAnalysisSourceRow[];
   devices?: PageAnalysisDeviceRow[];
   urls?: PageAnalysisUrlRow[];

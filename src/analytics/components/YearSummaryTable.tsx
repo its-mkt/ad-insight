@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type {
   GodomallQuotes,
   GodomallSignups,
@@ -19,6 +20,8 @@ interface YearSummaryTableProps {
   godoSignups: GodomallSignups | null;
   godoQuotes?: GodomallQuotes | null;
   onSelectMonth: (monthKey: string) => void;
+  /** 제목 줄 오른쪽 끝 도구 (연간 요약의 그래프/표 탭) */
+  tools?: ReactNode;
 }
 
 const TABLE_METRICS: MetricKey[] = [
@@ -35,6 +38,7 @@ export function YearSummaryTable({
   godoSignups,
   godoQuotes,
   onSelectMonth,
+  tools,
 }: YearSummaryTableProps) {
   const val = (k: string, key: MetricKey) =>
     months[k] ? metricOf(months[k], key) : 0;
@@ -60,6 +64,7 @@ export function YearSummaryTable({
         id="headingYearSummary"
         title="월별 요약"
         sub="행을 누르면 해당 월 상세 분석으로 이동"
+        actions={tools}
       />
 
       <TableWrap>
@@ -117,7 +122,7 @@ export function YearSummaryTable({
                       {showEst && (
                         <td
                           className="num"
-                          title="고도몰 DB 견적 실접수 건수 (참고용)"
+                          title="견적 건수 — 아이티켓·zbyhp·cadkorea·전화문의 합산"
                         >
                           {godoEstVal}
                         </td>
@@ -137,7 +142,7 @@ export function YearSummaryTable({
                         ),
                       )}
                       {showEst && (
-                        <td className="num" title="고도몰 DB 견적 실접수 건수">
+                        <td className="num" title="견적 건수 — 아이티켓·zbyhp·cadkorea·전화문의 합산">
                           {godoEstVal}
                         </td>
                       )}
@@ -174,7 +179,7 @@ export function YearSummaryTable({
         </table>
       </TableWrap>
       <TableFoot unit="단위: 명·회·건">
-        <b>방문자</b> 일별 합산 · <b>세션·PV·신규</b> GA4 기준 · {showEst ? <><b>회원가입·견적요청</b> (*고도몰 DB 실접수)</> : <><b>회원가입</b> 가입 완료 화면 기준</>}
+        <b>방문자</b> 일별 합산 · <b>세션·PV·신규</b> GA4 기준 · {showEst ? <><b>회원가입</b> (*고도몰 회원 DB) · <b>견적요청</b> (*아이티켓·zbyhp·cadkorea·전화문의 합산)</> : <><b>회원가입</b> 가입 완료 화면 기준</>}
       </TableFoot>
     </Card>
   );

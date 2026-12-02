@@ -1,4 +1,5 @@
 @use 'variables' as *;
+@use '../../styles/mixins';
 
 .sbox {
   display: flex;
@@ -14,8 +15,10 @@
     display: flex;
     align-items: center;
 
+    // 높이·안쪽 여백은 다른 필터 입력칸과 같게 (옆 조회 버튼 2rem)
     .its-input {
       width: 100%;
+      @include mixins.filter-input;
       padding-right: 2.5rem; // 지우기 버튼 자리
 
       // 추천 목록(datalist) 화살표는 지우기 버튼과 겹쳐 숨긴다 — 입력하면 추천 목록은 그대로 뜬다
@@ -873,34 +876,6 @@
   }
 }
 
-.btn-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  background: var(--card);
-  border: 1px solid var(--line2);
-  color: var(--ink2);
-  font-size: 0.75rem;
-  font-weight: 500;
-  height: var(--h-40);
-  padding: 0 0.75rem;
-  border-radius: var(--radius-btn);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  white-space: nowrap;
-
-  svg {
-    flex: none;
-    color: inherit;
-  }
-
-  &:hover {
-    background: var(--accbg);
-    border-color: var(--acc);
-    color: var(--acc);
-  }
-}
-
 .btn-search {
   display: inline-flex;
   align-items: center;
@@ -1008,159 +983,6 @@
   }
 }
 
-// -------------------------------------------------------------
-// ExportModal (데이터 엑셀 내보내기 모달)
-// -------------------------------------------------------------
-// 바탕·창 틀·닫기 버튼은 its-ui Modal. 여기는 넓은 창(머리·본문·바닥 3단)으로 덧입힌다
-.its-card.its-modal.export-modal {
-  max-width: 35rem;
-  padding: 0;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-}
-
-.modal-header {
-  padding: 1.25rem 3.5rem 1.25rem 1.5rem; // 오른쪽은 its-ui 닫기 버튼(위·오른쪽 0.75rem, 2rem) 자리
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-
-  .modal-title-wrap {
-    display: flex;
-    align-items: center;
-    gap: 0.875rem;
-
-    .modal-icon {
-      width: 2.5rem;
-      height: 2.5rem;
-      border-radius: 0;
-      background: var(--its-okbg);
-      color: var(--its-ok);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    h2 {
-      font-size: 1.125rem;
-      font-weight: 700;
-      color: var(--ink);
-      margin: 0;
-      line-height: 1.3;
-    }
-
-    .modal-sub {
-      font-size: 0.75rem;
-      color: var(--sub);
-      margin: 0.25rem 0 0;
-      line-height: 1.4;
-    }
-  }
-}
-
-.modal-body {
-  padding: 1.125rem 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.125rem;
-  max-height: 75vh;
-  overflow-y: auto;
-}
-
-.modal-section {
-  .modal-section-label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--ink);
-    margin-bottom: 0.625rem;
-    display: block;
-  }
-}
-
-// 기간 고르기 — its-ui RadioGroup(가로) + 고른 방식의 조작 한 줄
-.period-options {
-  gap: 1.25rem;
-}
-
-.period-control {
-  margin-top: 0.75rem;
-
-  .period-control-box {
-    min-width: 12rem;
-  }
-
-  // 현재 보고 있는 화면 — 고칠 것이 없어 값만 보인다
-  .period-badge-box {
-    display: inline-flex;
-    align-items: center;
-    height: 2rem;
-    padding: 0 0.75rem;
-    background: var(--its-accbg);
-    color: var(--its-accink);
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-}
-
-.section-head-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.625rem;
-
-  .modal-section-label {
-    margin-bottom: 0;
-  }
-}
-
-// 포함할 시트 — its-ui Checkbox 를 테두리 칸으로
-.sheet-checklist {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-
-  .sheet-item {
-    display: flex;
-    padding: 0.625rem 0.75rem;
-    border: 1px solid var(--line2);
-
-    .its-check-label {
-      flex: 1;
-      font-weight: 600;
-      cursor: pointer;
-    }
-  }
-}
-
-.modal-footer {
-  padding: 1rem 1.5rem;
-  background: var(--side);
-  border-top: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-
-  .footer-summary {
-    font-size: 0.75rem;
-    color: var(--sub);
-
-    b {
-      color: var(--ink);
-    }
-  }
-
-  .footer-acts {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-}
-
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -1203,7 +1025,7 @@ td.td-stat {
   }
 }
 
-// 카드 일체형 테이블 (Flush Table Architecture - 이중 박스 해소 및 일체화)
+// 표 카드 — 다른 메뉴 표 카드(its-ui Card + .its-table-wrap)와 같게: 카드 안쪽 여백 안에 제목(h2) → 표 → 각주(.tbl-foot, 공용 TableFootnote 와 같은 모양)
 .card-conversion,
 .card-shop,
 .card-popular-pages,
@@ -1214,35 +1036,24 @@ td.td-stat {
 .card-page-devices,
 .card-page-urls,
 .card-page-events {
-  padding: 0;
-  overflow: hidden;
-
   .card-head-bar,
   > h2 {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    padding: 0.875rem 1.5rem;
-    background: var(--card);
-    border-bottom: 1px solid var(--line);
+    gap: 0.5rem;
+    padding: 0;
     flex-wrap: wrap;
-    margin: 0;
+    margin: 0 0 0.75rem;
     font-size: 1rem;
     font-weight: 600;
     color: var(--ink);
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
 
     .sub-title {
       font-size: 0.75rem;
       font-weight: 400;
       color: var(--sub);
-
-      &::before {
-        content: "·";
-        margin-right: 0.4rem;
-        color: var(--line2);
-      }
     }
   }
 
@@ -1252,7 +1063,7 @@ td.td-stat {
     font-size: 1rem;
     font-weight: 600;
     color: var(--ink);
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
     border: 0;
     display: flex;
     flex: 1;
@@ -1260,37 +1071,18 @@ td.td-stat {
     gap: 0.5rem;
   }
 
-  .table-wrap {
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-
-  table {
-    th:first-child,
-    td:first-child {
-      padding-left: 1.5rem;
-    }
-
-    th:last-child,
-    td:last-child {
-      padding-right: 1.5rem;
-    }
-  }
-
   .tbl-foot {
-    margin: 0;
-    padding: 0.65rem 1.5rem;
-    background: var(--side);
-    border-top: 1px solid var(--line);
+    margin: 0.75rem 0 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
     font-size: 0.75rem;
     color: var(--sub);
     line-height: 1.5;
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.25rem 0.75rem;
     flex-wrap: wrap;
 
     .foot-left,
@@ -1304,7 +1096,6 @@ td.td-stat {
     .foot-right,
     .foot-unit {
       margin-left: auto;
-      color: var(--ink2);
       font-weight: 500;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
@@ -1420,9 +1211,8 @@ td.td-page {
   }
 }
 
-// 합계 줄 색·굵기는 its-ui(tr.its-total-row). 여기는 표 위쪽과 나누는 선만
-tfoot tr.its-total-row td {
-  border-top: 1px solid var(--line2);
+// 합계 줄 색·굵기는 its-ui(tr.its-total-row) — 다른 메뉴처럼 위 선 없이 바탕색으로만 나눈다
+tr.its-total-row td {
   border-bottom: 0;
 }
 
@@ -1584,7 +1374,7 @@ tfoot tr.its-total-row td {
     text-align: center !important;
     color: var(--sub);
     font-size: 0.875rem;
-    padding: 0.85rem 1rem;
+    padding: 0.5rem;
   }
 }
 
@@ -1740,3 +1530,32 @@ tfoot tr.its-total-row td {
   }
 }
 
+
+// 5. 일별 추이 그래프/표 전환 (월 화면·페이지 분석) — 제목 줄 오른쪽 도구 묶음 + 일별 표
+.chart-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+// 일별 표 — 모양은 공통 표 규칙(_base, 다른 메뉴 표와 같음), 여기는 긴 달의 세로 스크롤·머리글 고정만
+.daily-table {
+  max-height: 32rem;
+  overflow: auto;
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .td-date {
+    white-space: nowrap;
+
+    &.weekend {
+      color: var(--its-sub);
+    }
+  }
+}

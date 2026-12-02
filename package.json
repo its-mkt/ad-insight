@@ -16,6 +16,8 @@
   "dependencies": {
     "@its-mkt/its-ui": "^1.2.0",
     "@supabase/supabase-js": "^2.118.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "lucide-react": "^1.61.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

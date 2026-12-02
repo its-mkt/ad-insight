@@ -10,8 +10,11 @@ import type {
   SiteId,
   ViewTab,
 } from '../types/analytics';
-import { k2v, lateStartDay, METRICS, okCmp, prevKey, suspOf, tracksEstimate } from '../utils/metrics';
+import { k2v, lastCollectedDay, lateStartDay, METRICS, okCmp, prevKey, samePeriodOf, suspOf, tracksEstimate } from '../utils/metrics';
+import { CardChartTableTabs } from '../../components/common/SegmentedControl';
+import { useChartTableMode } from '../../hooks/useChartTableMode';
 import { DailyChart } from './BarChart';
+import { DailyTable } from './DailyTable';
 import { Card } from './Card';
 import { ConversionSection } from './ConversionSection';
 import { MonthViewSkeleton } from './DashboardSkeleton';
@@ -75,6 +78,8 @@ export function MonthView({
   onOpenPage,
   onOpenTab,
 }: MonthViewProps) {
+  // 화면별 통계는 표를 먼저 보여 주고 그래프는 전환으로 (2026-12-02 사용자 요청)
+  const [dailyMode, setDailyMode] = useChartTableMode('table');
   const m = months[monthKey];
   if (!m) {
     return <MonthViewSkeleton tab={currentTab} hasEstimate={tracksEstimate(Object.values(months))} />;
@@ -84,7 +89,11 @@ export function MonthView({
   const startDay = lateStartDay(months, monthKey);
   const prevK = prevKey(monthKey);
   const prevStartDay = lateStartDay(months, prevK);
-  const prev = startDay ? undefined : okCmp(months, prevK);
+  const prevFull = startDay ? undefined : okCmp(months, prevK);
+  // 진행 중인 달은 전월 1일~같은 날짜와 비교한다 (2026-11-19 사용자 결정, 메인 화면과 같음 — 전월 전체와 비교하면 늘 크게 떨어져 보임)
+  const cmpDay = m.partial ? lastCollectedDay(m) || null : null;
+  const prev = prevFull && cmpDay ? samePeriodOf(prevFull, cmpDay) : prevFull;
+  const cmpLabel = cmpDay ? '전월 동기간' : '전월';
 
   const series = m.daily.map((r) => k2v(r, m));
   const sp = suspOf(m);
@@ -117,10 +126,8 @@ export function MonthView({
             site={site}
             monthData={m}
             prevMonthData={prev}
+            cmpLabel={cmpLabel}
             suspExcess={sp.excess}
-            godoQuotes={godoQuotes}
-            godoQuotesLoading={godoQuotesLoading}
-            prevKey={prevK}
             onOpenTab={onOpenTab}
           />
 
@@ -131,17 +138,37 @@ export function MonthView({
           >
             <h2 id="headingDailyChart">
               <span>일별 추이</span>
-              <SegmentedControl
-                items={METRICS}
-                value={chartMetric}
-                onChange={onChangeChartMetric}
-              />
+              <span className="chart-tools">
+                {/* 지표 고르기는 그래프에만 — 표는 다섯 지표를 한 번에 보여 준다 */}
+                {dailyMode === 'chart' && (
+                  <SegmentedControl
+                    items={METRICS}
+                    value={chartMetric}
+                    onChange={onChangeChartMetric}
+                  />
+                )}
+                <CardChartTableTabs id="seg-daily-mode" value={dailyMode} onChange={setDailyMode} />
+              </span>
             </h2>
-            <DailyChart
-              vals={series.map((r) => r[chartMetric])}
-              dates={m.daily.map((r) => r.date)}
-              unit={chartMetric === 'signups' ? '건' : ''}
-            />
+            {dailyMode === 'chart' ? (
+              <DailyChart
+                vals={series.map((r) => r[chartMetric])}
+                dates={m.daily.map((r) => r.date)}
+                unit={chartMetric === 'signups' ? '건' : ''}
+              />
+            ) : (
+              <DailyTable
+                dates={m.daily.map((r) => r.date)}
+                columns={METRICS.map(([key, label]) => ({
+                  key,
+                  label,
+                  vals: series.map((r) => r[key]),
+                  unit: key === 'signups' ? '건' : undefined,
+                }))}
+                footBasis="산출 근거: GA4 일별 값 · 합계는 날짜별 값을 더한 값이라 세션·페이지뷰가 위 월 KPI(월 전체 집계)와 조금 다를 수 있음 · 회원가입은 가입 완료 화면 기준"
+                footUnit="명·회·건"
+              />
+            )}
           </Card>
 
           <WhyCard />
@@ -153,6 +180,8 @@ export function MonthView({
         <ConversionSection
           monthData={m}
           prevMonthData={prev}
+          cmpLabel={cmpLabel}
+          cmpDay={cmpDay}
           prevKey={prevK}
           names={names}
           godoSignups={godoSignups}

@@ -130,7 +130,7 @@
 
   th,
   td {
-    padding: 0.75rem 0.5rem;
+    padding: 0.5rem; // 다른 메뉴 표와 같은 칸 여백
   }
 
   .hide-mobile {
@@ -149,7 +149,7 @@
     th:first-child {
       position: sticky;
       left: 0;
-      background: var(--side);
+      background: var(--its-bg);
       z-index: 2;
     }
 

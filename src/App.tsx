@@ -34,6 +34,7 @@ import { trackCategoryOpen, trackPageview } from './lib/usage';
 import { LoginModal } from './components/Layout/LoginModal';
 import { ToastHost } from './components/common/Toast';
 import { SearchDialog } from './components/Layout/SearchDialog';
+import { AdExportDialog } from './components/Layout/AdExportDialog';
 import { isPermissionView, VIEW_PERMISSION } from './lib/permissions';
 import { useAuth } from './context/AuthContext';
 import { openPreviewLogin, usePreviewMode } from './context/PreviewModeContext';
@@ -57,6 +58,9 @@ const AnalyticsView = lazy(() => import('./views/AnalyticsView').then((m) => ({ 
 /** 브라우저 탭 제목 뒤에 붙는 서비스 이름 */
 const APP_TITLE = '아이티스 광고 인사이트';
 
+/** 헤더 엑셀 내보내기 버튼을 두는 화면 (광고비·견적 대시보드) */
+const EXPORT_VIEWS: ViewId[] = ['overview', 'ads', 'cat-efficiency', 'keywords', 'quotes', 'purchases', 'devices', 'analytics', 'search'];
+
 export const App: React.FC = () => {
   // 사이드바에서 고른 사이트 — 주소 경로 앞부분(/itket·/oncore/…)이 기준이라 링크를 공유해도 같은 사이트로 열린다
   const [site, setSite] = useState<SiteId>(() => parseRoute().site);
@@ -65,6 +69,7 @@ export const App: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState(() => parseRoute().query);
   const [searchTab, setSearchTab] = useState<SearchTab | undefined>();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const { isLoggedIn, can, canView, loading: authLoading } = useAuth();
   const [loginOpen, setLoginOpen] = useState(false);
   // 로그인 전 미리보기(예시 데이터) — 로그인·검색 버튼은 접속 화면의 로그인·회원가입 창을 연다 (검색 창은 예시 숫자를 가리지 못해 열지 않는다)
@@ -242,6 +247,8 @@ export const App: React.FC = () => {
   // 비로그인 — 진행 중인 달은 어제까지만 보여 준다. 구매·기기의 월 보기는 어제까지 다시 센 값을 보여 주고(guestCutDay),
   // 연도 합계·전체 기간은 달 합계끼리 더하므로 지난달까지만 센다
   const guestCutDay = guest ? guestLastDay() : undefined;
+  // 헤더 엑셀 내보내기 — 대시보드 화면에서만 (설정·운영 화면과 로그인 전 미리보기는 두지 않는다). 집계 숫자뿐이라 열람 등급이면 모두 받는다
+  const canExport = canView && !preview && hasData && EXPORT_VIEWS.includes(currentView);
   const guestUntil = guest ? prevM(THIS_M) : undefined;
   const monthlyOnlyView = currentView === 'keywords' || currentView === 'purchases' || currentView === 'devices';
   // 연도 합계는 지난달이 같은 해일 때만 지난달까지로 줄여 보여 준다 (1월이면 1월 1일~어제)
@@ -439,9 +446,9 @@ export const App: React.FC = () => {
             }
             themeMode={themeMode}
             onThemeMode={handleThemeMode}
-            onNavigate={handleNavigate}
             onLogin={openLogin}
             onSearch={preview ? openPreviewLogin : () => setSearchOpen(true)}
+            onExport={canExport ? () => setExportOpen(true) : undefined}
           />
           {/* 데이터 연결·계정 관리는 기간과 상관없는 화면이라 기간 바를 두지 않는다 */}
           {currentView !== 'data' && currentView !== 'members' && !oncorePending && (
@@ -469,7 +476,9 @@ export const App: React.FC = () => {
               note={guestNote}
               maxDay={guest ? guestLastDay() : undefined}
               dayNote={
-                searchDay && (currentView === 'purchases' || currentView === 'devices' || currentView === 'analytics')
+                searchDay && currentView === 'analytics'
+                  ? `페이지 분석은 선택한 기간(비교는 전월 동기간 ${cmpRangeText(searchDay)}), 다른 탭은 월 단위라 ${+searchDay.to.slice(5, 7)}월 전체 기준입니다`
+                  : searchDay && (currentView === 'purchases' || currentView === 'devices')
                   ? `${VIEW_TITLES[currentView]}는 월 단위라 ${+searchDay.to.slice(5, 7)}월 전체 기준으로 표시됩니다`
                   : searchDay && !isSearchView && currentView !== 'admin' && currentView !== 'usage'
                   ? dayCovered
@@ -560,8 +569,10 @@ export const App: React.FC = () => {
                 <Suspense fallback={<SkeletonView title={VIEW_TITLES.analytics} />}>
                 <AnalyticsView
                   site={site}
+                  adData={viewData}
                   selectedMonth={viewMonth}
                   yearTotal={yearTotal}
+                  dayRange={searchDay}
                   onSelectMonth={(m: string) => {
                     clearPeriodModes();
                     setSelectedYear(m.slice(0, 4));
@@ -615,6 +626,18 @@ export const App: React.FC = () => {
       <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
       {/* 저장·승인 결과 알림 (showToast) — 헤더 바로 아래 가운데 */}
       <ToastHost />
+      {canExport && (
+        <AdExportDialog
+          open={exportOpen}
+          onClose={() => setExportOpen(false)}
+          data={baseData}
+          site={site}
+          categoryMap={categoryMap}
+          currentView={currentView}
+          currentPeriod={allPeriod ? 'all' : yearTotal ? viewMonth.slice(0, 4) : viewMonth}
+          cutoffDay={guestCutDay}
+        />
+      )}
       {searchOpen && (
         <SearchDialog
           data={data}

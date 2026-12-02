@@ -1,6 +1,6 @@
-import type { GodomallQuotes, MonthData, SiteId, ViewTab } from '../types/analytics';
+import type { MonthData, SiteId, ViewTab } from '../types/analytics';
 import { dur, fmt, pct } from '../utils/format';
-import { godoCount, metricOf, tracksEstimate } from '../utils/metrics';
+import { metricOf } from '../utils/metrics';
 import { analyticsHref } from '../../utils/route';
 import { VIEW_TITLES } from '../utils/views';
 import { KpiCardsGrid, type KpiItem } from './KpiCardsGrid';
@@ -11,106 +11,79 @@ interface MonthKpiCardsProps {
   /** 비교할 전월 (수집 공백·중간 시작 달이면 null — 그때는 '전월 값 없음') */
   prevMonthData?: MonthData | null;
   suspExcess: number;
-  godoQuotes?: GodomallQuotes | null;
-  godoQuotesLoading?: boolean;
-  /** 견적 실건수(고도몰 DB)를 비교할 전월 — GA4 비교가 빠진 달이어도 실건수는 비교한다 */
-  prevKey?: string;
   /** 카드를 누르면 열 화면 */
   onOpenTab: (tab: ViewTab) => void;
+  /** 비교 문구 — 진행 중인 달은 '전월 동기간'(prevMonthData 도 전월 같은 날짜까지), 아니면 '전월' */
+  cmpLabel?: string;
 }
 
+/** GA4 를 받는 사이트 주소 — 카드 설명에 기준을 적는다 (zbyhp·cadkorea 는 GA4 미연결, 2026-12-02 확인) */
+const GA4_HOST: Record<SiteId, string> = { itket: 'itket.com', oncore: 'on-core.co.kr' };
+
+/** 재방문자 — 일별 방문자 합에서 신규 방문자를 뺀 값 (방문자 카드와 같은 일별 합 기준) */
+const revisitOf = (m: MonthData): number => Math.max(0, metricOf(m, 'activeUsers') - metricOf(m, 'newUsers'));
+
 /**
- * 월 화면 KPI 4장 — ad-insight 와 같은 규칙 (사용자 결정 2026-11-16).
- *   첫 칸 대표 전환(아이티켓 견적 요청 · 온코어 회원가입) · 방문자 · 세션 · 페이지뷰.
- *   신규 방문자는 방문자 카드, 체류시간은 세션 카드의 아래 줄로. 증감은 전월 한 달 전체와 하나만.
+ * 월 화면 KPI 4장 — 방문자 · 재방문자 · 세션 · 페이지뷰 (2026-12-02 사용자 요청: 견적 요청 KPI 는 종합 요약과 겹쳐 빼고 방문자를 신규·재방문으로 나눔).
+ *   견적·가입·주문 건수는 전환 분석 탭에서 본다. 증감은 하나만 — 마감된 달은 전월 전체, 진행 중인 달은 전월 동기간(MonthView 가 전월을 같은 날짜까지 잘라 넘긴다).
+ *   사이트별(itket·zbyhp·cadkorea) 아래 줄은 두 사이트 GA4 가 연결되면 붙인다.
  */
 export function MonthKpiCards({
   site,
   monthData: m,
   prevMonthData: prev,
   suspExcess,
-  godoQuotes,
-  godoQuotesLoading,
-  prevKey: prevK,
   onOpenTab,
+  cmpLabel = '전월',
 }: MonthKpiCardsProps) {
-  const partialDays = m.partial ? m.daily.length : null;
   const name = (label: string) => `${+m.month.slice(5)}월 ${label}${m.partial ? ' (진행 중)' : ''}`;
   const link = (tab: ViewTab) => ({
     href: analyticsHref(site, { tab, q: '' }),
     title: `${VIEW_TITLES[tab]}에서 자세히 보기`,
     onOpen: () => onOpenTab(tab),
   });
+  const basis = `${GA4_HOST[site]} GA4 기준${site === 'itket' ? ' (zbyhp·cadkorea 는 GA4 미연결)' : ''}`;
 
   // 방문자당 체류시간 — 진행 중인 달은 일별 합산 기준 (전월 비교 없이 아래 줄 값으로만 쓴다)
   const daySum = (k: 'userEngagementDuration' | 'activeUsers') => m.daily.reduce((a, r) => a + (r[k] || 0), 0);
-  const curDur = partialDays
+  const curDur = m.partial
     ? (daySum('activeUsers') ? daySum('userEngagementDuration') / daySum('activeUsers') : 0)
     : (m.total.activeUsers ? m.total.userEngagementDuration / m.total.activeUsers : 0);
 
   const visitors = metricOf(m, 'activeUsers');
+  const newUsers = metricOf(m, 'newUsers');
+  const revisit = revisitOf(m);
   const sessions = metricOf(m, 'sessions');
   const views = metricOf(m, 'screenPageViews');
 
-  // 기기 비중 (세션 기준) — PC·모바일
-  const devSessions = (m.devices || []).reduce((a, d) => a + d.sessions, 0);
-  const devShare = (cat: string) => pct((m.devices || []).find((d) => d.deviceCategory === cat)?.sessions || 0, devSessions);
-
   const items: KpiItem[] = [];
 
-  // 1. 대표 전환 — 견적을 세는 사이트(아이티켓)는 견적 요청, 아니면(온코어) 회원가입
-  if (tracksEstimate([m])) {
-    const godoEst = godoCount(godoQuotes, m.month, partialDays);
-    const ga4Est = m.conv?.total?.estimate?.sessions || 0;
-    const estPrev =
-      godoEst != null
-        ? godoCount(godoQuotes, prevK ?? prev?.month, null)
-        : prev?.conv ? prev.conv.total.estimate?.sessions || 0 : null;
-    const cats = godoQuotes?.byCategory?.[m.month];
-    const catItems: Array<[string, number]> = cats
-      ? Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 3)
-      : [];
-    items.push({
-      label: name('견적 요청'),
-      value: godoEst ?? ga4Est,
-      unit: '건',
-      loading: !!godoQuotesLoading,
-      cur: godoEst ?? ga4Est,
-      prev: estPrev,
-      cmpLabel: '전월',
-      // 견적문의 시트 연동이 실패하면 GA4 완료화면 세션을 대신 보여 주고 아래 줄에 기준을 적는다
-      detail: godoEst != null ? catItems : [['기준', 'GA4 완료화면']],
-      title: godoEst != null ? `견적문의 시트 실접수 기준 (GA4 완료화면 세션 ${fmt(ga4Est)}건)` : '시트 연동 실패 — GA4 견적 완료화면 세션 기준',
-      link: link('conversion'),
-    });
-  } else {
-    const signup = m.conv?.total?.signup?.sessions || 0;
-    items.push({
-      label: name('회원가입'),
-      value: signup,
-      unit: '건',
-      cur: signup,
-      prev: prev?.conv ? prev.conv.total.signup?.sessions || 0 : null,
-      cmpLabel: '전월',
-      detail: [['주문', `${fmt(m.conv?.total?.order?.sessions || 0)}건`]],
-      title: 'GA4 가입 완료 화면을 본 세션 기준',
-      link: link('conversion'),
-    });
-  }
-
-  // 2. 방문자 — 아래 줄: 신규 · 기기 비중
+  // 1. 방문자 — 아래 줄: 신규 · 순 방문자
   items.push({
     label: name('방문자'),
     value: visitors,
     unit: '명',
     cur: visitors,
     prev: prev ? metricOf(prev, 'activeUsers') : null,
-    cmpLabel: '전월',
+    cmpLabel,
     detail: [
-      ['신규', `${fmt(metricOf(m, 'newUsers'))}명`],
-      ...(devSessions ? ([['PC', devShare('desktop')], ['모바일', devShare('mobile')]] as Array<[string, string]>) : []),
+      ['신규', `${fmt(newUsers)}명`],
+      ['순 방문자', `${fmt(m.total.activeUsers)}명`],
     ],
-    title: `일별 방문자 합산 (고도몰 통계와 같은 방식) · 월 순 방문자 ${fmt(m.total.activeUsers)}명`,
+    title: `일별 방문자 합산 (고도몰 통계와 같은 방식) · 순 방문자는 그 달 같은 사람을 한 번만 센 값 · ${basis}`,
+    link: link('conversion'),
+  });
+
+  // 2. 재방문자 — 아래 줄: 재방문 비율
+  items.push({
+    label: name('재방문자'),
+    value: revisit,
+    unit: '명',
+    cur: revisit,
+    prev: prev ? revisitOf(prev) : null,
+    cmpLabel,
+    detail: [['재방문 비율', pct(revisit, visitors)]],
+    title: `일별 방문자 합 − 신규 방문자 · ${basis}`,
     link: link('conversion'),
   });
 
@@ -121,7 +94,7 @@ export function MonthKpiCards({
     unit: '회',
     cur: sessions,
     prev: prev ? metricOf(prev, 'sessions') : null,
-    cmpLabel: '전월',
+    cmpLabel,
     detail: [
       ['참여율', pct(m.total.engagedSessions || 0, m.total.sessions)],
       ['방문자당 체류', dur(curDur)],
@@ -136,7 +109,7 @@ export function MonthKpiCards({
     unit: '회',
     cur: views,
     prev: prev ? metricOf(prev, 'screenPageViews') : null,
-    cmpLabel: '전월',
+    cmpLabel,
     detail: [['방문자당', visitors ? `${(views / visitors).toFixed(1)}회` : '―']],
     title: suspExcess > 0 ? `새로고침 추정분 약 ${fmt(suspExcess)}뷰 제외 시 ≈ ${fmt(views - suspExcess)}뷰` : undefined,
     link: link('content'),

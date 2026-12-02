@@ -2,7 +2,8 @@ import type { ViewTab } from '../types/analytics';
 
 /** 화면 이름 — 사이드바 메뉴 · 헤더 경로 · 화면 머리말이 같은 이름을 쓴다 (ad-insight VIEW_TITLES 와 같은 방식) */
 export const VIEW_TITLES: Record<ViewTab, string> = {
-  overview: '종합 요약',
+  // 메인 메뉴 '종합 요약'(광고·견적)과 헷갈리지 않게 GA4 를 붙인다 (2026-12-02)
+  overview: 'GA4 요약',
   conversion: '전환 분석',
   content: '페이지 · 상품',
   page: 'URL 분석',

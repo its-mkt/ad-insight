@@ -110,3 +110,9 @@ $mobile-media: '(max-width: #{map.get($breakpoints, md)}), (max-width: #{map.get
     object-fit: cover;
   }
 }
+
+/** 필터 줄 입력칸 (.its-input) — 옆 드롭다운(.its-dropdown-trigger, 2rem)과 높이를 맞춘다 */
+@mixin filter-input {
+  height: 2rem;
+  padding: 0 0.75rem;
+}

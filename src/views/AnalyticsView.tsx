@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import { Download } from 'lucide-react';
-import type { SiteId } from '../types/dashboard';
+import React, { useEffect, useMemo, useState } from 'react';
+import type { DashboardData, SiteId } from '../types/dashboard';
+import type { DayRange } from '../utils/dayRange';
+import { useQuoteStats } from '../hooks/useQuoteStats';
+import { siteQuotesOf } from '../analytics/utils/siteQuotes';
 import { View } from '../components/common/View';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { ViewNote } from '../components/common/Note';
@@ -10,7 +12,6 @@ import { VIEW_TITLES } from '../utils/constants';
 import { analyticsHref } from '../utils/route';
 import { ymLabel } from '../utils/allPeriod';
 import { EmptyState } from '../analytics/components/EmptyState';
-import { ExportModal } from '../analytics/components/ExportModal';
 import { LivePanel } from '../analytics/components/LivePanel';
 import { MonthView } from '../analytics/components/MonthView';
 import { PageAnalysisView } from '../analytics/components/PageAnalysisView';
@@ -32,16 +33,22 @@ interface AnalyticsViewProps {
   selectedMonth: string;
   /** 기간 선택 바의 연도 합계(월 '전체') — 켜지면 그 해 연간 요약을 보여 준다 */
   yearTotal: boolean;
+  /** 기간 선택 바의 일·기간 — 페이지 분석만 그 기간으로 조회한다 (나머지 탭은 월 단위) */
+  dayRange?: DayRange | null;
   /** 화면 안에서 달을 고를 때 (연간 표의 달 누르기·URL 분석의 달 바꾸기) — 기간 선택 바도 그 달로 바뀐다 */
   onSelectMonth: (month: string) => void;
+  /** 광고·견적 데이터 — 아이티켓의 견적 건수를 종합 요약과 같은 합산값(아이티켓·zbyhp·cadkorea·전화문의)으로 쓴다. 없으면 수집기 웹앱의 견적문의 시트 값 */
+  adData?: DashboardData;
 }
+
+const NO_QUOTES = { quotes: [], quotesRaw: [], quotesExtra: [] };
 
 /**
  * 화면별 통계 — 예전 analytics 대시보드(GA4 방문·유입·전환·페이지)를 탭으로 묶은 화면 (2026-12-02 합침).
  * 데이터는 itket-analytics 수집기 웹앱에서 사이트별로 받고(광고 데이터와 별개), 기간은 다른 메뉴와 같은 기간 선택 바를 쓴다.
  * 탭·URL 분석 검색어는 주소 파라미터(?tab=…&q=…)로 남는다 (analytics/utils/route).
  */
-export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMonth, yearTotal, onSelectMonth }) => {
+export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMonth, yearTotal, dayRange, onSelectMonth, adData }) => {
   const [state, setState] = useState<{ data?: DashboardPayload; error?: string }>({});
   const [tick, setTick] = useState(0);
   const [route, setRoute] = useState<AnalyticsRoute>(readAnalyticsRoute);
@@ -96,8 +103,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMont
             route={route}
             go={go}
             selectedMonth={selectedMonth}
+            dayRange={dayRange}
             showYear={showYear}
             onSelectMonth={onSelectMonth}
+            adData={adData}
           />
         ) : state.error ? (
           <EmptyState>
@@ -127,7 +136,7 @@ const PeriodNote: React.FC<{ data: DashboardPayload; tab: AnalyticsRoute['tab'];
   } else {
     const md = data.months[selectedMonth];
     const mm = +selectedMonth.slice(5);
-    period = md ? (md.partial ? `${mm}월은 ${md.daily.length}일차까지 집계 · 전월 대비는 전월 한 달 전체와 비교` : `${mm}월 마감 완료`) : undefined;
+    period = md ? (md.partial ? `${mm}월은 ${md.daily.length}일차까지 집계 · 전월 대비는 전월 같은 날짜까지와 비교` : `${mm}월 마감 완료`) : undefined;
   }
   return (
     <ViewNote>
@@ -143,18 +152,32 @@ interface AnalyticsBodyProps {
   route: AnalyticsRoute;
   go: (next: AnalyticsRoute) => void;
   selectedMonth: string;
+  dayRange?: DayRange | null;
   showYear: boolean;
   onSelectMonth: (month: string) => void;
+  adData?: DashboardData;
 }
 
 /** 받은 데이터로 탭 본문을 그린다 (당월·전월은 5분마다 새로 받는다) */
-const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go, selectedMonth, showYear, onSelectMonth }) => {
-  const { data, keys, years, latestKey, godoQuotesLoading } = useDashboardData(initial);
+const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go, selectedMonth, dayRange, showYear, onSelectMonth, adData }) => {
+  const { data: gaData, keys, latestKey, godoQuotesLoading } = useDashboardData(initial);
+  // 아이티켓 견적은 종합 요약·견적 상세와 같은 합산값으로 바꿔 끼운다 (2026-12-02 사용자 요청: itket·zbyhp·cadkorea 취합). 온코어는 견적 전환이 없다
+  const useAdQuotes = site === 'itket' && !!adData && adData.quotes.length > 0;
+  const stats = useQuoteStats(useAdQuotes && adData ? adData : NO_QUOTES);
+  const data = useMemo(() => {
+    if (!useAdQuotes || !adData) return gaData;
+    // 자료가 있는 마지막 날 — 진행 중인 달의 전월 동기간 비교 기준 (App 의 진행 중인 달 비교와 같은 방식: 일별 광고비·견적 중 늦은 날)
+    let asOf = '';
+    for (const d of [...adData.spendDaily.map((r) => r.date), ...stats.quotesRaw.map((r) => r.date)]) {
+      const day = (d || '').slice(0, 10);
+      if (day > asOf) asOf = day;
+    }
+    return { ...gaData, godoQuotes: siteQuotesOf(stats.quotes, stats.quotesRaw, asOf) };
+  }, [gaData, useAdQuotes, adData, stats]);
   const [chartMetric, setChartMetric] = useState<MetricKey>('activeUsers');
   const [annMetric, setAnnMetric] = useState<MetricKey>('sessions');
   const [shopTab, setShopTab] = useState<ShopTabKey>('goods');
   const [convBy, setConvBy] = useState<ConvByKey>('byMedium');
-  const [exportOpen, setExportOpen] = useState(false);
   // 표의 페이지를 누르면 옆에서 여는 URL 분석 창
   const [drawerQuery, setDrawerQuery] = useState<string | null>(null);
 
@@ -162,7 +185,6 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
   const hasMonth = !!data.months[selectedMonth];
   // URL 분석은 고른 달에 수집본이 없으면 최신 달로 본다
   const pageM = hasMonth ? selectedMonth : latestKey;
-  const sel = showYear ? year : selectedMonth;
 
   const body = (() => {
     if (route.tab === 'page') {
@@ -171,6 +193,7 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
           siteUrl={data.siteUrl}
           pageQ={route.q}
           pageM={pageM}
+          range={dayRange}
           keys={keys}
           months={data.months}
           names={data.names}
@@ -180,8 +203,6 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
             go({ tab: 'page', q: (q ?? '').trim() });
             if (m && m !== selectedMonth) onSelectMonth(m);
           }}
-          onChangeMonthOnly={onSelectMonth}
-          onBackToDashboard={() => go({ tab: 'overview', q: '' })}
         />
       );
     }
@@ -234,16 +255,7 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
 
   return (
     <>
-      {keys.length > 0 && (
-        <div className="analytics-tools">
-          <Button size="xs" className="btn-analytics-export" data-btn="analytics-export" onClick={() => setExportOpen(true)}>
-            <Download size="0.875rem" aria-hidden="true" />
-            엑셀 내보내기
-          </Button>
-        </div>
-      )}
       {body}
-      <ExportModal isOpen={exportOpen} onClose={() => setExportOpen(false)} data={data} currentSel={sel} keys={keys} years={years} />
       <PageDrawer
         isOpen={!!drawerQuery}
         onClose={() => setDrawerQuery(null)}

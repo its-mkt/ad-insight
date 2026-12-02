@@ -436,27 +436,32 @@ function staleLive_(why) {
 }
 
 /** 특정 페이지 통계(?mode=page&q=경로/키워드&month=YYYY-MM). q 가 들어 있는 모든 URL(쿼리 포함)을 합쳐 본다.
- *  예) /dbk/dbk_estimate_form.php · goodsNo=11166 · /huawei/ — 결과는 캐시하고, 새 조회는 10분에 PAGE_MAX_PER_10MIN 회까지만 허용한다. */
-function pageStats_(q, month) {
+ *  예) /dbk/dbk_estimate_form.php · goodsNo=11166 · /huawei/ — 결과는 캐시하고, 새 조회는 10분에 PAGE_MAX_PER_10MIN 회까지만 허용한다.
+ *  &from=YYYY-MM-DD&to=YYYY-MM-DD 를 주면 그 일·기간으로 본다 (기간 선택 바의 일·기간, 2026-12-02). 응답에 from·to 가 붙고 month 는 끝 날의 달 */
+function pageStats_(q, month, from, to) {
   q = String(q || '').replace(/[\u0000-\u001f]/g, '').trim();
   if (q.length < 2 || q.length > 120) return { error: '검색어는 2~120자로 입력해 주세요.' };
   const today = todayKst_(), cur = today.slice(0, 7);
   if (!/^\d{4}-\d{2}$/.test(month || '') || month < site_().START_MONTH || month > cur) month = cur;
+  const day = pageDayRange_(from, to, today);
+  if (day) month = day.to.slice(0, 7);
   const cache = CacheService.getScriptCache();
   const hex = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, q.toLowerCase()).map((b) => ('0' + (b & 255).toString(16)).slice(-2)).join('');
-  const ck = ck_('pg:') + month + ':' + hex;
+  const ck = ck_('pg:') + (day ? day.from + '~' + day.to : month) + ':' + hex;
   const hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
   const used = Number(cache.get('pgRate') || 0);
   if (used >= CFG.PAGE_MAX_PER_10MIN) return { error: '조회가 몰려 잠시 쉬는 중입니다. 몇 분 뒤 다시 시도해 주세요.' };
   cache.put('pgRate', String(used + 1), 600);
-  const range = { startDate: month + '-01', endDate: month === cur ? today : lastDay_(month) };
+  const range = day ? { startDate: day.from, endDate: day.to } : { startDate: month + '-01', endDate: month === cur ? today : lastDay_(month) };
+  const live = day ? day.to === today : month === cur;   // 오늘이 들어 있어 값이 아직 바뀌는 조회
   const F = { filter: { fieldName: 'pagePathPlusQueryString', stringFilter: { matchType: 'CONTAINS', value: q, caseSensitive: false } } };
   const L = { andGroup: { expressions: [{ filter: { fieldName: 'landingPagePlusQueryString', stringFilter: { matchType: 'CONTAINS', value: q, caseSensitive: false } } }, convFilter_()] } };
   const LF = { filter: { fieldName: 'landingPagePlusQueryString', stringFilter: { matchType: 'CONTAINS', value: q, caseSensitive: false } } };
   const top = (metric, n) => ({ dimensionFilter: F, orderBys: [{ metric: { metricName: metric }, desc: true }], limit: n });
   try {
-    const out = { q: q, month: month, at: new Date().toISOString(), partial: month === cur, errors: [] };
+    const out = { q: q, month: month, at: new Date().toISOString(), partial: live, errors: [] };
+    if (day) { out.from = day.from; out.to = day.to; }
     const part = (name, fn, fb) => { try { return fn(); } catch (e) { const msg = String((e && e.message) || e); if (/Exhausted|quota/i.test(msg)) throw e; out.errors.push(name + ': ' + msg.slice(0, 90)); return fb; } };
     out.total = part('total', () => q_([], ['screenPageViews', 'activeUsers', 'sessions', 'userEngagementDuration'], range, { dimensionFilter: F })[0] || {}, {});
     out.daily = part('daily', () => q_(['date'], ['screenPageViews', 'activeUsers'], range, { dimensionFilter: F, orderBys: [{ dimension: { dimensionName: 'date' } }] }).map((r) => ({ date: ymd_(r.date), screenPageViews: r.screenPageViews, activeUsers: r.activeUsers })), []);
@@ -476,11 +481,24 @@ function pageStats_(q, month) {
       });
     }, null);
     out.defs = site_().CONVERSIONS.map((d) => ({ id: d.id, name: d.name }));
-    cache.put(ck, JSON.stringify(out), month === cur ? CFG.PAGE_CACHE_SEC : 3600);
+    cache.put(ck, JSON.stringify(out), live ? CFG.PAGE_CACHE_SEC : 3600);
     return out;
   } catch (e) {
     return { error: String((e && e.message) || e).slice(0, 200) };
   }
+}
+
+/** 페이지 분석 일·기간 — 둘 다 YYYY-MM-DD 이고 수집 시작~오늘 안, 366일 이하일 때만 { from, to } (앞뒤가 바뀌면 바로잡는다). 아니면 null(월 단위) */
+function pageDayRange_(from, to, today) {
+  const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+  if (!ok(from) || !ok(to)) return null;
+  if (from > to) { const t = from; from = to; to = t; }
+  const start = site_().START_MONTH + '-01';
+  if (from < start) from = start;
+  if (to > today) to = today;
+  if (from > to) return null;
+  if ((new Date(to + 'T00:00:00Z') - new Date(from + 'T00:00:00Z')) / 86400000 > 365) return null;
+  return { from: from, to: to };
 }
 
 /** 제목 키워드로 견적 카테고리 분류. 워크스테이션 → 서버 → 스토리지 → PC·노트북 → 기타 순으로 판별. */
@@ -614,7 +632,7 @@ function signupsData_() {
   }
 }
 
-/** 웹앱: ?mode=live | ?mode=cur | ?mode=page&q=..&month=.. | (기본) 전체.
+/** 웹앱: ?mode=live | ?mode=cur | ?mode=page&q=..&month=..(&from=..&to=..) | (기본) 전체.
  *  &site=oncore 를 붙이면 같은 모드를 온코어 GA4 로 답한다 (analytics 대시보드의 온코어 화면). 견적·회원가입 실데이터는 아이티켓만 있다.
  *  ?mode=oncore 는 ad-insight 용 가벼운 온코어 월별 값 (기기·주문 완료만) — 예전 응답 형식 그대로.
  *  기본·cur 응답에는 이름표(names, updateNames 가 만든 값)도 붙는다 (2026-12-02, ad-insight 화면별 통계). */
@@ -626,7 +644,7 @@ function doGet(e) {
   try {
     if (p.site === 'oncore') body = Object.assign({ site: 'oncore' }, withSite_('oncore', () => oncoreGet_(mode, p)));
     else if (mode === 'live') body = liveNow_();
-    else if (mode === 'page') body = pageStats_(p.q, p.month);
+    else if (mode === 'page') body = pageStats_(p.q, p.month, p.from, p.to);
     else if (mode === 'oncore') body = Object.assign({ site: 'oncore' }, oncoreSlim_(loadOncore_()));   // ad-insight 대시보드용. site 로 아이티켓 응답과 구분한다
     else if (mode === 'cur') {
       const store = load_(), cur = todayKst_().slice(0, 7), prev = addMonth_(cur, -1);
@@ -759,7 +777,7 @@ function oncoreSlim_(store) {
 /** &site=oncore 요청 (withSite_('oncore') 안에서 불린다): live · page · cur · (기본) 전체 */
 function oncoreGet_(mode, p) {
   if (mode === 'live') return liveNow_();
-  if (mode === 'page') return pageStats_(p.q, p.month);
+  if (mode === 'page') return pageStats_(p.q, p.month, p.from, p.to);
   const store = loadOncore_();
   if (mode === 'cur') {
     const cur = todayKst_().slice(0, 7), prev = addMonth_(cur, -1), months = {};
