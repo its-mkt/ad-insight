@@ -1,6 +1,7 @@
 import React from 'react';
+import { AppHeader } from '@its-mkt/its-ui';
+import { Search } from 'lucide-react';
 import { HeaderProfileMenu } from './HeaderProfileMenu';
-import { Menu, Search } from 'lucide-react';
 import { Button } from '../common/Button';
 import type { ThemeMode } from '../../utils/theme';
 import type { ViewId } from '../../types/dashboard';
@@ -11,8 +12,6 @@ interface HeaderProps {
   titleDetail?: string;
   /** 제목 오른쪽 값 옆에 둘 버튼 (예: 검색어 즐겨찾기) */
   titleAction?: React.ReactNode;
-  drawerOpen: boolean;
-  onOpenDrawer: () => void;
   /** 지금 고른 테마 (프로필 메뉴 표시용) */
   themeMode?: ThemeMode;
   /** 프로필 메뉴에서 테마를 고를 때 (없으면 메뉴에 테마 줄을 두지 않는다) */
@@ -25,59 +24,30 @@ interface HeaderProps {
   onSearch: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({
-  title,
-  titleDetail,
-  titleAction,
-  drawerOpen,
-  onOpenDrawer,
-  themeMode,
-  onThemeMode,
-  onNavigate,
-  onLogin,
-  onSearch,
-}) => {
-  return (
-    <header className="top">
-      <Button
-        iconOnly
-        icon={Menu}
-        className="burger"
-        id="burger"
-        data-btn="burger"
-        aria-label="메뉴 열기"
-        aria-expanded={drawerOpen}
-        aria-controls="side"
-        onClick={onOpenDrawer}
-      />
-      <h1>
-        <span className="ttx">광고 &amp; 견적 대시보드 </span>
-        <span className="crumb" id="crumb">
-          {title}
-          {titleDetail && (
-            <span className="crumb-detail" title={titleDetail}>
-              &quot;{titleDetail}&quot;
-            </span>
-          )}
-          {titleAction}
-        </span>
-      </h1>
-      <span className="sp" />
-      <div className="acts">
-        <Button
-          iconOnly
-          icon={Search}
-          className="btn-search"
-          id="btn-search"
-          data-btn="search"
-          aria-label="검색"
-          title="검색 (Ctrl+K)"
-          onClick={onSearch}
-        />
-
+/**
+ * 앱 헤더 (its-ui AppHeader) — "광고 & 견적 대시보드 / 지금 화면" 제목, 오른쪽 검색·프로필.
+ * 휴대폰 메뉴 버튼은 AppHeader 가 AppShell 의 사이드바를 보고 스스로 그린다
+ */
+export const Header: React.FC<HeaderProps> = ({ title, titleDetail, titleAction, themeMode, onThemeMode, onNavigate, onLogin, onSearch }) => (
+  <AppHeader
+    titlePrefix="광고 & 견적 대시보드"
+    title={
+      <span className="crumb" id="crumb">
+        {title}
+        {titleDetail && (
+          <span className="crumb-detail" title={titleDetail}>
+            &quot;{titleDetail}&quot;
+          </span>
+        )}
+        {titleAction}
+      </span>
+    }
+    actions={
+      <>
+        <Button iconOnly icon={Search} className="btn-search" id="btn-search" data-btn="search" aria-label="검색" title="검색 (Ctrl+K)" onClick={onSearch} />
         {/* 헤더 프로필 & 로그인 유도 버튼 (맨 오른쪽) */}
         <HeaderProfileMenu onLogin={onLogin} themeMode={themeMode} onThemeMode={onThemeMode} onNavigate={onNavigate} />
-      </div>
-    </header>
-  );
-};
+      </>
+    }
+  />
+);

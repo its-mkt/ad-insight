@@ -369,8 +369,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
           partialLast={isOpenPeriod(months.at(-1))}
           tools={
             <SegmentedControl<'media' | 'compare'>
-              mini
-              dataKey="chart-set"
+              size="sm"
               options={[
                 { value: 'media', label: '매체별' },
                 { value: 'compare', label: '합계·비교' },

@@ -21,12 +21,12 @@ const CHART_TABLE_OPTIONS: SegmentOption<ChartTableMode>[] = [
 /** 추이 카드 위의 그래프/표 전환 바 (div.mock-bar) */
 export const ChartTableToggle: React.FC<ChartTableToggleProps> = ({ value, onChange }) => (
   <div className="mock-bar">
-    <SegmentedControl<ChartTableMode> dataKey="mode" options={CHART_TABLE_OPTIONS} value={value} onChange={onChange} />
+    <SegmentedControl<ChartTableMode> options={CHART_TABLE_OPTIONS} value={value} onChange={onChange} />
     <span className="sp" />
   </div>
 );
 
 /** 카드 제목 줄 오른쪽(Card 의 tools)에 두는 작은 그래프/표 탭 — 표만 있던 카드에 그래프 보기를 더할 때 */
 export const CardChartTableTabs: React.FC<ChartTableToggleProps & { /** 탭 묶음의 요소 id */ id?: string }> = ({ value, onChange, id }) => (
-  <SegmentedControl<ChartTableMode> size="sm" id={id} dataKey="mode" options={CHART_TABLE_OPTIONS} value={value} onChange={onChange} />
+  <SegmentedControl<ChartTableMode> size="sm" id={id} options={CHART_TABLE_OPTIONS} value={value} onChange={onChange} />
 );

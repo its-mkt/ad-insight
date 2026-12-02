@@ -132,7 +132,7 @@ export const MemberApprovals: React.FC = () => {
                     ];
                     return (
                       <span className={`member-status-seg is-${r.status}`}>
-                        <SegmentedControl<MemberStatus> mini options={options} value={r.status} onChange={(s) => s !== 'pending' && s !== r.status && decide(r.email, s)} />
+                        <SegmentedControl<MemberStatus> size="sm" options={options} value={r.status} onChange={(s) => s !== 'pending' && s !== r.status && decide(r.email, s)} />
                       </span>
                     );
                   })()}
@@ -145,7 +145,7 @@ export const MemberApprovals: React.FC = () => {
                       options={ROLE_OPTIONS}
                       value={role}
                       onChange={(next) => next !== role && setRoleChange({ email: r.email, name: r.name, from: role, to: next })}
-                      ariaLabel={`${r.name || r.email} 등급`}
+                      aria-label={`${r.name || r.email} 등급`}
                       disabled={busy === r.email}
                       fixedMenu
                     />
@@ -167,7 +167,7 @@ export const MemberApprovals: React.FC = () => {
                     if (isSuperAdmin)
                       items.push({ key: 'delete', label: '삭제', icon: Trash2, danger: true, confirmLabel: '한 번 더 누르면 삭제', onSelect: () => void deleteMember(r.email) });
                     return items.length ? (
-                      <ActionMenu items={items} ariaLabel={`${r.name || r.email} 관리`} disabled={busy === r.email} align="start" />
+                      <ActionMenu items={items} aria-label={`${r.name || r.email} 관리`} disabled={busy === r.email} align="start" />
                     ) : (
                       '–'
                     );

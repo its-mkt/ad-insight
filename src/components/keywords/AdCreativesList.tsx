@@ -585,7 +585,7 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
                 ? '수집된 디스플레이 광고(DA) 배너 소재가 없습니다.'
                 : '조회 조건에 해당하는 소재가 없습니다.'
           }
-          subMessage={
+          description={
             media === 'Google'
               ? 'Google Ads 스크립트 실행 후 자동 수집됩니다.'
               : type === 'DA'

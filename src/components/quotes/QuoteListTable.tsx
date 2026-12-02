@@ -196,7 +196,7 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
       <div className="ql-filters">
         <Dropdown
           fixedMenu
-          ariaLabel="사이트 필터"
+          aria-label="사이트 필터"
           value={origin}
           options={[
             { value: ALL, label: '사이트 전체' },
@@ -204,10 +204,10 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
           ]}
           onChange={setOrigin}
         />
-        <Dropdown fixedMenu ariaLabel="담당자 필터" value={rep} options={optionsOf(repValues, '담당자 전체', rep)} onChange={setRep} />
+        <Dropdown fixedMenu aria-label="담당자 필터" value={rep} options={optionsOf(repValues, '담당자 전체', rep)} onChange={setRep} />
         <Dropdown
           fixedMenu
-          ariaLabel="1차 카테고리 필터"
+          aria-label="1차 카테고리 필터"
           value={cat1}
           options={optionsOf(cat1Values, '1차 카테고리 전체', cat1).map((o) => ({ ...o, hint: cat2CountHint(o.value) }))}
           onChange={(v) => {
@@ -215,8 +215,8 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
             setCat2(ALL);
           }}
         />
-        <Dropdown fixedMenu ariaLabel="2차 카테고리 필터" value={cat2} disabled={cat2Values.length === 0} options={optionsOf(cat2Values, '2차 카테고리 전체', cat2)} onChange={setCat2} />
-        <Dropdown fixedMenu ariaLabel="유입경로 필터" value={source} options={optionsOf(rows.map(sourceOf), '유입경로 전체', source)} onChange={setSource} />
+        <Dropdown fixedMenu aria-label="2차 카테고리 필터" value={cat2} disabled={cat2Values.length === 0} options={optionsOf(cat2Values, '2차 카테고리 전체', cat2)} onChange={setCat2} />
+        <Dropdown fixedMenu aria-label="유입경로 필터" value={source} options={optionsOf(rows.map(sourceOf), '유입경로 전체', source)} onChange={setSource} />
         {[origin, rep, cat1, source].some((v) => v !== ALL) && <FilterReset onClick={resetFilters} />}
         {/* 필터 줄 오른쪽 끝: (카드 없이 넣었을 때) 건수 + 한 페이지 줄 수 */}
         <div className="ql-tail">
@@ -224,7 +224,7 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
           <Dropdown
             fixedMenu
             className="ql-page-size"
-            ariaLabel="한 페이지에 보여 줄 견적 수"
+            aria-label="한 페이지에 보여 줄 견적 수"
             value={pageSize}
             options={PAGE_SIZES.map((n) => ({ value: n, label: `${n}개씩 보기` }))}
             onChange={setPageSize}

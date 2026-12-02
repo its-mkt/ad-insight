@@ -318,7 +318,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
               <EmptyRow
                 colSpan={7}
                 message="디스플레이 광고(DA)는 키워드 입찰을 진행하지 않습니다."
-                subMessage="타겟팅 배너로 운영되어 키워드 목록이 없습니다."
+                description="타겟팅 배너로 운영되어 키워드 목록이 없습니다."
               />
             </tbody>
           ) : !topGroups.length ? (
@@ -344,7 +344,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                         ? '키워드 재구성 이전 기간이라 키워드별 실적이 없습니다.'
                         : '조회 조건에 해당하는 키워드가 없습니다.'
                   }
-                  subMessage={media === 'Google' ? 'Google Ads 스크립트 실행 후 자동 수집됩니다.' : undefined}
+                  description={media === 'Google' ? 'Google Ads 스크립트 실행 후 자동 수집됩니다.' : undefined}
                 />
               </tbody>
             </>

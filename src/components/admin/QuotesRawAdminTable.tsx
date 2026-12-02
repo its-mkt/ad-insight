@@ -362,7 +362,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         <div className="qr-filter-item">
           <Dropdown
             fixedMenu
-            ariaLabel="담당자 필터"
+            aria-label="담당자 필터"
             value={selectedRep}
             options={reps.map((r) => ({ value: r, label: r === 'ALL' ? '담당자 전체' : r || '미지정' }))}
             onChange={(v) => { setSelectedRep(v); setPage(1); }}
@@ -372,7 +372,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         <div className="qr-filter-item">
           <Dropdown
             fixedMenu
-            ariaLabel="1차 카테고리 필터"
+            aria-label="1차 카테고리 필터"
             value={selectedCat1}
             options={cat1List.map((c) => ({
               value: c,
@@ -386,7 +386,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         <div className="qr-filter-item">
           <Dropdown
             fixedMenu
-            ariaLabel="2차 카테고리 필터"
+            aria-label="2차 카테고리 필터"
             value={selectedCat2}
             disabled={cat2List.length === 0}
             options={[
@@ -400,7 +400,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         <div className="qr-filter-item">
           <Dropdown
             fixedMenu
-            ariaLabel={isPhone ? '경로 선택' : '유입경로 선택'}
+            aria-label={isPhone ? '경로 선택' : '유입경로 선택'}
             value={selectedSource}
             options={sources.map((s) => ({ value: s, label: s === 'ALL' ? (isPhone ? '경로 전체' : '유입경로 전체') : s }))}
             onChange={(v) => { setSelectedSource(v); setPage(1); }}
@@ -412,7 +412,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         <div className="qr-filter-item ml-auto">
           <Dropdown
             fixedMenu
-            ariaLabel="페이지당 표시 개수"
+            aria-label="페이지당 표시 개수"
             value={pageSize}
             options={[
               { value: 20, label: '20개씩' },

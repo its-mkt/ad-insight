@@ -440,7 +440,7 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
             <EmptyRow
               colSpan={colCount}
               message={`${periodLabel}에 수집된 ${label} 실적이 없습니다.`}
-              subMessage={
+              description={
                 // 네이버 DA(GFA)는 API 가 없어 정기 보고서 메일로만 들어온다 — 지금은 집행하지 않지만 다시 할 수 있다
                 segment === 'display' && media === 'Naver'
                   ? '네이버 DA(GFA)는 GFA 정기 보고서 메일로 수집합니다. 집행 중인데 비어 있다면 보고서 발송 설정을 확인해 주세요.'
@@ -567,8 +567,7 @@ export const MediaStatsTabs: React.FC<MediaStatsTabsProps> = (props) => {
       }
       tools={
         <SegmentedControl<'SA' | 'DA'>
-          mini
-          dataKey="media-stats-type"
+          size="sm"
           options={[
             { value: 'SA', label: 'SA', title: '검색광고' },
             { value: 'DA', label: 'DA', title: daEmpty ? '이 기간에 디스플레이 광고 실적이 없습니다' : '디스플레이 광고', disabled: daEmpty },

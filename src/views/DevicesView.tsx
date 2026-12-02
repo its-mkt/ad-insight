@@ -425,7 +425,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
         ) : liveHidden ? (
           <EmptyState message="진행 중인 달의 GA4 값은 달 합계로만 받아서 오늘 값이 섞여 있어, 마감 후 반영합니다." />
         ) : (
-          <EmptyState message={`기기 × 채널 유입은 ${PENDING}입니다.`} subMessage="GA4 수집기에 기기별 유입·전환 수집을 반영하면 지난 달까지 채워집니다." />
+          <EmptyState message={`기기 × 채널 유입은 ${PENDING}입니다.`} description="GA4 수집기에 기기별 유입·전환 수집을 반영하면 지난 달까지 채워집니다." />
         )}
         <TableFootnote unit="회" basis={`산출 근거: GA4 세션 · ${convName} = ${CONV_BASIS[mainConv]} · 전환율 = ${convName} ÷ 방문`} sources={['출처: GA4 (itket-analytics 수집)']} />
       </Card>
@@ -496,7 +496,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
             </tbody>
           </table>
         ) : (
-          <EmptyState message={googleClosed ? `진행 중인 달의 구글 기기별 광고는 ${CLOSED}합니다.` : `기기별 광고 성과는 ${PENDING}입니다.`} subMessage="구글 광고 스크립트와 네이버 수집에 기기별 수집을 반영하면 채워집니다." />
+          <EmptyState message={googleClosed ? `진행 중인 달의 구글 기기별 광고는 ${CLOSED}합니다.` : `기기별 광고 성과는 ${PENDING}입니다.`} description="구글 광고 스크립트와 네이버 수집에 기기별 수집을 반영하면 채워집니다." />
         )}
         <TableFootnote
           unit="원·회"
@@ -544,7 +544,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
           noSales ? (
             <EmptyState message="이 기간에 결제된 고도몰 주문이 없습니다." />
           ) : (
-            <EmptyState message={noOrders ? `고도몰 판매는 ${PENDING}입니다.` : `판매 ${fmt(saleTotal)}건의 기기 구분은 ${PENDING}입니다.`} subMessage="고도몰 주문 수집에 주문 형태(PC·모바일)를 반영한 뒤 주문 줄을 다시 만들면 지난 주문까지 채워집니다." />
+            <EmptyState message={noOrders ? `고도몰 판매는 ${PENDING}입니다.` : `판매 ${fmt(saleTotal)}건의 기기 구분은 ${PENDING}입니다.`} description="고도몰 주문 수집에 주문 형태(PC·모바일)를 반영한 뒤 주문 줄을 다시 만들면 지난 주문까지 채워집니다." />
           )
         )}
         <TableFootnote unit="건·원" basis="산출 근거: 고도몰 결제완료 주문 (주문 1건에 제품이 여럿이어도 1건) · 수기 주문은 관리자가 직접 넣은 주문" sources={['출처: 고도몰 주문 API']} />

@@ -118,7 +118,7 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
               <Palette size="1rem" aria-hidden="true" />
               테마
             </span>
-            <SegmentedControl<ThemeMode> mini options={THEME_OPTIONS} value={shownThemeMode(themeMode)} onChange={onThemeMode} dataKey="theme-mode" />
+            <SegmentedControl<ThemeMode> size="sm" options={THEME_OPTIONS} value={shownThemeMode(themeMode)} onChange={onThemeMode} />
           </div>
           )}
 

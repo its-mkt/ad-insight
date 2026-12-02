@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import { Modal } from '../common/Modal';
-import { Button } from '../common/Button';
+import { ConfirmDialog } from '../common/ConfirmDialog';
 import { setMemberRole, type MemberRole } from '../../hooks/useMembers';
 
 /** 등급 이름 — 계정 관리 표와 같은 이름 */
@@ -28,39 +27,31 @@ interface RoleChangeModalProps {
 }
 
 /**
- * 등급 변경 확인 창 — 등급 선택칸에서 고르면 바로 바꾸지 않고 이 창에서 한 번 더 확인한다.
- * 결과는 setMemberRole 이 토스트로 알린다
+ * 등급 변경 확인 창 (its-ui ConfirmDialog) — 등급 선택칸에서 고르면 바로 바꾸지 않고 이 창에서 한 번 더 확인한다.
+ * 결과는 setMemberRole 이 토스트로 알린다. 바꾸는 동안은 실행 버튼에 돌아가는 고리가 돌고 창이 닫히지 않는다
  */
 export const RoleChangeModal: React.FC<RoleChangeModalProps> = ({ change, onClose }) => {
-  const [busy, setBusy] = useState(false);
   if (!change) return null;
   const who = change.name ? `${change.name} 님(${change.email})` : change.email;
 
-  const confirm = async () => {
-    setBusy(true);
-    await setMemberRole(change.email, change.to);
-    setBusy(false);
-    onClose();
-  };
-
   return (
-    <Modal open onClose={() => !busy && onClose()} labelledBy="role-change-title" className="role-change-modal" dismissible={!busy}>
-      <h2 id="role-change-title">등급 바꾸기</h2>
-      <p>{who}의 등급을 바꿉니다.</p>
-      <div className="role-change-flow" aria-label={`${ROLE_LABEL[change.from]}에서 ${ROLE_LABEL[change.to]}로`}>
-        <span className="role-change-from">{ROLE_LABEL[change.from]}</span>
-        <ArrowRight size="1rem" aria-hidden="true" />
-        <span className="role-change-to">{ROLE_LABEL[change.to]}</span>
-      </div>
-      <p className="role-change-effect">{ROLE_EFFECT[change.to]}</p>
-      <div className="role-change-actions">
-        <Button onClick={onClose} disabled={busy} data-btn="role-change-cancel">
-          취소
-        </Button>
-        <Button variant="primary" onClick={() => void confirm()} disabled={busy} data-btn="role-change-confirm" autoFocus>
-          {busy ? '바꾸는 중...' : `${ROLE_LABEL[change.to]}로 바꾸기`}
-        </Button>
-      </div>
-    </Modal>
+    <ConfirmDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title="등급 바꾸기"
+      description={
+        <>
+          {who}의 등급을 바꿉니다.
+          <span className="role-change-flow" aria-label={`${ROLE_LABEL[change.from]}에서 ${ROLE_LABEL[change.to]}로`}>
+            <span className="role-change-from">{ROLE_LABEL[change.from]}</span>
+            <ArrowRight size="1rem" aria-hidden="true" />
+            <span className="role-change-to">{ROLE_LABEL[change.to]}</span>
+          </span>
+          <span className="role-change-effect">{ROLE_EFFECT[change.to]}</span>
+        </>
+      }
+      confirmLabel={`${ROLE_LABEL[change.to]}로 바꾸기`}
+      onConfirm={() => setMemberRole(change.email, change.to)}
+    />
   );
 };

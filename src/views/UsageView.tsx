@@ -336,7 +336,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
               ) : (
                 <EmptyState
                   message="이 기간에 로그인해서 이용한 기록이 없습니다."
-                  subMessage={cur.accountSince ? `계정별 기록은 ${cur.accountSince.replace(/-/g, '.')}부터 쌓였습니다.` : '계정별 기록은 배포 후부터 쌓입니다.'}
+                  description={cur.accountSince ? `계정별 기록은 ${cur.accountSince.replace(/-/g, '.')}부터 쌓였습니다.` : '계정별 기록은 배포 후부터 쌓입니다.'}
                 />
               )}
             </>
@@ -402,7 +402,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
               ) : (
                 <EmptyState
                   message="이 기간에 카테고리를 고른 기록이 없습니다."
-                  subMessage={`카테고리 효율·키워드·견적 목록의 카테고리 필터, 카테고리 효율 표의 줄 펼침, 카테고리로 연 검색(검색창 카테고리 필터·종합 요약 카테고리 이름·카테고리 이름 입력)을 셉니다.${cur.categorySince ? '' : ' 카테고리 기록은 배포 후부터 쌓입니다.'}`}
+                  description={`카테고리 효율·키워드·견적 목록의 카테고리 필터, 카테고리 효율 표의 줄 펼침, 카테고리로 연 검색(검색창 카테고리 필터·종합 요약 카테고리 이름·카테고리 이름 입력)을 셉니다.${cur.categorySince ? '' : ' 카테고리 기록은 배포 후부터 쌓입니다.'}`}
                 />
               )}
             </>

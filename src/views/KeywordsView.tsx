@@ -280,7 +280,6 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
 
       <div className="mock-bar">
         <SegmentedControl<'all' | 'Google' | 'Naver'>
-          dataKey="media"
           options={[
             { value: 'all', label: '전체' },
             { value: 'Google', label: 'Google' },
@@ -293,7 +292,6 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
           }}
         />
         <SegmentedControl<'SA' | 'DA'>
-          dataKey="type"
           options={[
             { value: 'SA', label: 'SA' },
             { value: 'DA', label: 'DA' },
