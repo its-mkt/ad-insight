@@ -44,7 +44,10 @@ export const Header: React.FC<HeaderProps> = ({ title, titleDetail, titleAction,
     actions={
       <>
         {onExport && (
-          <Button iconOnly icon={SquareArrowRightExit} className="btn-export" id="btn-export" data-btn="export-excel" aria-label="내보내기 (엑셀·PDF)" title="내보내기 (엑셀·PDF)" onClick={onExport} />
+          // 아이콘만으로는 업로드·공유로 읽힐 수 있어 PC 는 "내보내기" 글자를 함께 (휴대폰 배치는 아이콘만 — _layout.scss .btn-export)
+          <Button icon={SquareArrowRightExit} className="btn-export" id="btn-export" data-btn="export-excel" aria-label="내보내기 (엑셀·PDF)" title="내보내기 (엑셀·PDF)" onClick={onExport}>
+            <span className="btn-export-label">내보내기</span>
+          </Button>
         )}
         <Button iconOnly icon={Search} className="btn-search" id="btn-search" data-btn="search" aria-label="검색" title="검색 (Ctrl+K)" onClick={onSearch} />
         {/* 헤더 프로필 & 로그인 유도 버튼 (맨 오른쪽) */}
