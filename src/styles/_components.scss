@@ -907,29 +907,4 @@ table.kv th {
       gap: 0.5rem;
     }
   }
-
-  .modal-footer {
-    padding: 1rem 1.5rem;
-    background: var(--side);
-    border-top: 1px solid var(--line);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-
-    .footer-summary {
-      font-size: 0.75rem;
-      color: var(--sub);
-
-      b {
-        color: var(--ink);
-      }
-    }
-
-    .footer-acts {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-  }
 }
