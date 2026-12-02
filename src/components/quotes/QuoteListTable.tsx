@@ -103,7 +103,7 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
   renderDetail,
 }) => {
   const { isLoggedIn } = useAuth();
-  const detail = (v: React.ReactNode, w: string) => v || (detailsPending ? <SkelBar w={w} /> : '–');
+  const detail = (v: React.ReactNode, w: string) => v || (detailsPending ? <SkelBar width={w} /> : '–');
   const [origin, setOrigin] = useState(ALL);
   const [cat1, setCat1] = useState(ALL);
   const [cat2, setCat2] = useState(ALL);

@@ -54,7 +54,7 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
   if (loading) {
     return (
       <div className="profile-menu" aria-busy="true">
-        <SkelBar w="2.25rem" h="2.25rem" />
+        <SkelBar width="2.25rem" height="2.25rem" />
       </div>
     );
   }

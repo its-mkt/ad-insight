@@ -40,7 +40,7 @@ export const CategoryBarChart: React.FC<CategoryBarChartProps> = ({
 }) => {
   if (!list.length) {
     return (
-      <div className="ch" id={id}>
+      <div className="its-chart" id={id}>
         <EmptyState message={emptyMessage} />
       </div>
     );

@@ -23,7 +23,7 @@ export const DataAuditTable: React.FC<DataAuditTableProps> = ({ audit, loading =
       title="실시간 데이터 매칭 · 통계 무결성 검증"
       subtitle={
         loading ? (
-          <SkelBar w="6rem" h="1.25rem" className="its-skeleton-inline" />
+          <SkelBar width="6rem" height="1.25rem" className="its-skeleton-inline" />
         ) : (
           <StatusBadge size="sm" level={audit.overallLevel === 'ok' ? 'ok' : 'warn'}>
             {audit.passedCount}/{audit.totalCount} 항목 통과

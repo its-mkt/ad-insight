@@ -6,7 +6,7 @@ import { prevM, THIS_M, THIS_Y } from './utils/format';
 import { fetchDailyHist, siteConnected, useDashboardData } from './hooks/useDashboardData';
 import { Sidebar } from './components/Layout/Sidebar';
 import { Header } from './components/Layout/Header';
-import { Tooltip } from './components/Layout/Tooltip';
+import { TipHost } from '@its-mkt/its-ui';
 import { PeriodNav } from './components/common/PeriodNav';
 import { lastMonthOfYear, TOTAL_PERIOD_VIEWS } from './utils/allPeriod';
 
@@ -608,7 +608,7 @@ export const App: React.FC = () => {
           </div>
         </div>
       </div>
-      <Tooltip />
+      <TipHost />
       <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
       {/* 저장·승인 결과 알림 (showToast) — 헤더 바로 아래 가운데 */}
       <ToastHost />

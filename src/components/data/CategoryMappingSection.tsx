@@ -42,7 +42,7 @@ export const CategoryMappingSection: React.FC<CategoryMappingSectionProps> = ({ 
           <div className="col">
             <div className="col-h">분류표 1차 ({audit.curMonth} 광고비 상위)</div>
             {loading
-              ? Array.from({ length: 6 }, (_, i) => <SkelBar key={i} h="2rem" />)
+              ? Array.from({ length: 6 }, (_, i) => <SkelBar key={i} height="2rem" />)
               : flowCats.map((c) => (
                   <Chip key={c} tone="s">
                     {c}

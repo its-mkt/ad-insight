@@ -468,26 +468,26 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
                 return (
                   <tr key={rowKey}>
                     {showSiteCol && <td className="qr-site">{siteLabelOf(q)}</td>}
-                    <td className="qr-sno">{q.sno || (detailsPending ? <SkelBar w="2.5rem" /> : '–')}</td>
+                    <td className="qr-sno">{q.sno || (detailsPending ? <SkelBar width="2.5rem" /> : '–')}</td>
                     <td className="qr-date">
                       {q.date || '–'}
                     </td>
                     <Tooltip content={q.subject}>
                       <td className="qr-subject">
-                        {q.subject || (detailsPending ? <SkelBar w="70%" /> : '–')}
+                        {q.subject || (detailsPending ? <SkelBar width="70%" /> : '–')}
                       </td>
                     </Tooltip>
                     <td>
                       <Tooltip content={q.company}>
-                        <span className="cell-truncate">{q.company || (detailsPending ? <SkelBar w="4rem" /> : '–')}</span>
+                        <span className="cell-truncate">{q.company || (detailsPending ? <SkelBar width="4rem" /> : '–')}</span>
                       </Tooltip>
                     </td>
                     <td>
                       <Tooltip content={q.name}>
-                        <span className="cell-wrap">{q.name || (detailsPending ? <SkelBar w="3rem" /> : '–')}</span>
+                        <span className="cell-wrap">{q.name || (detailsPending ? <SkelBar width="3rem" /> : '–')}</span>
                       </Tooltip>
                     </td>
-                    <td className="qr-email" title={(isPhone ? q.phone : q.email) || undefined}>{(isPhone ? q.phone : q.email) || (detailsPending ? <SkelBar w="6rem" /> : '–')}</td>
+                    <td className="qr-email" title={(isPhone ? q.phone : q.email) || undefined}>{(isPhone ? q.phone : q.email) || (detailsPending ? <SkelBar width="6rem" /> : '–')}</td>
                     {!isPhone && (
                       <td>
                         <Tooltip content={q.salesRep}>

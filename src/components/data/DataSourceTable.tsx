@@ -59,11 +59,11 @@ export const DataSourceTable: React.FC<DataSourceTableProps> = ({ sourceRows, lo
                 </td>
                 <td>
                   <div>{row.method}</div>
-                  <div className="its-sub">{loading ? <SkelBar w="14rem" h="0.75rem" /> : row.liveSummary}</div>
+                  <div className="its-sub">{loading ? <SkelBar width="14rem" height="0.75rem" /> : row.liveSummary}</div>
                 </td>
                 <td className="its-center">
                   {loading ? (
-                    <SkelBar w="4.5rem" h="1.25rem" />
+                    <SkelBar width="4.5rem" height="1.25rem" />
                   ) : (
                     <StatusBadge size="sm" level={row.statusCls as StatusLevel}>{row.statusLabel}</StatusBadge>
                   )}

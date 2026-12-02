@@ -15,7 +15,7 @@ interface SkeletonViewProps {
 
 /** KPI 카드 한 칸 자리표시 — 첫 로딩(SkeletonView)과 화면 안에서 값을 받는 동안 같이 쓴다 */
 export const SkelKpi: React.FC = () => (
-  <div className="kpi skel-kpi">
+  <div className="its-kpi-card skel-kpi">
     <Bar width="55%" height="0.75rem" />
     <Bar width="70%" height="1.5rem" className="skel-kpi-v" />
     <Bar width="40%" height="0.75rem" />

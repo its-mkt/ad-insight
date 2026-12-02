@@ -25,8 +25,8 @@ export const OwnerCard: React.FC = () => {
       <ul className="owner-list">
         {!rows ? (
           <li className="owner-item">
-            <SkelBar w="2.25rem" h="2.25rem" />
-            <SkelBar w="12rem" />
+            <SkelBar width="2.25rem" height="2.25rem" />
+            <SkelBar width="12rem" />
           </li>
         ) : (
           emails.map((email) => {
