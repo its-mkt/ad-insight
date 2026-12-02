@@ -161,7 +161,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <i>
               <ChartColumnIncreasing />
             </i>
-            <span className="brand-name">ad-insight</span>
+            <span className="brand-name">광고 인사이트</span>
           </a>
         </div>
       }
