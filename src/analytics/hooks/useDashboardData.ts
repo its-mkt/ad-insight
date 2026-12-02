@@ -1,40 +1,39 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { DashboardPayload, GodomallQuotes, GodomallSignups, MonthData, SiteId } from '../types/analytics';
+import type { DashboardPayload, GodomallQuotes, GodomallSignups, MonthData, NamesMap, SiteId } from '../types/analytics';
+import { analyticsWebappUrl, ANALYTICS_SITES } from '../config';
 import { mergeSignups } from '../utils/metrics';
-import { webappUrl, wrongSite } from '../utils/site';
+import { wrongSite } from '../utils/site';
 import { fetchWebapp } from '../lib/webapp';
-
-const DEFAULT_DATA: DashboardPayload = {
-  names: {},
-  godoSignups: null,
-  godoQuotes: null,
-  title: '아이티켓 애널리틱스',
-  siteUrl: 'https://itket.com',
-  internal: { state: 'pending', since: null },
-  meta: { updated: null },
-  months: {},
-  liveUrl: '',
-};
 
 const CURRENT_MONTH_POLL_MS = 300_000; // 5 minutes
 
-/** 빌드가 심은 공개 값(제목·주소·이름표)에서 그 사이트 몫을 꺼낸다 — 실적(월별 값·견적·가입)은 들어 있지 않다 */
+/** 그 사이트의 공개 값(제목·주소·수집 시작 달·이름표, analytics/config) — 실적(월별 값·견적·가입)은 들어 있지 않다 */
 export function baseData(site: SiteId): DashboardPayload {
-  const w = typeof window !== 'undefined' ? window.__DATA__ : undefined;
-  const root = { ...DEFAULT_DATA, ...((w && typeof w === 'object' ? w : {}) as Partial<DashboardPayload>) };
-  if (site === 'itket') return { ...root, oncore: undefined };
-  const oc = root.oncore;
+  const cfg = ANALYTICS_SITES[site];
   return {
-    ...DEFAULT_DATA,
-    title: '온코어 애널리틱스',
-    siteUrl: 'https://on-core.co.kr',
-    ...oc,
-    site: 'oncore',
-    months: {},
-    godoQuotes: null,
+    site,
+    names: cfg.names,
     godoSignups: null,
-    liveUrl: root.liveUrl ? webappUrl(root.liveUrl, 'site=oncore') : '',
+    godoQuotes: null,
+    title: cfg.title,
+    siteUrl: cfg.siteUrl,
+    startMonth: cfg.startMonth,
+    internal: cfg.internal,
+    meta: { updated: null },
+    months: {},
+    liveUrl: analyticsWebappUrl(site),
   };
+}
+
+/** 이름표 합치기 — 처음 값(config) 위에 웹앱이 새로 읽어 둔 이름을 덮는다. 빈 이름('')은 덮지 않는다 */
+function mergeNames(base: NamesMap, fresh?: NamesMap | null): NamesMap {
+  if (!fresh) return base;
+  const out: NamesMap = {};
+  for (const k of ['goods', 'categories', 'boards'] as const) {
+    const add = Object.fromEntries(Object.entries(fresh[k] || {}).filter(([, v]) => !!v));
+    out[k] = { ...(base[k] || {}), ...add };
+  }
+  return out;
 }
 
 /** 수집기 웹앱 전체 응답 (기본 모드) */
@@ -46,10 +45,12 @@ interface WebappStore {
   months?: Record<string, MonthData>;
   godoQuotes?: GodomallQuotes | null;
   godoSignups?: GodomallSignups | null;
+  /** 수집기가 쇼핑몰에서 읽어 둔 이름표 (웹앱이 이름표를 주기 시작한 뒤부터, collectors/analytics/apps-script updateNames) */
+  names?: NamesMap | null;
 }
 
 /**
- * 그 사이트의 대시보드 데이터를 받는다 — 로그인 토큰을 붙여 수집기 웹앱에서 전체 달을 받는다 (예전에는 빌드가 화면에 심었다).
+ * 그 사이트의 대시보드 데이터를 받는다 — 수집기 웹앱에서 전체 달을 받는다 (로그인 없이 공개, 예전에는 빌드가 화면에 심었다).
  * 온코어는 수집 시작 달(startMonth) 이후 세션이 있고 화면이 그릴 수 있는 형식(pages 있음)인 달만 남긴다 (예전 collect.mjs 기준 그대로).
  */
 export async function loadSitePayload(site: SiteId): Promise<{ data?: DashboardPayload; error?: string }> {
@@ -68,6 +69,7 @@ export async function loadSitePayload(site: SiteId): Promise<{ data?: DashboardP
     return {
       data: {
         ...base,
+        names: mergeNames(base.names, store.names),
         months,
         meta: { updated: store.updated || null, failed: (store.errors || []).length },
         godoQuotes: site === 'itket' ? store.godoQuotes ?? null : null,

@@ -8,8 +8,8 @@
  */
 import type { SiteId } from '../types/dashboard';
 import { currentAccessToken, withAccessToken } from '../lib/access';
+import { ANALYTICS_WEBAPP_URL } from '../analytics/config';
 
-const ANALYTICS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwUvlWb29opO4AeQhDqqdDJl_EB5w3csE_F0LnceRqdXaC_NcZiAeqJ3DsoB-zpevFM/exec';
 const ONCORE_GA4_URL = `${ANALYTICS_WEBAPP_URL}?mode=oncore`;
 
 const reqs: Partial<Record<SiteId, Promise<Record<string, unknown>>>> = {};

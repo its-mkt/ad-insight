@@ -1596,12 +1596,6 @@ tfoot tr.its-total-row td {
    Page Slide-over Drawer System (상세 분석 우측 서랍 패널)
    -------------------------------------------------------------------------- */
 // 바탕·닫기 버튼·Esc·스크롤 잠금은 its-ui Modal. 여기는 가운데 창 대신 오른쪽 서랍 모양으로 덧입힌다
-.its-modal-backdrop.page-drawer-backdrop {
-  justify-content: flex-end;
-  padding: 0;
-  overflow: hidden;
-}
-
 .its-card.its-modal.page-drawer {
   max-width: 48rem; // 768px 폭으로 일별 차트와 KPI 넉넉하게 수용
   height: 100%;

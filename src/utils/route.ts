@@ -1,5 +1,6 @@
 import type { SiteId, ViewId } from '../types/dashboard';
 import { VALID_VIEWS } from './constants';
+import { analyticsQuery, parseAnalyticsQuery, type AnalyticsRoute } from '../analytics/utils/route';
 
 export const SITES: SiteId[] = ['itket', 'oncore'];
 
@@ -19,7 +20,7 @@ export const SITE_ENABLED: Record<SiteId, boolean> = { itket: true, oncore: true
 export interface Route {
   site: SiteId;
   view: ViewId;
-  /** 검색 화면의 검색어 (다른 화면은 빈 문자열) */
+  /** 검색 화면의 검색어, 화면별 통계는 탭 파라미터('tab=page&q=…') — 다른 화면은 빈 문자열 */
   query: string;
 }
 
@@ -30,7 +31,8 @@ function routeOf(path: string, params: string): Route {
   const site: SiteId = SITE_ENABLED[named] ? named : 'itket';
   const name = (parts[0] || 'overview') as ViewId;
   const view = VALID_VIEWS.includes(name) ? name : 'overview';
-  return { site, view, query: view === 'search' ? (new URLSearchParams(params).get('q') || '').trim() : '' };
+  const query = view === 'search' ? (new URLSearchParams(params).get('q') || '').trim() : view === 'analytics' ? analyticsQuery(parseAnalyticsQuery(params)) : '';
+  return { site, view, query };
 }
 
 /**
@@ -50,8 +52,12 @@ export function parseRoute(loc: Pick<Location, 'pathname' | 'search' | 'hash'> =
 /** 사이트·화면·검색어 → 주소 경로(앱 경로 포함). 종합 요약은 사이트만('/ad-insight/itket') */
 export function routePath(site: SiteId, view: ViewId, query = ''): string {
   if (view === 'overview') return `${BASE}/${site}`;
+  if (view === 'analytics') return `${BASE}/${site}/analytics${query ? `?${query}` : ''}`;
   return `${BASE}/${site}/${view}${view === 'search' && query ? `?q=${encodeURIComponent(query)}` : ''}`;
 }
+
+/** 화면별 통계의 탭·검색어 → 앱 주소 (예: '/ad-insight/itket/analytics?tab=conversion') */
+export const analyticsHref = (site: SiteId, route: AnalyticsRoute): string => routePath(site, 'analytics', analyticsQuery(route));
 
 /** 지금 주소가 정식 경로와 다르면(사이트 없는 '/', 예전 해시 '#quotes' 등) 기록을 남기지 않고 정식 경로로 바꾼다. 읽은 경로를 돌려준다 */
 export function normalizeRoutePath(): Route {

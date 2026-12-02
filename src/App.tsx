@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { SiteId, ViewId } from './types/dashboard';
 import { VALID_VIEWS, VIEW_TITLES } from './utils/constants';
 import { normalizeRoutePath, parseRoute, routePath, SITES } from './utils/route';
@@ -51,6 +51,9 @@ const cmpRangeText = (r: DayRange): string => {
   return `${rangeLabel(prev)}${rangeDays(prev) !== rangeDays(r) ? ` · ${rangeDays(prev)}일` : ''}`;
 };
 
+/** 화면별 통계(GA4) — 처음 열 때만 받는다 (예전 analytics 대시보드 코드라 첫 화면 묶음을 키우지 않게) */
+const AnalyticsView = lazy(() => import('./views/AnalyticsView').then((m) => ({ default: m.AnalyticsView })));
+
 /** 브라우저 탭 제목 뒤에 붙는 서비스 이름 */
 const APP_TITLE = '아이티스 광고 인사이트';
 
@@ -84,13 +87,16 @@ export const App: React.FC = () => {
   const changeSite = (next: SiteId) => {
     if (next === site) return;
     setSite(next);
-    window.history.pushState(null, '', routePath(next, currentView, searchQuery));
+    // 화면별 통계는 보던 탭(?tab=…)도 그대로 둔다
+    window.history.pushState(null, '', routePath(next, currentView, currentView === 'analytics' ? parseRoute().query : searchQuery));
   };
   // 등급별로 여는 설정·운영 화면 (데이터 연결·견적 원본 관리·계정 관리·이용 현황) — 권한 표는 lib/permissions
   const loginOnlyView = isPermissionView(currentView);
   const canOpenView = !isPermissionView(currentView) || can(VIEW_PERMISSION[currentView]);
   // 수집기 웹앱이 아직 연결되지 않은 사이트는 데이터 화면 대신 안내만 보여 준다 (데이터 연결·어드민·이용 현황은 사이트와 상관없다)
-  const oncorePending = site === 'oncore' && !siteConnected(site) && !loginOnlyView;
+  // 화면별 통계는 광고 수집기와 따로 GA4 수집기 웹앱에서 받으므로 이 안내와 상관없다
+  const analyticsView = currentView === 'analytics';
+  const oncorePending = site === 'oncore' && !siteConnected(site) && !loginOnlyView && !analyticsView;
 
   // 캐시가 없어 보여 줄 데이터가 하나도 없는 첫 동기화 동안만 스켈레톤 (캐시가 있으면 이전 데이터를 그대로 보여 준다)
   const hasData = data.spend.length > 0 || data.quotes.length > 0;
@@ -102,7 +108,7 @@ export const App: React.FC = () => {
     return guest ? clipForGuest(data) : null;
   }, [data, guest]);
   const baseData = guestClip ? guestClip.data : data;
-  const isLoading = !hasData && (status === 'init' || isSyncing) && !loginOnlyView;
+  const isLoading = !hasData && (status === 'init' || isSyncing) && !loginOnlyView && !analyticsView;
   // 데이터 화면을 그릴 수 있는 상태 (첫 동기화 스켈레톤·온코어 연결 전 안내가 아닐 때)
   const viewReady = !isLoading && !oncorePending;
 
@@ -147,10 +153,12 @@ export const App: React.FC = () => {
   const [allPeriodOn, setAllPeriodOn] = useState(false);
   // 검색 결과도 전체·연도 합계를 고를 수 있다
   const supportsTotal = TOTAL_PERIOD_VIEWS.includes(currentView) || currentView === 'search';
+  // 화면별 통계는 연도 합계(연간 요약)만 쓴다 — 전 기간 합계는 없다
+  const supportsYearTotal = supportsTotal || currentView === 'analytics';
   const allPeriod = allPeriodOn && supportsTotal;
   // 월 선택의 '전체' — 선택 연도의 1월~최신 달 합계. 화면에는 그 마지막 달을 기준월로 넘긴다
   const [yearTotalOn, setYearTotalOn] = useState(false);
-  const yearTotal = yearTotalOn && supportsTotal && !allPeriod;
+  const yearTotal = yearTotalOn && supportsYearTotal && !allPeriod;
   const viewMonth = yearTotal ? lastMonthOfYear(selectedMonth, maxAvailableMonth) : selectedMonth;
   // 기간 선택은 모든 화면·검색 결과가 함께 쓴다 — 검색하거나 메뉴를 옮겨도 고른 기간이 그대로 남는다 (사용자 요청 2026-11-11)
   const isSearchView = currentView === 'search';
@@ -461,7 +469,7 @@ export const App: React.FC = () => {
               note={guestNote}
               maxDay={guest ? guestLastDay() : undefined}
               dayNote={
-                searchDay && (currentView === 'purchases' || currentView === 'devices')
+                searchDay && (currentView === 'purchases' || currentView === 'devices' || currentView === 'analytics')
                   ? `${VIEW_TITLES[currentView]}는 월 단위라 ${+searchDay.to.slice(5, 7)}월 전체 기준으로 표시됩니다`
                   : searchDay && !isSearchView && currentView !== 'admin' && currentView !== 'usage'
                   ? dayCovered
@@ -473,7 +481,7 @@ export const App: React.FC = () => {
               }
               onSelectDayRange={periodNavAction(selectDayRange)}
               onSelectYearTotal={
-                supportsTotal
+                supportsYearTotal
                   ? periodNavAction((m: string) => {
                       setSearchDay(null);
                       setAllPeriodOn(false);
@@ -548,6 +556,20 @@ export const App: React.FC = () => {
               {/* 구매 상세·기기별 통계는 사이트마다 그 사이트의 고도몰 주문·GA4(온코어는 itket-analytics 의 온코어 수집)로 그린다 */}
               {viewReady && currentView === 'purchases' && <PurchasesView status={status} selectedMonth={monthlyViewMonth} allPeriod={allPeriod} yearTotal={yearTotal} untilMonth={guestUntil} cutoffDay={guestCutDay} site={site} />}
               {viewReady && currentView === 'devices' && <DevicesView status={status} selectedMonth={monthlyViewMonth} allPeriod={allPeriod} yearTotal={yearTotal} untilMonth={guestUntil} cutoffDay={guestCutDay} site={site} />}
+              {currentView === 'analytics' && (
+                <Suspense fallback={<SkeletonView title={VIEW_TITLES.analytics} />}>
+                <AnalyticsView
+                  site={site}
+                  selectedMonth={viewMonth}
+                  yearTotal={yearTotal}
+                  onSelectMonth={(m: string) => {
+                    clearPeriodModes();
+                    setSelectedYear(m.slice(0, 4));
+                    setSelectedMonth(m);
+                  }}
+                />
+                </Suspense>
+              )}
               {viewReady && currentView === 'search' && (
                 <SearchView
                   key={`${searchQuery}|${searchTab || ''}`}

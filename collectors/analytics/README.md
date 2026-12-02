@@ -1,4 +1,25 @@
-# analytics
+# analytics 수집기 (GA4)
+
+> **2026-12-02 ad-insight 저장소로 합침.** 예전 its-mkt/analytics 저장소(화면 + 수집기)를 이력째 옮겼다.
+> - **화면**: ad-insight 사이드바 **'화면별 통계'** 메뉴 (탭: 종합 요약 · 전환 분석 · 페이지 · 상품 · URL 분석). 코드는 `src/analytics/` · `src/views/AnalyticsView.tsx`, 기간은 ad-insight 기간 선택 바를 쓴다. 주소: `/{사이트}/analytics?tab=conversion`
+> - **이 폴더**: 데이터를 모으는 쪽만 — Apps Script 수집기(`apps-script/Code.gs`, GA4 → 드라이브 JSON → 웹앱), 고도몰 통계 보조 스크립트(`scripts/`), 설정(`config/ga4.json`).
+> - **GitHub Actions·Pages 없음**: 예전 Update Dashboard 워크플로(3시간마다 이름표 커밋 + Pages 배포)는 없앴다. 상품·카테고리·게시판 이름표는 수집기의 `updateNames`(3시간 트리거)가 드라이브 파일에 두고 웹앱 응답의 `names` 로 내려 준다. 화면은 처음 값(`src/analytics/data/names-*.json`) 위에 그 값을 덮는다.
+> - 아래 '예전 README' 는 합치기 전 기록이다. Actions·Secret·Pages·`data/ga4` 이야기는 지금은 해당 없다.
+
+## 합친 뒤 처음 한 번 (Apps Script 에디터)
+1. `apps-script/Code.gs` 를 에디터에 붙여 넣고 저장 → 함수 `updateNames` 실행(권한 승인, 실행 기록에 '이름 조회 대상 …' 확인) → `setupNamesTrigger` 실행.
+2. **배포 → 배포 관리 → 연필 → 버전: 새 버전 → 배포** (주소 그대로). 이후 웹앱 응답에 `names` 가 붙는다.
+
+## 구성 (합친 뒤)
+| 경로 | 역할 |
+|---|---|
+| `collectors/analytics/apps-script/Code.gs` | Apps Script 수집기 — GA4 → 월별 JSON(드라이브), 실시간·페이지 분석·이름표를 웹앱으로 제공 |
+| `collectors/analytics/config/ga4.json` | 시작 월, 제목, 측정 ID, 내부 IP 필터 상태 (화면 쪽 같은 값: `src/analytics/config.ts`) |
+| `collectors/analytics/scripts/collect.mjs` | 웹앱 JSON 을 받아 월별 파일로 저장 (로컬 점검용, `audit-data.mjs` 와 함께) |
+| `collectors/analytics/scripts/` 의 고도몰·Chrome 스크립트 | 고도몰 관리자 통계 보조 수집 (사무실 PC) |
+| `src/analytics/` · `src/views/AnalyticsView.tsx` | 화면 (ad-insight '화면별 통계') |
+
+## 예전 README (합치기 전)
 
 itket.com 의 GA4 데이터를 **자동으로 모아 보여주는 월별 대시보드**. 사람이 하는 일은 없다.
 
@@ -145,18 +166,6 @@ GA4 는 방문자 IP 를 API 로 내려 주지 않아 **대시보드·수집기�
 - 견적·회원가입 실건수도 공개된다. 이것만 다시 가리려면 웹앱 응답에서 `godoQuotes`·`godoSignups` 를 빼면 된다.
 - 회원가입 달별 최댓값은 웹앱 스크립트 속성 `SIGNUPS_MAX` 에 남는다(처음 한 번 `seedSignupsMax` 실행).
 - 비공개로 되돌리려면 저장소 Settings → Danger Zone 에서 바꾸되, Pages 는 유료 플랜이 필요하므로 열람 방식을 다시 정해야 한다.
-
-## 구성
-| 경로 | 역할 |
-|---|---|
-| `config/ga4.json` | 시작 월, 제목, 회원가입 이벤트명, 측정 ID, 내부 IP 필터 상태 등 |
-| `apps-script/Code.gs` | Google Apps Script 수집기 (GA4 → 월별 JSON, 웹앱으로 제공, 1시간마다 실행) |
-| `scripts/resolve-names.mjs` | 상품번호·카테고리·게시판 ID → 이름 (공개 페이지에서 조회·캐시) |
-| `scripts/collect.mjs` | 웹앱 JSON 을 받아 월별 파일로 저장 (대체 경로: 서비스 계정으로 GA4 직접 수집) |
-| `scripts/ga4.mjs` | 서비스 계정 방식용 GA4 Data API 클라이언트(의존성 없음) |
-| `scripts/build-site.mjs`, `vite.config.ts`, `src/` | 대시보드 생성 (React + TypeScript + SCSS + Vite) |
-| `.github/workflows/update.yml` | 3시간마다 수집→생성→커밋, 실패 시 이슈 |
-| `data/ga4/*.json` | 월별 원본 데이터(이력) |
 
 ## 고도몰 통계 ↔ GA4 수치 차이 (2026-10-14 직접 대조)
 고도몰 통계(통계 → 애널리틱스)는 로그인용 일회용 토큰 iframe 이라 API 로 읽을 수 없다. 그래서 **기준은 GA4** 로 하고, 아래처럼 두 통계를 대조해 차이의 성격을 확인했다.

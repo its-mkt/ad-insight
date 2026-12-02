@@ -73,6 +73,7 @@
 | 표 하단 출처·단위 | `TableFootnote` |
 | 드롭다운·월 선택·페이지 | `Dropdown`, `MonthPicker`, `PeriodNav`, `Pagination` |
 | 일 선택·기간 선택 달력 | `DatePicker` (`PeriodNav` 의 `onSelectDayRange` 로 연결) |
+| 화면별 통계(GA4 방문·전환·페이지) 화면 | `views/AnalyticsView` + `src/analytics/` (예전 analytics 대시보드, 2026-12-02 합침 — 스타일은 `.view-analytics` 안에만, 탭 주소 `?tab=`는 `analytics/utils/route`·`analyticsHref`). 수집기는 `collectors/analytics/`. `src/analytics/components` 의 부품은 다른 화면에 끌어 쓰지 말고, 고칠 때 `common/` 것으로 바꿔 간다 |
 
 ### 표 열 너비
 - 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-source`(유입 경로) · `--col-duration`(체류시간)
@@ -95,5 +96,5 @@
 
 ### 확인
 - 변경 후 `npx tsc -p tsconfig.json --noEmit --noUnusedLocals` 와 `npx vite build` 통과
-- `apps-script/` 를 고쳤으면 `npm run check:gas` 통과 (편집기에 붙여 넣기 전에 따옴표 중첩·문자열 안 줄바꿈 같은 저장 불가 오류를 잡는다, `build` 도 먼저 돌린다)
+- `apps-script/`·`collectors/analytics/apps-script/` 를 고쳤으면 `npm run check:gas` 통과 (편집기에 붙여 넣기 전에 따옴표 중첩·문자열 안 줄바꿈 같은 저장 불가 오류를 잡는다, `build` 도 먼저 돌린다)
 - 줄바꿈이 CRLF 인 파일이 있으므로 여러 줄 문자열 치환 스크립트는 `\r\n` 을 먼저 정리한다

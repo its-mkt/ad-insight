@@ -115,7 +115,7 @@ export function ExportModal({
 
   return (
     // its-ui Modal — 바탕·Esc·닫기 버튼으로 닫고, 열려 있는 동안 포커스를 창 안에 가둔다
-    <Modal open={isOpen} onClose={onClose} labelledBy="exportModalTitle" className="export-modal">
+    <Modal open={isOpen} onClose={onClose} labelledBy="exportModalTitle" className="export-modal" backdropClassName="analytics-layer">
         <div className="modal-header">
           <div className="modal-title-wrap">
             <div className="modal-icon">

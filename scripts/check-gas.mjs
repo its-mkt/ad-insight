@@ -7,11 +7,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-const DIR = path.resolve(import.meta.dirname, '..', 'apps-script');
-const files = fs.readdirSync(DIR).filter((f) => /\.(gs|js)$/.test(f));
+// 광고 수집기(apps-script)와 화면별 통계 GA4 수집기(collectors/analytics/apps-script)
+const ROOT = path.resolve(import.meta.dirname, '..');
+const DIRS = ['apps-script', 'collectors/analytics/apps-script'];
+const files = DIRS.flatMap((d) => fs.readdirSync(path.join(ROOT, d)).filter((f) => /\.(gs|js)$/.test(f)).map((f) => path.join(d, f)));
 let failed = 0;
 for (const f of files) {
-  const file = path.join(DIR, f);
+  const file = path.join(ROOT, f);
   try {
     new vm.Script(fs.readFileSync(file, 'utf8'), { filename: file });
   } catch (err) {

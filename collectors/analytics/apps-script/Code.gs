@@ -616,7 +616,8 @@ function signupsData_() {
 
 /** 웹앱: ?mode=live | ?mode=cur | ?mode=page&q=..&month=.. | (기본) 전체.
  *  &site=oncore 를 붙이면 같은 모드를 온코어 GA4 로 답한다 (analytics 대시보드의 온코어 화면). 견적·회원가입 실데이터는 아이티켓만 있다.
- *  ?mode=oncore 는 ad-insight 용 가벼운 온코어 월별 값 (기기·주문 완료만) — 예전 응답 형식 그대로. */
+ *  ?mode=oncore 는 ad-insight 용 가벼운 온코어 월별 값 (기기·주문 완료만) — 예전 응답 형식 그대로.
+ *  기본·cur 응답에는 이름표(names, updateNames 가 만든 값)도 붙는다 (2026-12-02, ad-insight 화면별 통계). */
 function doGet(e) {
   const p = (e && e.parameter) || {};
   const mode = p.mode;
@@ -631,12 +632,13 @@ function doGet(e) {
       const store = load_(), cur = todayKst_().slice(0, 7), prev = addMonth_(cur, -1);
       const months = {};
       [cur, prev].forEach((m) => { if (store.months[m]) months[m] = store.months[m]; });
-      body = { updated: store.updated, months: months, quota: store.quota || null, godoQuotes: quotesData_(), godoSignups: signupsData_() };
+      body = { updated: store.updated, months: months, quota: store.quota || null, godoQuotes: quotesData_(), godoSignups: signupsData_(), names: namesOf_('itket') };
     } else {
       const store = load_();
       body = JSON.parse(JSON.stringify(store)); // shallow copy
       body.godoQuotes = quotesData_();
       body.godoSignups = signupsData_();
+      body.names = namesOf_('itket');
     }
   } catch (err) { body = { error: String(err && err.message || err) }; }
   return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
@@ -762,9 +764,9 @@ function oncoreGet_(mode, p) {
   if (mode === 'cur') {
     const cur = todayKst_().slice(0, 7), prev = addMonth_(cur, -1), months = {};
     [cur, prev].forEach((m) => { if (store.months && store.months[m]) months[m] = store.months[m]; });
-    return { updated: store.updated, months: months, godoQuotes: null, godoSignups: null };
+    return { updated: store.updated, months: months, godoQuotes: null, godoSignups: null, names: namesOf_('oncore') };
   }
-  return store;
+  return Object.assign({}, store, { names: namesOf_('oncore') });
 }
 
 // 이름이 아니라 ID 로 연다 (같은 이름의 사본·바로가기를 잡지 않게). 처음 수집할 때 만들고 ID 를 스크립트 속성 ONCORE_FILE_ID 에 둔다
@@ -808,4 +810,98 @@ function collectOncore() {
 function setupOncoreTrigger() {
   ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === 'collectOncore').forEach((t) => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('collectOncore').timeBased().everyHours(3).create();
+}
+
+/* ── 이름표: 상품번호·카테고리 코드·게시판 ID → 이름 ─────────────────────────────
+ * 화면(ad-insight '화면별 통계')의 순위 표가 번호 대신 이름을 보여 주는 데 쓴다. 웹앱 기본·cur 응답의 names 로 내려간다.
+ * 예전에는 analytics 저장소의 GitHub Actions(scripts/resolve-names.mjs)가 3시간마다 data/names.json 을 커밋했다.
+ * 2026-12-02 ad-insight 저장소로 합치면서 저장소에 자동 커밋을 쌓지 않으려고 수집기가 직접 쇼핑몰 공개 페이지에서 읽어 드라이브 파일에 둔다.
+ * 이미 아는 항목은 다시 읽지 않고, 한 번에 최대 NAMES.MAX_NEW 개만 읽는다 (나머지는 다음 실행). 실패한 항목은 저장하지 않아 다음에 다시 읽는다.
+ * 처음 한 번: 에디터에서 updateNames 실행(권한 승인) → setupNamesTrigger 실행(3시간마다). 화면은 처음 값(src/analytics/data/names-*.json) 위에 이 값을 덮는다.
+ */
+const NAMES = {
+  FILE_NAME: 'analytics-names.json',
+  MAX_NEW: 60,                                        // 한 번에 새로 읽을 최대 개수 (UrlFetch 한도는 실행 계정의 다른 수집과 함께 쓴다)
+  SHOW: { goods: 30, categories: 30, boards: 10 },    // 화면에 보이는 순위까지만
+  SITES: { itket: 'https://itket.com', oncore: 'https://on-core.co.kr' },
+};
+const NAME_PATH_ = {
+  goods: (id) => '/goods/goods_view.php?goodsNo=' + id,
+  categories: (id) => '/goods/goods_list.php?cateCd=' + id,
+  boards: (id) => '/board/list.php?bdId=' + id,
+};
+
+// 이름이 아니라 ID 로 연다. 처음 저장할 때 만들고 ID 를 스크립트 속성 NAMES_FILE_ID 에 둔다
+function namesFile_(create) {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('NAMES_FILE_ID');
+  if (id) return DriveApp.getFileById(id);
+  if (!create) return null;
+  const f = DriveApp.createFile(NAMES.FILE_NAME, '{}', MimeType.PLAIN_TEXT);
+  props.setProperty('NAMES_FILE_ID', f.getId());
+  return f;
+}
+function loadNames_() {
+  const f = namesFile_(false);
+  if (!f) return {};
+  const text = f.getBlob().getDataAsString();
+  return text.trim() ? JSON.parse(text) : {};
+}
+/** 웹앱 응답에 붙일 그 사이트 이름표 — 읽지 못하면 null (화면은 처음 값을 그대로 쓴다) */
+function namesOf_(site) {
+  try { return loadNames_()[site] || null; } catch (e) { Logger.log('namesOf_ 오류: ' + e.message); return null; }
+}
+
+function decodeName_(s) {
+  return s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim();
+}
+/** 쇼핑몰 페이지 HTML → 이름. 상품은 twitter:title·og:title, 카테고리·게시판은 페이지 제목 h2. 사이트 공통 제목이면 빈 이름 */
+function nameOf_(kind, html) {
+  let m;
+  if (kind === 'goods') m = html.match(/name=["']twitter:title["'][^>]*content=["']([^"']+)/i) || html.match(/property=["']og:title["'][^>]*content=["']([^"']+)/i);
+  else m = html.match(/<h2[^>]*>\s*([^<]{1,60}?)\s*<\/h2>/i) || html.match(/<title>([^<]+)<\/title>/i);
+  const n = m ? decodeName_(m[1]) : '';
+  return /^(아이티켓|온코어) - /.test(n) ? '' : n;
+}
+
+/** 3시간마다: 두 사이트 수집본의 순위에 나온 번호 중 이름을 모르는 것을 쇼핑몰에서 읽어 저장한다 */
+function updateNames() {
+  const all = loadNames_();
+  const stores = { itket: load_(), oncore: loadOncore_() };
+  Object.keys(NAMES.SITES).forEach((site) => {
+    const base = NAMES.SITES[site], store = stores[site] || {};
+    const names = all[site] = all[site] || {};
+    Object.keys(NAME_PATH_).forEach((k) => (names[k] = names[k] || {}));
+    const todo = [], seen = {};
+    Object.keys(store.months || {}).sort().reverse().forEach((m) => {
+      Object.keys(NAME_PATH_).forEach((k) => {
+        ((store.months[m] || {})[k] || []).slice(0, NAMES.SHOW[k]).forEach((r) => {
+          const id = r && r.id != null ? String(r.id) : '';
+          if (!id || names[k][id] !== undefined || seen[k + ':' + id]) return;
+          seen[k + ':' + id] = true;
+          todo.push([k, id]);
+        });
+      });
+    });
+    const list = todo.slice(0, NAMES.MAX_NEW);
+    let ok = 0, fail = 0;
+    for (let i = 0; i < list.length; i += 10) {
+      const part = list.slice(i, i + 10);
+      let res;
+      try { res = UrlFetchApp.fetchAll(part.map((x) => ({ url: base + NAME_PATH_[x[0]](x[1]), muteHttpExceptions: true, followRedirects: true }))); }
+      catch (e) { fail += part.length; Logger.log(site + ' 이름 조회 오류: ' + e.message); continue; }
+      res.forEach((r, j) => {
+        if (r.getResponseCode() !== 200) { fail++; return; }               // 실패는 저장하지 않아 다음에 다시 읽는다
+        const n = nameOf_(part[j][0], r.getContentText());
+        names[part[j][0]][part[j][1]] = n;
+        n ? ok++ : fail++;
+      });
+    }
+    Logger.log('[' + site + '] 이름 조회 대상 ' + todo.length + '개 중 ' + list.length + '개 · 확보 ' + ok + ' · 실패/빈 값 ' + fail);
+  });
+  namesFile_(true).setContent(JSON.stringify(all));
+}
+/** 한 번만 실행: updateNames 3시간 트리거. 다시 실행해도 중복되지 않는다 */
+function setupNamesTrigger() {
+  ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === 'updateNames').forEach((t) => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('updateNames').timeBased().everyHours(3).create();
 }

@@ -44,7 +44,7 @@ export function PageDrawer({
 
   return (
     // its-ui Modal 을 오른쪽 서랍 모양으로 — 바탕·Esc·닫기 버튼·뒤 화면 스크롤 잠금·포커스 가두기는 Modal 이 맡는다
-    <Modal open onClose={onClose} labelledBy="pageDrawerTitle" className="page-drawer" backdropClassName="page-drawer-backdrop">
+    <Modal open onClose={onClose} labelledBy="pageDrawerTitle" className="page-drawer" backdropClassName="page-drawer-backdrop analytics-layer">
         {/* 드로어 헤더 */}
         <div className="drawer-header">
           <div className="drawer-title-group">

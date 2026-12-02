@@ -1,7 +1,7 @@
 import type { GodomallQuotes, MonthData, SiteId, ViewTab } from '../types/analytics';
 import { dur, fmt, pct } from '../utils/format';
 import { godoCount, metricOf, tracksEstimate } from '../utils/metrics';
-import { routePath } from '../utils/route';
+import { analyticsHref } from '../../utils/route';
 import { VIEW_TITLES } from '../utils/views';
 import { KpiCardsGrid, type KpiItem } from './KpiCardsGrid';
 
@@ -37,7 +37,7 @@ export function MonthKpiCards({
   const partialDays = m.partial ? m.daily.length : null;
   const name = (label: string) => `${+m.month.slice(5)}월 ${label}${m.partial ? ' (진행 중)' : ''}`;
   const link = (tab: ViewTab) => ({
-    href: routePath({ site, tab, q: '', m: m.month }),
+    href: analyticsHref(site, { tab, q: '' }),
     title: `${VIEW_TITLES[tab]}에서 자세히 보기`,
     onOpen: () => onOpenTab(tab),
   });

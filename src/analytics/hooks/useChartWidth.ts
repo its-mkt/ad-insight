@@ -8,7 +8,7 @@ export function useChartWidth(): [React.RefObject<HTMLDivElement | null>, number
   const ref = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState<number>(() => {
     if (typeof window === 'undefined') return 820;
-    const mainEl = document.getElementById('content');
+    const mainEl = document.getElementById('analytics-content');
     return Math.max(
       MIN_CHART_WIDTH,
       Math.round((mainEl?.clientWidth || DEFAULT_WIDTH_FALLBACK) - CARD_HORIZONTAL_PADDING),
