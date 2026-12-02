@@ -38,6 +38,8 @@ export const CategoryBarChart: React.FC<CategoryBarChartProps> = ({
   totalPrev,
   onSelect,
 }) => {
+  // 소진·견적이 모두 0인 카테고리는 숨긴다 — 비교 모드에서 비교 기간에만 소진이 있으면 줄어든 걸 보이도록 남긴다
+  list = list.filter((c) => c.cur > 0 || (!hidePrev && c.prev > 0) || (c.q ?? 0) > 0);
   if (!list.length) {
     return (
       <div className="its-chart" id={id}>

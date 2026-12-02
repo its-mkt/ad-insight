@@ -38,6 +38,8 @@ export const SourceBarChart: React.FC<SourceBarChartProps> = ({
   colorTop,
   countLabel = '건수',
 }) => {
+  // 0건 항목은 숨긴다 — 비교 모드에서 비교 기간에만 값이 있는 항목은 줄어든 걸 보이도록 남긴다
+  items = items.filter((s) => (s.count ?? s.v) > 0 || (!!compareLabel && (s.prevCount ?? s.prevV ?? 0) > 0));
   if (!items.length) {
     return (
       <div id={id}>
