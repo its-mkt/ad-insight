@@ -6,6 +6,11 @@
 
 /** cafe24 빌드인지 (vite.config.ts GW_AUTH) */
 export const GW_AUTH: boolean = __GW_AUTH__;
+/**
+ * 그룹웨어 세션·직원 명단(gw-auth.php)을 실제로 받을 수 있는지 — cafe24 에 올린 빌드만.
+ * 로컬 개발 서버도 cafe24 화면(GW_AUTH)으로 뜨지만 PHP·그룹웨어 쿠키가 없어, 관리자 로그인으로 보고 명단은 이용 기록으로 대신 채운다
+ */
+export const GW_LIVE: boolean = GW_AUTH && !import.meta.env.DEV;
 
 /** 그룹웨어 로그인 화면 */
 export const GW_LOGIN_URL = '/its2/login.php';

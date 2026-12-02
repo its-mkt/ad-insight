@@ -64,13 +64,15 @@ const hoverOnlyOnPointerDevices = {
 };
 
 /** 로컬 데이터 파일 요청 — 배포 경로(/ad-insight/)가 붙은 주소와 붙지 않은 주소 모두 */
-const LOCAL_DATA_URL = /^(\/ad-insight)?\/data\/latest\.json/;
+const LOCAL_DATA_URL = /^(\/its)?(\/ad-insight)?\/data\/latest\.json/;
 
 /**
- * 앱 경로 — 기본은 its.itket.com/ad-insight/ (GitHub Pages).
- * cafe24(itketweb.cafe24.com/its/ad-insight/)용 빌드는 APP_BASE=/its/ad-insight/ 로 만들고, 그때는 .htaccess 도 함께 만든다
+ * 앱 경로 — 빌드 기본은 its.itket.com/ad-insight/ (GitHub Pages).
+ * cafe24(itketweb.cafe24.com/its/ad-insight/)용 빌드는 APP_BASE=/its/ad-insight/ 로 만들고, 그때는 .htaccess 도 함께 만든다.
+ * 로컬 개발 서버는 운영(cafe24)과 같은 화면이 보이도록 /its/ad-insight/ 로 연다 (2026-12-02 사용자 요청 — its.itket.com 은 닫음)
  */
-const APP_BASE = process.env.APP_BASE || '/ad-insight/';
+const IS_DEV_SERVER = !process.argv.includes('build');
+const APP_BASE = process.env.APP_BASE || (IS_DEV_SERVER ? '/its/ad-insight/' : '/ad-insight/');
 
 /** Apache(cafe24)용 .htaccess — /its/ad-insight/itket/quotes 처럼 파일이 없는 주소는 index.html 로 열고, index.html 은 캐시하지 않는다 */
 const htaccessOf = (base: string) => `# vite build 가 만든다 (vite.config.ts)
@@ -240,7 +242,7 @@ echo json_encode(array('id' => $id, 'name' => $name, 'company' => GW_COMPANY, 't
 
 export default defineConfig(({ command }) => ({
   // 배포 주소가 공용 도메인 아래 경로(https://its.itket.com/ad-insight/)라 파일을 그 경로 기준으로 찾는다.
-  // 화면 주소가 /ad-insight/itket/quotes 처럼 깊어져도 같다. 개발 서버도 같은 경로(localhost:2000/ad-insight/)로 연다
+  // 화면 주소가 /ad-insight/itket/quotes 처럼 깊어져도 같다. 개발 서버는 cafe24 와 같은 경로(localhost:2000/its/ad-insight/)로 연다
   base: APP_BASE,
   // 로컬 개발 서버에서는 배포본과 헷갈리지 않게 -dev 를 붙인다
   define: {

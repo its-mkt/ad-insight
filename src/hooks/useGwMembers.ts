@@ -2,7 +2,8 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { currentAccessToken, postAuthedAction } from '../lib/access';
 import { SUPABASE_URL } from '../lib/supabase';
 import { showToast } from '../components/common/Toast';
-import { GW_AUTH } from '../lib/gwAuth';
+import { GW_LIVE } from '../lib/gwAuth';
+import { loadUsageStats } from '../lib/usage';
 
 /**
  * 그룹웨어 직원 명단과 등급 (계정 관리, cafe24 빌드 전용 — 2026-12-02 사용자 결정).
@@ -61,6 +62,16 @@ async function fetchStaff(token: string): Promise<Omit<GwMemberRow, 'role' | 'la
   return Array.isArray(j.members) ? j.members : null;
 }
 
+/** 로컬 개발 서버용 직원 목록 — 이용 현황(관리자 로그인)의 그룹웨어 계정에서 이름·회사·부서·직급·마지막 접속을 가져온다 */
+async function devStaff(): Promise<(Omit<GwMemberRow, 'role' | 'lastAt'> & { lastAt?: string })[]> {
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+  const res = await loadUsageStats('2026-12-01', today).catch(() => null);
+  const accounts = res && res.ok && Array.isArray(res.stats.accounts) ? res.stats.accounts : [];
+  return accounts
+    .filter((a) => a.userId.startsWith('gw:'))
+    .map((a) => ({ id: a.userId.slice(3), name: a.name, company: a.company, team: a.team, position: a.position, lastAt: a.lastAt }));
+}
+
 /** 그룹웨어 아이디별 마지막 접속 (usage-gw last) — 실패하면 빈 값 (명단은 그대로 보여 준다) */
 async function fetchLast(token: string): Promise<Record<string, string>> {
   try {
@@ -82,9 +93,9 @@ export function loadGwMembers(): Promise<void> {
   loading = (async () => {
     setState({ error: '', refreshing: true });
     const token = await currentAccessToken();
-    // 직원 명단(gw-auth.php)은 cafe24 에만 있다 — 그 밖(로컬 개발 서버)에서는 등급을 정한 직원만 등급 시트 값으로 채운다
+    // 직원 명단(gw-auth.php)은 cafe24 에만 있다 — 로컬 개발 서버는 이용 기록에 남은 직원(회사·부서·직급) + 등급을 정한 직원으로 대신 채운다
     const [staff, roles, last] = await Promise.all([
-      GW_AUTH ? fetchStaff(token).catch(() => null) : Promise.resolve([]),
+      GW_LIVE ? fetchStaff(token).catch(() => null) : devStaff(),
       postAuthedAction<{ roles?: { gw_id: string; role: GwRole; name?: string }[] }>('listGwRoles'),
       fetchLast(token),
     ]);
@@ -94,9 +105,11 @@ export function loadGwMembers(): Promise<void> {
     }
     if (roles.error) setState({ error: '직원 등급을 불러오지 못했습니다. 모두 일반으로 보입니다.' });
     const roleOf = new Map((roles.roles || []).map((r) => [r.gw_id, r.role]));
-    if (!GW_AUTH) {
+    if (!GW_LIVE) {
+      const seen = new Map<string, Omit<GwMemberRow, 'role'>>(staff.map((m) => [m.id, { lastAt: '', ...m }]));
+      for (const r of roles.roles || []) if (!seen.has(r.gw_id)) seen.set(r.gw_id, { id: r.gw_id, name: r.name || '', company: '', team: '', position: '', lastAt: '' });
       setState({
-        rows: (roles.roles || []).map((r) => ({ id: r.gw_id, name: r.name || '', company: '', team: '', position: '', role: r.role, lastAt: last[r.gw_id] || '' })),
+        rows: [...seen.values()].map((m) => ({ ...m, role: roleOf.get(m.id) || 'member', lastAt: last[m.id] || m.lastAt })),
         checkedAt: nowHm(),
       });
       return;

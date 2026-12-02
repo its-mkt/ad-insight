@@ -6,7 +6,7 @@ import { SkeletonView } from '../common/SkeletonView';
 import { Modal } from '../common/Modal';
 import { DevLoginButton, GateError, LoginForm, ProfileFields, SignupForm, SignupSteps } from './LoginForm';
 import { currentAccessToken, fetchAccessRole } from '../../lib/access';
-import { GW_AUTH, goGroupwareLogin } from '../../lib/gwAuth';
+import { GW_AUTH, GW_LIVE, goGroupwareLogin } from '../../lib/gwAuth';
 
 /** 권한 확인이 이보다 오래 걸리면 새로 고침 안내를 띄운다 */
 const ACCESS_SLOW_MS = 10 * 1000;
@@ -211,7 +211,8 @@ const AccessChecking: React.FC = () => {
 
 export const AccessGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { loading, isSignedIn, role, canView, refreshRole, signupInProgress } = useAuth();
-  const [tab, setTab] = useState<GateTab>('login');
+  // 로컬 개발 서버(cafe24 화면, 그룹웨어 없음)는 처음부터 관리자 로그인 폼
+  const [tab, setTab] = useState<GateTab>(GW_AUTH && !GW_LIVE ? 'signup' : 'login');
   // 회원가입에서 이미 가입된 이메일로 넘어왔을 때 로그인 폼에 미리 채울 값 (바뀔 때마다 폼을 새로 그린다)
   const [loginPreset, setLoginPreset] = useState<{ email: string; reset: boolean; seq: number } | null>(() =>
     OPENED_FROM_RESET_LINK ? { email: '', reset: true, seq: 0 } : null

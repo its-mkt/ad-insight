@@ -9,6 +9,7 @@ import { Notice } from '../common/Notice';
 import { Avatar } from '../common/Avatar';
 import { IconLabel } from '../common/IconLabel';
 import { TextInput } from '../common/TextInput';
+import { FilterReset } from '../common/FilterReset';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Dropdown, type DropdownOption } from '../common/Dropdown';
 import { useAuth } from '../../context/AuthContext';
@@ -21,8 +22,8 @@ const roleDesc = (role: GwRole) => ROLE_DESC[GW_ROLE_ACCESS[role]] || '';
 const ALL_OPTIONS: DropdownOption<GwRole>[] = GW_ROLE_ORDER.map((r) => ({ value: r, label: gwRoleLabel(r), title: roleDesc(r) }));
 // 등급별 정렬 — 관리, 전체, 차단, 일반 순 (그 안에서는 그룹웨어 순서)
 const ROLE_SORT: Record<GwRole, number> = { manager: 0, full: 1, blocked: 2, member: 3 };
-/** '관리자 로그인 계정' 칸에 모으는 등급 — 원문을 보는 등급(관리·전체) */
-const ELEVATED: readonly GwRole[] = ['manager', 'full'];
+/** 필터의 '모두' 값 */
+const ALL = 'ALL';
 
 interface RoleChange {
   row: GwMemberRow;
@@ -35,18 +36,24 @@ interface RoleChange {
  * 바꿀 수 있는 등급은 gwRoleTargets (소유 모두 · 관리는 관리 아닌 직원을 일반·전체·차단 사이로 · 전체는 일반→전체·차단, 차단→일반).
  * 웹앱도 같은 규칙으로 막는다. 내 줄은 바꾸지 못한다
  */
-interface GwMembersProps {
-  /** managers: 관리·전체 등급 직원만 보여 주는 '관리자 로그인 계정' 칸 (검색·새로고침 없음, 등급은 위 그룹웨어 직원 표에서 바꾼다) */
-  variant?: 'all' | 'managers';
-}
-
-export const GwMembers: React.FC<GwMembersProps> = ({ variant = 'all' }) => {
-  const managersOnly = variant === 'managers';
+export const GwMembers: React.FC = () => {
   const { rows, error, busy, refreshing, checkedAt } = useGwMembers();
   const { role: myRole, user } = useAuth();
   // 그룹웨어로 들어온 직원은 'gw:아이디' — 내 줄은 바꾸지 못한다
   const myGwId = user?.id.startsWith('gw:') ? user.id.slice(3) : '';
   const [query, setQuery] = useState('');
+  // 회사·부서·등급 필터 (2026-12-02 사용자 요청 — 따로 두던 '관리자 로그인 계정' 칸 대신 등급 필터로 본다)
+  const [company, setCompany] = useState(ALL);
+  const [team, setTeam] = useState(ALL);
+  const [roleFilter, setRoleFilter] = useState<GwRole | typeof ALL>(ALL);
+  const filtered = company !== ALL || team !== ALL || roleFilter !== ALL;
+  const resetFilters = () => { setCompany(ALL); setTeam(ALL); setRoleFilter(ALL); };
+  // 고를 수 있는 회사·부서 — 명단에 있는 값만 (부서는 고른 회사 안에서)
+  const companies = useMemo(() => [...new Set((rows || []).map((r) => r.company).filter(Boolean))].sort(), [rows]);
+  const teams = useMemo(
+    () => [...new Set((rows || []).filter((r) => company === ALL || r.company === company).map((r) => r.team).filter(Boolean))].sort(),
+    [rows, company],
+  );
   const [change, setChange] = useState<RoleChange | null>(null);
 
   const list = useMemo(() => {
@@ -54,31 +61,51 @@ export const GwMembers: React.FC<GwMembersProps> = ({ variant = 'all' }) => {
     const q = query.trim().toLowerCase();
     return rows
       .map((r, i) => ({ r, i }))
-      .filter(({ r }) => !managersOnly || ELEVATED.includes(r.role))
+      .filter(({ r }) => (company === ALL || r.company === company) && (team === ALL || r.team === team) && (roleFilter === ALL || r.role === roleFilter))
       .filter(({ r }) => !q || [r.name, r.id, r.team, r.position].some((v) => v.toLowerCase().includes(q)))
       .sort((a, b) => ROLE_SORT[a.r.role] - ROLE_SORT[b.r.role] || a.i - b.i)
       .map(({ r }) => r);
-  }, [rows, query, managersOnly]);
+  }, [rows, query, company, team, roleFilter]);
   const count = (role: GwRole) => rows?.filter((r) => r.role === role).length ?? 0;
 
   return (
     <Card
-      name={managersOnly ? 'gw-managers' : 'gw-members'}
-      title={managersOnly ? '관리자 로그인 계정' : '그룹웨어 직원'}
-      subtitle={managersOnly ? (rows ? `그룹웨어 직원 중 관리 ${count('manager')} · 전체 ${count('full')} · 등급은 위 표에서 바꿉니다` : undefined) : rows ? `재직 ${rows.length}명 · 관리 ${count('manager')} · 전체 ${count('full')} · 차단 ${count('blocked')}${checkedAt ? ` · ${checkedAt} 기준` : ''}` : undefined}
+      name="gw-members"
+      title="그룹웨어 직원"
+      subtitle={rows ? `재직 ${rows.length}명 · 관리 ${count('manager')} · 전체 ${count('full')} · 차단 ${count('blocked')}${checkedAt ? ` · ${checkedAt} 기준` : ''}` : undefined}
       tools={
-        managersOnly ? undefined : <Button size="sm" icon={RefreshCw} className={refreshing ? 'is-spinning' : undefined} disabled={refreshing} aria-busy={refreshing} data-btn="gw-members-refresh" onClick={() => void loadGwMembers()}>
+        <Button size="sm" icon={RefreshCw} className={refreshing ? 'is-spinning' : undefined} disabled={refreshing} aria-busy={refreshing} data-btn="gw-members-refresh" onClick={() => void loadGwMembers()}>
           새로고침
         </Button>
       }
       tableWrap
     >
-      {error && !managersOnly && <Notice tone="warn">{error}</Notice>}
-      {!managersOnly && (
+      {error && <Notice tone="warn">{error}</Notice>}
       <div className="gw-members-filter">
-        <TextInput value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label="그룹웨어 직원 검색" />
+        <TextInput className="gw-filter-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label="그룹웨어 직원 검색" />
+        <Dropdown<string>
+          fixedMenu
+          aria-label="회사 필터"
+          value={company}
+          options={[{ value: ALL, label: '회사 전체' }, ...companies.map((c) => ({ value: c, label: c }))]}
+          onChange={(v) => { setCompany(v); setTeam(ALL); }}
+        />
+        <Dropdown<string>
+          fixedMenu
+          aria-label="부서 필터"
+          value={team}
+          options={[{ value: ALL, label: '부서 전체' }, ...teams.map((t) => ({ value: t, label: t }))]}
+          onChange={setTeam}
+        />
+        <Dropdown<GwRole | typeof ALL>
+          fixedMenu
+          aria-label="등급 필터"
+          value={roleFilter}
+          options={[{ value: ALL, label: '등급 전체' }, ...GW_ROLE_ORDER.map((r) => ({ value: r, label: `${gwRoleLabel(r)} ${count(r)}` }))]}
+          onChange={setRoleFilter}
+        />
+        {filtered && <FilterReset onClick={resetFilters} />}
       </div>
-      )}
       <table className="its-table-hover member-table gw-member-table">
         <thead>
           <tr>
@@ -92,13 +119,13 @@ export const GwMembers: React.FC<GwMembersProps> = ({ variant = 'all' }) => {
         </thead>
         <tbody>
           {!list ? (
-            <SkelRows rows={managersOnly ? 2 : 5} widths={['5rem', '4rem', '6rem', '5rem', '6rem', '4rem']} />
+            <SkelRows rows={5} widths={['5rem', '4rem', '6rem', '5rem', '6rem', '4rem']} />
           ) : (
             list.map((r) => {
               const mine = r.id === myGwId;
               // 내 등급으로 바꿀 수 있는 등급만 고르게 한다 (지금 등급은 맨 위에 그대로 둔다)
               const targets = gwRoleTargets(myRole, r.role);
-              const canEdit = !managersOnly && !mine && targets.length > 0;
+              const canEdit = !mine && targets.length > 0;
               const options = ALL_OPTIONS.filter((o) => o.value === r.role || targets.includes(o.value));
               return (
                 <tr key={r.id} className={r.role === 'blocked' ? 'is-blocked' : undefined}>
@@ -129,7 +156,7 @@ export const GwMembers: React.FC<GwMembersProps> = ({ variant = 'all' }) => {
           )}
         </tbody>
       </table>
-      {list && list.length === 0 && !error && <EmptyState message={managersOnly ? '관리·전체 등급인 그룹웨어 직원이 없습니다. 위 그룹웨어 직원 표에서 등급을 운영자로 바꾸면 여기에 나옵니다.' : query ? '찾는 직원이 없습니다.' : '그룹웨어 직원 명단이 비어 있습니다.'} />}
+      {list && list.length === 0 && !error && <EmptyState message={query || filtered ? '조건에 맞는 직원이 없습니다.' : '그룹웨어 직원 명단이 비어 있습니다.'} />}
       {change && (
         <ConfirmDialog
           open

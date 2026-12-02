@@ -21,7 +21,7 @@ import { useAccessRole } from '../hooks/useAccessRole';
 import { clearCachedPayloads } from '../utils/payloadCache';
 import { squareJpeg } from '../utils/image';
 import { readString, removeKey, writeJSON, writeString } from '../utils/storage';
-import { GW_AUTH, GW_LOGOUT_URL, goGroupwareLogin, gwSession } from '../lib/gwAuth';
+import { GW_AUTH, GW_LIVE, GW_LOGOUT_URL, goGroupwareLogin, gwSession } from '../lib/gwAuth';
 
 export interface AuthUser {
   id: string;
@@ -154,7 +154,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const applyGroupware = () =>
         gwSession()
           .then((s) => {
-            if (!s) return goGroupwareLogin();
+            // 로컬 개발 서버는 그룹웨어가 없으니 그룹웨어 로그인으로 보내지 않고 관리자 로그인 화면에 둔다
+            if (!s) return GW_LIVE ? goGroupwareLogin() : setSessionLoading(false);
             setUser({ id: `gw:${s.id}`, email: s.id, name: s.name });
             setSessionLoading(false);
           })
