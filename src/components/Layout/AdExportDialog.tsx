@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import type { CategoryMap, DashboardData, SiteId, ViewId } from '../../types/dashboard';
 import { ExportDialog, type ExportPeriodMode } from '../common/ExportDialog';
-import { AD_EXPORT_SHEETS, adExportMonths, adPeriodLabel, exportAdExcel } from '../../utils/adExport';
+import { AD_EXPORT_SHEETS, adExportMonths, adPeriodLabel, exportAdExcel, exportAdPdf } from '../../utils/adExport';
 import { yearsOf, ymLabel } from '../../utils/allPeriod';
 import { showToast } from '../common/Toast';
 
@@ -50,7 +50,7 @@ export const AdExportDialog: React.FC<AdExportDialogProps> = ({ open, onClose, d
     <ExportDialog
       open={open}
       onClose={onClose}
-      description="화면과 같은 기준의 월별 광고비·견적·방문 숫자를 엑셀(.xlsx)로 받습니다 (고객 정보는 넣지 않습니다)"
+      description="화면과 같은 기준의 월별 광고비·견적·방문 숫자를 엑셀(.xlsx) 원자료나 PDF 요약 보고서로 받습니다 (고객 정보는 넣지 않습니다)"
       periodModes={periodModes}
       sheets={[...AD_EXPORT_SHEETS]}
       defaultSheets={SHEETS_OF_VIEW[currentView]}
@@ -61,6 +61,14 @@ export const AdExportDialog: React.FC<AdExportDialogProps> = ({ open, onClose, d
         } catch (err) {
           console.error('엑셀 내보내기 실패', err);
           showToast('엑셀 파일을 만들지 못했습니다. 다시 시도해 주세요.', 'error');
+        }
+      }}
+      onExportPdf={async (period, sheets) => {
+        try {
+          await exportAdPdf(data, { site, period, sheets, cutoffDay, categoryMap });
+        } catch (err) {
+          console.error('PDF 보고서 만들기 실패', err);
+          showToast('PDF 보고서를 만들지 못했습니다. 다시 시도해 주세요.', 'error');
         }
       }}
     />

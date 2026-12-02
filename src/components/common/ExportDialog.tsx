@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckSquare, Download, FileSpreadsheet, Square } from 'lucide-react';
+import { CheckSquare, Download, FileSpreadsheet, FileText, Square } from 'lucide-react';
 import { Checkbox, RadioGroup } from '@its-mkt/its-ui';
 import { Button } from './Button';
 import { Dropdown } from './Dropdown';
@@ -46,6 +46,8 @@ interface ExportDialogProps {
   periodLabelOf: (key: string) => string;
   /** 내려받기 — 고른 기간 키와 시트 키. 끝날 때까지 버튼을 '생성 중'으로 둔다 */
   onExport: (period: string, sheets: string[]) => Promise<void>;
+  /** PDF 요약 보고서 내려받기 — 주면 바닥 줄에 'PDF 보고서' 버튼이 생긴다 (고른 기간·시트를 같은 방식으로 받는다) */
+  onExportPdf?: (period: string, sheets: string[]) => Promise<void>;
   /** 창 아래 설명 (기본: 원하는 기간과 데이터 항목을 …) */
   description?: string;
   /** 바탕에 붙일 클래스 (화면별 통계는 analytics-layer) */
@@ -56,12 +58,13 @@ interface ExportDialogProps {
  * 엑셀 내보내기 창 — 기간 방식 고르기 + 시트 체크 + 내려받기. 시트를 만드는 일은 onExport 가 한다 (공용은 표현만).
  * 광고 인사이트 헤더 내보내기(Layout/AdExportDialog)가 쓴다 — 화면별 통계 시트도 이 창에서 함께 받는다.
  */
-export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets, periodLabelOf, onExport, description, backdropClassName }: ExportDialogProps) {
+export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets, periodLabelOf, onExport, onExportPdf, description, backdropClassName }: ExportDialogProps) {
   const initialChecked = () => Object.fromEntries(sheets.map((s) => [s.key, !defaultSheets || defaultSheets.includes(s.key)]));
   const [mode, setMode] = useState(periodModes[0]?.value || '');
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState<Record<string, boolean>>(initialChecked);
   const [exporting, setExporting] = useState(false);
+  const [pdfExporting, setPdfExporting] = useState(false);
 
   // 열 때마다 처음 상태로 (지금 보는 기간·지금 화면의 시트)
   useEffect(() => {
@@ -96,6 +99,17 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
       onClose();
     }
   };
+  const downloadPdf = async () => {
+    if (!onExportPdf) return;
+    try {
+      setPdfExporting(true);
+      await onExportPdf(periodKey, selected);
+    } finally {
+      setPdfExporting(false);
+      onClose();
+    }
+  };
+  const busy = exporting || pdfExporting;
 
   return (
     // its-ui Modal — 바탕·Esc·닫기 버튼으로 닫고, 열려 있는 동안 포커스를 창 안에 가둔다
@@ -106,7 +120,7 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
             <FileSpreadsheet size={20} />
           </div>
           <div>
-            <h2 id="exportModalTitle">데이터 엑셀 내보내기</h2>
+            <h2 id="exportModalTitle">{onExportPdf ? '데이터 내보내기 (엑셀·PDF)' : '데이터 엑셀 내보내기'}</h2>
             <p className="modal-sub">{description || '원하는 기간과 데이터 항목을 선택하여 맞춤 엑셀(.xlsx)을 다운로드합니다'}</p>
           </div>
         </div>
@@ -212,7 +226,12 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
           <Button className="btn-modal-cancel" onClick={onClose}>
             취소
           </Button>
-          <Button variant="primary" className="btn-modal-download" disabled={selected.length === 0 || exporting} onClick={download} icon={Download}>
+          {onExportPdf && (
+            <Button className="btn-modal-pdf" disabled={selected.length === 0 || busy} onClick={downloadPdf} icon={FileText}>
+              {pdfExporting ? 'PDF 만드는 중...' : 'PDF 보고서 (.pdf)'}
+            </Button>
+          )}
+          <Button variant="primary" className="btn-modal-download" disabled={selected.length === 0 || (onExportPdf ? busy : exporting)} onClick={download} icon={Download}>
             {exporting ? '다운로드 생성 중...' : '엑셀 다운로드 (.xlsx)'}
           </Button>
         </div>

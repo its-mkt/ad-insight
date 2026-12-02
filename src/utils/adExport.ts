@@ -2,11 +2,13 @@ import type { CategoryMap, DashboardData, QuoteRawRow, SiteId, SpendRow } from '
 import { quoteStatsOf } from './quoteStats';
 import { firstMonth, inMonths, periodStartsOf, uncollectedMedia, ymLabel } from './allPeriod';
 import { cpaInMonths } from './cpa';
-import { catSum, LEGACY_ONLY_CATS, quoteCountFor, sumBy, THIS_M } from './format';
+import { catSum, fmt, fmtWon, LEGACY_ONLY_CATS, prevM, quoteCountFor, sumBy, THIS_M } from './format';
 import { MEDIA_KO } from './constants';
 import { originGroupCounts, sourceLabel } from './quoteOrigin';
 import { goodsInMonth, salesInMonths } from '../data/godomallOrders';
 import { downloadXlsx, type XlsxSheet } from './xlsx';
+import { cat1Stats, categoryInsights, keywordInsights, mediaInsights, quoteInsights, summaryInsight, type Insight } from './insights';
+import type { PdfKpi, PdfSection } from './pdfReport';
 
 /**
  * 광고 인사이트 엑셀 내보내기 — 화면과 같은 계산(견적은 다른 사이트·전화 합산, CPA 는 cpaFrom 부터)으로 월 단위 시트를 만든다.
@@ -313,9 +315,8 @@ async function buildGaPayloadSheets(data: DashboardData, { site, period, sheets,
   return buildGaSheets(res.data, { months, sheets, quotes, cutoffDay });
 }
 
-/** 시트를 만들어 내려받는다 — 파일 이름: 광고인사이트_아이티켓_2026-11.xlsx. 기기·GA4 시트는 고른 경우에만 그 자료를 받는다 */
-export async function exportAdExcel(data: DashboardData, options: AdExportOptions): Promise<void> {
-  const tag = options.period === 'all' ? '전체기간' : options.period;
+/** 고른 시트를 모두 만든다 (엑셀·PDF 공용) — 기기·GA4 시트는 고른 경우에만 그 자료를 받는다 */
+async function buildAllSheets(data: DashboardData, options: AdExportOptions): Promise<XlsxSheet[]> {
   const { sheets } = options;
   const months = monthsOfPeriod(adExportMonths(data), options.period);
   const [devices, ga] = await Promise.all([
@@ -325,5 +326,117 @@ export async function exportAdExcel(data: DashboardData, options: AdExportOption
   // 시트 순서: 광고 시트 → 기기별 광고 → GA4 (방문 요약·일별·유입·페이지·상품) → GA4 기기별
   const gaDevice = devices.filter((s) => s.name.startsWith('GA4'));
   const adDevice = devices.filter((s) => !s.name.startsWith('GA4'));
-  await downloadXlsx(`광고인사이트_${SITE_KO[options.site] || options.site}_${tag}.xlsx`, [...buildAdSheets(data, options), ...adDevice, ...ga, ...gaDevice]);
+  return [...buildAdSheets(data, options), ...adDevice, ...ga, ...gaDevice];
+}
+
+/** 파일 이름 가운데 — 아이티켓_2026-11 · 아이티켓_전체기간 */
+const fileTag = (options: AdExportOptions) => `${SITE_KO[options.site] || options.site}_${options.period === 'all' ? '전체기간' : options.period}`;
+
+/** 시트를 만들어 내려받는다 — 파일 이름: 광고인사이트_아이티켓_2026-11.xlsx */
+export async function exportAdExcel(data: DashboardData, options: AdExportOptions): Promise<void> {
+  await downloadXlsx(`광고인사이트_${fileTag(options)}.xlsx`, await buildAllSheets(data, options));
+}
+
+/** PDF 에서 시간 순서(월별·일별)로 두는 표 — 줄이 많으면 최근 줄을 남긴다 */
+const TIME_SERIES_SHEETS = new Set(['종합 요약', '견적', 'GA4 방문 요약', 'GA4 일별 추이']);
+/** 안내 시트에서 PDF 맨 끝 '기준'으로 옮길 항목 */
+const PDF_NOTE_KEYS = ['견적 기준', 'CPA 기준', '미수집', '단위', '카테고리 효율', 'GA4 시트'];
+
+/**
+ * 비교 기간 — 마감된 기간만 비교한다: 한 달은 전월 전체, 한 해는 전년 전체 (2026-11-19 증감 비교 기준).
+ * 진행 중인 달이 든 기간은 전월 동기간 비교에 일별 값이 필요해 보고서에서는 비교하지 않는다 (화면에서 확인).
+ */
+function compareOf(period: string, allMonths: string[]): { months: string[]; label: string } | null {
+  if (/^\d{4}-\d{2}$/.test(period)) {
+    if (period >= THIS_M) return null;
+    const pv = prevM(period);
+    return allMonths.includes(pv) ? { months: [pv], label: '전월' } : null;
+  }
+  if (/^\d{4}$/.test(period)) {
+    if (THIS_M.startsWith(period)) return null;
+    const list = allMonths.filter((m) => m.startsWith(String(+period - 1)));
+    return list.length === 12 ? { months: list, label: '전년' } : null;
+  }
+  return null;
+}
+
+/** KPI 증감 — 앞 기간 값이 없거나 0 이면 비교하지 않는다 */
+function deltaOf(cur: number, prev: number | null | undefined, label: string | undefined, format: (n: number) => string): Pick<PdfKpi, 'delta' | 'dir' | 'sub'> {
+  if (!label || prev == null || prev <= 0) return {};
+  const p = ((cur - prev) / prev) * 100;
+  return { delta: `${p > 0 ? '▲' : p < 0 ? '▼' : ''}${Math.abs(p).toFixed(1)}%`, dir: p > 0 ? 'up' : p < 0 ? 'down' : 'flat', sub: `${label} ${format(prev)}` };
+}
+
+/**
+ * 요약 보고서 PDF — 핵심 지표(광고비·견적·CPA·판매) → 자동 요약 문장(종합 요약 화면과 같은 규칙) → 고른 항목의 주요 표(엑셀과 같은 시트에서 상위 줄).
+ * 파일 이름: 광고인사이트_아이티켓_2026-11_보고서.pdf
+ */
+export async function exportAdPdf(data: DashboardData, options: AdExportOptions): Promise<void> {
+  const { site, period, cutoffDay, categoryMap } = options;
+  const [{ downloadPdfReport }, sheets] = await Promise.all([import('./pdfReport'), buildAllSheets(data, options)]);
+  const stats = quoteStatsOf(data);
+  const starts = periodStartsOf(data);
+  const allMonths = adExportMonths(data);
+  const months = monthsOfPeriod(allMonths, period);
+  const quotesFrom = firstMonth(stats.quotes.map((r) => r.month));
+  const spendIn = (list: string[]) => sumBy(data.spend.filter(inMonths(list)), (r) => r.cost);
+  const quotesIn = (list: string[]) => sumBy(stats.quotes.filter(inMonths(list)), (r) => r.count);
+  const quotesKnown = (list: string[]) => list.some((m) => quotesFrom && m >= quotesFrom);
+  const cpaIn = (list: string[]) => cpaInMonths(data.spend, stats.quotes, list, starts.cpaFrom);
+
+  const cmp = compareOf(period, allMonths);
+  const cur = { spend: spendIn(months), quotes: quotesIn(months), cpa: cpaIn(months), sales: salesInMonths(months) };
+  const prev = cmp
+    ? {
+        spend: spendIn(cmp.months),
+        quotes: quotesKnown(cmp.months) ? quotesIn(cmp.months) : null,
+        cpa: cmp.months[0] >= starts.cpaFrom ? cpaIn(cmp.months) : null,
+        sales: salesInMonths(cmp.months),
+      }
+    : null;
+  const won = (n: number) => `${fmt(n)}원`;
+  const cnt = (n: number) => `${fmt(n)}건`;
+
+  const kpis: PdfKpi[] = [
+    { label: '광고비', value: won(cur.spend), ...deltaOf(cur.spend, prev?.spend, cmp?.label, fmtWon) },
+    { label: '견적', value: quotesKnown(months) ? cnt(cur.quotes) : '–', ...deltaOf(cur.quotes, prev?.quotes, cmp?.label, cnt) },
+    { label: 'CPA (광고비 ÷ 견적)', value: cur.cpa > 0 ? won(cur.cpa) : '–', ...(cur.cpa > 0 ? deltaOf(cur.cpa, prev?.cpa, cmp?.label, won) : {}) },
+    { label: '판매 (결제완료)', value: cur.sales != null ? cnt(cur.sales) : '–', ...(cur.sales != null ? deltaOf(cur.sales, prev?.sales, cmp?.label, cnt) : {}) },
+  ];
+
+  // 자동 요약 — 종합 요약·매체·견적 화면과 같은 규칙 문장 (CPA 를 낼 수 있는 달만으로 카테고리·키워드 추천)
+  const insightMonths = months.filter((m) => m >= starts.cpaFrom);
+  const summary = summaryInsight({ spend: cur.spend, prevSpend: prev?.spend ?? null, quotes: cur.quotes, prevQuotes: prev?.quotes ?? null, cpa: cur.cpa, prevCpa: prev?.cpa || null, cmpLabel: cmp?.label });
+  const items: Insight[] = [
+    ...(summary ? [summary] : []),
+    ...mediaInsights(data.spend.filter(inMonths(months)), cmp ? data.spend.filter(inMonths(cmp.months)) : null, cmp?.label),
+    ...(cmp ? quoteInsights(stats.quotes.filter(inMonths(months)), stats.quotes.filter(inMonths(cmp.months)), cmp.label) : []),
+    ...(categoryMap && insightMonths.length ? categoryInsights(cat1Stats(categoryMap, data.spend, stats.quotes, insightMonths)) : []),
+    ...(insightMonths.length ? keywordInsights(data.keywords, insightMonths) : []),
+  ];
+
+  const guide = sheets.find((s) => s.name === '안내');
+  const notes = PDF_NOTE_KEYS.map((k) => guide?.rows.find((r) => r[0] === k)).filter((r): r is XlsxSheet['rows'][number] => !!r).map((r) => `${r[0]}: ${r[1]}`);
+  const sections: PdfSection[] = sheets
+    .filter((s) => s.name !== '안내')
+    .map((s) => ({ title: s.name, sheet: s, timeSeries: TIME_SERIES_SHEETS.has(s.name), limit: s.name === 'GA4 일별 추이' ? 31 : 30 }));
+
+  const range = months.length > 1 ? ` (${ymLabel(months[0])} ~ ${ymLabel(months[months.length - 1])})` : '';
+  const cmpText = cmp ? ` · 비교 ${cmp.label} (${cmp.months.length > 1 ? `${cmp.months[0].slice(0, 4)}년` : ymLabel(cmp.months[0])})` : '';
+  const openNote = months.includes(THIS_M)
+    ? `${ymLabel(THIS_M)}은 ${cutoffDay ? `${+cutoffDay.slice(5, 7)}월 ${+cutoffDay.slice(8, 10)}일(어제)까지` : '오늘 수집분까지'} 반영한 마감 전 값이라 증감을 비교하지 않습니다 (전월 동기간 비교는 화면에서 확인)`
+    : '';
+  await downloadPdfReport({
+    filename: `광고인사이트_${fileTag(options)}_보고서.pdf`,
+    title: `${SITE_KO[site] || site} 광고 인사이트 보고서`,
+    meta: [`기간 ${adPeriodLabel(period)}${range}${cmpText}`, `만든 시각 ${new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })} · 데이터 갱신 ${data.updated || '–'}`, ...(openNote ? [openNote] : [])],
+    kpis,
+    insights: items.map((it) => ({ head: it.head, text: it.target ? `${it.target} — ${it.text}` : it.text })),
+    sections,
+    notes: [
+      ...notes,
+      '증감: 오르면 ▲(붉은색)·내리면 ▼(푸른색) — 비용 지표도 같은 방향으로 표시',
+      '고객 정보(견적 원문)는 넣지 않음. 줄이 많은 표는 상위 줄만 실었고, 전체는 같은 창에서 엑셀로 받을 수 있음',
+    ],
+  });
 }
