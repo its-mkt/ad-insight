@@ -18,12 +18,14 @@ interface MonthKpiCardsProps {
   prevKey?: string;
   /** 카드를 누르면 열 화면 */
   onOpenTab: (tab: ViewTab) => void;
+  /** GA4 카드의 비교 문구 — 진행 중인 달은 '전월 동기간'(prevMonthData 도 전월 같은 날짜까지), 아니면 '전월' */
+  cmpLabel?: string;
 }
 
 /**
  * 월 화면 KPI 4장 — ad-insight 와 같은 규칙 (사용자 결정 2026-11-16).
  *   첫 칸 대표 전환(아이티켓 견적 요청 · 온코어 회원가입) · 방문자 · 세션 · 페이지뷰.
- *   신규 방문자는 방문자 카드, 체류시간은 세션 카드의 아래 줄로. 증감은 전월 한 달 전체와 하나만.
+ *   신규 방문자는 방문자 카드, 체류시간은 세션 카드의 아래 줄로. 증감은 하나만 — 마감된 달은 전월 전체, 진행 중인 달은 전월 동기간(MonthView 가 전월을 같은 날짜까지 잘라 넘긴다).
  */
 export function MonthKpiCards({
   site,
@@ -34,6 +36,7 @@ export function MonthKpiCards({
   godoQuotesLoading,
   prevKey: prevK,
   onOpenTab,
+  cmpLabel = '전월',
 }: MonthKpiCardsProps) {
   const name = (label: string) => `${+m.month.slice(5)}월 ${label}${m.partial ? ' (진행 중)' : ''}`;
   const link = (tab: ViewTab) => ({
@@ -69,7 +72,7 @@ export function MonthKpiCards({
       loading: !!godoQuotesLoading,
       cur: godoEst ?? ga4Est,
       prev: estPrev,
-      cmpLabel: cmp?.cmpLabel ?? '전월',
+      cmpLabel: cmp?.cmpLabel ?? cmpLabel,
       // 견적 통계를 못 받으면 GA4 완료화면 세션을 대신 보여 주고 아래 줄에 기준을 적는다
       detail: godoEst != null ? siteItems : [['기준', 'GA4 완료화면']],
       title:
@@ -86,7 +89,7 @@ export function MonthKpiCards({
       unit: '건',
       cur: signup,
       prev: prev?.conv ? prev.conv.total.signup?.sessions || 0 : null,
-      cmpLabel: '전월',
+      cmpLabel,
       detail: [['주문', `${fmt(m.conv?.total?.order?.sessions || 0)}건`]],
       title: 'GA4 가입 완료 화면을 본 세션 기준',
       link: link('conversion'),
@@ -100,7 +103,7 @@ export function MonthKpiCards({
     unit: '명',
     cur: visitors,
     prev: prev ? metricOf(prev, 'activeUsers') : null,
-    cmpLabel: '전월',
+    cmpLabel,
     detail: [
       ['신규', `${fmt(metricOf(m, 'newUsers'))}명`],
       ['재방문', `${fmt(Math.max(0, visitors - metricOf(m, 'newUsers')))}명`],
@@ -116,7 +119,7 @@ export function MonthKpiCards({
     unit: '회',
     cur: sessions,
     prev: prev ? metricOf(prev, 'sessions') : null,
-    cmpLabel: '전월',
+    cmpLabel,
     detail: [
       ['참여율', pct(m.total.engagedSessions || 0, m.total.sessions)],
       ['방문자당 체류', dur(curDur)],
@@ -131,7 +134,7 @@ export function MonthKpiCards({
     unit: '회',
     cur: views,
     prev: prev ? metricOf(prev, 'screenPageViews') : null,
-    cmpLabel: '전월',
+    cmpLabel,
     detail: [['방문자당', visitors ? `${(views / visitors).toFixed(1)}회` : '―']],
     title: suspExcess > 0 ? `새로고침 추정분 약 ${fmt(suspExcess)}뷰 제외 시 ≈ ${fmt(views - suspExcess)}뷰` : undefined,
     link: link('content'),

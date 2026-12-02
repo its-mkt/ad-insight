@@ -10,7 +10,7 @@ import type {
   SiteId,
   ViewTab,
 } from '../types/analytics';
-import { k2v, lateStartDay, METRICS, okCmp, prevKey, suspOf, tracksEstimate } from '../utils/metrics';
+import { k2v, lastCollectedDay, lateStartDay, METRICS, okCmp, prevKey, samePeriodOf, suspOf, tracksEstimate } from '../utils/metrics';
 import { CardChartTableTabs } from '../../components/common/SegmentedControl';
 import { useChartTableMode } from '../../hooks/useChartTableMode';
 import { DailyChart } from './BarChart';
@@ -88,7 +88,11 @@ export function MonthView({
   const startDay = lateStartDay(months, monthKey);
   const prevK = prevKey(monthKey);
   const prevStartDay = lateStartDay(months, prevK);
-  const prev = startDay ? undefined : okCmp(months, prevK);
+  const prevFull = startDay ? undefined : okCmp(months, prevK);
+  // 진행 중인 달은 전월 1일~같은 날짜와 비교한다 (2026-11-19 사용자 결정, 메인 화면과 같음 — 전월 전체와 비교하면 늘 크게 떨어져 보임)
+  const cmpDay = m.partial ? lastCollectedDay(m) || null : null;
+  const prev = prevFull && cmpDay ? samePeriodOf(prevFull, cmpDay) : prevFull;
+  const cmpLabel = cmpDay ? '전월 동기간' : '전월';
 
   const series = m.daily.map((r) => k2v(r, m));
   const sp = suspOf(m);
@@ -121,6 +125,7 @@ export function MonthView({
             site={site}
             monthData={m}
             prevMonthData={prev}
+            cmpLabel={cmpLabel}
             suspExcess={sp.excess}
             godoQuotes={godoQuotes}
             godoQuotesLoading={godoQuotesLoading}
@@ -177,6 +182,8 @@ export function MonthView({
         <ConversionSection
           monthData={m}
           prevMonthData={prev}
+          cmpLabel={cmpLabel}
+          cmpDay={cmpDay}
           prevKey={prevK}
           names={names}
           godoSignups={godoSignups}

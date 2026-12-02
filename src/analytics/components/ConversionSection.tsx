@@ -21,6 +21,10 @@ import { TableWrap } from './TableWrap';
 interface ConversionSectionProps {
   monthData: MonthData;
   prevMonthData?: MonthData;
+  /** 비교 문구 — 진행 중인 달은 '전월 동기간'(prevMonthData 도 전월 같은 날짜까지), 아니면 '전월' */
+  cmpLabel?: string;
+  /** 진행 중인 달의 비교 마지막 날(일) — 회원 DB 가입 수도 전월 같은 날짜까지 센다. 마감된 달은 없음 */
+  cmpDay?: number | null;
   /** 실건수(고도몰 DB)를 비교할 전월 — GA4 비교가 빠진 달이어도 실건수는 비교한다 */
   prevKey?: string;
   names: NamesMap;
@@ -143,6 +147,8 @@ const FALLBACK_DEFS: ConversionDef[] = [
 export function ConversionSection({
   monthData,
   prevMonthData,
+  cmpLabel = '전월',
+  cmpDay = null,
   prevKey: prevK,
   names,
   godoSignups,
@@ -212,7 +218,7 @@ export function ConversionSection({
 
           const godoSign = isSignup ? godoCount(godoSignups, monthData.month, null) : null;
           const prevGodoSign = isSignup
-            ? godoCount(godoSignups, prevK ?? prevMonthData?.month, null)
+            ? godoCount(godoSignups, prevK ?? prevMonthData?.month, cmpDay)
             : null;
 
           const isLoading = !!godoQuotesLoading;
@@ -247,7 +253,7 @@ export function ConversionSection({
             loading: isLoading,
             cur,
             prev: pv ?? null,
-            cmpLabel: estCmp?.cmpLabel ?? '전월',
+            cmpLabel: estCmp?.cmpLabel ?? cmpLabel,
             detail,
             title: `${actualCount != null
               ? (isEstimate ? '아이티켓·zbyhp·cadkorea·전화문의 합산 (종합 요약과 같은 값)' : '고도몰 회원 DB 가입일 기준')

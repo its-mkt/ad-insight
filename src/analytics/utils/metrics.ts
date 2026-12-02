@@ -9,6 +9,7 @@ import type {
   PageRow,
   ShopItem,
   ShopTabKey,
+  TotalMetrics,
 } from '../types/analytics';
 
 export const METRICS: Array<[MetricKey, string]> = [
@@ -103,6 +104,37 @@ export function mergeSignups(
   const monthly = { ...db.monthly };
   for (const [m, v] of Object.entries(admin.monthly)) if (v > (monthly[m] ?? 0)) monthly[m] = v;
   return { ...db, monthly };
+}
+
+/** 그 달 GA4 수집의 마지막 날짜(일) — 진행 중인 달의 전월 동기간 비교 기준 */
+export const lastCollectedDay = (m: MonthData): number => m.daily.reduce((a, r) => Math.max(a, +r.date.slice(8, 10) || 0), 0);
+
+/**
+ * 진행 중인 달의 비교 대상 — 전월에서 1일~day 일만 남기고 합계를 일별 값으로 다시 낸다 (2026-11-19 사용자 결정: 진행 중인 달은 전월 동기간 비교, 메인 화면과 같음).
+ * day 가 전월 말일보다 크면 전월 전체와 같다. 전환은 일별 전환(conv.daily)이 있는 것만 다시 센다
+ */
+export function samePeriodOf(prev: MonthData, day: number): MonthData {
+  const inRange = (d: string) => +d.slice(8, 10) <= day;
+  const daily = prev.daily.filter((r) => inRange(r.date));
+  const sum = (k: keyof TotalMetrics) => daily.reduce((a, r) => a + (r[k] || 0), 0);
+  const total: TotalMetrics = {
+    activeUsers: sum('activeUsers'),
+    newUsers: sum('newUsers'),
+    sessions: sum('sessions'),
+    screenPageViews: sum('screenPageViews'),
+    userEngagementDuration: sum('userEngagementDuration'),
+    engagedSessions: sum('engagedSessions'),
+  };
+  const conv = prev.conv && {
+    ...prev.conv,
+    total: Object.fromEntries(
+      Object.entries(prev.conv.total).map(([id, t]) => {
+        const rows = prev.conv?.daily?.[id];
+        return [id, rows ? { ...t, sessions: rows.filter((r) => inRange(r.date)).reduce((a, r) => a + r.count, 0) } : t];
+      }),
+    ),
+  };
+  return { ...prev, total, daily, signups: prev.signups?.filter((r) => inRange(r.date)), conv };
 }
 
 /** 비교 기준으로 쓸 수 있는 달 — 미집계 달과 수집이 중간에 시작된 달은 뺀다 */

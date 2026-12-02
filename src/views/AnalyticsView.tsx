@@ -132,7 +132,7 @@ const PeriodNote: React.FC<{ data: DashboardPayload; tab: AnalyticsRoute['tab'];
   } else {
     const md = data.months[selectedMonth];
     const mm = +selectedMonth.slice(5);
-    period = md ? (md.partial ? `${mm}월은 ${md.daily.length}일차까지 집계 · 전월 대비는 전월 한 달 전체와 비교` : `${mm}월 마감 완료`) : undefined;
+    period = md ? (md.partial ? `${mm}월은 ${md.daily.length}일차까지 집계 · 전월 대비는 전월 같은 날짜까지와 비교` : `${mm}월 마감 완료`) : undefined;
   }
   return (
     <ViewNote>
