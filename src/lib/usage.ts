@@ -111,7 +111,7 @@ function postGw(view: string, pageview: boolean, seconds: number): void {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain' },
       keepalive: true,
-      body: JSON.stringify({ token: s.token, name: s.name, view, pageview, seconds }),
+      body: JSON.stringify({ token: s.token, name: s.name, company: s.company, team: s.team, position: s.position, view, pageview, seconds }),
     }).catch(() => {
       // 기록 실패는 무시한다
     });
@@ -254,6 +254,8 @@ export interface UsageByAccount {
   name: string;
   company: string;
   team: string;
+  /** 직급 — 그룹웨어 계정만 (없으면 '') */
+  position: string;
   /** 이용한 날 수 */
   days: number;
   pageviews: number;
@@ -333,6 +335,7 @@ export async function loadUsageStats(
               name: String(a.name ?? ''),
               company: String(a.company ?? ''),
               team: String(a.team ?? ''),
+              position: String(a.position ?? ''),
               days: num(a.days),
               pageviews: num(a.pageviews),
               seconds: num(a.seconds),

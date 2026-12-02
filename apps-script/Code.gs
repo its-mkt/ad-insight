@@ -1573,7 +1573,7 @@ function gwAccessOf_(token) {
   if (!m) return { role: 'invalid' };
   const left = Number(m[2]) - Math.floor(Date.now() / 1000);
   if (left <= 0) return { role: 'invalid' };
-  const acc = { email: 'gw:' + m[1], name: m[1], role: 'member' };
+  const acc = { email: 'gw:' + m[1], name: m[1], role: gwRoleAccess_(m[1]) };
   const cache = CacheService.getScriptCache(), ck = 'gw:' + m[3];
   if (cache.get(ck) === m[1]) return acc;
   let j = null;
@@ -1587,6 +1587,82 @@ function gwAccessOf_(token) {
   if (!j || j.ok !== true || j.id !== m[1]) return { role: 'invalid' };
   cache.put(ck, m[1], Math.min(left, 6 * 3600));
   return acc;
+}
+/**
+ * 그룹웨어 직원 등급 (계정 관리, 2026-12-02 사용자 결정) — 권한 시트 gw_roles 탭에 아이디별로 둔다.
+ * manager(관리자) 는 별도 로그인 없이 원문 데이터·계정 관리, blocked(차단) 는 그룹웨어 로그인이어도 열람 불가, 줄이 없거나 member 면 뷰어.
+ * 두 사이트 웹앱이 같은 시트를 읽는다 (등급 캐시는 프로젝트마다 5분 — 바꾼 쪽 웹앱은 바로 반영)
+ */
+const GW_ROLE_HEAD_ = ['gw_id', 'role', 'name', 'updated_at', 'updated_by'];
+const GW_ROLES_ = ['member', 'manager', 'blocked'];
+function gwRolesSheet_(ss) {
+  let sh = ss.getSheetByName('gw_roles');
+  if (!sh) {
+    sh = ss.insertSheet('gw_roles');
+    sh.getRange(1, 1, 1, GW_ROLE_HEAD_.length).setValues([GW_ROLE_HEAD_]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function gwRoleRows_(ss) {
+  const sh = ss.getSheetByName('gw_roles');
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, GW_ROLE_HEAD_.length).getDisplayValues().map((r, i) => {
+    const o = { row: i + 2 };
+    GW_ROLE_HEAD_.forEach((h, j) => { o[h] = String(r[j] || '').trim(); });
+    o.gw_id = o.gw_id.toLowerCase();
+    if (!GW_ROLES_.includes(o.role)) o.role = 'member';
+    return o;
+  }).filter((r) => r.gw_id);
+}
+/** 그룹웨어 아이디의 등급 (member · manager · blocked) — 5분 캐시 */
+function gwRoleOf_(id) {
+  const cache = CacheService.getScriptCache(), ck = 'gwrole:' + id;
+  const hit = cache.get(ck);
+  if (hit) return hit;
+  const r = gwRoleRows_(authSheet_()).find((x) => x.gw_id === id);
+  const role = r ? r.role : 'member';
+  cache.put(ck, role, ACCESS_CACHE_SEC_);
+  return role;
+}
+/** 그룹웨어 등급 → 열람 권한 (차단은 '해제' 화면) */
+function gwRoleAccess_(id) {
+  const role = gwRoleOf_(id);
+  return role === 'manager' ? 'manager' : role === 'blocked' ? 'revoked' : 'member';
+}
+/** 최고 관리자·관리자 — 그룹웨어 직원 등급 목록 (직원 명단은 화면이 cafe24 gw-auth.php?members 에서 받는다) */
+function listGwRoles_(accessToken) {
+  const acc = accessOf_(accessToken);
+  if (!isStaffRole_(acc.role)) return { error: 'forbidden' };
+  return { success: true, roles: gwRoleRows_(authSheet_()).map(({ row, ...r }) => r), me: acc.email };
+}
+/**
+ * 최고 관리자·관리자 — 그룹웨어 직원 등급 바꾸기 (member · manager · blocked).
+ * 관리자 지정·해제는 최고 관리자만, 관리자는 일반 직원의 차단·차단 풀기만 한다. 자기 자신은 바꾸지 못한다
+ */
+function setGwRole_(data) {
+  const acc = accessOf_(data.access_token);
+  if (!isStaffRole_(acc.role)) return { error: 'forbidden' };
+  const id = String(data.gw_id || '').trim().toLowerCase();
+  const role = String(data.role || '');
+  if (!/^[a-z0-9_]{2,30}$/.test(id)) return { error: 'bad_id' };
+  if (!GW_ROLES_.includes(role)) return { error: 'bad_role' };
+  if (acc.email === 'gw:' + id) return { error: 'self' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20 * 1000)) return { error: 'busy' };
+  try {
+    const ss = authSheet_(), cur = gwRoleRows_(ss).find((r) => r.gw_id === id);
+    const before = cur ? cur.role : 'member';
+    if (acc.role !== 'admin' && (before === 'manager' || role === 'manager')) return { error: 'forbidden' };
+    const now = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
+    const name = String(data.name || (cur && cur.name) || '').slice(0, 30);
+    const row = [id, role, name, now, acc.email];
+    const sh = gwRolesSheet_(ss);
+    if (cur) sh.getRange(cur.row, 1, 1, row.length).setValues([row]);
+    else sh.appendRow(row);
+    CacheService.getScriptCache().remove('gwrole:' + id);
+    return { success: true, gw_id: id, role };
+  } finally { lock.releaseLock(); }
 }
 /** 예전 이름 — 최고 관리자인지만 볼 때 */
 function isAdminToken_(ss, accessToken) { return accessOf_(accessToken).role === 'admin'; }
@@ -2057,6 +2133,8 @@ function memberPost_(e) {
   if (data.action === 'requestAccess') return json_(requestAccess_(data));
   if (data.action === 'updateProfile') return json_(updateProfile_(data));
   if (data.action === 'listMembers') return json_(listMembers_(data.access_token));
+  if (data.action === 'listGwRoles') return json_(listGwRoles_(data.access_token));
+  if (data.action === 'setGwRole') return json_(setGwRole_(data));
   if (data.action === 'decideMember') return json_(decideMember_(data.access_token, data.email, data.status));
   if (data.action === 'deleteMember') return json_(deleteMember_(data.access_token, data.email));
   if (data.action === 'setMemberRole') return json_(setMemberRole_(data.access_token, data.email, data.role));

@@ -89,6 +89,10 @@ create table if not exists public.usage_gw_daily (
 );
 
 alter table public.usage_gw_daily enable row level security;
+-- 회사·부서·직급 (그룹웨어 직원 표 값, 마지막 기록 값) — 2026-12-02 추가
+alter table public.usage_gw_daily add column if not exists company text not null default '';
+alter table public.usage_gw_daily add column if not exists team text not null default '';
+alter table public.usage_gw_daily add column if not exists position text not null default '';
 -- 정책을 두지 않아 직접 읽기·쓰기는 막힌다 (함수만 쓴다)
 
 -- 1-4. 계정별 이용을 볼 수 있는 관리자 — 최고 관리자(Apps Script admins 탭)는 여기에 직접 넣고,
@@ -218,12 +222,16 @@ revoke all on function public.track_category(text, text, text, boolean, int, tex
 grant execute on function public.track_category(text, text, text, boolean, int, text) to anon, authenticated;
 
 -- 2-1. 그룹웨어 계정별 기록 — 서버 함수 usage-gw(관리자 키)만 부른다
+drop function if exists public.track_usage_gw(text, text, text, boolean, int);
 create or replace function public.track_usage_gw(
   p_gw_id text,
   p_name text,
   p_view text,
   p_pageview boolean default false,
-  p_seconds int default 0
+  p_seconds int default 0,
+  p_company text default '',
+  p_team text default '',
+  p_position text default ''
 ) returns void
 language plpgsql
 security definer
@@ -234,22 +242,41 @@ declare
   v_sec int := least(greatest(coalesce(p_seconds, 0), 0), 600);  -- 한 번에 10분까지만
   v_id text := lower(coalesce(p_gw_id, ''));
   v_name text := left(btrim(coalesce(p_name, '')), 30);
+  v_company text := left(btrim(coalesce(p_company, '')), 40);
+  v_team text := left(btrim(coalesce(p_team, '')), 40);
+  v_position text := left(btrim(coalesce(p_position, '')), 20);
 begin
   if v_id !~ '^[a-z0-9_]{2,30}$' then return; end if;
   if p_view is null or p_view !~ '^[a-z-]{1,32}$' then return; end if;
   if not p_pageview and v_sec = 0 then return; end if;
-  insert into public.usage_gw_daily (visit_date, gw_id, view, name, pageviews, active_seconds)
-  values (v_date, v_id, p_view, v_name, case when p_pageview then 1 else 0 end, v_sec)
+  insert into public.usage_gw_daily (visit_date, gw_id, view, name, company, team, position, pageviews, active_seconds)
+  values (v_date, v_id, p_view, v_name, v_company, v_team, v_position, case when p_pageview then 1 else 0 end, v_sec)
   on conflict (visit_date, gw_id, view) do update set
     pageviews = public.usage_gw_daily.pageviews + excluded.pageviews,
     active_seconds = public.usage_gw_daily.active_seconds + excluded.active_seconds,
     name = case when excluded.name <> '' then excluded.name else public.usage_gw_daily.name end,
+    company = case when excluded.company <> '' then excluded.company else public.usage_gw_daily.company end,
+    team = case when excluded.team <> '' then excluded.team else public.usage_gw_daily.team end,
+    position = case when excluded.position <> '' then excluded.position else public.usage_gw_daily.position end,
     last_at = now();
 end;
 $$;
 
-revoke all on function public.track_usage_gw(text, text, text, boolean, int) from public, anon, authenticated;
-grant execute on function public.track_usage_gw(text, text, text, boolean, int) to service_role;
+revoke all on function public.track_usage_gw(text, text, text, boolean, int, text, text, text) from public, anon, authenticated;
+grant execute on function public.track_usage_gw(text, text, text, boolean, int, text, text, text) to service_role;
+
+-- 2-1b. 그룹웨어 아이디별 마지막 접속 — 계정 관리 화면용, 서버 함수 usage-gw(관리자 키)만 부른다 (등급 확인은 함수가 웹앱에 묻는다)
+create or replace function public.usage_gw_last() returns table (gw_id text, last_at timestamptz)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select gw_id, max(last_at) from public.usage_gw_daily group by gw_id;
+$$;
+
+revoke all on function public.usage_gw_last() from public, anon, authenticated;
+grant execute on function public.usage_gw_last() to service_role;
 
 
 -- 3. 조회 — 로그인한 계정만. p_exclude_logged_in 이면 한 번이라도 로그인했던 기기(관리자)는 뺀다
@@ -376,11 +403,10 @@ begin
       from (
         select x.uid as user_id,
                case when x.uid like 'gw:%' then '그룹웨어 · ' || substr(x.uid, 4) else coalesce(au.email, '') end as email,
-               case when x.uid like 'gw:%'
-                    then coalesce((select g.name from public.usage_gw_daily g where 'gw:' || g.gw_id = x.uid and g.name <> '' order by g.last_at desc limit 1), '')
-                    else coalesce(au.raw_user_meta_data ->> 'name', '') end as name,
-               coalesce(au.raw_user_meta_data ->> 'company', '') as company,
-               coalesce(au.raw_user_meta_data ->> 'team', '') as team,
+               case when x.uid like 'gw:%' then coalesce(gl.name, '') else coalesce(au.raw_user_meta_data ->> 'name', '') end as name,
+               case when x.uid like 'gw:%' then coalesce(gl.company, '') else coalesce(au.raw_user_meta_data ->> 'company', '') end as company,
+               case when x.uid like 'gw:%' then coalesce(gl.team, '') else coalesce(au.raw_user_meta_data ->> 'team', '') end as team,
+               coalesce(gl.position, '') as position,
                count(distinct x.visit_date) as days,
                sum(x.pageviews) as pageviews,
                sum(x.active_seconds) as seconds,
@@ -399,7 +425,15 @@ begin
                ) as views
         from ud x
         left join auth.users au on au.id::text = x.uid
-        group by x.uid, au.email, au.raw_user_meta_data
+        -- 그룹웨어 계정의 이름·회사·부서·직급은 값이 있는 마지막 기록에서
+        left join lateral (
+          select g.name, g.company, g.team, g.position
+          from public.usage_gw_daily g
+          where 'gw:' || g.gw_id = x.uid and g.name <> ''
+          order by (g.team <> '') desc, g.last_at desc
+          limit 1
+        ) gl on true
+        group by x.uid, au.email, au.raw_user_meta_data, gl.name, gl.company, gl.team, gl.position
       ) a
     ), '[]'::json) end,
     'account_since', case when public.usage_is_admin() then least((select min(visit_date) from public.usage_user_daily), (select min(visit_date) from public.usage_gw_daily)) end

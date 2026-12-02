@@ -18,6 +18,10 @@ export interface GwSession {
   id: string;
   /** 그룹웨어 이름 */
   name: string;
+  /** 회사·부서·직급 (그룹웨어 직원 표, 없으면 '') */
+  company: string;
+  team: string;
+  position: string;
   /** 토큰 만료 (유닉스 초) */
   exp: number;
   /** 웹앱에 보내는 열람 토큰 */
@@ -37,7 +41,7 @@ async function requestSession(): Promise<GwSession | null> {
   if (!res.ok) throw new Error(`gw-auth ${res.status}`);
   const j = (await res.json()) as Partial<GwSession>;
   if (!j.token || !j.id || !j.exp) throw new Error('gw-auth bad response');
-  return { id: j.id, name: j.name || j.id, exp: j.exp, token: j.token };
+  return { id: j.id, name: j.name || j.id, company: j.company || '', team: j.team || '', position: j.position || '', exp: j.exp, token: j.token };
 }
 
 /** 지금 그룹웨어 세션 (토큰이 만료에 가까우면 새로 받는다) */

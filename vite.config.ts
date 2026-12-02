@@ -122,6 +122,70 @@ if (isset($_GET['verify'])) {
   echo $ok ? json_encode(array('ok' => true, 'id' => $m[1], 'exp' => (int) $m[2])) : '{"ok":false}';
   exit;
 }
+/** 그룹웨어 DB 연결 (그룹웨어 설정 파일을 그대로 쓴다) — 실패하면 null */
+function gwDb() {
+  static $gwConn = false;
+  if ($gwConn === false) {
+    include $_SERVER['DOCUMENT_ROOT'] . '/config/db_info.php';
+    include $_SERVER['DOCUMENT_ROOT'] . '/config/db_connect.php';
+    $gwConn = (isset($DB_CONNECT) && $DB_CONNECT) ? $DB_CONNECT : null;
+  }
+  return $gwConn;
+}
+/** 그룹웨어 DB 값(EUC-KR) → UTF-8 */
+function gwUtf8($v) {
+  $v = trim((string) $v);
+  if ($v === '' || !function_exists('iconv')) return $v;
+  $u = @iconv('EUC-KR', 'UTF-8//IGNORE', $v);
+  return $u === false ? $v : $u;
+}
+/** 회사 이름 — 그룹웨어 직원은 모두 이 회사 (이용 현황·계정 관리의 회사 칸) */
+define('GW_COMPANY', '아이티스정보통신');
+/** 열람 권한을 판정하는 수집기 웹앱 (화면의 기본값과 같음) */
+define('GW_WHOAMI_URL', 'https://script.google.com/macros/s/AKfycbzQS9yMlp9L_eRaH77QWLsY6GOY7L5hyRk1fkuaAHg8GvJmHHwhPRgr2zWldgbX5-cNcg/exec');
+/** 바깥 주소 GET (redirect 따라감) — 실패하면 '' */
+function gwHttpGet($url) {
+  if (function_exists('curl_init')) {
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+    $r = curl_exec($ch);
+    curl_close($ch);
+    return is_string($r) ? $r : '';
+  }
+  $r = @file_get_contents($url);
+  return is_string($r) ? $r : '';
+}
+// 그룹웨어 직원 명단 — 계정 관리 화면용. 요청한 토큰(그룹웨어 열람 토큰 또는 관리자 로그인)의 등급을 웹앱에 물어 최고 관리자·관리자일 때만 준다
+if (isset($_GET['members'])) {
+  $auth = isset($_SERVER['HTTP_AUTHORIZATION']) ? (string) $_SERVER['HTTP_AUTHORIZATION'] : '';
+  if ($auth === '' && isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) $auth = (string) $_SERVER['REDIRECT_HTTP_AUTHORIZATION'];
+  if ($auth === '' && isset($_POST['token'])) $auth = 'Bearer ' . (string) $_POST['token'];
+  $token = trim(preg_replace('/^Bearer +/i', '', $auth));
+  $who = $token === '' ? null : json_decode(gwHttpGet(GW_WHOAMI_URL . '?whoami=1&access_token=' . rawurlencode($token)), true);
+  $role = is_array($who) && isset($who['role']) ? $who['role'] : '';
+  if ($role !== 'admin' && $role !== 'manager') {
+    header('HTTP/1.1 403 Forbidden');
+    echo json_encode(array('error' => $who === null ? 'whoami_failed' : 'forbidden'));
+    exit;
+  }
+  $db = gwDb();
+  if (!$db) {
+    header('HTTP/1.1 500 Internal Server Error');
+    echo '{"error":"db"}';
+    exit;
+  }
+  $rows = array();
+  $res = mysql_query("SELECT ID, Name, DeptName, post FROM ITSmember_tb WHERE retired != 'Y' AND realman = 'Y' ORDER BY DeptPos ASC, pos ASC, seqnum ASC", $db);
+  while ($res && ($r = mysql_fetch_array($res))) {
+    $mid = strtolower(trim((string) $r['ID']));
+    if (!preg_match('/^[a-z0-9_]{2,30}$/', $mid)) continue;
+    $rows[] = array('id' => $mid, 'name' => gwUtf8($r['Name']), 'team' => gwUtf8($r['DeptName']), 'position' => gwUtf8($r['post']), 'company' => GW_COMPANY);
+  }
+  echo json_encode(array('members' => $rows));
+  exit;
+}
 session_start();
 $cookieId = isset($_COOKIE['ITS_ID']) ? (string) $_COOKIE['ITS_ID'] : '';
 $id = isset($_SESSION['ITS_USERID']) ? (string) $_SESSION['ITS_USERID'] : '';
@@ -129,9 +193,8 @@ if ($id !== '' && strtolower($cookieId) !== strtolower($id)) $id = '';
 // 서버 세션은 약 24분이면 사라지고 그룹웨어 쿠키는 하루 간다 — 세션이 없으면 그룹웨어 로그인 기록(ITSlogin_log)으로 확인한다:
 // 쿠키의 아이디가 최근 24시간 안에 지금 접속한 IP 에서 로그인했고 퇴사(retired=Y)가 아니면 통과 (쿠키만 위조해서는 바깥에서 못 들어온다)
 if ($id === '' && preg_match('/^[A-Za-z0-9_]{2,30}$/', $cookieId)) {
-  include $_SERVER['DOCUMENT_ROOT'] . '/config/db_info.php';
-  include $_SERVER['DOCUMENT_ROOT'] . '/config/db_connect.php';
-  if (isset($DB_CONNECT) && $DB_CONNECT) {
+  $DB_CONNECT = gwDb();
+  if ($DB_CONNECT) {
     // 접속 IP — 머리글(X-Forwarded-For 등)은 누구나 꾸밀 수 있어, 서버 앞 프록시(사설 IP)를 거쳐 온 경우에만 믿는다
     $ip = $_SERVER['REMOTE_ADDR'];
     if (preg_match('/^(10\\.|127\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)/', $ip) && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) { $ips = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']); $ip = trim($ips[0]); }
@@ -159,12 +222,20 @@ if ($secret === '') {
 $id = strtolower($id);
 $exp = time() + 12 * 3600;
 $sig = hash_hmac('sha256', $id . '.' . $exp, $secret);
-$name = isset($_SESSION['ITS_USERNAME']) ? (string) $_SESSION['ITS_USERNAME'] : (isset($_COOKIE['ITS_NAME']) ? (string) $_COOKIE['ITS_NAME'] : '');
-if ($name !== '' && function_exists('iconv')) {
-  $u = @iconv('EUC-KR', 'UTF-8//IGNORE', $name);
-  if ($u !== false) $name = $u;
+$name = gwUtf8(isset($_SESSION['ITS_USERNAME']) ? $_SESSION['ITS_USERNAME'] : (isset($_COOKIE['ITS_NAME']) ? $_COOKIE['ITS_NAME'] : ''));
+// 부서·직급은 그룹웨어 직원 표에서 (이용 현황 계정별 표의 팀·직급 칸)
+$team = '';
+$position = '';
+$db = gwDb();
+if ($db) {
+  $res = mysql_query("SELECT Name, DeptName, post FROM ITSmember_tb WHERE ID = '" . mysql_real_escape_string($id, $db) . "' LIMIT 1", $db);
+  if ($res && ($r = mysql_fetch_array($res))) {
+    if (gwUtf8($r['Name']) !== '') $name = gwUtf8($r['Name']);
+    $team = gwUtf8($r['DeptName']);
+    $position = gwUtf8($r['post']);
+  }
 }
-echo json_encode(array('id' => $id, 'name' => $name, 'exp' => $exp, 'token' => 'gw.' . $id . '.' . $exp . '.' . $sig));
+echo json_encode(array('id' => $id, 'name' => $name, 'company' => GW_COMPANY, 'team' => $team, 'position' => $position, 'exp' => $exp, 'token' => 'gw.' . $id . '.' . $exp . '.' . $sig));
 `;
 
 export default defineConfig(({ command }) => ({

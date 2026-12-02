@@ -7,6 +7,11 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 /** 토큰 확인 주소 — 바꾸려면 GW_VERIFY_URL 비밀값 */
 const GW_VERIFY_URL = Deno.env.get('GW_VERIFY_URL') || 'https://itketweb.cafe24.com/its/ad-insight/gw-auth.php';
 
+/** 계정 관리의 '마지막 접속' 을 물을 수 있는 등급을 판정하는 수집기 웹앱 (화면의 기본값과 같음) */
+const WHOAMI_URL =
+  Deno.env.get('WHOAMI_URL') ||
+  'https://script.google.com/macros/s/AKfycbzQS9yMlp9L_eRaH77QWLsY6GOY7L5hyRk1fkuaAHg8GvJmHHwhPRgr2zWldgbX5-cNcg/exec';
+
 /** 호출을 허용할 화면 주소 */
 const ALLOWED_ORIGINS = ['https://itketweb.cafe24.com'];
 
@@ -51,21 +56,51 @@ Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') return reply(405, origin);
   const raw = await req.text();
   if (raw.length > 2000) return reply(413, origin);
-  let body: { token?: unknown; name?: unknown; view?: unknown; pageview?: unknown; seconds?: unknown };
+  let body: {
+    action?: unknown;
+    token?: unknown;
+    name?: unknown;
+    company?: unknown;
+    team?: unknown;
+    position?: unknown;
+    view?: unknown;
+    pageview?: unknown;
+    seconds?: unknown;
+  };
   try {
     body = JSON.parse(raw);
   } catch {
     return reply(400, origin);
   }
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  // 계정 관리 화면 — 그룹웨어 아이디별 마지막 접속. 최고 관리자·관리자(웹앱 whoami)만 받는다
+  if (body.action === 'last') {
+    const token = String(body.token || '');
+    let role = '';
+    try {
+      const res = await fetch(`${WHOAMI_URL}?whoami=1&access_token=${encodeURIComponent(token)}`);
+      role = String(((await res.json()) as { role?: string }).role || '');
+    } catch {
+      return reply(502, origin);
+    }
+    if (role !== 'admin' && role !== 'manager') return reply(403, origin);
+    const { data, error } = await db.rpc('usage_gw_last');
+    if (error) return reply(500, origin);
+    const last: Record<string, string> = {};
+    for (const r of (data || []) as { gw_id: string; last_at: string }[]) last[r.gw_id] = r.last_at;
+    return new Response(JSON.stringify({ last }), { status: 200, headers: { ...cors(origin), 'Content-Type': 'application/json' } });
+  }
   const id = await gwIdOf(String(body.token || ''));
   if (!id) return reply(403, origin);
-  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const { error } = await db.rpc('track_usage_gw', {
     p_gw_id: id,
     p_name: String(body.name || '').slice(0, 30),
     p_view: String(body.view || ''),
     p_pageview: body.pageview === true,
     p_seconds: Math.round(Number(body.seconds) || 0),
+    p_company: String(body.company || '').slice(0, 40),
+    p_team: String(body.team || '').slice(0, 40),
+    p_position: String(body.position || '').slice(0, 20),
   });
   return reply(error ? 500 : 204, origin);
 });

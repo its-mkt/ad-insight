@@ -306,6 +306,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                         <React.Fragment key={a.userId}>
                           <TreeParentRow
                             label={a.name || a.email.split('@')[0] || '(알 수 없음)'}
+                            sub={a.position || undefined}
                             childCount={a.views.length}
                             showCount={false}
                             open={isOpen}
