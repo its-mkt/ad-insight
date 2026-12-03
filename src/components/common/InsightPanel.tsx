@@ -173,6 +173,9 @@ export const InsightPanel: React.FC<InsightPanelProps> = ({ name, items, basis, 
         )}
       </div>
 
+      {/* AI 분석 실패 안내 — 자세히 보기가 없는 화면에서도 보이게 요약 바로 아래 (2026-12-03 크레딧 소진 때 안내가 숨던 일) */}
+      {view.error && <Notice tone="warn">{AI_ERROR_TEXT[view.error] || `AI 분석에 실패했습니다. (${view.error})`}</Notice>}
+
       {detailCount > 0 && (
         <div className="ins-more">
           <MoreButton
@@ -186,7 +189,6 @@ export const InsightPanel: React.FC<InsightPanelProps> = ({ name, items, basis, 
 
       {open && (
         <div className="ins-detail">
-          {view.error && <Notice tone="warn">{AI_ERROR_TEXT[view.error] || `AI 분석에 실패했습니다. (${view.error})`}</Notice>}
           {view.result && (
             <div className="ins-ai">
               <p className="ins-ai-head">
