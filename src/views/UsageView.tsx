@@ -66,20 +66,20 @@ interface UsageViewProps {
   dayRange?: DayRange | null;
 }
 
-/** 직원 이용 현황 — 방문(기기당 하루 1회)·페이지뷰·체류시간. 로그인한 관리자만 보고, 기간은 상단 기간 선택을 따른다 */
+/** 직원 이용 현황 — 방문(기기당 하루 1회)·페이지뷰·이용시간. 로그인한 관리자만 보고, 기간은 상단 기간 선택을 따른다 */
 // 상세 이용 표마다 머리글을 눌러 정렬한다 (2026-12-03 사용자 요청). 처음 정렬은 탭마다 예전 순서 그대로, 계정별만 등급 순
 // 정렬 설명 — [내림차순, 오름차순]. 카드 제목 '(기간 · 정렬)' 에 보인다
 const PV = ['페이지뷰 많은 순', '페이지뷰 적은 순'] as const;
-const SEC = ['체류시간 긴 순', '체류시간 짧은 순'] as const;
+const SEC = ['이용시간 긴 순', '이용시간 짧은 순'] as const;
 const LAST = ['최근 접속 순', '오래된 접속 순'] as const;
 const VISITS = ['방문 많은 순', '방문 적은 순'] as const;
-const ACCOUNT_SORT = { role: ['등급 높은 순', '등급 낮은 순'], days: ['이용한 날 많은 순', '이용한 날 적은 순'], pageviews: PV, seconds: SEC, avg: ['평균 체류 긴 순', '평균 체류 짧은 순'], lastAt: LAST } as const;
-const TEAM_SORT = { users: ['이용자 많은 순', '이용자 적은 순'], pageviews: PV, seconds: SEC, perUser: ['1인 평균 체류 긴 순', '1인 평균 체류 짧은 순'], lastAt: LAST } as const;
-const VIEW_SORT = { visits: VISITS, pageviews: PV, seconds: SEC, avg: ['평균 체류 긴 순', '평균 체류 짧은 순'] } as const;
+const ACCOUNT_SORT = { role: ['등급 높은 순', '등급 낮은 순'], days: ['이용한 날 많은 순', '이용한 날 적은 순'], pageviews: PV, seconds: SEC, avg: ['평균 이용시간 긴 순', '평균 이용시간 짧은 순'], lastAt: LAST } as const;
+const TEAM_SORT = { users: ['이용자 많은 순', '이용자 적은 순'], pageviews: PV, seconds: SEC, perUser: ['1인 평균 이용 긴 순', '1인 평균 이용 짧은 순'], lastAt: LAST } as const;
+const VIEW_SORT = { visits: VISITS, pageviews: PV, seconds: SEC, avg: ['평균 이용시간 긴 순', '평균 이용시간 짧은 순'] } as const;
 const SEARCH_SORT = { searches: ['많이 찾은 순', '적게 찾은 순'], devices: ['기기 많은 순', '기기 적은 순'], lastAt: ['최근 검색 순', '오래된 검색 순'] } as const;
-const CATEGORY_SORT = { visits: VISITS, picks: ['많이 고른 순', '적게 고른 순'], seconds: ['필터 체류 긴 순', '필터 체류 짧은 순'], perPick: ['선택당 체류 긴 순', '선택당 체류 짧은 순'] } as const;
-const DAILY_SORT = { date: ['최근부터', '오래된 것부터'], visits: VISITS, pageviews: PV, seconds: SEC, perVisit: ['방문당 체류 긴 순', '방문당 체류 짧은 순'] } as const;
-/** 같은 값이면 페이지뷰 많은 순, 그다음 체류시간 긴 순 */
+const CATEGORY_SORT = { visits: VISITS, picks: ['많이 고른 순', '적게 고른 순'], seconds: ['필터 이용시간 긴 순', '필터 이용시간 짧은 순'], perPick: ['선택당 이용 긴 순', '선택당 이용 짧은 순'] } as const;
+const DAILY_SORT = { date: ['최근부터', '오래된 것부터'], visits: VISITS, pageviews: PV, seconds: SEC, perVisit: ['방문당 이용 긴 순', '방문당 이용 짧은 순'] } as const;
+/** 같은 값이면 페이지뷰 많은 순, 그다음 이용시간 긴 순 */
 const byUsage = (x: { pageviews: number; seconds: number }, y: { pageviews: number; seconds: number }) => y.pageviews - x.pageviews || y.seconds - x.seconds;
 
 export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod = false, yearTotal = false, dayRange = null }) => {
@@ -180,7 +180,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   const tools = (
     <>
       <ViewNote>
-        ※ 방문은 기기당 하루 1회 · 체류시간은 5분 무조작 제외{since && ` · ${since.replace(/-/g, '.')}부터 수집`}
+        ※ 방문은 기기당 하루 1회 · 이용시간은 5분 무조작 제외{since && ` · ${since.replace(/-/g, '.')}부터 수집`}
         {!USAGE_TRACKING_ON && ' · 개발 환경은 기록 안 함'}
       </ViewNote>
     </>
@@ -191,7 +191,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
     body = (
       <>
         <KpiSection>
-          {['방문', '이용 기기', '페이지뷰', '평균 체류시간'].map((l) => (
+          {['방문', '이용 기기', '페이지뷰', '평균 이용시간'].map((l) => (
             <SkelKpi key={l} />
           ))}
         </KpiSection>
@@ -358,12 +358,12 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
             detail={<KpiDetailItems items={[['방문당', visits ? `${(pageviews / visits).toFixed(1)}회` : '–']]} />}
           />
           <KpiCard
-            label="평균 체류시간"
+            label="평균 이용시간"
             value={durationText(avgSec)}
             cur={avgSec || null}
             prev={hasPrev && prevAvgSec ? prevAvgSec : null}
             cmpLabel={cmpLabel}
-            detail={<KpiDetailItems items={[['총 체류', durationText(seconds)]]} />}
+            detail={<KpiDetailItems items={[['총 이용', durationText(seconds)]]} />}
           />
         </KpiSection>
         {tools}
@@ -418,8 +418,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <Th>화면</Th>
                       <SortableTh {...sortThProps(viewSort)} sortKey="visits" className="its-num" tip="방문|그 화면을 연 기기 수를 날마다 더한 값 (같은 기기는 하루 1회)">방문</SortableTh>
                       <SortableTh {...sortThProps(viewSort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
-                      <SortableTh {...sortThProps(viewSort)} sortKey="seconds" className="its-num">총 체류시간</SortableTh>
-                      <SortableTh {...sortThProps(viewSort)} sortKey="avg" className="its-num" tip="평균 체류|총 체류시간 ÷ 페이지뷰">평균 체류</SortableTh>
+                      <SortableTh {...sortThProps(viewSort)} sortKey="seconds" className="its-num">총 이용시간</SortableTh>
+                      <SortableTh {...sortThProps(viewSort)} sortKey="avg" className="its-num" tip="평균 이용시간|총 이용시간 ÷ 페이지뷰 (화면을 한 번 열 때 평균)">평균 이용시간</SortableTh>
                     </tr>
                   </thead>
                   <tbody>
@@ -489,8 +489,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <SortableTh {...sortThProps(accountSort)} sortKey="role" tip={`등급|지금 계정 관리에 정해진 등급 — ${ROLE_TIP}`}>등급</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="days" className="its-num" tip="이용한 날|그 계정으로 로그인해 화면을 연 날 수 (펼친 줄은 그 화면을 연 날 수)">이용한 날</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
-                      <SortableTh {...sortThProps(accountSort)} sortKey="seconds" className="its-num">총 체류시간</SortableTh>
-                      <SortableTh {...sortThProps(accountSort)} sortKey="avg" className="its-num" tip="평균 체류|총 체류시간 ÷ 페이지뷰 (화면을 한 번 열 때마다 머문 평균 시간)">평균 체류</SortableTh>
+                      <SortableTh {...sortThProps(accountSort)} sortKey="seconds" className="its-num">총 이용시간</SortableTh>
+                      <SortableTh {...sortThProps(accountSort)} sortKey="avg" className="its-num" tip="평균 이용시간|총 이용시간 ÷ 페이지뷰 (화면을 한 번 열 때 평균)">평균 이용시간</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="lastAt" className="its-num" tip="마지막 접속|그 계정의 마지막 기록 시각 (한국 시간)">마지막 접속</SortableTh>
                     </tr>
                   </thead>
@@ -557,8 +557,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <Th tip="부서|그룹웨어 직원 명단의 지금 부서 — 회사가 달라도 부서 이름이 같으면 한 줄로 묶는다 (흐린 글자는 회사)">부서</Th>
                       <SortableTh {...sortThProps(teamSort)} sortKey="users" className="its-num" tip="이용자|이 기간에 로그인해서 화면을 연 계정 수">이용자</SortableTh>
                       <SortableTh {...sortThProps(teamSort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
-                      <SortableTh {...sortThProps(teamSort)} sortKey="seconds" className="its-num">총 체류시간</SortableTh>
-                      <SortableTh {...sortThProps(teamSort)} sortKey="perUser" className="its-num" tip="1인 평균 체류|총 체류시간 ÷ 이용자 (펼친 줄은 그 사람의 총 체류시간)">1인 평균 체류</SortableTh>
+                      <SortableTh {...sortThProps(teamSort)} sortKey="seconds" className="its-num">총 이용시간</SortableTh>
+                      <SortableTh {...sortThProps(teamSort)} sortKey="perUser" className="its-num" tip="1인 평균 이용|총 이용시간 ÷ 이용자 (펼친 줄은 그 사람의 총 이용시간)">1인 평균 이용</SortableTh>
                       <SortableTh {...sortThProps(teamSort)} sortKey="lastAt" className="its-num" tip="마지막 접속|부서 안에서 가장 최근 기록 시각 (한국 시간)">마지막 접속</SortableTh>
                     </tr>
                   </thead>
@@ -658,8 +658,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <Th>카테고리</Th>
                       <SortableTh {...sortThProps(categorySort)} sortKey="visits" className="its-num" tip="방문|그 카테고리를 고른 기기 수를 날마다 더한 값 (같은 기기는 하루 1회)">방문</SortableTh>
                       <SortableTh {...sortThProps(categorySort)} sortKey="picks" className="its-num" tip="선택|카테고리 필터(카테고리 효율·키워드·견적 목록)로 고르거나, 표에서 카테고리 줄을 펼치거나, 카테고리로 검색한 횟수">선택</SortableTh>
-                      <SortableTh {...sortThProps(categorySort)} sortKey="seconds" className="its-num" tip="필터 체류|카테고리 필터를 그 카테고리로 둔 채 실제로 본 시간 (줄 펼침·카테고리 검색은 시간을 세지 않음)">필터 체류</SortableTh>
-                      <SortableTh {...sortThProps(categorySort)} sortKey="perPick" className="its-num" tip="선택당 체류|필터 체류 ÷ 선택">선택당 체류</SortableTh>
+                      <SortableTh {...sortThProps(categorySort)} sortKey="seconds" className="its-num" tip="필터 이용시간|카테고리 필터를 그 카테고리로 둔 채 실제로 본 시간 (줄 펼침·카테고리 검색은 시간을 세지 않음)">필터 이용시간</SortableTh>
+                      <SortableTh {...sortThProps(categorySort)} sortKey="perPick" className="its-num" tip="선택당 이용|필터 이용시간 ÷ 선택">선택당 이용</SortableTh>
                     </tr>
                   </thead>
                   <tbody>
@@ -745,8 +745,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                     <SortableTh {...sortThProps(dailySort)} sortKey="date">{monthly ? '월' : '날짜'}</SortableTh>
                     <SortableTh {...sortThProps(dailySort)} sortKey="visits" className="its-num" tip="방문|그날 접속한 기기 수 (같은 기기는 하루 1회, 월은 날마다 더한 값)">방문</SortableTh>
                     <SortableTh {...sortThProps(dailySort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
-                    <SortableTh {...sortThProps(dailySort)} sortKey="seconds" className="its-num">체류시간</SortableTh>
-                    <SortableTh {...sortThProps(dailySort)} sortKey="perVisit" className="its-num" tip="방문당 체류|체류시간 ÷ 방문">방문당 체류</SortableTh>
+                    <SortableTh {...sortThProps(dailySort)} sortKey="seconds" className="its-num">이용시간</SortableTh>
+                    <SortableTh {...sortThProps(dailySort)} sortKey="perVisit" className="its-num" tip="방문당 이용|이용시간 ÷ 방문">방문당 이용</SortableTh>
                   </tr>
                 </thead>
                 <tbody>
