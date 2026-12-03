@@ -127,13 +127,11 @@ th.its-num {
   font-variant-numeric: tabular-nums;
 }
 
-// 식별자/코드/순번/상태 뱃지 셀: 중앙 정렬
+// 식별자/코드/상태 뱃지 셀: 중앙 정렬
 td.center,
 th.center,
 .td-center,
 .th-center,
-.td-rank,
-.th-rank,
 .td-code,
 .th-code {
   text-align: center;

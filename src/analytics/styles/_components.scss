@@ -642,37 +642,6 @@ td.td-stat {
 
 }
 
-// 순위(Rank) 인디케이터 (절제된 모노스페이스 넘버링)
-.rank-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--sub);
-  font-variant-numeric: tabular-nums;
-  width: var(--h-20);
-  height: var(--h-20);
-  border-radius: 0;
-
-  &.top-1 {
-    color: var(--ink);
-    font-weight: 700;
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
-  }
-
-  &.top-2 {
-    color: var(--ink2);
-    font-weight: 600;
-  }
-
-  &.top-3 {
-    color: var(--ink2);
-    font-weight: 600;
-  }
-}
-
 // 코드 마이크로 뱃지
 .code-pill {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -806,20 +775,6 @@ tr.its-total-row td {
 
 // 2. 고도몰 인기 항목 테이블 (.card-shop table)
 .card-shop table {
-  // 순번 (#) - 컴팩트하게 중앙 정렬 및 대칭 패딩
-  .th-rank,
-  .td-rank {
-    width: 4rem;
-    min-width: 4rem;
-    max-width: 4.25rem;
-    padding-left: 1.25rem !important;
-    padding-right: 1.25rem !important;
-    text-align: center;
-    color: var(--sub);
-    font-size: 0.75rem;
-    white-space: nowrap;
-  }
-
   // 상품명 / 항목명 (가변 확장)
   .th-name {
     width: auto;
@@ -860,20 +815,6 @@ tr.its-total-row td {
 
 // 3. 인기 페이지 TOP 15 (.card-popular-pages table)
 .card-popular-pages table {
-  // 순번 (#) - .card-shop과 완벽히 동일한 너비 및 대칭 중앙 정렬 부여
-  .th-rank,
-  .td-rank {
-    width: 4rem;
-    min-width: 4rem;
-    max-width: 4.25rem;
-    padding-left: 1.25rem !important;
-    padding-right: 1.25rem !important;
-    text-align: center;
-    color: var(--sub);
-    font-size: 0.75rem;
-    white-space: nowrap;
-  }
-
   .th-page,
   .td-page {
     width: auto;

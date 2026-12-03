@@ -231,6 +231,8 @@ export function MonthView({
             </Button>
           </div>
         );
+        // 전월 대비 — 페이지·항목별 값은 달 합계라 진행 중인 달은 전월 같은 날짜까지로 자를 수 없어 마감된 달만 비교한다
+        const prevClosed = m.partial ? undefined : prevFull;
         return contentTab === 'pages' ? (
           <PopularPagesCard
             pages={m.pages}
@@ -239,6 +241,7 @@ export function MonthView({
             names={names}
             onOpenPage={onOpenPage}
             actions={contentSwitch}
+            prevPages={prevClosed?.pages}
           />
         ) : (
           <ShopCard
@@ -247,6 +250,7 @@ export function MonthView({
             shopTab={contentTab}
             onOpenPage={onOpenPage}
             actions={contentSwitch}
+            prevMonth={prevClosed}
           />
         );
       })()}

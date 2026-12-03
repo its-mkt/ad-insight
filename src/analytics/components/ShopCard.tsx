@@ -6,10 +6,10 @@ import { CardHeader } from './CardHeader';
 import { Card } from './Card';
 import { EmptyState } from './EmptyState';
 import { ProgressBar } from './ProgressBar';
-import { RankBadge } from './RankBadge';
 import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
 import { NumTd } from '../../components/common/TableRows';
+import { DeltaSpan } from '../../components/charts/KpiCard';
 
 const SHOP_LABELS: Record<ShopTabKey, string> = {
   goods: '상품번호',
@@ -23,6 +23,8 @@ interface ShopCardProps {
   shopTab: ShopTabKey;
   /** 머리줄 오른쪽 표 고르기 (인기 페이지·상품·카테고리·게시판) */
   actions?: ReactNode;
+  /** 전월 수집본 — 있으면 '전월 대비' 칸을 보인다. 항목별 값은 달 합계라 자를 수 없어 마감된 달만 넘긴다 */
+  prevMonth?: MonthData;
   onOpenPage: (query: string) => void;
 }
 
@@ -31,6 +33,7 @@ export function ShopCard({
   names,
   shopTab,
   actions,
+  prevMonth,
   onOpenPage,
 }: ShopCardProps) {
   const list = monthData[shopTab];
@@ -41,6 +44,10 @@ export function ShopCard({
     return { tot: t, mx: m };
   }, [list]);
   const label = SHOP_LABELS[shopTab];
+  const prevViews = useMemo(
+    () => (prevMonth ? new Map((prevMonth[shopTab] || []).map((r) => [r.id, r.views])) : null),
+    [prevMonth, shopTab],
+  );
 
   if (!list) {
     return (
@@ -70,15 +77,15 @@ export function ShopCard({
         <table>
           <thead>
             <tr>
-              <th className="th-rank">#</th>
               <th className="th-name">이름(페이지 제목)</th>
               <th className="hide-mobile th-code">{label}</th>
               <th className="num th-stat th-views">조회수</th>
               <th className="num th-stat th-rate">비율</th>
+              {prevViews && <th className="num th-stat">전월 대비</th>}
             </tr>
           </thead>
           <tbody>
-            {list.slice(0, 30).map((r, i) => {
+            {list.slice(0, 30).map((r) => {
               const displayName = shopItemName(names, shopTab, r);
               const isGoods = shopTab === 'goods';
               return (
@@ -89,9 +96,6 @@ export function ShopCard({
                     isGoods ? () => onOpenPage(`goodsNo=${r.id}`) : undefined
                   }
                 >
-                  <td className="td-rank">
-                    <RankBadge rank={i + 1} />
-                  </td>
                   <td className="td-name">
                     <span className="cell-text" title={displayName}>
                       {displayName}
@@ -105,6 +109,11 @@ export function ShopCard({
                   <NumTd className="num td-stat th-rate rate">
                     {((r.views / tot) * 100).toFixed(1)}%
                   </NumTd>
+                  {prevViews && (
+                    <NumTd className="num td-stat">
+                      <DeltaSpan a={r.views} b={prevViews.get(r.id)} />
+                    </NumTd>
+                  )}
                 </tr>
               );
             })}
@@ -113,7 +122,7 @@ export function ShopCard({
       </TableWrap>
       <TableFootnote unit="회·%">
         <span>
-          <b>조회수</b> GA4 기준 · <b>명칭</b> 고도몰 매핑 · {shopTab === 'goods' ? '행 클릭 시 상품 분석 서랍' : '상위 30건'}
+          <b>조회수</b> GA4 기준 · <b>명칭</b> 고도몰 매핑 · <b>전월 대비</b> {prevViews ? '지난달 조회수와 비교(지난달 순위 밖은 –)' : '항목별 값은 달 합계라 마감된 달에만'} · {shopTab === 'goods' ? '행 클릭 시 상품 분석 서랍' : '상위 30건'}
         </span>
       </TableFootnote>
     </Card>
