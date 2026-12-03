@@ -6,7 +6,7 @@ import { ViewNote } from '../components/common/Note';
 import { Notice } from '../components/common/Notice';
 import { SkelKpi, SkelTable } from '../components/common/SkeletonView';
 import { Muted } from '../components/common/Muted';
-import { USAGE_SEARCH_OTHER } from '../utils/search';
+import { parseScope, SCOPE_SEP } from '../utils/search';
 import { NumTd, TreeChildRow, TreeParentRow, childLabelOf, EmptyRow } from '../components/common/TableRows';
 import { TabBar, TabButton } from '../components/common/TabButton';
 import { FilterBar } from '../components/common/FilterBar';
@@ -17,7 +17,7 @@ import { RoleName } from '../components/common/RoleName';
 import { Th } from '../components/common/Th';
 import { View } from '../components/common/View';
 import { ViewHeader } from '../components/common/ViewHeader';
-import { loadUsageStats, USAGE_TRACKING_ON, type UsageByAccount, type UsageDay, type UsageStats } from '../lib/usage';
+import { loadUsageStats, USAGE_TRACKING_ON, type UsageByAccount, type UsageBySearch, type UsageDay, type UsageStats } from '../lib/usage';
 import { UsageOnlineCard } from '../components/usage/UsageOnlineCard';
 import { useGwMembers } from '../hooks/useGwMembers';
 import { ROLE_LABEL, ROLE_TIP, gwRoleLabel, roleLabelRank } from '../lib/permissions';
@@ -50,8 +50,51 @@ interface AccountInfo {
 /** 이 일수를 넘는 기간은 그래프·표를 월 단위로 묶는다 */
 const DAILY_MAX_DAYS = 62;
 
-/** 상세 이용 표 탭 — 화면별 · 계정별 · 카테고리별 · 일별(월별) */
-type UsageTab = 'views' | 'accounts' | 'teams' | 'searches' | 'categories' | 'daily';
+/** 상세 이용 표 탭 — 계정별 · 부서별 · 화면별 · 캠페인별 · 카테고리별 · 일별(월별) */
+type UsageTab = 'views' | 'accounts' | 'teams' | 'campaigns' | 'categories' | 'daily';
+
+/** 캠페인별 표 한 줄 — 그 캠페인을 확인한 검색들을 묶은 값 */
+interface CampaignUsage {
+  campaign: string;
+  /** 확인 횟수 (묶인 검색 횟수의 합) */
+  checks: number;
+  /** 확인한 기기 — 검색어마다 따로 세므로 묶인 검색어 중 가장 큰 값 (적어도 이만큼) */
+  devices: number;
+  lastAt: string;
+  /** 묶인 검색어 (펼친 줄) */
+  terms: UsageBySearch[];
+}
+
+const normName = (v: string) => v.toLowerCase().replace(/\s+/g, '');
+
+/**
+ * 캠페인별 — 검색 기록에서 캠페인을 확인한 검색만 묶는다 (2026-12-03 사용자 요청, '검색어별' 탭 대신).
+ * 캠페인·광고그룹 이름을 눌러 연 검색('캠페인 › 광고그룹 › 키워드')은 맨 앞 캠페인으로, 직접 입력한 검색어는 캠페인 이름과 같을 때만(공백·대소문자 무시) 센다.
+ * 카테고리·유입 매체·일반 검색어는 세지 않는다 (카테고리는 카테고리별 탭)
+ */
+function campaignUsageOf(searches: UsageBySearch[], campaigns: string[]): CampaignUsage[] {
+  const byName = new Map(campaigns.map((c) => [normName(c), c]));
+  const groups = new Map<string, CampaignUsage>();
+  for (const s of searches) {
+    const scope = parseScope(s.term);
+    const name = scope ? scope.campaign : byName.get(normName(s.term));
+    if (!name) continue;
+    const key = normName(name);
+    const g = groups.get(key) ?? { campaign: byName.get(key) ?? name, checks: 0, devices: 0, lastAt: '', terms: [] };
+    g.checks += s.searches;
+    g.devices = Math.max(g.devices, s.devices);
+    if (s.lastAt > g.lastAt) g.lastAt = s.lastAt;
+    g.terms.push(s);
+    groups.set(key, g);
+  }
+  return [...groups.values()];
+}
+
+/** 펼친 줄 이름 — 캠페인 뒤의 '광고그룹 › 키워드', 캠페인 이름만 찾은 검색이면 '캠페인 이름 검색' */
+const campaignTermLabel = (term: string): string => {
+  const scope = parseScope(term);
+  return scope ? [scope.adgroup, scope.keyword].filter(Boolean).join(` ${SCOPE_SEP} `) || '캠페인 전체' : '캠페인 이름 검색';
+};
 
 type Loaded = { cur: UsageStats; prev: UsageStats | null } | { error: string; setupNeeded: boolean } | null;
 
@@ -64,6 +107,8 @@ interface UsageViewProps {
   yearTotal?: boolean;
   /** 일·기간 선택 (켜져 있으면 월 선택보다 우선) */
   dayRange?: DayRange | null;
+  /** 지금 사이트 광고 데이터의 캠페인 이름 — 캠페인별 탭에서 직접 입력한 검색어가 캠페인인지 가린다 */
+  campaigns?: string[];
 }
 
 /** 직원 이용 현황 — 방문(기기당 하루 1회)·페이지뷰·이용시간. 로그인한 관리자만 보고, 기간은 상단 기간 선택을 따른다 */
@@ -76,24 +121,25 @@ const VISITS = ['방문 많은 순', '방문 적은 순'] as const;
 const ACCOUNT_SORT = { role: ['등급 높은 순', '등급 낮은 순'], pageviews: PV, seconds: SEC, avg: ['평균 이용시간 긴 순', '평균 이용시간 짧은 순'], lastAt: LAST } as const;
 const TEAM_SORT = { users: ['이용자 많은 순', '이용자 적은 순'], pageviews: PV, seconds: SEC, perUser: ['1인 평균 이용 긴 순', '1인 평균 이용 짧은 순'], lastAt: LAST } as const;
 const VIEW_SORT = { visits: VISITS, pageviews: PV, seconds: SEC, avg: ['평균 이용시간 긴 순', '평균 이용시간 짧은 순'] } as const;
-const SEARCH_SORT = { searches: ['많이 찾은 순', '적게 찾은 순'], devices: ['기기 많은 순', '기기 적은 순'], lastAt: ['최근 검색 순', '오래된 검색 순'] } as const;
+const CAMPAIGN_SORT = { checks: ['많이 확인한 순', '적게 확인한 순'], devices: ['기기 많은 순', '기기 적은 순'], lastAt: ['최근 확인 순', '오래된 확인 순'] } as const;
 const CATEGORY_SORT = { visits: VISITS, picks: ['많이 고른 순', '적게 고른 순'], seconds: ['필터 이용시간 긴 순', '필터 이용시간 짧은 순'], perPick: ['선택당 이용 긴 순', '선택당 이용 짧은 순'] } as const;
 const DAILY_SORT = { date: ['최근부터', '오래된 것부터'], visits: VISITS, pageviews: PV, seconds: SEC, perVisit: ['방문당 이용 긴 순', '방문당 이용 짧은 순'] } as const;
 /** 같은 값이면 페이지뷰 많은 순, 그다음 이용시간 긴 순 */
 const byUsage = (x: { pageviews: number; seconds: number }, y: { pageviews: number; seconds: number }) => y.pageviews - x.pageviews || y.seconds - x.seconds;
 
-export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod = false, yearTotal = false, dayRange = null }) => {
+export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod = false, yearTotal = false, dayRange = null, campaigns = [] }) => {
   const [loaded, setLoaded] = useState<Loaded>(null);
   const [openCats, setOpenCats] = useState<Set<string>>(new Set());
   const [openAccounts, setOpenAccounts] = useState<Set<string>>(new Set());
   const accountSort = useSort<keyof typeof ACCOUNT_SORT>('role');
   const teamSort = useSort<keyof typeof TEAM_SORT>('pageviews');
   const viewSort = useSort<keyof typeof VIEW_SORT>('pageviews');
-  const searchSort = useSort<keyof typeof SEARCH_SORT>('searches');
+  const campaignSort = useSort<keyof typeof CAMPAIGN_SORT>('checks');
   const categorySort = useSort<keyof typeof CATEGORY_SORT>('picks');
   const dailySort = useSort<keyof typeof DAILY_SORT>('date');
   const [openTeams, setOpenTeams] = useState<Set<string>>(new Set());
   const [openViews, setOpenViews] = useState<Set<string>>(new Set());
+  const [openCampaigns, setOpenCampaigns] = useState<Set<string>>(new Set());
   // 처음에는 계정별 — 누가 쓰는지가 가장 먼저 궁금하다 (2026-11-19 사용자 결정). 계정별 기록이 없으면 첫 탭(화면별)
   const [tab, setTab] = useState<UsageTab>('accounts');
   // 계정별·부서별 표 필터 — 계정 관리 직원 표와 같은 검색·회사·부서·등급 (2026-12-03 사용자 요청). '' 는 전체
@@ -302,7 +348,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
       byUsage
     );
     const sortedViews = sortRows(cur.views, (v) => (viewSort.sortKey === 'avg' ? (v.pageviews ? v.seconds / v.pageviews : null) : v[viewSort.sortKey]), viewSort.sortOrder, byUsage);
-    const sortedSearches = cur.searches ? sortRows(cur.searches, (x) => x[searchSort.sortKey], searchSort.sortOrder) : [];
+    const campaignRows = cur.searches ? campaignUsageOf(cur.searches, campaigns) : [];
+    const sortedCampaigns = sortRows(campaignRows, (x) => x[campaignSort.sortKey], campaignSort.sortOrder, (x, y) => y.checks - x.checks);
     const sortedCategories = sortRows(
       cur.categoryGroups,
       (g) => (categorySort.sortKey === 'perPick' ? (g.picks && g.seconds ? g.seconds / g.picks : null) : g[categorySort.sortKey]),
@@ -323,7 +370,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
         : []),
       ...(Array.isArray(cur.accounts) ? [{ id: 'teams' as const, label: '부서별', count: teams.length, sort: sortLabelOf(TEAM_SORT, teamSort) }] : []),
       { id: 'views', label: '화면별', count: cur.views.length, sort: sortLabelOf(VIEW_SORT, viewSort) },
-      ...(cur.searches ? [{ id: 'searches' as const, label: '검색어별', count: cur.searches.length, sort: sortLabelOf(SEARCH_SORT, searchSort) }] : []),
+      ...(cur.searches ? [{ id: 'campaigns' as const, label: '캠페인별', count: campaignRows.length, sort: sortLabelOf(CAMPAIGN_SORT, campaignSort) }] : []),
       { id: 'categories', label: '카테고리별', count: cur.categoryGroups.length, sort: sortLabelOf(CATEGORY_SORT, categorySort) },
       { id: 'daily', label: monthly ? '월별' : '일별', sort: sortLabelOf(DAILY_SORT, dailySort) },
     ];
@@ -597,9 +644,9 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
               )}
             </>
           )}
-          {activeTab === 'searches' && cur.searches && (
+          {activeTab === 'campaigns' && cur.searches && (
             <>
-              {cur.searches.length ? (
+              {campaignRows.length ? (
                 <table className="its-table-hover usage-table">
                   <colgroup>
                     <col />
@@ -609,27 +656,47 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   </colgroup>
                   <thead>
                     <tr>
-                      <Th tip="검색어|헤더 검색창이나 이름을 눌러 연 검색 결과의 검색어 — 화면에 있는 이름(키워드·광고그룹·캠페인·소재·제품·카테고리)과 맞지 않는 검색어(고객사 이름 등)는 모두 '기타'">검색어</Th>
-                      <SortableTh {...sortThProps(searchSort)} sortKey="searches" className="its-num" tip="검색|그 검색어로 검색 결과를 연 횟수">검색</SortableTh>
-                      <SortableTh {...sortThProps(searchSort)} sortKey="devices" className="its-num" tip="검색한 기기|그 검색어를 찾은 기기 수 (기간 안에서 같은 기기는 1대)">검색한 기기</SortableTh>
-                      <SortableTh {...sortThProps(searchSort)} sortKey="lastAt" className="its-num" tip="마지막 검색|가장 최근에 그 검색어로 검색한 시각 (한국 시간)">마지막 검색</SortableTh>
+                      <Th tip="캠페인|캠페인·광고그룹 이름을 눌러 연 검색 결과와, 캠페인 이름 그대로 찾은 검색 — 펼치면 광고그룹·키워드">캠페인</Th>
+                      <SortableTh {...sortThProps(campaignSort)} sortKey="checks" className="its-num" tip="확인|그 캠페인으로 검색 결과를 연 횟수">확인</SortableTh>
+                      <SortableTh {...sortThProps(campaignSort)} sortKey="devices" className="its-num" tip="확인한 기기|그 캠페인을 확인한 기기 수 (기간 안에서 같은 기기는 1대, 광고그룹·키워드마다 따로 세므로 그중 가장 큰 값)">확인한 기기</SortableTh>
+                      <SortableTh {...sortThProps(campaignSort)} sortKey="lastAt" className="its-num" tip="마지막 확인|가장 최근에 그 캠페인을 확인한 시각 (한국 시간)">마지막 확인</SortableTh>
                     </tr>
                   </thead>
                   <tbody>
-                    {sortedSearches.map((s) => (
-                      <tr key={s.term}>
-                        <td title={s.term}>{s.term === USAGE_SEARCH_OTHER ? <Muted>{s.term}</Muted> : s.term}</td>
-                        <NumTd value={s.searches} unit="회" />
-                        <NumTd value={s.devices} unit="대" />
-                        <NumTd>{lastAtText(s.lastAt)}</NumTd>
-                      </tr>
-                    ))}
+                    {sortedCampaigns.map((c) => {
+                      const isOpen = openCampaigns.has(c.campaign);
+                      const canOpen = c.terms.length > 1 || !!parseScope(c.terms[0].term)?.adgroup;
+                      return (
+                        <React.Fragment key={c.campaign}>
+                          <TreeParentRow
+                            label={c.campaign}
+                            childCount={canOpen ? c.terms.length : 0}
+                            showCount={false}
+                            open={isOpen}
+                            onToggle={() => setOpenCampaigns((prev) => toggledSet(prev, c.campaign))}
+                          >
+                            <NumTd value={c.checks} unit="회" />
+                            <NumTd value={c.devices} unit="대" />
+                            <NumTd>{lastAtText(c.lastAt)}</NumTd>
+                          </TreeParentRow>
+                          {isOpen &&
+                            canOpen &&
+                            sortRows(c.terms, (t) => t.searches, 'desc').map((t) => (
+                              <TreeChildRow key={t.term} label={campaignTermLabel(t.term)}>
+                                <NumTd value={t.searches} unit="회" />
+                                <NumTd value={t.devices} unit="대" />
+                                <NumTd>{lastAtText(t.lastAt)}</NumTd>
+                              </TreeChildRow>
+                            ))}
+                        </React.Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
               ) : (
                 <EmptyState
-                  message="이 기간에 기록된 검색어가 없습니다."
-                  description={cur.searchSince ? `검색어 기록은 ${cur.searchSince.replace(/-/g, '.')}부터 쌓였습니다.` : '검색어 기록은 배포 후부터 쌓입니다.'}
+                  message="이 기간에 캠페인을 확인한 기록이 없습니다."
+                  description={`캠페인·광고그룹 이름을 눌러 검색 결과를 열면 기록됩니다.${cur.searchSince ? ` 검색 기록은 ${cur.searchSince.replace(/-/g, '.')}부터 쌓였습니다.` : ''}`}
                 />
               )}
             </>

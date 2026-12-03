@@ -426,6 +426,8 @@ export const App: React.FC = () => {
 
   // 표준 카테고리 분류표 (검색 창·카테고리 필터) — 아이티켓은 분류표, 온코어는 온코어 데이터에 쓰인 분류
   const categoryHierarchy = useMemo(() => categoryHierarchyOf(site, data), [site, data]);
+  // 이용 현황 캠페인별 탭 — 직접 입력한 검색어가 캠페인 이름인지 가린다
+  const campaignNames = useMemo(() => [...new Set(data.spend.map((r) => r.campaign).filter(Boolean))], [data.spend]);
   // AI 요약 — 최신 데이터가 왔을 때만 묻고, 답은 사이트별로 서버에 저장한다
   const aiContext = useMemo(() => ({ ready: status === 'live' && !isSyncing, site }), [status, isSyncing, site]);
 
@@ -653,6 +655,7 @@ export const App: React.FC = () => {
                   allPeriod={allPeriod}
                   yearTotal={yearTotal}
                   dayRange={searchDay}
+                  campaigns={campaignNames}
                 />}
         </ErrorBoundary>
       </AppShell>
