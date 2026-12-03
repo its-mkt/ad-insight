@@ -9,6 +9,7 @@ import { RankBadge } from './RankBadge';
 import { SuspiciousPageNote } from './SuspiciousPageNote';
 import { TableFoot } from './TableFoot';
 import { TableWrap } from './TableWrap';
+import { NumTd } from '../../components/common/TableRows';
 
 interface SuspResult {
   list: PageRow[];
@@ -102,15 +103,15 @@ export function PopularPagesCard({
                     </span>
                     <ProgressBar value={p.screenPageViews} max={pmax} />
                   </td>
-                  <td className="num td-stat">{fmt(p.screenPageViews)}</td>
-                  <td className="num td-stat">{fmt(p.activeUsers)}</td>
-                  <td className="num hide-mobile td-stat">
+                  <NumTd className="num td-stat">{fmt(p.screenPageViews)}</NumTd>
+                  <NumTd className="num td-stat">{fmt(p.activeUsers)}</NumTd>
+                  <NumTd className="num hide-mobile td-stat">
                     {dur(
                       p.activeUsers
                         ? p.userEngagementDuration / p.activeUsers
                         : 0,
                     )}
-                  </td>
+                  </NumTd>
                 </tr>
               );
             })}

@@ -5,8 +5,9 @@ import type {
   MetricKey,
   MonthData,
 } from '../types/analytics';
-import { NumTd, TotalRow } from '@its-mkt/its-ui';
+import { NumTd, TotalRow } from '../../components/common/TableRows';
 import { fmt } from '../utils/format';
+import { quoteSourceText } from '../utils/siteQuotes';
 import { isGap, metricOf, okM, tracksEstimate } from '../utils/metrics';
 import { CardHeader } from './CardHeader';
 import { Card } from './Card';
@@ -113,38 +114,38 @@ export function YearSummaryTable({
                       >
                         방문 데이터 미집계 기간
                       </td>
-                      <td
+                      <NumTd
                         className="num"
                         title="고도몰 회원가입 실건수 (회원 DB · 관리자 통계 중 큰 값)"
                       >
                         {godoVal}
-                      </td>
+                      </NumTd>
                       {showEst && (
-                        <td
+                        <NumTd
                           className="num"
-                          title="견적 건수 — 아이티켓·zbyhp·cadkorea·전화문의 합산"
+                          title={`견적 건수 — ${quoteSourceText(godoQuotes)}`}
                         >
                           {godoEstVal}
-                        </td>
+                        </NumTd>
                       )}
                     </>
                   ) : m ? (
                     <>
                       {TABLE_METRICS.map((key) =>
                         key === 'signups' && godoSignups && godoSignups.monthly[k] != null ? (
-                          <td key={key} className="num" title="고도몰 회원가입 실건수">
+                          <NumTd key={key} className="num" title="고도몰 회원가입 실건수">
                             {godoVal}
-                          </td>
+                          </NumTd>
                         ) : (
-                          <td key={key} className="num">
+                          <NumTd key={key} className="num">
                             {fmt(metricOf(m, key))}
-                          </td>
+                          </NumTd>
                         ),
                       )}
                       {showEst && (
-                        <td className="num" title="견적 건수 — 아이티켓·zbyhp·cadkorea·전화문의 합산">
+                        <NumTd className="num" title={`견적 건수 — ${quoteSourceText(godoQuotes)}`}>
                           {godoEstVal}
-                        </td>
+                        </NumTd>
                       )}
                     </>
                   ) : (
@@ -179,7 +180,7 @@ export function YearSummaryTable({
         </table>
       </TableWrap>
       <TableFoot unit="단위: 명·회·건">
-        <b>방문자</b> 일별 합산 · <b>세션·PV·신규</b> GA4 기준 · {showEst ? <><b>회원가입</b> (*고도몰 회원 DB) · <b>견적요청</b> (*아이티켓·zbyhp·cadkorea·전화문의 합산)</> : <><b>회원가입</b> 가입 완료 화면 기준</>}
+        <b>방문자</b> 일별 합산 · <b>세션·PV·신규</b> GA4 기준 · {showEst ? <><b>회원가입</b> (*고도몰 회원 DB) · <b>견적요청</b> (*{quoteSourceText(godoQuotes)})</> : <><b>회원가입</b> 가입 완료 화면 기준</>}
       </TableFoot>
     </Card>
   );

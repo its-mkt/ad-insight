@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Card as BaseCard } from '../../components/common/Card';
 
 interface CardProps {
   id?: string;
@@ -10,13 +11,13 @@ interface CardProps {
 }
 
 /**
- * its-ui 카드 모양(.its-card)의 section — 화면의 카드 묶음은 모두 이 부품으로 감싼다. 제목 줄은 CardHeader.
- * 배포된 its-ui 1.1.0 Card 는 div 로만 그려서(as prop 은 다음 버전), 구역(section) 의미를 지키려고 클래스만 빌려 쓴다
+ * 화면별 통계 카드 — 공용 Card(its-ui)를 구역(section)으로 그린다. 제목 줄은 CardHeader (화면 제목 h1 다음 단계라 h2).
+ * 렌더 결과는 예전과 같다: <section class="its-card …" aria-labelledby>
  */
 export function Card({ id, className, labelledBy, children }: CardProps) {
   return (
-    <section className={className ? `its-card ${className}` : 'its-card'} id={id} aria-labelledby={labelledBy}>
+    <BaseCard as="section" id={id} className={className} aria-labelledby={labelledBy}>
       {children}
-    </section>
+    </BaseCard>
   );
 }
