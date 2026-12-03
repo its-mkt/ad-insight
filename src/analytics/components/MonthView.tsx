@@ -134,34 +134,34 @@ export function MonthView({
         </Notice>
       )}
 
-      {/* 1. 종합 요약 (overview): KPI 요약 카드 + 일별 추이 차트 + 분석 각주 */}
+      {/* KPI·AI 요약은 탭(GA4 요약·전환 분석·페이지·상품)을 바꿔도 그대로 둔다 (2026-12-03 사용자 요청) — 화면 머리말 아래 자리로 함께 (KpiSlot) */}
+      <InKpiSlot>
+        <MonthKpiCards
+          site={site}
+          monthData={m}
+          prevMonthData={prev}
+          cmpLabel={cmpLabel}
+          onOpenTab={onOpenTab}
+          siteVisitors={siteVisitors}
+          godoSignups={godoSignups}
+          prevKey={prevK}
+          cmpDay={cmpDay}
+        />
+
+        {/* KPI 아래 자동 인사이트 — 다른 화면과 같은 흐름 (KPI → 인사이트 → 추이) */}
+        <InsightPanel
+          name="analytics"
+          aiPage="화면별 통계 (GA4 방문)"
+          aiClosed={!m.partial}
+          items={gaInsights(m, prev, cmpLabel)}
+          basis={`${monthKey.slice(0, 4)}년 ${+monthKey.slice(5)}월${m.partial ? ' (진행 중)' : ''} · ${prev ? `${cmpLabel} 대비` : '비교 없음'}`}
+          foot={INSIGHT_FOOT_GA}
+        />
+      </InKpiSlot>
+
+      {/* 1. 종합 요약 (overview): 일별 추이 차트 + 분석 각주 */}
       {currentTab === 'overview' && (
         <>
-          {/* KPI 와 바로 아래 AI 요약을 함께 화면 머리말 아래 자리로 (KpiSlot) */}
-          <InKpiSlot>
-            <MonthKpiCards
-              site={site}
-              monthData={m}
-              prevMonthData={prev}
-              cmpLabel={cmpLabel}
-              onOpenTab={onOpenTab}
-              siteVisitors={siteVisitors}
-              godoSignups={godoSignups}
-              prevKey={prevK}
-              cmpDay={cmpDay}
-            />
-
-            {/* KPI 아래 자동 인사이트 — 다른 화면과 같은 흐름 (KPI → 인사이트 → 추이) */}
-            <InsightPanel
-              name="analytics"
-              aiPage="화면별 통계 (GA4 방문)"
-              aiClosed={!m.partial}
-              items={gaInsights(m, prev, cmpLabel)}
-              basis={`${monthKey.slice(0, 4)}년 ${+monthKey.slice(5)}월${m.partial ? ' (진행 중)' : ''} · ${prev ? `${cmpLabel} 대비` : '비교 없음'}`}
-              foot={INSIGHT_FOOT_GA}
-            />
-          </InKpiSlot>
-
           <Card
             className="card-daily-chart"
             id="sectionDailyChart"
