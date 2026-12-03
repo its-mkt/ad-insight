@@ -114,7 +114,7 @@ export const SearchQuoteTable: React.FC<SearchQuoteTableProps> = ({ quotes, limi
                 <td className="search-nowrap">
                   <button
                     type="button"
-                    className="search-q-toggle grp-acc-main"
+                    className="search-q-toggle its-icon-label"
                     aria-expanded={isOpen}
                     aria-controls={`search-q-detail-${key}`}
                   >

@@ -354,18 +354,6 @@ tr.kw-cat-child {
   }
 }
 
-.kw-cat-chev {
-  width: 0.75rem;
-  height: 0.75rem;
-  margin-right: 0.25rem;
-  vertical-align: middle;
-  color: var(--sub);
-  transition: transform 0.15s ease;
-  flex-shrink: 0;
-
-  &.open { transform: rotate(90deg); }
-}
-
 .kw-cat-child-count {
   margin-left: 0.5rem;
   font-size: 0.75rem;
@@ -466,13 +454,11 @@ tr.kw-cat-child {
   }
 }
 
-tr.grp-accordion {
-  cursor: pointer;
-  user-select: none;
-  transition: background-color 0.15s ease;
-
+// 묶음 펼침 줄(its-ui GroupAccordionRow) — 모양은 its-ui. 여기는 키워드 표의 매체별 줄 색(className grp-naver · grp-google)과
+// 강조 없는 줄(plain)도 접힌 줄 호버를 강조색으로 두는 것만 (표 공통 호버 규칙보다 이기게 !important)
+tr.its-group-row {
   // 호버 강조는 접힌 줄에만 (펼친 줄은 색을 더 바꾸지 않는다)
-  &:not(.open):hover td {
+  &:not(.open):not(.static):hover td {
     background: color-mix(in srgb, var(--accbg) 80%, var(--card)) !important;
   }
 
@@ -482,11 +468,11 @@ tr.grp-accordion {
       color: var(--grp-naver-ink);
     }
 
-    .grp-acc-chev.open {
+    .its-accordion-chevron.open {
       color: var(--grp-naver-ink);
     }
 
-    &:not(.open):hover td {
+    &:not(.open):not(.static):hover td {
       background: var(--grp-naver-hov) !important;
     }
   }
@@ -497,122 +483,19 @@ tr.grp-accordion {
       color: var(--grp-google-ink);
     }
 
-    .grp-acc-chev.open {
+    .its-accordion-chevron.open {
       color: var(--grp-google-ink);
     }
 
-    &:not(.open):hover td {
+    &:not(.open):not(.static):hover td {
       background: var(--grp-google-hov) !important;
     }
   }
 }
 
-.grp-acc-cell {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  width: 100%;
-}
-
-.grp-acc-main {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.grp-acc-chev {
-  width: 1rem;
-  height: 1rem;
-  flex-shrink: 0;
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  transform: rotate(0deg);
-  color: var(--sub);
-
-  &.open {
-    transform: rotate(90deg);
-    color: var(--accink);
-  }
-}
-
-.grp-acc-title {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-// 강조색 없는 펼침 줄(GroupAccordionRow plain) — 이름만 굵게
-tr.grp-accordion:not(.its-total-row) .grp-acc-title {
-  font-weight: 600;
-}
-
-.grp-acc-cnt {
-  margin-left: 0.25rem;
-  font-weight: 500;
-  font-size: 0.75rem;
-  color: var(--sub);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
 tr.kw-more-row td {
   text-align: center;
   padding: 0.5rem 0.5rem !important;
-}
-
-.tbl-src {
-  font-size: 0.75rem;
-  color: var(--sub);
-  margin: 0.75rem 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.75rem;
-  line-height: 1.5;
-
-  > span {
-    &:not(:first-child)::before {
-      content: '· ';
-      color: var(--sub);
-      margin-right: 0.25rem;
-    }
-  }
-
-  .tbl-src-unit {
-    font-weight: 500;
-    margin-left: auto;
-
-    &::before {
-      content: none !important; // 근거·출처와 떨어져 있으므로 구분점(·)을 붙이지 않는다
-    }
-  }
-
-  .tbl-src-action + .tbl-src-unit {
-    margin-left: 0; // 바로 앞 링크가 이미 오른쪽으로 밀려 있으면 그 옆에 나란히
-  }
-
-  .tbl-src-basis {
-    color: var(--ink);
-  }
-
-  .tbl-src-action {
-    color: var(--acc);
-    font-weight: 500;
-    margin-left: auto;
-  }
-
-  a {
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    opacity: 0.85;
-
-    &:hover {
-      opacity: 1;
-      color: var(--acc);
-    }
-  }
 }
 
 // 주요 · 확장 소재: 표 한 줄에 광고그룹 하나 + 기준월 성과 6개 열, 소재별 문구·이미지는 줄 아래 행으로 펼쳐 본다
@@ -1333,7 +1216,7 @@ tr.kw-more-row td {
       width: 11%; // 이니셜 동그라미 + 이름 세 글자
     }
     // 담당자 칸 — 이니셜 동그라미 + 이름 (이름이 넘치면 말줄임)
-    .grp-acc-main {
+    .its-icon-label {
       display: flex;
       max-width: 100%;
     }

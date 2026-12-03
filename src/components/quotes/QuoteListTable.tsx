@@ -281,7 +281,7 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
                           // 행 전체를 눌러 펼치고, 화살표 버튼은 키보드 조작용
                           <button
                             type="button"
-                            className="ql-toggle grp-acc-main"
+                            className="ql-toggle its-icon-label"
                             aria-expanded={isOpen}
                             aria-controls={`${tableId}-detail-${key}`}
                           >

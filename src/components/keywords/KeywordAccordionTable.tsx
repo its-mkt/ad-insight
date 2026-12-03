@@ -395,7 +395,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                         canOpen={canOpen}
                         onToggle={() => toggleGroup(groupKey)}
                         toggleLabel="키워드 목록"
-                        tone={`grp-${g.media.toLowerCase()}`}
+                        className={`grp-${g.media.toLowerCase()}`}
                       >
                         <NumTd value={grpImp} />
                         <NumTd value={grpClk} />

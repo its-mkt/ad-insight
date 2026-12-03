@@ -1,5 +1,10 @@
 @use 'mixins';
 /* ── 공통 부품 (KPI · 카드 · 세그먼트 · 테이블 · 배지 · 툴팁) ── */
+/* ── 안내 상자(its-ui Notice) 자리 — its-ui 1.3 이 바깥 여백을 아래에서 위로 옮겼다(BREAKING). 이 서비스는 예전처럼 아래 1rem 만 둔다 ── */
+.its-notice {
+  margin: 0 0 1rem;
+}
+
 /* ── 지표 카드(its-ui KpiCard) 안 서비스 전용 ── */
 // 하단 보조 줄 안의 건수 증감 글자 — .d 를 쓰면 카드 배경까지 물들어 글자 색만 바꾼다
 /* KPI 5개 묶음(종합 요약의 '광고비 대비 매출' 포함) — 휴대폰 2열 배치에서 마지막 카드가 반 칸만 쓰고 혼자 남지 않게 한 줄을 다 쓴다 */
@@ -552,8 +557,8 @@ table.data-tbl-map .col-d-name {
   width: auto;
 }
 
-// 행 호버 강조 — 접힌 줄과 일반 줄에만. 펼친 줄(.open)·그 상세 행(.cr-detail-row)·펼쳐진 하위 목록(.kw-cat-child, .kw-child)은 색을 바꾸지 않는다
-table.its-table-hover tbody tr:not(.its-total-row):not(.kw-more-row):not(.open):not(.cr-detail-row):not(.kw-cat-child):not(.kw-child):hover td {
+// 행 호버 강조 — 접힌 줄과 일반 줄에만. 펼친 줄(.open)·그 상세 행(.cr-detail-row)·펼쳐진 하위 목록(.kw-cat-child, its-ui GroupChildRow)은 색을 바꾸지 않는다
+table.its-table-hover tbody tr:not(.its-total-row):not(.kw-more-row):not(.open):not(.cr-detail-row):not(.kw-cat-child):not(.its-group-child-row):hover td {
   background: color-mix(in srgb, var(--ink) 2.5%, transparent);
 }
 
@@ -563,10 +568,6 @@ tr.its-total-row .grp-total-cnt {
   font-size: 0.75rem;
   font-weight: 400;
   opacity: 0.75;
-}
-
-td.ind {
-  padding-left: 3rem;
 }
 
 table.kv th {
