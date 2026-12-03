@@ -35,7 +35,7 @@ const sourceIcon = (row: DataSourceRowItem) => {
 
 export const DataSourceTable: React.FC<DataSourceTableProps> = ({ sourceRows, loading = false }) => {
   return (
-    <Card name="sources" id="data-sources" title="데이터 소스별 수집 현황" subtitle={`소스 ${sourceRows.length}개 · 자동 수집과 수동 입력`}>
+    <Card name="sources" id="data-sources" title="데이터 소스별 수집 현황" subtitle={`(소스 ${sourceRows.length}개 · 자동 수집과 수동 입력)`}>
       <div className="its-table-wrap">
         <table className="its-table-hover data-tbl">
           <colgroup>

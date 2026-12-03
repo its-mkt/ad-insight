@@ -21,7 +21,7 @@ export const DataAuditTable: React.FC<DataAuditTableProps> = ({ audit, loading =
       name="audit"
       id="data-audit"
       title="통계 무결성 검증"
-      subtitle="시트 원장과 화면 통계를 동기화 때마다 대조"
+      subtitle="(시트 원장과 화면 통계를 동기화 때마다 대조)"
       tools={
         loading ? (
           <SkelBar width="6rem" height="1.25rem" className="its-skeleton-inline" />

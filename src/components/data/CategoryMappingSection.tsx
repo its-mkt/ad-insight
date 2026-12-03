@@ -27,7 +27,7 @@ export const CategoryMappingSection: React.FC<CategoryMappingSectionProps> = ({ 
   const restCount = ranked.length - flowCats.length;
   return (
     <>
-      <Card name="flow" id="cat-flow" title="카테고리 매칭" subtitle={`${month} 기준 · 광고그룹·견적을 분류표로 잇는 방식`}>
+      <Card name="flow" id="cat-flow" title="카테고리 매칭" subtitle={`(${month} 기준 · 광고그룹·견적을 분류표로 잇는 방식)`}>
       <p className="lead-t">
         매체마다 다른 캠페인·광고그룹 이름과 견적 제목을 직접 잇지 않고, <b>분류표(1차 카테고리)</b>를 가운데 두고
         양쪽을 연결합니다. 정확한 매핑표에 없으면 이름·제목으로 찾습니다.
@@ -63,7 +63,7 @@ export const CategoryMappingSection: React.FC<CategoryMappingSectionProps> = ({ 
         </div>
       </Card>
 
-      <Card name="mapping" id="cat-mapping" title="표준 카테고리별 매칭 현황" subtitle={`${month} 기준 · 카테고리 ${audit.categoryBreakdown.length}개`}>
+      <Card name="mapping" id="cat-mapping" title="표준 카테고리별 매칭 현황" subtitle={`(${month} 기준 · 카테고리 ${audit.categoryBreakdown.length}개)`}>
       <div className="its-table-wrap">
         <table className="its-table-hover data-tbl data-tbl-map" id="tbCatMappingStatus">
           <colgroup>
