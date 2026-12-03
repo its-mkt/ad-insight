@@ -219,20 +219,21 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
         ].concat(kinds.unknown > 0 ? [['미수집', `${fmt(kinds.unknown)}대`]] : [])
       : [];
 
-    // 부서별 — 계정별 기록을 회사·부서로 묶는다 (회사가 다르면 같은 부서 이름도 따로). 부서·회사는 계정별 표와 같은 지금 값(accountInfo)
+    // 부서별 — 계정별 기록을 부서 이름으로 묶는다 (회사가 달라도 같은 부서 이름은 한 줄, 2026-12-03 사용자 요청 — 회사는 보조 글자로 모두). 부서·회사는 계정별 표와 같은 지금 값(accountInfo)
     const teams = Array.isArray(cur.accounts)
       ? [
           ...cur.accounts
             .reduce((map, a) => {
               const info = accountInfo(a);
-              const key = `${info.company} · ${info.team}`;
-              const g = map.get(key) ?? { key, team: info.team, company: info.company, pageviews: 0, seconds: 0, lastAt: '', members: [] as { a: UsageByAccount; info: AccountInfo }[] };
+              const key = info.team;
+              const g = map.get(key) ?? { key, team: info.team, companies: [] as string[], pageviews: 0, seconds: 0, lastAt: '', members: [] as { a: UsageByAccount; info: AccountInfo }[] };
               g.pageviews += a.pageviews;
               g.seconds += a.seconds;
               if (a.lastAt > g.lastAt) g.lastAt = a.lastAt;
+              if (info.company && !g.companies.includes(info.company)) g.companies.push(info.company);
               g.members.push({ a, info });
               return map.set(key, g);
-            }, new Map<string, { key: string; team: string; company: string; pageviews: number; seconds: number; lastAt: string; members: { a: UsageByAccount; info: AccountInfo }[] }>())
+            }, new Map<string, { key: string; team: string; companies: string[]; pageviews: number; seconds: number; lastAt: string; members: { a: UsageByAccount; info: AccountInfo }[] }>())
             .values(),
         ].sort((x, y) => y.pageviews - x.pageviews || y.seconds - x.seconds)
       : [];
@@ -470,7 +471,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   </colgroup>
                   <thead>
                     <tr>
-                      <Th tip="부서|그룹웨어 직원 명단의 지금 부서 (회사가 다르면 따로 묶는다)">부서</Th>
+                      <Th tip="부서|그룹웨어 직원 명단의 지금 부서 — 회사가 달라도 부서 이름이 같으면 한 줄로 묶는다 (흐린 글자는 회사)">부서</Th>
                       <Th className="its-num" tip="이용자|이 기간에 로그인해서 화면을 연 계정 수">이용자</Th>
                       <Th className="its-num">페이지뷰</Th>
                       <Th className="its-num">총 체류시간</Th>
@@ -484,7 +485,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                         <React.Fragment key={g.key}>
                           <TreeParentRow
                             label={g.team || '부서 없음'}
-                            sub={g.company || undefined}
+                            sub={g.companies.join(' · ') || undefined}
                             childCount={g.members.length}
                             showCount={false}
                             open={isOpen}
@@ -497,7 +498,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                           </TreeParentRow>
                           {isOpen &&
                             g.members.map(({ a, info }) => (
-                              <TreeChildRow key={a.userId} label={info.position ? `${info.name} ${info.position}` : info.name}>
+                              <TreeChildRow key={a.userId} label={[info.name, info.position, g.companies.length > 1 && info.company && `(${info.company})`].filter(Boolean).join(' ')}>
                                 <NumTd value={null} />
                                 <NumTd value={a.pageviews} unit="회" />
                                 <NumTd>{durationText(a.seconds)}</NumTd>
