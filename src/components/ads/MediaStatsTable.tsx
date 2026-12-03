@@ -230,7 +230,7 @@ export const MediaCompareTable: React.FC<CompareProps> = ({ rows, prevRows, cmpL
       id="media-compare"
       tableWrap
       title="매체별 검색광고(SA) 비교"
-      subtitle={<>{periodLabel} · 디스플레이(DA) 제외</>}
+      subtitle={<>({periodLabel} · 디스플레이 DA 제외)</>}
       tools={!showShop && <CardChartTableTabs id="seg-media-compare" value={mode} onChange={setMode} />}
     >
       {hasShop && (
@@ -416,7 +416,7 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
           <MediaPill media={media} iconOnly size="0.875rem" /> {label} 성과
         </>
       }
-      subtitle={<>{periodLabel} · 캠페인 {fmt(camps.length)}개</>}
+      subtitle={<>({periodLabel} · 캠페인 {fmt(camps.length)}개)</>}
       tools={tools}
     >
       {tabs}

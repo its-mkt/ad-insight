@@ -27,7 +27,7 @@
 | 화면 제목·설명 | `ViewHeader` (its-ui `Heading accent` 변환기), 출처 줄 `SecSrc` |
 | "지금 진행 중" 상태 줄 (동기화 중·승인 자동 확인 중) | its-ui `LiveStatus` (가운데 홀로 놓이면 `pill`) |
 | 화면 위 "※ 기준·집계 방식" 안내 | `ViewNote` |
-| 박스 + 제목(+보조 제목) | `Card` (`name`, `title`, `subtitle`, `tableWrap`, 제목 줄 오른쪽 끝 도구 `tools`) |
+| 박스 + 제목(+보조 제목) | `Card` (`name`, `title`, `subtitle`, `tableWrap`, 제목 줄 오른쪽 끝 도구 `tools`) — 부제는 괄호 안에 `(2026년 12월 · 13건)` 처럼 기간 먼저, 항목은 ` · ` 로 잇는다 (2026-12-03 전 화면 통일) |
 | KPI 카드 / 묶음 / 데이터 없음 | `KpiCard`, `KpiSection`, `KpiPlaceholder` |
 | 증감(▲▼) 표시 | `DeltaSpan` (비중처럼 %p 차이는 `points`), 카드는 `KpiCard` |
 | 순위형 가로 막대 목록 (유입 경로·카테고리 소진) | `SourceBarChart`·`CategoryBarChart` (`charts/`, its-ui `RankBars` 변환기 — 증감 칸·막대·이름 버튼은 RankBars 가 그림) |

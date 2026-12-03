@@ -503,9 +503,9 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
       title="주요 · 확장 소재"
       subtitle={
         <>
-          {periodLabel}
+          ({periodLabel}
           {rows.length > 0 &&
-            ` · 광고그룹 ${remain > 0 ? `${shown.length} / ${rows.length}` : rows.length}개 · 펼치면 소재별 제목·설명·이미지`}
+            ` · 광고그룹 ${remain > 0 ? `${shown.length} / ${rows.length}` : rows.length}개 · 펼치면 소재별 제목·설명·이미지`})
         </>
       }
     >

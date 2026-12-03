@@ -65,7 +65,7 @@ export function PageAnalysisResult({
   const fetchedSub = (
     <>
       {periodText}
-      {r.partial ? ' (진행 중)' : ''} ·{' '}
+      {r.partial ? ' 진행 중' : ''} ·{' '}
       {ago < 1 ? '방금' : `${ago}분 전`} 조회
     </>
   );
@@ -109,7 +109,7 @@ export function PageAnalysisResult({
           className="card-page-daily-views"
           id="sectionDrawerDailyViews"
         >
-          <CardHeader title="일별 조회수" sub={fetchedSub} actions={dailyModeTabs} />
+          <CardHeader title="일별 조회수" sub={<>({fetchedSub})</>} actions={dailyModeTabs} />
           {dailyBody}
         </Card>
       ) : (

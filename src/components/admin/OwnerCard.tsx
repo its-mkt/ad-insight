@@ -21,7 +21,7 @@ export const OwnerCard: React.FC = () => {
   if (rows && !emails.length) return null;
 
   return (
-    <Card name="owners" title="소유자" subtitle="모든 권한 · 이 화면에서 바꿀 수 없습니다">
+    <Card name="owners" title="소유자" subtitle="(모든 권한 · 이 화면에서 바꿀 수 없습니다)">
       <ul className="owner-list">
         {!rows ? (
           <li className="owner-item">

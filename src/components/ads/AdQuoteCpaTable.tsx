@@ -73,7 +73,7 @@ export const AdQuoteCpaTable: React.FC<AdQuoteCpaTableProps> = ({ spend: allSpen
     </>
   );
   return (
-    <Card name="ad-quote-cpa" id="ad-quote-cpa" tableWrap title="매체별 광고 유입 견적" subtitle={<>{periodLabel} · 실제 접수된 견적 기준</>}>
+    <Card name="ad-quote-cpa" id="ad-quote-cpa" tableWrap title="매체별 광고 유입 견적" subtitle={<>({periodLabel} · 실제 접수된 견적 기준)</>}>
       <table className="its-table-hover ad-quote-cpa-table">
         <colgroup>
           <col />

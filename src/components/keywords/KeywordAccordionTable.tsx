@@ -219,18 +219,17 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
       title={title}
       subtitle={
         type === 'DA' ? undefined : !campaigns.length ? (
-          <>{periodLabel} · 광고비 상위 캠페인</>
+          <>({periodLabel} · 광고비 상위 캠페인)</>
         ) : safeKwIdx === 0 ? (
           <>
-            {periodLabel} · 광고비 상위{' '}
+            ({periodLabel} · 광고비 상위{' '}
             {visibleCount < topGroups.length
               ? `${visibleCount} / ${topGroups.length}`
-              : topGroups.length}개 그룹, 그룹당 상위 10개
+              : topGroups.length}개 그룹, 그룹당 상위 10개)
           </>
         ) : (
           <>
-            {periodLabel} · {selectedCamp?.campaign}
-            <small className="kw-head-sub">({selectedCamp?.groups.length}개 광고그룹)</small>
+            ({periodLabel} · {selectedCamp?.campaign} · {selectedCamp?.groups.length}개 광고그룹)
           </>
         )
       }
