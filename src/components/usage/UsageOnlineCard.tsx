@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Card } from '../common/Card';
 import { SkelTable } from '../common/SkeletonView';
-import { AccordionChevron } from '../common/AccordionChevron';
 import { EmptyRow, NumTd } from '../common/TableRows';
 import { Th } from '../common/Th';
 import { loadUsageOnline, USAGE_ONLINE_MINUTES, type UsageByAccount, type UsageOnline } from '../../lib/usage';
@@ -105,9 +104,8 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
                 });
                 return (
                   <tr key={r.id}>
-                    {/* 아래 계정별 표(TreeParentRow)와 같은 모양 — 펼칠 내용이 없어 화살표는 자리만 두고 숨겨, 이름 글자 시작을 맞춘다 */}
+                    {/* 펼칠 내용이 없어 화살표 자리를 두지 않는다 — 빈 자리가 이름 앞 공백으로 보였다 (2026-12-03 사용자 요청) */}
                     <td title={info.position ? `${info.name} ${info.position}` : info.name}>
-                      <AccordionChevron variant="tree" open={false} placeholder />
                       <b>{info.name}</b>
                       {info.position && <small className="tree-row-sub">{info.position}</small>}
                     </td>
