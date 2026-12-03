@@ -182,13 +182,14 @@ export const SearchView: React.FC<SearchViewProps> = ({
     quotes: result.quotes.length,
   };
   const total = counts.groups + counts.keywords + counts.ads + counts.quotes;
-  // 소재는 기간과 상관없이 이름으로 걸리므로(예: "edge" 소재), 고른 기간에 광고 실적·견적·판매가 하나도 없으면 빈 화면으로 본다
-  // — KPI 가 모두 0 이고 아래 표만 지난 소재로 채워지는 화면을 보이지 않는다 (2026-12-03)
+  // 고른 기간에 KPI 로 보일 값(광고비·클릭·전환·견적·판매)이 하나도 없으면 머리말 아래를 빈 상태 하나로 바꾼다 (2026-12-03 사용자 요청)
+  // — 소재는 기간과 상관없이 이름으로 걸리고, 노출만 몇 번 있는 달도 있어 '일치 항목 수' 만으로는 0 뿐인 결과 화면이 뜬다.
+  // 노출만 있거나 참고 목록(제목에만 언급된 견적)만 있는 것도 결과로 치지 않는다
   const periodHit =
-    result.cost + result.imp + result.clk > 0 ||
-    result.quotes.length + result.mentionQuotes.length > 0 ||
+    result.cost + result.clk + result.conv > 0 ||
+    result.quotes.length > 0 ||
     (result.sales ?? 0) > 0 ||
-    result.ads.some(({ stat }) => !!stat && stat.cost + stat.imp + stat.clk > 0);
+    result.ads.some(({ stat }) => !!stat && stat.cost + stat.clk + stat.conv > 0);
 
   if (!total || !periodHit) {
     return (
