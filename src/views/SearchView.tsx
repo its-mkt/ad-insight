@@ -184,12 +184,9 @@ export const SearchView: React.FC<SearchViewProps> = ({
   const total = counts.groups + counts.keywords + counts.ads + counts.quotes;
   // 고른 기간에 KPI 로 보일 값(광고비·클릭·전환·견적·판매)이 하나도 없으면 머리말 아래를 빈 상태 하나로 바꾼다 (2026-12-03 사용자 요청)
   // — 소재는 기간과 상관없이 이름으로 걸리고, 노출만 몇 번 있는 달도 있어 '일치 항목 수' 만으로는 0 뿐인 결과 화면이 뜬다.
-  // 노출만 있거나 참고 목록(제목에만 언급된 견적)만 있는 것도 결과로 치지 않는다
-  const periodHit =
-    result.cost + result.clk + result.conv > 0 ||
-    result.quotes.length > 0 ||
-    (result.sales ?? 0) > 0 ||
-    result.ads.some(({ stat }) => !!stat && stat.cost + stat.clk + stat.conv > 0);
+  // 노출만 있거나 참고 목록(제목에만 언급된 견적)만 있는 것도 결과로 치지 않는다. KPI 에 보이는 값과 같게 광고비는 원 단위로 반올림해 본다
+  // (카테고리 비율로 나눈 광고비가 1원 미만으로 남아 '0원' 인데 결과로 세지 않게)
+  const periodHit = Math.round(result.cost) > 0 || result.clk > 0 || result.conv > 0 || result.quotes.length > 0 || (result.sales ?? 0) > 0;
 
   if (!total || !periodHit) {
     return (
