@@ -182,13 +182,23 @@ export const SearchView: React.FC<SearchViewProps> = ({
     quotes: result.quotes.length,
   };
   const total = counts.groups + counts.keywords + counts.ads + counts.quotes;
+  // 소재는 기간과 상관없이 이름으로 걸리므로(예: "edge" 소재), 고른 기간에 광고 실적·견적·판매가 하나도 없으면 빈 화면으로 본다
+  // — KPI 가 모두 0 이고 아래 표만 지난 소재로 채워지는 화면을 보이지 않는다 (2026-12-03)
+  const periodHit =
+    result.cost + result.imp + result.clk > 0 ||
+    result.quotes.length + result.mentionQuotes.length > 0 ||
+    (result.sales ?? 0) > 0 ||
+    result.ads.some(({ stat }) => !!stat && stat.cost + stat.imp + stat.clk > 0);
 
-  if (!total) {
+  if (!total || !periodHit) {
     return (
       <View name="search" title={TITLE}>
         <ViewHeader title={`"${query}" ${TITLE}`} highlight={query} description={DESCRIPTION} status={status} />
         <Card name="empty" id="search-empty">
-          <EmptyState message={`${periodLabel}에 "${query}" 검색 결과가 없습니다.`} description={SEARCH_HINT} />
+          <EmptyState
+            message={`${periodLabel}에 "${query}" 검색 결과가 없습니다.`}
+            description={total ? "다른 기간에는 일치하는 광고·견적이 있습니다. 전체 기간에서 찾아보세요." : SEARCH_HINT}
+          />
           {!allPeriod && (
             <div className="search-actions">
               <Button size="sm" className="btn-search-all" id="btn-search-all" data-btn="search-all" onClick={onSelectAllPeriod}>
