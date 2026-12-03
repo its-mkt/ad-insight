@@ -29,7 +29,7 @@
 | 박스 + 제목(+보조 제목) | `Card` (`name`, `title`, `subtitle`, `tableWrap`, 제목 줄 오른쪽 끝 도구 `tools`) |
 | KPI 카드 / 묶음 / 데이터 없음 | `KpiCard`, `KpiSection`, `KpiPlaceholder` |
 | 증감(▲▼) 표시 | `DeltaSpan` (비중처럼 %p 차이는 `points`), 카드는 `KpiCard` |
-| 막대 목록(카테고리·유입 경로) 증감 칸 | `BarDelta` |
+| 순위형 가로 막대 목록 (유입 경로·카테고리 소진) | `SourceBarChart`·`CategoryBarChart` (`charts/`, its-ui `RankBars` 변환기 — 증감 칸·막대·이름 버튼은 RankBars 가 그림) |
 | 견적 접수처 판별·KPI 접수처 건수 / CTR 표기 | `originOf`·`originGroupCounts` (`utils/quoteOrigin`), `ctrText` (`utils/format`) |
 | 광고 유입 견적 판별 (유입 경로 네이버(광고)·구글(광고)) / 기록 시작 달 | `isAdQuoteSource`·`adQuoteFirstMonth` (`utils/quoteOrigin`) — 견적당 광고비는 기록 시작 달 전의 광고비도 뺀다 |
 | KPI 큰 값 + 작고 흐린 보조 값 / 견적·판매 함께 | `KpiSubValue`, `QuoteSalesValue` (`charts/KpiCard`, 판매 건수는 `salesInMonths`·`salesInRange`) |

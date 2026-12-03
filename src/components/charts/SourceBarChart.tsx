@@ -1,9 +1,7 @@
 import React from 'react';
+import { RankBars, type RankBarsColumn, type RankBarsItem } from '@its-mkt/its-ui';
 import type { SourceShareItem } from '../../types/dashboard';
-
 import { pctLabel, sourceTone } from '../../utils/format';
-import { BarDelta } from '../common/BarDelta';
-import { EmptyState } from '../common/EmptyState';
 
 interface SourceBarChartProps {
   id: string;
@@ -25,7 +23,12 @@ interface SourceBarChartProps {
   countLabel?: string;
 }
 
-// 유입 매체 비중: 순위형 가로 막대 (매체가 많아 도넛·누적 막대보다 순위·값이 잘 읽힌다)
+const countText = (n: number) => `${n.toLocaleString('ko-KR')}건`;
+
+/**
+ * 유입 매체 비중 — 순위형 가로 막대 (its-ui RankBars, 매체가 많아 도넛·누적 막대보다 순위·값이 잘 읽힌다).
+ * 막대 길이는 점유율, 비교 모드는 점유율 차이(%p)를 증감으로 보인다 (기간 길이와 무관해 진행 중인 달에도 공정하다)
+ */
 export const SourceBarChart: React.FC<SourceBarChartProps> = ({
   id,
   items,
@@ -38,118 +41,44 @@ export const SourceBarChart: React.FC<SourceBarChartProps> = ({
   colorTop,
   countLabel = '건수',
 }) => {
-  // 0건 항목은 숨긴다 — 비교 모드에서 비교 기간에만 값이 있는 항목은 줄어든 걸 보이도록 남긴다
-  items = items.filter((s) => (s.count ?? s.v) > 0 || (!!compareLabel && (s.prevCount ?? s.prevV ?? 0) > 0));
-  if (!items.length) {
-    return (
-      <div id={id}>
-        <EmptyState message={emptyMessage} />
-      </div>
-    );
-  }
-
-  // 점유율 증감(%p): 기간 길이와 무관해 진행 중인 달에도 공정하게 비교된다
-  const deltaOf = (s: SourceShareItem) =>
-    compareLabel && s.prevV != null ? Math.round((s.v - s.prevV) * 10) / 10 : null;
-
-  // 비교 모드는 가장 긴 막대(금월·전월 통틀어)를 칸 폭 전체로 보고 나머지를 비례시킨다 — 점유율 차이가 길이로 드러난다
-  const scaleMax = compareLabel ? Math.max(1, ...items.map((s) => Math.max(s.v, s.prevV ?? 0))) : 100;
-  // 비교 모드는 막대 오른쪽에 값 글자(점유율 · 건수)가 붙으므로 가장 긴 막대도 70%까지만 쓴다
-  const full = compareLabel ? 70 : 100;
-  const wOf = (v: number) => (v > 0 ? Math.max(1.5, (v / scaleMax) * full) : 0);
-
+  const compare = !!compareLabel;
+  const byKey = new Map(items.map((s) => [s.k, s]));
+  // 0건 항목은 숨긴다 (건수가 있으면 건수로) — 비교 모드에서 비교 기간에만 값이 있는 항목은 줄어든 걸 보이도록 남긴다
+  const shown = items.filter((s) => (s.count ?? s.v) > 0 || (compare && (s.prevCount ?? s.prevV ?? 0) > 0));
+  const rows: RankBarsItem[] = shown.map((s) => ({
+    key: s.k,
+    value: s.v,
+    prev: compare ? (s.prevV ?? 0) : undefined,
+    color: itemColors ? `var(${s.c})` : sourceTone(s.k).bar,
+    sub: s.count != null ? `(${countText(s.count)})` : undefined,
+    // 비교 기간에 없던 매체(0건)는 점유율만 둔다
+    prevSub: (s.prevCount ?? 0) > 0 ? `(${countText(s.prevCount ?? 0)})` : undefined,
+  }));
+  const columns: RankBarsColumn[] | undefined = compare
+    ? undefined
+    : [
+        { label: countLabel, width: '2.25rem', render: (it) => (byKey.get(it.key)?.count != null ? countText(byKey.get(it.key)!.count!) : '') },
+        { label: '점유율', render: (it) => pctLabel(it.value), strong: true },
+      ];
   return (
-    <div id={id} className={`src-bars-wrap${compareLabel ? ' cmp' : ''}`}>
-      {/* 열 머리글: 아래 행과 같은 구조(.src-bar-row)를 써서 칸 폭이 어긋나지 않게 한다 */}
-      <div className="src-bar-row src-bar-head" aria-hidden="true">
-        <span className="src-name">{nameLabel}</span>
-        <div className="src-bar-bars">점유율</div>
-        <div className="src-bar-val">
-          {!compareLabel && <span className="count">{countLabel}</span>}
-          {!compareLabel && <span className="pct">점유율</span>}
-          {compareLabel && <span className="delta">증감</span>}
-        </div>
-      </div>
-      {items.map((s, idx) => {
-        const d = deltaOf(s);
-        // 막대마다 따로 툴팁: 굵은 막대는 기준 기간, 얇은 막대는 비교 기간 값
-        const curTip = `${curLabel ? `${s.k} · ${curLabel}` : s.k}|${
-          s.count != null ? `${s.count.toLocaleString('ko-KR')}건 (${pctLabel(s.v)})` : pctLabel(s.v)
-        }`;
-        const prevTip = `${s.k} · ${compareLabel}|${(s.prevCount ?? 0).toLocaleString('ko-KR')}건 (${pctLabel(s.prevV ?? 0)})`;
-        const tone = colorTop !== undefined && idx >= colorTop ? { bar: 'var(--c-rest)' } : itemColors ? { bar: `var(${s.c})` } : sourceTone(s.k);
-        return (
-        <div key={s.k} className={`src-bar-row${compareLabel ? ' has-prev' : ''}`}>
-          {/* 카테고리 표처럼 플레인 텍스트 이름. 매체 구분 색은 앞의 작은 점으로 남긴다 */}
-          {onSelect ? (
-            <button
-              type="button"
-              className="src-name link"
-              title={`${s.k} 검색 결과 보기`}
-              onClick={() => onSelect(s.k)}
-            >
-              <i className="src-dot" style={{ background: tone.bar }} />
-              {s.k}
-            </button>
-          ) : (
-            <span className="src-name" title={s.k}>
-              <i className="src-dot" style={{ background: tone.bar }} />
-              {s.k}
-            </span>
-          )}
-          <div className="src-bar-bars">
-            <div className="src-bar-track">
-              <div
-                className="src-bar-fill"
-                style={{
-                  width: `${wOf(s.v)}%`,
-                  background: tone.bar,
-                }}
-                data-tip={curTip}
-              />
-              {/* 비교 모드: 기준 기간 점유율은 굵은 막대 끝에 붙이고 오른쪽 점유율 열은 두지 않는다 */}
-              {compareLabel && (
-                <span className="src-bar-cur-val">
-                  {pctLabel(s.v)}
-                  {s.count != null && (
-                    <span className="src-bar-cur-count">({s.count.toLocaleString('ko-KR')}건)</span>
-                  )}
-                </span>
-              )}
-            </div>
-            {compareLabel && (
-              // 비교 기간은 같은 색의 얇고 옅은 막대로 아래에 겹쳐 놓아, 호버 없이도 길이로 비교된다
-              <div className="src-bar-prev">
-                <div
-                  className="src-bar-prev-fill"
-                  style={{
-                    width: `${wOf(s.prevV ?? 0)}%`,
-                    background: tone.bar,
-                  }}
-                  data-tip={prevTip}
-                />
-                <span className="src-bar-prev-val">
-                  {pctLabel(s.prevV ?? 0)}
-                  {/* 전월 데이터가 없는 매체(0건)는 점유율만 둔다 */}
-                  {(s.prevCount ?? 0) > 0 && (
-                    <span className="src-bar-prev-count">({(s.prevCount ?? 0).toLocaleString('ko-KR')}건)</span>
-                  )}
-                </span>
-              </div>
-            )}
-          </div>
-          <div className="src-bar-val">
-            {!compareLabel && s.count != null && (
-              <span className="count">{s.count.toLocaleString('ko-KR')}건</span>
-            )}
-            {!compareLabel && <span className="pct">{pctLabel(s.v)}</span>}
-            {compareLabel && (
-              <BarDelta d={d} />
-            )}
-          </div>
-        </div>
-        );
-      })}
-    </div>
+    <RankBars
+      id={id}
+      items={rows}
+      compare={compare}
+      curLabel={curLabel}
+      prevLabel={compareLabel}
+      nameLabel={nameLabel}
+      barLabel="점유율"
+      format={pctLabel}
+      max={100}
+      delta={(it) => (byKey.get(it.key)?.prevV != null ? Math.round((it.value - (it.prev ?? 0)) * 10) / 10 : null)}
+      deltaUnit="%p"
+      columns={columns}
+      dots
+      colorTop={colorTop}
+      onSelect={onSelect}
+      selectTitle={(k) => `${k} 검색 결과 보기`}
+      emptyMessage={emptyMessage}
+    />
   );
 };

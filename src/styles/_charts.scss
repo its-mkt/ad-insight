@@ -10,84 +10,7 @@
   justify-content: flex-start;
 }
 
-/* 열 머리글 (유입 매체 순위형 막대 맨 위) */
-.src-bar-row.src-bar-head {
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--line);
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--sub);
-
-  .src-bar-val .count,
-  .src-bar-val .pct,
-  .src-bar-val .amt,
-  .src-bar-val .qn,
-  .src-bar-val .delta {
-    color: var(--sub);
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-
-  .src-name {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--sub);
-  }
-}
-
-/* 카테고리별 소진: 유입 매체 막대와 같은 행 구조에 카테고리명·소진·견적 열을 쓴다 */
-.cat-bars {
-  .cat-name {
-    width: 9rem;
-    flex-shrink: 0;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--ink2);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .src-bar-head .cat-name {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--sub);
-  }
-
-  .src-bar-val {
-    min-width: 0;
-
-    .amt {
-      width: 3.5rem;
-      text-align: right;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--ink);
-    }
-
-    .qn {
-      width: 2.5rem;
-      text-align: right;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--ink2);
-    }
-  }
-}
-
-/* ── 유입 매체 순위형 막대 (bar) ── */
-.src-bars-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.5rem 0;
-  width: 100%;
-}
-
-.src-bars-wrap.cmp {
-  gap: 0;
-}
-
+/* ── 유입 매체·카테고리 순위형 막대 — 모양은 its-ui RankBars. 여기는 범례와 좁은 카드 배치만 ── */
 .its-legend.src-bar-leg {
   i {
     display: inline-block;
@@ -98,216 +21,6 @@
 
     &.cur { height: 0.5rem; background: var(--ink2); }
     &.prev { height: 0.25rem; background: var(--ink2); opacity: 0.35; }
-  }
-}
-
-.src-bar-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 0.75rem;
-
-  /* 유입 매체 이름: 카테고리명(.cat-name)과 같은 모양의 플레인 텍스트 + 매체 색 점 */
-  .src-name {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    width: 9rem;
-    flex-shrink: 0;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--ink2);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /* 이름을 눌러 검색 결과로 가는 표(종합 요약)는 이름이 버튼이다 — 버튼 기본 모양을 지우고 올렸을 때만 밑줄 */
-  .src-name.link,
-  .cat-name.link {
-    appearance: none;
-    background: none;
-    border: 0;
-    padding: 0;
-    font-family: inherit;
-    line-height: inherit;
-    text-align: left;
-    cursor: pointer;
-
-    &:hover {
-      color: var(--acc);
-      text-decoration: underline;
-      text-underline-offset: 0.1875rem;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--acc);
-      outline-offset: 2px;
-      border-radius: 0.125rem;
-    }
-  }
-
-  .src-dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-
-  &.src-bar-head .src-name {
-    padding-left: 1rem; /* 머리글은 점이 없으므로 이름 글자 위치에 맞춘다 */
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--sub);
-  }
-
-  .src-bar-bars {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-
-    /* 세로 방향 flex 에서 flex:1 이 높이를 0 으로 눌러 금월 막대가 사라지지 않게 고정한다 */
-    .src-bar-track {
-      flex: none;
-      height: 1rem;
-    }
-  }
-
-  /* 비교 모드: 전체 폭 배경 막대 없이, 길이로만 비율을 읽게 한다 */
-  &.has-prev .src-bar-track {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    background: none;
-    border: 0;
-    overflow: visible;
-
-    .src-bar-fill {
-      flex-shrink: 0;
-    }
-  }
-
-  /* 기준 기간 점유율: 굵은 막대 끝에 붙인다 (전월 값 .src-bar-prev-val 과 같은 자리·모양, 굵게) */
-  .src-bar-cur-val {
-    font-size: 0.75rem;
-    font-weight: 700;
-    line-height: 1;
-    color: var(--ink);
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-
-    /* 건수는 점유율보다 옅고 가늘게 */
-    .src-bar-cur-count {
-      margin-left: 0.375rem;
-      font-weight: 500;
-      color: var(--sub);
-    }
-  }
-
-  /* 줄 높이는 값 글자(11px)에 맞추고, 4px 막대는 그 줄 가운데에 둔다 — 글자가 아래 구분선과 겹치지 않게 */
-  .src-bar-prev {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    min-height: 0.75rem;
-  }
-
-  .src-bar-prev-fill {
-    position: relative;
-    height: 0.25rem;
-    opacity: 0.35;
-    flex-shrink: 0;
-
-    /* 막대는 4px 로 얇게 보이되, 호버(툴팁)가 잘 되도록 위아래로 투명한 영역을 넓힌다 */
-    &::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: -0.125rem; /* 위쪽은 굵은 막대(바로 위, 간격 0.25rem)를 가리지 않게 조금만 */
-      bottom: -0.375rem;
-    }
-  }
-
-  .src-bar-prev-val {
-    font-size: 0.75rem;
-    line-height: 1;
-    color: var(--sub);
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-
-    /* 전월 건수: 기준월 건수(.src-bar-cur-count)와 같은 자리, 점유율보다 더 옅게 */
-    .src-bar-prev-count {
-      margin-left: 0.375rem;
-      opacity: 0.75;
-    }
-  }
-
-  /* 비교 모드: 카테고리별 소진처럼 행을 선으로 나눈다 */
-  &.has-prev {
-    padding: 0.5rem 0;
-  }
-
-  &.has-prev + &.has-prev {
-    border-top: 1px solid var(--line);
-  }
-
-  .src-bar-track {
-    flex: 1;
-    height: 0.75rem;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    overflow: hidden;
-  }
-
-  .src-bar-fill {
-    height: 100%;
-    transition: width 0.3s ease-out, opacity 0.15s;
-  }
-
-  .src-bar-fill:hover {
-    opacity: 0.8;
-  }
-
-  .src-bar-prev-fill:hover {
-    opacity: 0.55;
-  }
-
-  .src-bar-val {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    min-width: 5.5rem;
-    flex-shrink: 0;
-    font-variant-numeric: tabular-nums;
-
-    .count {
-      min-width: 2.25rem;
-      text-align: right;
-      color: var(--ink2);
-      font-size: 0.75rem;
-    }
-
-    .pct {
-      width: 2.5rem;
-      text-align: right;
-      font-weight: 600;
-      color: var(--ink);
-    }
-
-    .delta {
-      width: 3.75rem;
-      text-align: right;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--sub);
-
-      &.up { color: var(--up); }
-      &.down { color: var(--down); }
-    }
   }
 }
 
@@ -426,26 +139,26 @@
 
 
 /* 좁은 카드(견적 상세): 막대가 눌리지 않게 이름·값은 윗줄, 막대는 아랫줄 전체 폭으로 둔다 */
-#quotes-src .src-bar-row,
-#quotes-origin .src-bar-row,
-.its-card-quotes-monthly .src-bar-row {
+#quotes-src .its-rank-bars-row,
+#quotes-origin .its-rank-bars-row,
+.its-card-quotes-monthly .its-rank-bars-row {
   flex-wrap: wrap;
   row-gap: 0.25rem;
 
-  .src-name {
+  .its-rank-bars-name {
     flex: 1 1 0;
     width: auto;
     min-width: 0;
   }
 
-  .src-bar-bars {
+  .its-rank-bars-bars {
     order: 3;
     flex: 0 0 100%;
   }
 }
 
-#quotes-src .src-bar-head .src-bar-bars,
-#quotes-origin .src-bar-head .src-bar-bars,
-.its-card-quotes-monthly .src-bar-head .src-bar-bars {
+#quotes-src .its-rank-bars-head .its-rank-bars-bars,
+#quotes-origin .its-rank-bars-head .its-rank-bars-bars,
+.its-card-quotes-monthly .its-rank-bars-head .its-rank-bars-bars {
   display: none;
 }
