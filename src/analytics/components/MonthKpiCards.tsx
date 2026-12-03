@@ -1,6 +1,6 @@
-import type { MonthData, SiteId, SiteVisitors, SiteVisitorsMonth, ViewTab } from '../types/analytics';
+import type { GodomallSignups, MonthData, SiteId, SiteVisitors, SiteVisitorsMonth, ViewTab } from '../types/analytics';
 import { dur, fmt, pct } from '../utils/format';
-import { metricOf } from '../utils/metrics';
+import { godoCount, metricOf } from '../utils/metrics';
 import { analyticsHref } from '../../utils/route';
 import { VIEW_TITLES } from '../utils/views';
 import { KpiCardsGrid, type KpiItem } from './KpiCardsGrid';
@@ -10,13 +10,18 @@ interface MonthKpiCardsProps {
   monthData: MonthData;
   /** 비교할 전월 (수집 공백·중간 시작 달이면 null — 그때는 '전월 값 없음') */
   prevMonthData?: MonthData | null;
-  suspExcess: number;
   /** 카드를 누르면 열 화면 */
   onOpenTab: (tab: ViewTab) => void;
   /** 비교 문구 — 진행 중인 달은 '전월 동기간'(prevMonthData 도 전월 같은 날짜까지), 아니면 '전월' */
   cmpLabel?: string;
   /** 다른 쇼핑몰(zbyhp·cadkorea) 방문자 — 그 달 값이 있으면 방문자·재방문자 카드에 사이트별 줄을 붙인다 (아이티켓 화면만) */
   siteVisitors?: SiteVisitors | null;
+  /** 고도몰 회원 DB 가입 수 (아이티켓) — 있으면 회원가입 카드가 이 값을 쓰고, 없으면(온코어·연동 실패) GA4 가입 완료 화면 기준 */
+  godoSignups?: GodomallSignups | null;
+  /** 비교할 전월 키 (YYYY-MM) — 회원 DB 가입 수의 전월 값을 찾는다 */
+  prevKey?: string;
+  /** 진행 중인 달의 비교 마지막 날(일) — 회원 DB 가입 수도 전월 같은 날짜까지 센다. 마감된 달은 null */
+  cmpDay?: number | null;
 }
 
 /** GA4 를 받는 사이트 주소 — 카드 설명에 기준을 적는다 */
@@ -31,7 +36,8 @@ const extraVisitorsOf = (v: SiteVisitorsMonth) => v.daily.reduce((a, r) => a + (
 const extraRevisitOf = (v: SiteVisitorsMonth) => Math.max(0, extraVisitorsOf(v) - v.daily.reduce((a, r) => a + (r.newUsers || 0), 0));
 
 /**
- * 월 화면 KPI 4장 — 방문자 · 재방문자 · 세션 · 페이지뷰 (2026-12-02 사용자 요청: 견적 요청 KPI 는 종합 요약과 겹쳐 빼고 방문자를 신규·재방문으로 나눔).
+ * 월 화면 KPI 4장 — 방문자 · 재방문자 · 세션 · 회원가입 (2026-12-02 사용자 요청: 견적 요청 KPI 는 종합 요약과 겹쳐 빼고 방문자를 신규·재방문으로 나눔.
+ *   2026-12-03: 페이지뷰는 사이트 구조에 따라 커져 의미가 약해 회원가입으로 바꿈 — 값은 전환 분석 탭의 회원가입 카드와 같은 기준).
  *   견적·가입·주문 건수는 전환 분석 탭에서 본다. 증감은 하나만 — 마감된 달은 전월 전체, 진행 중인 달은 전월 동기간(MonthView 가 전월을 같은 날짜까지 잘라 넘긴다).
  *   방문자·재방문자 카드의 아래 줄은 사이트별(itket | zbyhp | cadkorea) 값 — 그 달 값이 없으면(온코어·11월 이전) 신규·순 방문자 / 재방문 비율 (2026-12-03 사용자 요청: 두 줄은 과함).
  *   큰 값·증감은 itket 그대로 (zbyhp·cadkorea 는 12-02 부터라 전월과 비교할 수 없다).
@@ -40,10 +46,12 @@ export function MonthKpiCards({
   site,
   monthData: m,
   prevMonthData: prev,
-  suspExcess,
   onOpenTab,
   cmpLabel = '전월',
   siteVisitors,
+  godoSignups,
+  prevKey,
+  cmpDay = null,
 }: MonthKpiCardsProps) {
   const name = (label: string) => `${+m.month.slice(5)}월 ${label}${m.partial ? ' (진행 중)' : ''}`;
   const link = (tab: ViewTab) => ({
@@ -68,7 +76,10 @@ export function MonthKpiCards({
   const newUsers = metricOf(m, 'newUsers');
   const revisit = revisitOf(m);
   const sessions = metricOf(m, 'sessions');
-  const views = metricOf(m, 'screenPageViews');
+  // 회원가입 — 회원 DB(아이티켓) 값이 있으면 그것, 없으면 GA4 가입 완료 화면 (전환 분석 탭과 같은 기준)
+  const godoSign = godoCount(godoSignups, m.month, null);
+  const signups = godoSign ?? metricOf(m, 'signups');
+  const prevSignups = !prev ? null : godoSign != null ? godoCount(godoSignups, prevKey ?? prev.month, cmpDay) : metricOf(prev, 'signups');
 
   const items: KpiItem[] = [];
 
@@ -116,17 +127,17 @@ export function MonthKpiCards({
     link: link('conversion'),
   });
 
-  // 4. 페이지뷰 — 아래 줄: 방문자당 조회
+  // 4. 회원가입 — 아래 줄: 신규 방문자 대비 가입 비율
   items.push({
-    label: name('페이지뷰'),
-    value: views,
-    unit: '회',
-    cur: views,
-    prev: prev ? metricOf(prev, 'screenPageViews') : null,
+    label: name('회원가입'),
+    value: signups,
+    unit: '건',
+    cur: signups,
+    prev: prevSignups,
     cmpLabel,
-    detail: [['방문자당', visitors ? `${(views / visitors).toFixed(1)}회` : '―']],
-    title: suspExcess > 0 ? `새로고침 추정분 약 ${fmt(suspExcess)}뷰 제외 시 ≈ ${fmt(views - suspExcess)}뷰` : undefined,
-    link: link('content'),
+    detail: [['신규 방문자 대비', pct(signups, newUsers)]],
+    title: `${godoSign != null ? '고도몰 회원 DB 가입일 기준' : 'GA4 가입 완료 화면(/member/join_ok.php)을 본 사용자 기준'} · 신규 방문자 대비는 가입 ÷ 신규 방문자 (${GA4_HOST[site]})`,
+    link: link('conversion'),
   });
 
   return <KpiCardsGrid items={items} id="kpisMonth" ariaLabel="월간 핵심 성과 지표" />;

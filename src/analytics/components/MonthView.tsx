@@ -133,9 +133,11 @@ export function MonthView({
             monthData={m}
             prevMonthData={prev}
             cmpLabel={cmpLabel}
-            suspExcess={sp.excess}
             onOpenTab={onOpenTab}
             siteVisitors={siteVisitors}
+            godoSignups={godoSignups}
+            prevKey={prevK}
+            cmpDay={cmpDay}
           />
 
           {/* KPI 아래 자동 인사이트 — 다른 화면과 같은 흐름 (KPI → 인사이트 → 추이) */}
