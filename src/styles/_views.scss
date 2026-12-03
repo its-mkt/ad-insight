@@ -36,41 +36,16 @@ p.small {
   margin: 0.5rem 0 0;
 }
 
-.mod-h {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem; // 카드 사이(16px)보다 넓고 위 여백(32px)보다 좁게 — 페이지 머리말로 구분
-
-  > div {
-    flex: 1;
-    min-width: 0;
-    border-left: 0.25rem solid var(--acc);
-    padding-left: 0.75rem;
-  }
-
-  h2 {
-    font-size: 1.5rem;
+// 화면 머리말(its-ui Heading accent) — 제목 글자 모양은 예전 그대로(굵기 600·자간), 검색어 강조는 푸른색
+.its-heading-row.accent {
+  .its-heading {
     font-weight: 600;
     letter-spacing: -0.02em;
     line-height: 1.25;
-    margin: 0;
-
-    /* 검색 결과 제목의 검색어 강조 */
-    .h-hl {
-      color: var(--acc);
-    }
   }
 
-  p {
-    font-size: 0.875rem;
-    color: var(--sub);
-    margin: 0.25rem 0 0;
-  }
-
-  .ex {
-    margin-left: auto;
-    flex: none;
+  .h-hl {
+    color: var(--acc);
   }
 }
 
@@ -148,12 +123,6 @@ p.small {
   .sp {
     flex: 1;
   }
-}
-
-.kw-head-sub {
-  margin-left: 0.5rem;
-  font-weight: 400;
-  color: var(--sub);
 }
 
 // 밑줄 탭 바(its-ui TabBar) 안 서비스 전용 — 광고비 11위 이하 캠페인 더보기
@@ -354,18 +323,6 @@ tr.kw-cat-child {
   }
 }
 
-.kw-cat-chev {
-  width: 0.75rem;
-  height: 0.75rem;
-  margin-right: 0.25rem;
-  vertical-align: middle;
-  color: var(--sub);
-  transition: transform 0.15s ease;
-  flex-shrink: 0;
-
-  &.open { transform: rotate(90deg); }
-}
-
 .kw-cat-child-count {
   margin-left: 0.5rem;
   font-size: 0.75rem;
@@ -466,13 +423,11 @@ tr.kw-cat-child {
   }
 }
 
-tr.grp-accordion {
-  cursor: pointer;
-  user-select: none;
-  transition: background-color 0.15s ease;
-
+// 묶음 펼침 줄(its-ui GroupAccordionRow) — 모양은 its-ui. 여기는 키워드 표의 매체별 줄 색(className grp-naver · grp-google)과
+// 강조 없는 줄(plain)도 접힌 줄 호버를 강조색으로 두는 것만 (표 공통 호버 규칙보다 이기게 !important)
+tr.its-group-row {
   // 호버 강조는 접힌 줄에만 (펼친 줄은 색을 더 바꾸지 않는다)
-  &:not(.open):hover td {
+  &:not(.open):not(.static):hover td {
     background: color-mix(in srgb, var(--accbg) 80%, var(--card)) !important;
   }
 
@@ -482,11 +437,11 @@ tr.grp-accordion {
       color: var(--grp-naver-ink);
     }
 
-    .grp-acc-chev.open {
+    .its-accordion-chevron.open {
       color: var(--grp-naver-ink);
     }
 
-    &:not(.open):hover td {
+    &:not(.open):not(.static):hover td {
       background: var(--grp-naver-hov) !important;
     }
   }
@@ -497,122 +452,19 @@ tr.grp-accordion {
       color: var(--grp-google-ink);
     }
 
-    .grp-acc-chev.open {
+    .its-accordion-chevron.open {
       color: var(--grp-google-ink);
     }
 
-    &:not(.open):hover td {
+    &:not(.open):not(.static):hover td {
       background: var(--grp-google-hov) !important;
     }
   }
 }
 
-.grp-acc-cell {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  width: 100%;
-}
-
-.grp-acc-main {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.grp-acc-chev {
-  width: 1rem;
-  height: 1rem;
-  flex-shrink: 0;
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  transform: rotate(0deg);
-  color: var(--sub);
-
-  &.open {
-    transform: rotate(90deg);
-    color: var(--accink);
-  }
-}
-
-.grp-acc-title {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-// 강조색 없는 펼침 줄(GroupAccordionRow plain) — 이름만 굵게
-tr.grp-accordion:not(.its-total-row) .grp-acc-title {
-  font-weight: 600;
-}
-
-.grp-acc-cnt {
-  margin-left: 0.25rem;
-  font-weight: 500;
-  font-size: 0.75rem;
-  color: var(--sub);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
 tr.kw-more-row td {
   text-align: center;
   padding: 0.5rem 0.5rem !important;
-}
-
-.tbl-src {
-  font-size: 0.75rem;
-  color: var(--sub);
-  margin: 0.75rem 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.75rem;
-  line-height: 1.5;
-
-  > span {
-    &:not(:first-child)::before {
-      content: '· ';
-      color: var(--sub);
-      margin-right: 0.25rem;
-    }
-  }
-
-  .tbl-src-unit {
-    font-weight: 500;
-    margin-left: auto;
-
-    &::before {
-      content: none !important; // 근거·출처와 떨어져 있으므로 구분점(·)을 붙이지 않는다
-    }
-  }
-
-  .tbl-src-action + .tbl-src-unit {
-    margin-left: 0; // 바로 앞 링크가 이미 오른쪽으로 밀려 있으면 그 옆에 나란히
-  }
-
-  .tbl-src-basis {
-    color: var(--ink);
-  }
-
-  .tbl-src-action {
-    color: var(--acc);
-    font-weight: 500;
-    margin-left: auto;
-  }
-
-  a {
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    opacity: 0.85;
-
-    &:hover {
-      opacity: 1;
-      color: var(--acc);
-    }
-  }
 }
 
 // 주요 · 확장 소재: 표 한 줄에 광고그룹 하나 + 기준월 성과 6개 열, 소재별 문구·이미지는 줄 아래 행으로 펼쳐 본다
@@ -1154,30 +1006,6 @@ tr.kw-more-row td {
   to   { opacity: 1; }
 }
 
-.hier {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--sub);
-  margin-bottom: 0.75rem;
-
-  span {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 0;
-    padding: 0.25rem 0.75rem;
-    color: var(--ink);
-    font-weight: 600;
-  }
-
-  small {
-    font-size: 0.75rem;
-    font-weight: 400;
-    color: var(--sub);
-  }
-}
-
 .flow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
@@ -1274,20 +1102,6 @@ tr.kw-more-row td {
   }
 
   // 그룹웨어 직원 표 (계정 관리, cafe24) — 계정 표 모양을 그대로 쓰고 열 구성만 다르다
-  // 검색 + 회사·부서·등급 필터 한 줄 (좁으면 다음 줄로)
-  .gw-members-filter {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
-    // 높이는 옆 회사·부서·등급 드롭다운과 같게 (견적 원본 필터 바 입력칸과 같은 규칙)
-    .gw-filter-search {
-      flex: 0 1 16rem;
-      min-width: 10rem;
-      @include mixins.filter-input;
-    }
-  }
   .member-table.gw-member-table {
     min-width: 48rem;
     .col-gw-name {
@@ -1333,7 +1147,7 @@ tr.kw-more-row td {
       width: 11%; // 이니셜 동그라미 + 이름 세 글자
     }
     // 담당자 칸 — 이니셜 동그라미 + 이름 (이름이 넘치면 말줄임)
-    .grp-acc-main {
+    .its-icon-label {
       display: flex;
       max-width: 100%;
     }
@@ -1607,40 +1421,6 @@ tr.kw-more-row td {
     color: var(--sub);
   }
 
-  // 승인 대기 — 자동 확인 중임을 알리는 흐린 상태 줄 (버튼 아님)
-  .gate-pending {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin: 0;
-    padding: 0.375rem 0.75rem;
-    border-radius: 999px;
-    background: var(--bg);
-    font-size: 0.75rem;
-    color: var(--sub);
-  }
-
-  .gate-pending-dot {
-    width: 0.375rem;
-    height: 0.375rem;
-    border-radius: 50%;
-    background: var(--acc);
-    animation: gate-pending-pulse 1.6s ease-in-out infinite;
-
-    @media (prefers-reduced-motion: reduce) {
-      animation: none;
-    }
-  }
-}
-
-@keyframes gate-pending-pulse {
-  0%,
-  100% {
-    opacity: 0.25;
-  }
-  50% {
-    opacity: 1;
-  }
 }
 
 /* ── 반응형 미디어 쿼리 ── */
@@ -1784,7 +1564,7 @@ tr.kw-more-row td {
   section {
     margin-bottom: 2rem;
   }
-  .mod-h > div {
+  .its-heading-row.accent > .its-heading-text {
     flex-basis: 12rem;
   }
 
@@ -2346,7 +2126,7 @@ td > .its-empty {
 
 // 계정별 이용 — 담당자·아이디·회사·부서·등급 칸. 부서는 남는 폭을 쓰고(그룹웨어 부서명이 길다), 글자가 넘치면 말줄임 (마우스를 올리면 전체)
 .usage-table.usage-accounts {
-  min-width: 73rem;
+  min-width: calc(73rem + var(--col-duration));
 
   .col-us-name {
     width: 8rem;

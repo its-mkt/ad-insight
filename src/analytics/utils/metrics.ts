@@ -26,6 +26,8 @@ export const CONV_BY: Array<[ConvByKey, string]> = [
   ['byCampaign', '캠페인'],
   ['byLanding', '랜딩 페이지'],
   ['byGoods', '상품'],
+  // 예전 GA4 요약 탭의 일별 추이를 합침 (2026-12-03) — 날짜별 세션·방문자·전환
+  ['byDate', '날짜'],
 ];
 
 export const SUSP_MIN_PV = 500;

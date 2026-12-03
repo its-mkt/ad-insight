@@ -182,13 +182,21 @@ export const SearchView: React.FC<SearchViewProps> = ({
     quotes: result.quotes.length,
   };
   const total = counts.groups + counts.keywords + counts.ads + counts.quotes;
+  // 고른 기간에 KPI 로 보일 값(광고비·클릭·전환·견적·판매)이 하나도 없으면 머리말 아래를 빈 상태 하나로 바꾼다 (2026-12-03 사용자 요청)
+  // — 소재는 기간과 상관없이 이름으로 걸리고, 노출만 몇 번 있는 달도 있어 '일치 항목 수' 만으로는 0 뿐인 결과 화면이 뜬다.
+  // 노출만 있거나 참고 목록(제목에만 언급된 견적)만 있는 것도 결과로 치지 않는다. KPI 에 보이는 값과 같게 광고비는 원 단위로 반올림해 본다
+  // (카테고리 비율로 나눈 광고비가 1원 미만으로 남아 '0원' 인데 결과로 세지 않게)
+  const periodHit = Math.round(result.cost) > 0 || result.clk > 0 || result.conv > 0 || result.quotes.length > 0 || (result.sales ?? 0) > 0;
 
-  if (!total) {
+  if (!total || !periodHit) {
     return (
       <View name="search" title={TITLE}>
         <ViewHeader title={`"${query}" ${TITLE}`} highlight={query} description={DESCRIPTION} status={status} />
         <Card name="empty" id="search-empty">
-          <EmptyState message={`${periodLabel}에 "${query}" 검색 결과가 없습니다.`} description={SEARCH_HINT} />
+          <EmptyState
+            message={`${periodLabel}에 "${query}" 검색 결과가 없습니다.`}
+            description={total ? "다른 기간에는 일치하는 광고·견적이 있습니다. 전체 기간에서 찾아보세요." : SEARCH_HINT}
+          />
           {!allPeriod && (
             <div className="search-actions">
               <Button size="sm" className="btn-search-all" id="btn-search-all" data-btn="search-all" onClick={onSelectAllPeriod}>
@@ -345,33 +353,6 @@ export const SearchView: React.FC<SearchViewProps> = ({
     <View name="search" title={TITLE}>
       <ViewHeader title={`"${query}" ${TITLE}`} highlight={query} description={DESCRIPTION} status={status} />
 
-      {catTabs.length > 0 && (
-        <TabBar className="search-cat-tabs" id="searchCatTabs" role="group" aria-label="카테고리별로 보기">
-          <TabButton className="btn-search-cat" data-btn="search-cat-all" active={!activeCat} label="전체" count={baseResult?.quotes.length} onClick={() => selectCat(null)} />
-          {catTabs.map(([k, n]) => (
-            <TabButton key={k} className="btn-search-cat" data-btn="search-cat" active={activeCat === k} label={k} count={n} onClick={() => selectCat(k)} />
-          ))}
-        </TabBar>
-      )}
-
-      {dayRange && (
-        <ViewNote>
-          {dayCovered
-            ? '※ 선택 날짜 기준 · 키워드·소재는 월 단위 · 비교 없음'
-            : `※ 광고 지표는 ${monthsOfRange(dayRange).map(mLabel).join('·')} 전체(일별 수집 전) · 비교·CPA 없음`}
-        </ViewNote>
-      )}
-
-      {sourceScope ? (
-        <ViewNote>
-          ※ {periodLabel} 기준 · 유입 매체 "{sourceScope}" 견적만 (2026.10.12부터 추적) · 광고비·CPA 없음
-        </ViewNote>
-      ) : (
-      <ViewNote>
-          ※ {periodLabel} 기준 · 이름·카테고리·매체 일치 합계 · CPA는 추정({cpaLabel})
-      </ViewNote>
-      )}
-
       {sourceScope ? (
         <KpiSection id="kpiSearch">
           <KpiCard
@@ -463,6 +444,33 @@ export const SearchView: React.FC<SearchViewProps> = ({
       )}
 
       <InsightPanel name="search" aiPage={`검색 결과: ${scopedQuery}`} aiData={searchAi} aiClosed={isClosedAiPeriod({ selectedMonth, allPeriod, yearTotal, dayTo: dayRange?.to })} items={searchInsights} basis={periodLabel} foot={INSIGHT_FOOT_SEARCH} />
+
+      {catTabs.length > 0 && (
+        <TabBar className="search-cat-tabs" id="searchCatTabs" role="group" aria-label="카테고리별로 보기">
+          <TabButton className="btn-search-cat" data-btn="search-cat-all" active={!activeCat} label="전체" count={baseResult?.quotes.length} onClick={() => selectCat(null)} />
+          {catTabs.map(([k, n]) => (
+            <TabButton key={k} className="btn-search-cat" data-btn="search-cat" active={activeCat === k} label={k} count={n} onClick={() => selectCat(k)} />
+          ))}
+        </TabBar>
+      )}
+
+      {dayRange && (
+        <ViewNote>
+          {dayCovered
+            ? '※ 선택 날짜 기준 · 키워드·소재는 월 단위 · 비교 없음'
+            : `※ 광고 지표는 ${monthsOfRange(dayRange).map(mLabel).join('·')} 전체(일별 수집 전) · 비교·CPA 없음`}
+        </ViewNote>
+      )}
+
+      {sourceScope ? (
+        <ViewNote>
+          ※ {periodLabel} 기준 · 유입 매체 "{sourceScope}" 견적만 (2026.10.12부터 추적) · 광고비·CPA 없음
+        </ViewNote>
+      ) : (
+      <ViewNote>
+          ※ {periodLabel} 기준 · 이름·카테고리·매체 일치 합계 · CPA는 추정({cpaLabel})
+      </ViewNote>
+      )}
 
       <ChartTableToggle value={trendMode} onChange={setTrendMode} />
       {trendMode === 'table' ? (

@@ -141,7 +141,11 @@ function landKey_(u) {
   u = String(u);
   const g = /[?&]goodsNo=(\d+)/.exec(u);
   if (g && u.indexOf('goods_view') >= 0) return 'goods:' + g[1];
-  return u.split('?')[0];
+  const base = u.split('?')[0];
+  // 카테고리 상품 목록은 카테고리별로 나눠 센다 (2026-12-03) — 화면이 카테고리 이름표로 '상품 목록 · 카테고리명' 을 보인다
+  const c = /[?&]cateCd=([0-9A-Za-z]+)/.exec(u);
+  if (c && base === '/goods/goods_list.php') return base + '?cateCd=' + c[1];
+  return base;
 }
 
 /** 전환(정의된 화면을 본 세션) 집계: 전체·일별·유입 매체·채널·캠페인·랜딩 페이지·상품. n = 같은 키의 전체 세션(전환율 계산용). */
@@ -204,6 +208,18 @@ function ecomStats_(range) {
   return rows.filter((r) => r.itemName && r.itemName !== '(not set)').map((r) => ({ name: r.itemName, viewed: r.itemsViewed, cart: r.itemsAddedToCart, bought: r.itemsPurchased, revenue: r.itemRevenue }));
 }
 
+/** 진행 중인 달의 비교값 — 전월 1일~같은 날짜의 기기별 세션·전환 세션. 기기 값은 달 합계로만 저장돼 화면에서 전월을 같은 날짜로 자를 수 없다 (기기별 통계 KPI 전월 동기간 증감, 2026-12-03) */
+function prevSameDevices_(m, today) {
+  const pm = addMonth_(m, -1), last = lastDay_(pm), to = pm + '-' + today.slice(8, 10);
+  const range = { startDate: pm + '-01', endDate: to > last ? last : to };
+  const byDevice = {};
+  site_().CONVERSIONS.forEach((d) => (byDevice[d.id] = []));
+  q_(['pagePath', 'deviceCategory'], ['sessions'], range, Object.assign({ dimensionFilter: convFilter_() }, bySessions_)).forEach((r) => {
+    const id = convIdOf_(r.pagePath); if (id) byDevice[id].push({ k: r.deviceCategory, s: r.sessions });
+  });
+  return { from: range.startDate, to: range.endDate, devices: q_(['deviceCategory'], ['sessions'], range, bySessions_), conv: { byDevice: byDevice } };
+}
+
 function collectMonth_(m, today, reuse) {
   const range = { startDate: m + '-01', endDate: m === today.slice(0, 7) ? today : lastDay_(m) };
   const top = (metric) => ({ orderBys: [{ metric: { metricName: metric }, desc: true }], limit: site_().TOP_ROWS });
@@ -228,6 +244,7 @@ function collectMonth_(m, today, reuse) {
   }, []);
   const keyBySource = opt_(() => q_(['sessionSourceMedium'], ['sessions', 'keyEvents'], range, { orderBys: [{ metric: { metricName: 'keyEvents' }, desc: true }], limit: 30 }), []);
   const ecom = opt_(() => ecomStats_(range), []);
+  const prevSame = m === today.slice(0, 7) ? opt_(() => prevSameDevices_(m, today), null) : null;
   const t = total[0] || {};
   const pick = (r) => { const o = {}; M.forEach((k) => (o[k] = r[k] || 0)); return o; };
   return {
@@ -241,6 +258,7 @@ function collectMonth_(m, today, reuse) {
     campaigns: campaigns.filter((r) => r.sessionCampaignName && r.sessionCampaignName !== '(not set)' && r.sessionCampaignName !== '(direct)'),
     devices: devices,
     deviceChannels: deviceChannels,               // 기기 × 기본 채널 그룹 유입 (SCHEMA 4 부터)
+    prevSame: prevSame,                           // 진행 중인 달만: 전월 같은 기간의 기기별 세션·전환 (마감된 달은 null)
     signups: sg.rows, signupSource: sg.source,   // 'event' = GA4 sign_up 이벤트, 'join_ok' = 가입 완료 화면(일별 방문자) 기준
     conv: conv,                                   // 전환(정의된 화면 기준) — null 이면 이번 수집에서 실패
     events: events, keyBySource: keyBySource.filter((r) => r.keyEvents > 0), ecom: ecom,   // GA4 이벤트 현황 / GA4 주요 이벤트 기준 전환 / 이커머스 상품 지표
@@ -766,6 +784,7 @@ function oncoreSlim_(store) {
       daily: (x.daily || []).map((r) => ({ date: r.date, sessions: r.sessions })),
       devices: x.devices || [],
       deviceChannels: x.deviceChannels || [],
+      prevSame: x.prevSame || null,
       conv: c ? {
         defs: [{ id: 'order', name: '주문 완료', path: '/order/order_end.php' }],
         byDevice: { order: ks(c.byDevice && c.byDevice.order) },
@@ -954,13 +973,23 @@ function namesOf_(site) {
 function decodeName_(s) {
   return s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim();
 }
-/** 쇼핑몰 페이지 HTML → 이름. 상품은 twitter:title·og:title, 카테고리·게시판은 페이지 제목 h2. 사이트 공통 제목이면 빈 이름 */
+// 페이지 제목이 아닌 h2 — 쇼핑몰 공통 창(장바구니·찜)과 화면 읽기용 숨은 제목. 이 이름으로 저장된 값은 모르는 이름으로 보고 다시 읽는다 (2026-12-03)
+const NAME_NOT_TITLE_ = /^(장바구니 담기|찜 리스트 담기|상품 목록|상품 리스트)$/;
+/** 쇼핑몰 페이지 HTML → 이름. 상품은 twitter:title·og:title, 카테고리·게시판은 페이지 제목 h1(아이티켓 main_title·온코어 oc-pg-t) → 공통 창이 아닌 h2 → title. 사이트 공통 제목이면 빈 이름 */
 function nameOf_(kind, html) {
   let m;
   if (kind === 'goods') m = html.match(/name=["']twitter:title["'][^>]*content=["']([^"']+)/i) || html.match(/property=["']og:title["'][^>]*content=["']([^"']+)/i);
-  else m = html.match(/<h2[^>]*>\s*([^<]{1,60}?)\s*<\/h2>/i) || html.match(/<title>([^<]+)<\/title>/i);
+  else {
+    m = html.match(/<h1[^>]*>\s*([^<]{1,60}?)\s*<\/h1>/i);
+    if (!m) {
+      const re = /<h2[^>]*>\s*([^<]{1,60}?)\s*<\/h2>/gi;
+      let h;
+      while ((h = re.exec(html)) && NAME_NOT_TITLE_.test(decodeName_(h[1]))) { /* 공통 창 제목은 건너뛴다 */ }
+      m = h || html.match(/<title>([^<]+)<\/title>/i);
+    }
+  }
   const n = m ? decodeName_(m[1]) : '';
-  return /^(아이티켓|온코어) - /.test(n) ? '' : n;
+  return /^(아이티켓|온코어) - /.test(n) || NAME_NOT_TITLE_.test(n) ? '' : n;
 }
 
 /** 3시간마다: 두 사이트 수집본의 순위에 나온 번호 중 이름을 모르는 것을 쇼핑몰에서 읽어 저장한다 */
@@ -972,15 +1001,24 @@ function updateNames() {
     const names = all[site] = all[site] || {};
     Object.keys(NAME_PATH_).forEach((k) => (names[k] = names[k] || {}));
     const todo = [], seen = {};
-    Object.keys(store.months || {}).sort().reverse().forEach((m) => {
+    const want = (k, raw) => {
+      const id = raw != null ? String(raw) : '';
+      if (!id || seen[k + ':' + id]) return;
+      if (names[k][id] !== undefined && !NAME_NOT_TITLE_.test(names[k][id])) return;  // 잘못 읽어 둔 공통 창 제목은 다시 읽는다
+      seen[k + ':' + id] = true;
+      todo.push([k, id]);
+    };
+    const months = Object.keys(store.months || {}).sort().reverse();
+    // 조회수 순위 — 화면에 보이는 순위까지
+    months.forEach((m) => {
       Object.keys(NAME_PATH_).forEach((k) => {
-        ((store.months[m] || {})[k] || []).slice(0, NAMES.SHOW[k]).forEach((r) => {
-          const id = r && r.id != null ? String(r.id) : '';
-          if (!id || names[k][id] !== undefined || seen[k + ':' + id]) return;
-          seen[k + ':' + id] = true;
-          todo.push([k, id]);
-        });
+        ((store.months[m] || {})[k] || []).slice(0, NAMES.SHOW[k]).forEach((r) => want(k, r && r.id));
       });
+    });
+    // 전환 분석 '상품' 표 — 조회수 순위 밖 상품도 나오므로 따로 모은다 (이름이 없으면 화면에 '상품 #번호', 2026-12-03)
+    months.forEach((m) => {
+      const byGoods = (((store.months[m] || {}).conv) || {}).byGoods || {};
+      Object.keys(byGoods).forEach((cid) => (byGoods[cid] || []).forEach((r) => want('goods', r && r.k)));
     });
     const list = todo.slice(0, NAMES.MAX_NEW);
     let ok = 0, fail = 0;

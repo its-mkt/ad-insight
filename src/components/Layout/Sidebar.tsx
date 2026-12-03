@@ -5,7 +5,7 @@ import { SITE_ENABLED } from '../../utils/route';
 import { useAuth } from '../../context/AuthContext';
 import { isPermissionView, VIEW_PERMISSION } from '../../lib/permissions';
 import { Activity, AppWindow, ChartColumnIncreasing, ChartLine, ClipboardList, Database, DollarSign, FileText, LayoutGrid, MonitorSmartphone, Search, ShoppingCart, UserCog, type LucideIcon } from 'lucide-react';
-import { AppSidebar, NavItem as ItsNavItem, NavSection } from '@its-mkt/its-ui';
+import { AppSidebar, LiveStatus, NavItem as ItsNavItem, NavSection } from '@its-mkt/its-ui';
 import { useMembers } from '../../hooks/useMembers';
 import { Button } from '../common/Button';
 
@@ -84,7 +84,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     // 예전 analytics 대시보드 (GA4 방문·전환·페이지) — 화면 안 탭으로 종합 요약·전환 분석·페이지 · 상품·URL 분석을 고른다
     id: 'analytics',
-    label: '화면별 통계',
+    label: '유입 · 전환',
     icon: AppWindow,
   },
 ];
@@ -179,7 +179,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span className="upd-body">
                   <span>{updated || '취합본'} 수집</span>
                   {isSyncing ? (
-                    <span className="sync-pulse">동기화 중...</span>
+                    <LiveStatus>동기화 중...</LiveStatus>
                   ) : (
                     stale && (
                       <>

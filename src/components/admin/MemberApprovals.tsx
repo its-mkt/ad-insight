@@ -70,7 +70,7 @@ export const MemberApprovals: React.FC<MemberApprovalsProps> = ({ title = '가�
     <Card
       name="members"
       title={title}
-      subtitle={rows ? `승인 대기 ${pending}건 · 전체 ${rows.length}명${checkedAt ? ` · ${checkedAt} 기준` : ''}` : undefined}
+      subtitle={rows ? `(승인 대기 ${pending}건 · 전체 ${rows.length}명${checkedAt ? ` · ${checkedAt} 기준` : ''})` : undefined}
       tools={
         // 받는 동안 아이콘이 돌고 다시 누를 수 없다 — 끝나면 제목 줄의 '○○:○○ 기준'이 바뀐다
         <Button size="sm" icon={RefreshCw} className={refreshing ? 'is-spinning' : undefined} disabled={refreshing} aria-busy={refreshing} data-btn="members-refresh" onClick={() => void loadMembers()}>

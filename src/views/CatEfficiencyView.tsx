@@ -298,22 +298,6 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
         status={status}
       />
 
-      <PeriodNavSlot active={!!catFilter.cat1} onReset={() => catState.setCat1('')}>
-        <CategoryFilter filter={catFilter} />
-      </PeriodNavSlot>
-
-      {allPeriod && (
-        <ViewNote>
-          ※ {dotYm(cpaFrom)} 이후만 합산 (종합 요약 누적보다 적음)
-        </ViewNote>
-      )}
-
-      {yearTotal && curMonths[0] < cpaFrom && (
-        <ViewNote>
-          ※ {dotYm(cpaFrom)} 이전 CPA는 자료가 부족해 부정확할 수 있음
-        </ViewNote>
-      )}
-
       <KpiSection id="kpiCatEff">
         <KpiCard
           label="최다 집행 카테고리"
@@ -365,6 +349,22 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
         onSelectCategory={onSearchName && ((k: string) => onSearchName(categoryKeyScope(k)))}
         onSelectKeyword={onSearchName}
       />
+
+      <PeriodNavSlot active={!!catFilter.cat1} onReset={() => catState.setCat1('')}>
+        <CategoryFilter filter={catFilter} />
+      </PeriodNavSlot>
+
+      {allPeriod && (
+        <ViewNote>
+          ※ {dotYm(cpaFrom)} 이후만 합산 (종합 요약 누적보다 적음)
+        </ViewNote>
+      )}
+
+      {yearTotal && curMonths[0] < cpaFrom && (
+        <ViewNote>
+          ※ {dotYm(cpaFrom)} 이전 CPA는 자료가 부족해 부정확할 수 있음
+        </ViewNote>
+      )}
 
       <div className="grid">
         <Card

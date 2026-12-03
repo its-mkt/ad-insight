@@ -117,6 +117,8 @@ export interface Ga4DeviceMonth {
   conv: Partial<Record<Ga4ConvId, Partial<Record<DeviceKey, number>>>> | null;
   /** 기기 × 채널 전환 세션 — 수집 전 파일이면 null, 세지 않는 전환은 키가 없다 */
   convChannels: Partial<Record<Ga4ConvId, { device: DeviceKey; channel: string; s: number }[]>> | null;
+  /** 진행 중인 달만: 전월 1일~to 의 기기별 세션·전환 (전월 동기간 비교용, 수집기가 아직 넣지 않았거나 마감된 달이면 null) */
+  prevSame: { to: string; sessions: Partial<Record<DeviceKey, number>>; conv: Ga4DeviceMonth['conv'] } | null;
 }
 
 interface Ga4MonthFile {
@@ -127,17 +129,39 @@ interface Ga4MonthFile {
     byDevice?: Partial<Record<Ga4ConvId, { k: string; s: number }[]>>;
     byDeviceChannel?: Partial<Record<Ga4ConvId, { k: string; s: number }[]>>;
   };
+  prevSame?: { to?: string; devices?: { deviceCategory: string; sessions: number }[]; conv?: { byDevice?: Partial<Record<Ga4ConvId, { k: string; s: number }[]>> } } | null;
 }
 
 const CONV_IDS: Ga4ConvId[] = ['estimate', 'order'];
 
-function parseGa4(file: Ga4MonthFile): Ga4DeviceMonth {
-  const sessions: Partial<Record<DeviceKey, number>> = {};
-  (file.devices ?? []).forEach((r) => {
+/** 기기별 세션 줄 → 기기 키별 합 */
+function sessionsOf(rows: { deviceCategory: string; sessions: number }[]): Partial<Record<DeviceKey, number>> {
+  const out: Partial<Record<DeviceKey, number>> = {};
+  rows.forEach((r) => {
     const d = deviceKeyOf(r.deviceCategory);
-    sessions[d] = (sessions[d] ?? 0) + (Number(r.sessions) || 0);
+    out[d] = (out[d] ?? 0) + (Number(r.sessions) || 0);
   });
+  return out;
+}
+/** 전환 종류별 기기 전환 줄 → 전환 종류 · 기기 키별 합 (받은 전환 종류만) */
+function convOf(byDevice: NonNullable<Ga4MonthFile['conv']>['byDevice']): Ga4DeviceMonth['conv'] {
+  if (!byDevice) return null;
+  return Object.fromEntries(
+    CONV_IDS.filter((id) => byDevice[id]).map((id) => {
+      const out: Partial<Record<DeviceKey, number>> = {};
+      (byDevice[id] ?? []).forEach((r) => {
+        const d = deviceKeyOf(r.k);
+        out[d] = (out[d] ?? 0) + (Number(r.s) || 0);
+      });
+      return [id, out];
+    })
+  ) as Ga4DeviceMonth['conv'];
+}
+
+function parseGa4(file: Ga4MonthFile): Ga4DeviceMonth {
+  const sessions = sessionsOf(file.devices ?? []);
   const byDevice = file.conv?.byDevice;
+  const ps = file.prevSame;
   const byDeviceChannel = file.conv?.byDeviceChannel;
   // 'mobile | Paid Search' 처럼 기기와 채널을 ' | ' 로 이은 키
   const split = (k: string) => {
@@ -149,21 +173,11 @@ function parseGa4(file: Ga4MonthFile): Ga4DeviceMonth {
     channels: file.deviceChannels
       ? file.deviceChannels.map((r) => ({ device: deviceKeyOf(r.deviceCategory), channel: r.sessionDefaultChannelGroup, sessions: Number(r.sessions) || 0 }))
       : null,
-    conv: byDevice
-      ? (Object.fromEntries(
-          CONV_IDS.filter((id) => byDevice[id]).map((id) => {
-            const out: Partial<Record<DeviceKey, number>> = {};
-            (byDevice[id] ?? []).forEach((r) => {
-              const d = deviceKeyOf(r.k);
-              out[d] = (out[d] ?? 0) + (Number(r.s) || 0);
-            });
-            return [id, out];
-          })
-        ) as Ga4DeviceMonth['conv'])
-      : null,
+    conv: convOf(byDevice),
     convChannels: byDeviceChannel
       ? (Object.fromEntries(CONV_IDS.filter((id) => byDeviceChannel[id]).map((id) => [id, (byDeviceChannel[id] ?? []).map((r) => ({ ...split(r.k), s: Number(r.s) || 0 }))])) as Ga4DeviceMonth['convChannels'])
       : null,
+    prevSame: ps?.to && ps.devices ? { to: ps.to, sessions: sessionsOf(ps.devices), conv: convOf(ps.conv?.byDevice) } : null,
   };
 }
 

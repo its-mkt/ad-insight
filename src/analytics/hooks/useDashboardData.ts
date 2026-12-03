@@ -25,12 +25,15 @@ export function baseData(site: SiteId): DashboardPayload {
   };
 }
 
-/** 이름표 합치기 — 처음 값(config) 위에 웹앱이 새로 읽어 둔 이름을 덮는다. 빈 이름('')은 덮지 않는다 */
+// 수집기가 쇼핑몰 공통 창(장바구니·찜)이나 숨은 제목을 이름으로 잘못 읽어 둔 값 — 덮지 않는다 (수집기 NAME_NOT_TITLE_ 와 같은 목록)
+const NOT_A_NAME = /^(장바구니 담기|찜 리스트 담기|상품 목록|상품 리스트)$/;
+
+/** 이름표 합치기 — 처음 값(config) 위에 웹앱이 새로 읽어 둔 이름을 덮는다. 빈 이름('')·공통 창 제목은 덮지 않는다 */
 function mergeNames(base: NamesMap, fresh?: NamesMap | null): NamesMap {
   if (!fresh) return base;
   const out: NamesMap = {};
   for (const k of ['goods', 'categories', 'boards'] as const) {
-    const add = Object.fromEntries(Object.entries(fresh[k] || {}).filter(([, v]) => !!v));
+    const add = Object.fromEntries(Object.entries(fresh[k] || {}).filter(([, v]) => !!v && !NOT_A_NAME.test(v)));
     out[k] = { ...(base[k] || {}), ...add };
   }
   return out;

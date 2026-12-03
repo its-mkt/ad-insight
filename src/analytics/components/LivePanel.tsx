@@ -1,13 +1,45 @@
-import { useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp } from 'lucide-react';
-import { Button as ItsButton } from '@its-mkt/its-ui';
+import { createContext, useContext, type ComponentProps, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useLivePolling } from '../hooks/useLivePolling';
+import { TabButton } from '../../components/common/TabButton';
 import { agoText, computeOdometer, fmt } from '../utils/format';
 import { LivePanelSkeleton } from './LivePanelSkeleton';
 import { Muted } from '../../components/common/Muted';
 
-interface LivePanelProps {
-  liveUrl: string;
+/** 실시간 접속 값 — 화면(AnalyticsView)이 15초마다 받아 탭 이름의 숫자와 '실시간 접속' 탭 본문이 함께 쓴다 */
+export type LiveState = ReturnType<typeof useLivePolling>;
+export const LiveContext = createContext<LiveState | null>(null);
+
+/** 탭 이름 옆 숫자 — 받은 값이 있을 때만 (불러오는 중·연결 대기·일시정지는 숫자 없이) */
+const liveTabCount = (s: LiveState | null): number | undefined =>
+  s && s.live && !s.paused ? s.live.activeUsers : undefined;
+
+/**
+ * 실시간 값을 받아 아래에 나눠 준다. 값은 1초마다 바뀌므로(경과 시간) 받는 곳을 여기 하나로 모아
+ * 화면 전체가 아니라 탭 버튼·탭 본문만 다시 그리게 한다
+ */
+export function LiveProvider({ liveUrl, children }: { /** 실시간 수집 주소 (없으면 받지 않는다) */ liveUrl: string; children: ReactNode }) {
+  const state = useLivePolling(liveUrl);
+  return <LiveContext.Provider value={state}>{children}</LiveContext.Provider>;
+}
+
+/** '실시간 접속' 탭 버튼 — 이름 뒤에 '· 지금 접속 수' 를 글자로 (건수 배지 대신, 2026-12-03 사용자 요청) */
+export function LiveTabButton({ label, ...props }: Omit<ComponentProps<typeof TabButton>, 'count'>) {
+  const n = liveTabCount(useContext(LiveContext));
+  return (
+    <TabButton
+      {...props}
+      label={
+        n === undefined ? (
+          label
+        ) : (
+          <>
+            {label} · <span className="live-tab-num">{fmt(n)}</span>
+          </>
+        )
+      }
+    />
+  );
 }
 
 const DEVICE_LABELS: Record<string, string> = {
@@ -58,33 +90,14 @@ function LiveNotice({ title, msg, hint }: LiveNoticeProps) {
   );
 }
 
-export function LivePanel({ liveUrl }: LivePanelProps) {
-  const { live, err, paused, rollFrom, deltaInfo, nowMs } =
-    useLivePolling(liveUrl);
-  const [collapsed, setCollapsed] = useState(() => {
-    try {
-      const saved = localStorage.getItem('itket_live_collapsed');
-      return saved !== 'false';
-    } catch {
-      return true;
-    }
-  });
-
-  const toggleCollapsed = () => {
-    setCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('itket_live_collapsed', String(next));
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  };
-
-  if (!liveUrl) {
-    return <div id="liveBox" />;
-  }
+/**
+ * '실시간 접속' 탭 본문 (2026-12-03 — 탭 위 접힌 줄을 #analyticsTabs 의 탭으로 옮김).
+ * 지금 접속 수(최근 30분)·기기·지금 보는 페이지. 기간 선택과 상관없이 지금 기준이다
+ */
+export function LivePanel({ liveUrl }: { /** 실시간 수집 주소 — 없으면 아무것도 그리지 않는다 */ liveUrl: string }) {
+  const state = useContext(LiveContext);
+  if (!liveUrl || !state) return null;
+  const { live, err, paused, rollFrom, deltaInfo, nowMs } = state;
 
   if (paused) {
     return (
@@ -97,17 +110,8 @@ export function LivePanel({ liveUrl }: LivePanelProps) {
   }
 
   if (!live) {
-    if (err) {
-      return (
-        <LiveNotice title="실시간" msg="연결 대기 중…" />
-      );
-    }
-    return (
-      <LivePanelSkeleton
-        collapsed={collapsed}
-        toggle={<LiveToggle open={false} onClick={toggleCollapsed} />}
-      />
-    );
+    if (err) return <LiveNotice title="실시간" msg="연결 대기 중…" />;
+    return <LivePanelSkeleton />;
   }
 
   const dev = (live.devices || [])
@@ -124,27 +128,6 @@ export function LivePanel({ liveUrl }: LivePanelProps) {
   const showDelta = deltaInfo && deltaInfo.until > nowMs;
   const odoDigits =
     rollFrom != null ? computeOdometer(rollFrom, live.activeUsers) : null;
-
-  if (collapsed) {
-    return (
-      <div id="liveBox">
-        <div className="live live-collapsed" id="livePanel">
-          <div className="live-collapsed-content">
-            <span className={`dot${live.stale ? ' off' : ''}`} />
-            <span className="live-collapsed-label">실시간 접속</span>
-            <b className="live-collapsed-val">{fmt(live.activeUsers)}명</b>
-            {showDelta && (
-              <DeltaChip d={deltaInfo.d} />
-            )}
-            <span className="live-collapsed-sub">
-              ({dev || '집계 중'} · {agoText(ago)})
-            </span>
-          </div>
-          <LiveToggle open={false} onClick={toggleCollapsed} />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div id="liveBox">
@@ -185,11 +168,7 @@ export function LivePanel({ liveUrl }: LivePanelProps) {
         </div>
 
         <div className="live-pages" id="livePagesBox">
-          {/* 머리줄: 제목 … 접기 버튼 (접힌 줄의 '자세히 보기'와 같은 오른쪽 끝) */}
-          <div className="label live-head live-head-row">
-            <span>지금 보는 페이지</span>
-            <LiveToggle open onClick={toggleCollapsed} />
-          </div>
+          <div className="label live-head">지금 보는 페이지</div>
           <ul>
             {(live.pages || []).length > 0 ? (
               (live.pages || []).slice(0, 5).map((r, idx) => (
@@ -209,24 +188,5 @@ export function LivePanel({ liveUrl }: LivePanelProps) {
         </div>
       </section>
     </div>
-  );
-}
-
-/** 실시간 상자 펼치기/접기 버튼 — 접힌 줄 오른쪽 끝에서는 '자세히 보기', 펼친 상자에서는 '지금 보는 페이지' 머리줄 오른쪽 끝의 '접기' */
-function LiveToggle({ open, onClick }: { open: boolean; onClick: () => void }) {
-  const label = open ? '실시간 패널 접기' : '실시간 접속 현황 자세히 보기';
-  return (
-    <ItsButton
-      size="xs"
-      className="btn-live-toggle"
-      onClick={onClick}
-      aria-label={label}
-      aria-expanded={open}
-      title={label}
-      icon={open ? ChevronUp : ChevronDown}
-      iconPosition="end"
-    >
-      {open ? '접기' : '자세히 보기'}
-    </ItsButton>
   );
 }

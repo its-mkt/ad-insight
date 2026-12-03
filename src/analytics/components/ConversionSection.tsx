@@ -1,18 +1,19 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { LIST_LIMIT, ShowMoreButton } from '../../components/common/MoreButton';
+import { goodsNoOf, pageLabelOf, SHOP_PATH, siteHref } from '../utils/pageNames';
+import { SiteLinkTd, SiteLinkTh } from './SiteLink';
+import { WEEKDAY_LABELS as WD } from '../../utils/dayRange';
+import { ga4ChannelLabel, ga4SourceLabel } from '../../utils/ga4Source';
 import type {
   ConvByKey,
   ConversionDef,
-  GodomallQuotes,
-  GodomallSignups,
   MonthData,
   NamesMap,
 } from '../types/analytics';
 import { fmt, pct } from '../utils/format';
-import { CONV_BY, godoCount } from '../utils/metrics';
-import { quotePrevOf, quoteSourceText, SITE_QUOTES_SOURCE } from '../utils/siteQuotes';
+import { CONV_BY } from '../utils/metrics';
 import { CardHeader } from './CardHeader';
 import { Card } from './Card';
-import { KpiCardsGrid } from './KpiCardsGrid';
 import { ProgressBar } from './ProgressBar';
 import { SegmentedControl } from './SegmentedControl';
 import { TableFootnote } from '../../components/common/TableFootnote';
@@ -22,20 +23,14 @@ import { Muted } from '../../components/common/Muted';
 
 interface ConversionSectionProps {
   monthData: MonthData;
-  prevMonthData?: MonthData;
-  /** 비교 문구 — 진행 중인 달은 '전월 동기간'(prevMonthData 도 전월 같은 날짜까지), 아니면 '전월' */
-  cmpLabel?: string;
-  /** 진행 중인 달의 비교 마지막 날(일) — 회원 DB 가입 수도 전월 같은 날짜까지 센다. 마감된 달은 없음 */
-  cmpDay?: number | null;
-  /** 실건수(고도몰 DB)를 비교할 전월 — GA4 비교가 빠진 달이어도 실건수는 비교한다 */
-  prevKey?: string;
   names: NamesMap;
-  godoSignups?: GodomallSignups | null;
-  godoQuotes?: GodomallQuotes | null;
-  godoQuotesLoading?: boolean;
+  /** 견적이 여러 사이트·전화문의를 합치는 사이트(아이티켓)면 true — 표가 itket.com GA4 만이라는 각주를 붙인다 */
+  multiSiteNote?: boolean;
   convBy: ConvByKey;
   onChangeConvBy: (by: ConvByKey) => void;
   onOpenPage: (query: string) => void;
+  /** 쇼핑몰 주소 (예: https://itket.com) — 줄마다 '새 탭에서 페이지 열기' 아이콘 */
+  siteUrl?: string;
 }
 
 interface IntegratedRow {
@@ -45,6 +40,9 @@ interface IntegratedRow {
   convs: Record<string, number>;
   totalConv: number;
 }
+
+/** 표에 담는 최대 줄 — 처음엔 LIST_LIMIT(10)줄, '더보기'로 여기까지 (2026-12-03) */
+const ROW_CAP = 50;
 
 function getDefShortName(d: ConversionDef): string {
   if (d.id === 'estimate') return '견적 요청';
@@ -67,7 +65,7 @@ function buildConversionRows(
     for (const d of defs) {
       maps[d.id] = new Map((c.byMedium?.[d.id] || []).map((r) => [r.k, r.s]));
     }
-    return (monthData.sources || []).slice(0, 15).map((x) => {
+    return (monthData.sources || []).slice(0, ROW_CAP).map((x) => {
       const convs: Record<string, number> = {};
       let totalConv = 0;
       for (const d of defs) {
@@ -91,7 +89,7 @@ function buildConversionRows(
     for (const d of defs) {
       maps[d.id] = new Map((c.byChannel?.[d.id] || []).map((r) => [r.k, r.s]));
     }
-    return (monthData.channels || []).slice(0, 15).map((x) => {
+    return (monthData.channels || []).slice(0, ROW_CAP).map((x) => {
       const convs: Record<string, number> = {};
       let totalConv = 0;
       for (const d of defs) {
@@ -109,10 +107,28 @@ function buildConversionRows(
     });
   }
 
-  // 3. 이벤트 기반 집계 (랜딩, 상품, 캠페인)
+  // 3. 날짜 — 예전 GA4 요약 탭의 일별 추이를 합침 (2026-12-03). 세션·방문자는 GA4 일별 값, 전환은 전환 항목별 일별 세션(conv.daily). 날짜 순서 그대로 전부
+  if (convBy === 'byDate') {
+    const maps: Record<string, Map<string, number>> = {};
+    for (const d of defs) {
+      maps[d.id] = new Map((c.daily?.[d.id] || []).map((r) => [r.date, r.count]));
+    }
+    return monthData.daily.map((x) => {
+      const convs: Record<string, number> = {};
+      let totalConv = 0;
+      for (const d of defs) {
+        const s = maps[d.id]?.get(x.date) || 0;
+        convs[d.id] = s;
+        totalConv += s;
+      }
+      return { k: x.date, n: x.sessions, u: x.activeUsers, convs, totalConv };
+    });
+  }
+
+  // 4. 이벤트 기반 집계 (랜딩, 상품, 캠페인)
   const map = new Map<string, { k: string; n: number; convs: Record<string, number> }>();
   for (const d of defs) {
-    const rows = c[convBy]?.[d.id] || [];
+    const rows = c[convBy as 'byCampaign' | 'byLanding' | 'byGoods']?.[d.id] || [];
     for (const r of rows) {
       if (!map.has(r.k)) {
         map.set(r.k, { k: r.k, n: r.n, convs: {} });
@@ -137,7 +153,7 @@ function buildConversionRows(
   });
 
   merged.sort((a, b) => b.totalConv - a.totalConv || b.n - a.n);
-  return merged.slice(0, 15);
+  return merged.slice(0, ROW_CAP);
 }
 
 const FALLBACK_DEFS: ConversionDef[] = [
@@ -148,25 +164,28 @@ const FALLBACK_DEFS: ConversionDef[] = [
 
 export function ConversionSection({
   monthData,
-  prevMonthData,
-  cmpLabel = '전월',
-  cmpDay = null,
-  prevKey: prevK,
   names,
-  godoSignups,
-  godoQuotes,
-  godoQuotesLoading,
+  multiSiteNote = false,
   convBy,
   onChangeConvBy,
   onOpenPage,
+  siteUrl = '',
 }: ConversionSectionProps) {
   const c = monthData.conv;
   const defs = c?.defs || FALLBACK_DEFS;
-  const isSourceBased = convBy === 'byMedium' || convBy === 'byChannel';
+  // 세션 기준 줄(방문자 칸·막대는 세션) — 유입 매체·채널·날짜
+  const isSourceBased = convBy === 'byMedium' || convBy === 'byChannel' || convBy === 'byDate';
   const rows = useMemo(
     () => (c ? buildConversionRows(monthData, convBy, defs) : []),
     [monthData, convBy, defs, c],
   );
+
+  // 처음엔 10줄만 — 기준(유입 매체·채널…)이나 달을 바꾸면 다시 접는다. 날짜는 시간 순서라 접지 않는다
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [monthData.month, convBy]);
+  const foldable = convBy !== 'byDate';
+  const expanded = !foldable || open;
+  const shownRows = expanded ? rows : rows.slice(0, LIST_LIMIT);
 
   const mx = useMemo(
     () => Math.max(1, ...rows.map((r) => (isSourceBased ? r.n : r.totalConv))),
@@ -176,6 +195,15 @@ export function ConversionSection({
   const colHeader = CONV_BY.find((x) => x[0] === convBy)?.[1] || '';
 
   const renderRowName = (r: IntegratedRow) => {
+    // 유입 매체·채널은 화면 이름 + 흐린 원래 값 (구매 상세와 같은 이름, 2026-12-03)
+    if (convBy === 'byMedium' || convBy === 'byChannel') {
+      const label = convBy === 'byMedium' ? ga4SourceLabel(r.k) : ga4ChannelLabel(r.k);
+      return label === r.k ? r.k : (
+        <>
+          {label} <Muted>· {r.k}</Muted>
+        </>
+      );
+    }
     if (convBy === 'byCampaign') {
       const [camp, md] = r.k.split(' | ');
       return (
@@ -183,6 +211,21 @@ export function ConversionSection({
           {camp} <Muted>· {md || ''}</Muted>
         </>
       );
+    }
+    if (convBy === 'byDate') {
+      const w = new Date(`${r.k}T00:00:00`).getDay();
+      const label = `${+r.k.slice(5, 7)}/${+r.k.slice(8)} (${WD[w]})`;
+      // 주말은 흐리게 — 예전 일별 표와 같은 읽기 (평일·주말 차이가 크다)
+      return w === 0 || w === 6 ? <Muted>{label}</Muted> : label;
+    }
+    // 랜딩 페이지는 페이지 이름 + 흐린 경로 (인기 페이지 표와 같은 이름, utils/pageNames)
+    if (convBy === 'byLanding') {
+      const l = pageLabelOf(r.k, names);
+      return l.sub ? (
+        <>
+          {l.title} <Muted>· {l.sub}</Muted>
+        </>
+      ) : l.title;
     }
     if (convBy === 'byGoods') {
       const gName =
@@ -196,82 +239,20 @@ export function ConversionSection({
     return r.k;
   };
 
+  // 실제 쇼핑몰 페이지가 있는 기준(랜딩 페이지·상품)만 맨 끝 '바로가기' 칸을 둔다
+  const hasPage = convBy === 'byLanding' || convBy === 'byGoods';
+  const pageHref = (r: IntegratedRow) =>
+    siteHref(siteUrl, convBy === 'byGoods' ? SHOP_PATH.goods(r.k) : r.k);
+
   const getRowQuery = (r: IntegratedRow) =>
     convBy === 'byGoods'
       ? `goodsNo=${r.k}`
       : convBy === 'byLanding'
-        ? r.k
+        ? goodsNoOf(r.k) && r.k.startsWith('goods:') ? `goodsNo=${goodsNoOf(r.k)}` : r.k  // 상품 상세 랜딩 키 'goods:123' 은 상품번호로 조회
         : '';
 
   return (
     <>
-      <KpiCardsGrid
-        id="kpisConversion"
-        ariaLabel="전환 목표별 지표"
-        items={defs.map((d) => {
-          const t = c?.total?.[d.id] || { sessions: 0, users: 0 };
-          const isEstimate = d.id === 'estimate';
-          const isSignup = d.id === 'signup';
-
-          // 견적은 GA4 요약 탭·종합 요약과 같은 합산값·비교 기준 (진행 중인 달은 전월 동기간, 2026-12-02)
-          const godoEst = isEstimate ? godoQuotes?.monthly[monthData.month] ?? null : null;
-          const estCmp = isEstimate && godoEst != null ? quotePrevOf(godoQuotes, monthData.month, prevK ?? prevMonthData?.month) : null;
-          const prevGodoEst = estCmp ? estCmp.prev : null;
-
-          const godoSign = isSignup ? godoCount(godoSignups, monthData.month, null) : null;
-          const prevGodoSign = isSignup
-            ? godoCount(godoSignups, prevK ?? prevMonthData?.month, cmpDay)
-            : null;
-
-          const isLoading = !!godoQuotesLoading;
-          const actualCount = isEstimate ? godoEst : isSignup ? godoSign : null;
-          const prevActualCount = isEstimate ? prevGodoEst : isSignup ? prevGodoSign : null;
-
-          const cur = actualCount != null ? actualCount : t.sessions;
-          const pv =
-            actualCount != null
-              ? prevActualCount
-              : prevMonthData && prevMonthData.conv
-                ? (prevMonthData.conv.total[d.id] || {}).sessions
-                : null;
-
-          const name = getDefShortName(d);
-          // 실데이터(시트·회원 DB)가 있는 지표인데 연동이 실패하면 GA4 완료화면 세션으로 대신하고 아래 줄에 기준을 적는다
-          // 실데이터가 연동되는 사이트(아이티켓)에서 그 연동이 실패했을 때만 '대체값'이다 — 온코어 가입은 원래 GA4 기준
-          const fallback = actualCount == null && (isEstimate || (isSignup && godoSignups != null));
-          // 모든 카드에 아래 줄: GA4 전환율(완료 화면을 본 세션 ÷ 전체 세션). 견적은 그 GA4 완료 세션 수도 함께 (카테고리는 견적 상세에 있어 뺐다, 2026-12-02)
-          const rate: [string, string] = ['전환율', pct(t.sessions, monthData.total.sessions)];
-          const detail: Array<[string, string | number]> =
-            isEstimate && !fallback
-              ? [['GA4 완료', t.sessions], rate]
-              : fallback
-                ? [['기준', 'GA4 완료화면'], rate]
-                : [rate];
-
-          return {
-            label: `${+monthData.month.slice(5)}월 ${name}${monthData.partial ? ' (진행 중)' : ''}`,
-            value: cur,
-            unit: '건',
-            loading: isLoading,
-            cur,
-            prev: pv ?? null,
-            cmpLabel: estCmp?.cmpLabel ?? cmpLabel,
-            detail,
-            title: `${actualCount != null
-              ? (isEstimate ? (godoQuotes?.source === SITE_QUOTES_SOURCE ? `${SITE_QUOTES_SOURCE} (종합 요약과 같은 값)` : quoteSourceText(godoQuotes)) :'고도몰 회원 DB 가입일 기준')
-              : 'GA4 완료화면을 본 세션 기준'} · 전환율은 GA4 완료화면을 본 세션 ÷ 전체 세션`,
-          };
-        })}
-      />
-
-      {/* 실데이터(시트·회원 DB) 안내 — 아이티켓만 연동돼 있어 온코어에서는 두지 않는다 */}
-      {(godoQuotes || godoSignups) && (
-      <p className="conv-note">
-        견적 요청은 {godoQuotes?.source === SITE_QUOTES_SOURCE ? `종합 요약과 같은 ${SITE_QUOTES_SOURCE} 건수` : `${quoteSourceText(godoQuotes)} 건수`}, 회원가입은 고도몰 회원 DB(가입일) 기준입니다.
-        아래 유입 경로별 표와 "GA4 완료"·전환율은 GA4 를 수집하는 itket.com 만의 완료화면 세션입니다 (zbyhp·cadkorea·전화문의는 GA4 수집 없음).
-      </p>
-      )}
-
       <Card
         className="card-conversion"
         id="sectionConversion"
@@ -294,7 +275,7 @@ export function ConversionSection({
           isEmpty={rows.length === 0}
           empty={
             !c
-              ? '이 달은 GA4 유입 경로별 세션 전환 수집(2026년 8월 도입) 이전 기간입니다. 상단 고도몰 DB 실접수 건수를 참고해 주세요.'
+              ? '이 달은 GA4 유입 경로별 세션 전환 수집(2026년 8월 도입) 이전 기간입니다.'
               : '이 기준으로 집계된 전환이 없습니다.'
           }
           emptyStyle={{ padding: '2.5rem 1rem', textAlign: 'center' }}
@@ -316,10 +297,11 @@ export function ConversionSection({
                 ))}
                 <th className="num th-stat th-conv-total">전체 전환</th>
                 <th className="num th-stat th-rate">전환율</th>
+                {hasPage && <SiteLinkTh />}
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
+              {shownRows.map((r) => {
                 const q = getRowQuery(r);
                 const barVal = isSourceBased ? r.n : r.totalConv;
                 return (
@@ -366,17 +348,29 @@ export function ConversionSection({
                         <span className="rate-zero">0.0%</span>
                       )}
                     </NumTd>
+                    {hasPage && <SiteLinkTd href={pageHref(r)} />}
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </TableWrap>
+        {foldable && (
+          <ShowMoreButton
+            noun={colHeader}
+            total={rows.length}
+            expanded={expanded}
+            onToggle={() => setOpen((v) => !v)}
+            dataBtn="analytics-conversion-more"
+          />
+        )}
 
         <TableFootnote unit="세션·%">
           <span>
             <b>전환</b> 목표 화면 도달 세션(견적·가입·주문) ·{' '}
             <b>전환율</b> 전환 세션 ÷ 전체 세션 · <b>랜딩·상품</b> 첫 진입 기준
+            {multiSiteNote ? ' · GA4 를 수집하는 itket.com 만 (zbyhp·cadkorea·전화문의 제외)' : ''}
+            {convBy === 'byDate' ? ' · 날짜별은 그날 GA4 일별 값 (오늘은 집계 중)' : ''}
             {clickable ? ' · 행 클릭 시 상세 분석 이동' : ''}
           </span>
         </TableFootnote>

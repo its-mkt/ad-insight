@@ -24,13 +24,15 @@
 |---|---|
 | 앱 전체 틀 (헤더·사이드바·휴대폰 서랍) | its-ui `AppShell` + `Layout/Header`(`AppHeader`)·`Layout/Sidebar`(`AppSidebar`·`NavSection`·`NavItem`) — 서랍 열기·닫기·스크롤 잠금은 `AppShell` 이 맡는다 |
 | 화면 바깥 틀 (`view on`) | `View` (`name`, `title`) |
-| 화면 제목·설명 | `ViewHeader`, 출처 줄 `SecSrc` |
+| 화면 제목·설명 | `ViewHeader` (its-ui `Heading accent` 변환기), 출처 줄 `SecSrc` |
+| "지금 진행 중" 상태 줄 (동기화 중·승인 자동 확인 중) | its-ui `LiveStatus` (가운데 홀로 놓이면 `pill`) |
 | 화면 위 "※ 기준·집계 방식" 안내 | `ViewNote` |
-| 박스 + 제목(+보조 제목) | `Card` (`name`, `title`, `subtitle`, `tableWrap`, 제목 줄 오른쪽 끝 도구 `tools`) |
+| 박스 + 제목(+보조 제목) | `Card` (`name`, `title`, `subtitle`, `tableWrap`, 제목 줄 오른쪽 끝 도구 `tools`) — 부제는 괄호 안에 `(2026년 12월 · 13건)` 처럼 기간 먼저, 항목은 ` · ` 로 잇는다 (2026-12-03 전 화면 통일) |
 | KPI 카드 / 묶음 / 데이터 없음 | `KpiCard`, `KpiSection`, `KpiPlaceholder` |
 | 증감(▲▼) 표시 | `DeltaSpan` (비중처럼 %p 차이는 `points`), 카드는 `KpiCard` |
-| 막대 목록(카테고리·유입 경로) 증감 칸 | `BarDelta` |
+| 순위형 가로 막대 목록 (유입 경로·카테고리 소진) | `SourceBarChart`·`CategoryBarChart` (`charts/`, its-ui `RankBars` 변환기 — 증감 칸·막대·이름 버튼은 RankBars 가 그림) |
 | 견적 접수처 판별·KPI 접수처 건수 / CTR 표기 | `originOf`·`originGroupCounts` (`utils/quoteOrigin`), `ctrText` (`utils/format`) |
+| GA4 유입 매체(`google / cpc`)·채널(`Paid Search`) 화면 이름 | `ga4SourceLabel`·`ga4ChannelLabel` (`utils/ga4Source`) — 화면 이름 + 흐린 원래 값, 같은 이름이 돼도 줄은 합치지 않는다 |
 | 광고 유입 견적 판별 (유입 경로 네이버(광고)·구글(광고)) / 기록 시작 달 | `isAdQuoteSource`·`adQuoteFirstMonth` (`utils/quoteOrigin`) — 견적당 광고비는 기록 시작 달 전의 광고비도 뺀다 |
 | KPI 큰 값 + 작고 흐린 보조 값 / 견적·판매 함께 | `KpiSubValue`, `QuoteSalesValue` (`charts/KpiCard`, 판매 건수는 `salesInMonths`·`salesInRange`) |
 | KPI 보조 줄 "이름 값 \| 이름 값" / CPA 의 "광고비 \| 견적" | `KpiDetailItems`, `KpiSpendQuoteDetail` (`charts/KpiCard`) |
@@ -44,6 +46,7 @@
 | 카드 제목 줄의 그래프/표 탭 (표만 있던 카드에 그래프 보기 더하기) | `CardChartTableTabs` (`common/SegmentedControl`, Card 의 `tools`) |
 | 줄마다 계열 비교 막대 — 비중(100% 누적)·지표 비교(나란히) | `RowBarsChart` (`charts/RowBarsChart`, `mode` share·compare, 미리보기 실제 비중은 `valuesHidden`) |
 | 입력칸 / 필터 초기화 버튼 | `TextInput`, `FilterReset` |
+| 표 위 필터 한 줄 (검색칸 + 회사·부서·등급 드롭다운 + 초기화) | `FilterBar` (`common/FilterBar`, 검색칸은 `TextInput className="filter-bar-search"`) — 계정 관리 직원 표·이용 현황 계정별·부서별 |
 | 1차·2차 카테고리 필터 | `CategoryFilter` + `useCategoryFilterState`·`buildCategoryFilter`·`matchesCategory` — 자체 필터를 쓰는 표도 이용 현황 기록은 `useTrackCategoryFilter(cat1, cat2)` |
 | 마우스를 올리면 뜨는 설명 (요소 감싸기) | `Tooltip` (`common/Tooltip`, 표 머리글은 `Th` 의 `tip`) |
 | 더보기·접기 | `MoreButton`, `ShowMoreButton` |
@@ -66,17 +69,23 @@
 | 표 줄 끝 설정(톱니) 버튼 + 할 일 메뉴 (승인·해제·삭제 등, 위험 항목은 두 번 눌러 실행) | `ActionMenu` (`items`, `ariaLabel`, `icon`, `align`, 항목 `danger`·`confirmLabel`) — 줄마다 버튼을 늘어놓지 않는다 |
 | 알림 박스 | `Notice` |
 | 화면 하나가 그리다 오류 나도 앱 전체가 흰 화면이 되지 않게 | `ErrorBoundary` (`common/ErrorBoundary`, `resetKey` 가 바뀌면 다시 그림, App 이 화면 영역을 이미 감싸 둠) |
-| KPI 아래 자동 인사이트(요약·확대·축소 추천) | `InsightPanel` (`name`, `items`, `basis`, `foot`, Claude 분석은 `aiPage`, 함께 보낼 화면 수치는 `aiData`, 끝난 기간은 `aiClosed`(`isClosedAiPeriod`)(`utils/aiFacts`, 고객 정보·담당자 이름 금지) — 서버 함수 `supabase/functions/ai-insight`) — 문장은 `utils/insights` (`summaryInsight`·`categoryInsights`·`keywordInsights`·`mediaInsights`·`quoteInsights`·화면별 통계 GA4 `gaInsights`), 화면에서 문장을 직접 만들지 않는다 |
+| KPI 아래 자동 인사이트(요약·확대·축소 추천) | `InsightPanel` (`name`, `items`, `basis`, `foot`, Claude 분석은 `aiPage`, 함께 보낼 화면 수치는 `aiData`, 끝난 기간은 `aiClosed`(`isClosedAiPeriod`)(`utils/aiFacts`, 고객 정보·담당자 이름 금지) — 서버 함수 `supabase/functions/ai-insight`) — 문장은 `utils/insights` (`summaryInsight`·`categoryInsights`·`keywordInsights`·`mediaInsights`·`quoteInsights`·유입 · 전환 화면 GA4 `gaInsights`), 화면에서 문장을 직접 만들지 않는다 |
 | 저장·승인 등 결과 알림 (헤더 아래 가운데, 성공은 3초 뒤 자동 닫힘) | `showToast(message, tone)` (`common/Toast`, 자리는 App 의 `ToastHost`) — 계속 보여야 하는 경고는 `Notice` |
 | 화면 위에 띄우는 창 (흐린 바탕·닫기·Esc) | `Modal` (`open`, `onClose`, `labelledBy`, `className`) — 로그인 창·내 계정 설정 |
 | 실행 전에 한 번 더 묻는 창 (되돌리기·등급 바꾸기 등) | `ConfirmDialog` (`common/ConfirmDialog`, `title`·`description`·`confirmLabel`·`danger`, `onConfirm` 이 Promise 면 끝날 때까지 기다림) — 브라우저 `confirm()` 을 쓰지 않는다 |
 | 헤더 검색창 | `Layout/SearchDialog` (its-ui `SearchDialog`·`SearchGroup`·`SearchItem`·`SearchItemAction`·`SearchMore`), 단축키는 `useSearchHotkey` |
 | 프로필 사진 동그라미 (사진 없으면 이니셜) | `Avatar` (`src`, `name`, `size` sm·lg·xl, `as`) — 원 모양 스타일은 `mixins.avatar-circle` |
 | 표 하단 출처·단위 | `TableFootnote` |
-| 엑셀 내보내기 창 (기간 방식 + 시트 체크 + 내려받기) | `ExportDialog` (`common/ExportDialog`, `periodModes`·`sheets`·`defaultSheets`·`onExport`) — 광고 인사이트 전체(화면별 통계 GA4 시트 포함)는 헤더 버튼 하나 → `Layout/AdExportDialog` (시트는 `utils/adExport`, GA4 시트는 `analytics/utils/exportExcel` 의 `buildGaSheets`, 화면과 같은 계산·고객 정보 없음, 시트 묶음 구분선은 `group`, 같은 값을 단위만 달리 나눈 시트는 `row` 로 한 줄에 합쳐 단위 단추로 고름) — 화면마다 내보내기 버튼을 따로 두지 않는다. xlsx 파일 쓰기는 `downloadXlsx` (`utils/xlsx`, 라이브러리는 누를 때만 받음). PDF 요약 보고서는 같은 창의 `onExportPdf` → `exportAdPdf` (`utils/adExport`, 엑셀과 같은 시트에서 상위 줄 + KPI·`utils/insights` 문장), PDF 그리기는 `downloadPdfReport` (`utils/pdfReport`, jsPDF·한글 글꼴은 누를 때만 받음) |
+| 이름 · 값 두 칸 안내 표 (연결 정보·갱신 주기) | `KeyValueTable` (`items` [이름, 값][], `table.kv`) — 짧은 코드·주소는 its-ui `Code`, 복사는 `CopyButton` |
+| 엑셀 내보내기 창 (기간 방식 + 시트 체크 + 내려받기) | `ExportDialog` (`common/ExportDialog`, `periodModes`·`sheets`·`defaultSheets`·`onExport`) — 광고 인사이트 전체(유입 · 전환 GA4 시트 포함)는 헤더 버튼 하나 → `Layout/AdExportDialog` (시트는 `utils/adExport`, GA4 시트는 `analytics/utils/exportExcel` 의 `buildGaSheets`, 화면과 같은 계산·고객 정보 없음, 시트 묶음 구분선은 `group`, 같은 값을 단위만 달리 나눈 시트는 `row` 로 한 줄에 합쳐 단위 단추로 고름) — 화면마다 내보내기 버튼을 따로 두지 않는다. xlsx 파일 쓰기는 `downloadXlsx` (`utils/xlsx`, 라이브러리는 누를 때만 받음). PDF 보고서는 같은 창의 `onExportPdf` → `buildAdReport` (`utils/adReport`, 결론 → 근거 → 제안 순서로 숫자를 골라 둠, 문장은 `utils/insights` + Claude `ai-insight`) → 문서 화면 `report/AdReport` (인쇄용 A4, `styles/_report.scss`, 'PDF로 저장' 은 브라우저 인쇄) — 엑셀 시트를 표로 옮겨 붙이지 않는다 |
 | 드롭다운·월 선택·페이지 | `Dropdown`, `MonthPicker`, `PeriodNav`, `Pagination` |
 | 일 선택·기간 선택 달력 | `DatePicker` (`PeriodNav` 의 `onSelectDayRange` 로 연결) |
-| 화면별 통계(GA4 방문·전환·페이지) 화면 | `views/AnalyticsView` + `src/analytics/` (예전 analytics 대시보드, 2026-12-02 합침 — 스타일은 `.view-analytics` 안에만, 탭 주소 `?tab=`는 `analytics/utils/route`·`analyticsHref`). 수집기는 `collectors/analytics/`. `src/analytics/components` 의 부품은 다른 화면에 끌어 쓰지 말고, 고칠 때 `common/` 것으로 바꿔 간다 |
+| 유입 · 전환 화면(GA4 방문·전환·페이지) 화면 | `views/AnalyticsView` + `src/analytics/` (예전 analytics 대시보드, 2026-12-02 합침 — 스타일은 `.view-analytics` 안에만, 탭 주소 `?tab=`는 `analytics/utils/route`·`analyticsHref`). 수집기는 `collectors/analytics/`. 탭은 전환 분석(첫 탭, 일별 추이는 보기 단추 '날짜')·페이지 · 상품·실시간 접속 — GA4 요약 탭은 2026-12-03 없앰. 실시간 접속은 `#analyticsTabs` 의 '실시간 접속 · nn' 탭(`?tab=live`) — 값 받기는 `LiveProvider`, 탭 버튼 `LiveTabButton`, 본문 `LivePanel` (`analytics/components/LivePanel`). 일별·월별 막대 차트는 its-ui `BarSeriesChart` (`analytics/components/BarChart` 변환기). `src/analytics/components` 의 부품은 다른 화면에 끌어 쓰지 말고, 고칠 때 `common/` 것으로 바꿔 간다 |
+
+### 화면 배치 순서 (2026-12-03 사용자 지시, 예외 없음)
+- KPI 묶음(`KpiSection`)은 **반드시 화면 머리말(`ViewHeader`, `.its-heading-text`) 바로 아래**에 둔다. 기준 안내(`ViewNote`)·탭·필터·실시간 접속 등은 모두 KPI 아래
+- AI 요약(`InsightPanel`)이 있는 화면은 **반드시 KPI 바로 아래**에 둔다 (2026-12-03, 예외 없음) — 순서는 머리말 → KPI → AI 요약 → 나머지
+- 유입 · 전환 화면처럼 KPI 가 탭 본문 안에서 그려지는 화면은 머리말 아래 자리(`analytics/components/KpiSlot`)로 옮겨 그린다 (KPI 와 AI 요약은 한 `InKpiSlot` 으로 함께 감싼다)
 
 ### 표 열 너비
 - 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-source`(유입 경로) · `--col-duration`(체류시간)

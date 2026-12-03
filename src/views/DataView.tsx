@@ -10,11 +10,15 @@ import { ViewHeader } from '../components/common/ViewHeader';
 import { DataAuditTable } from '../components/data/DataAuditTable';
 import { DataSourceTable } from '../components/data/DataSourceTable';
 import { CategoryMappingSection } from '../components/data/CategoryMappingSection';
-import { ArrowUpRight } from 'lucide-react';
+import { Code, CopyButton, icons } from '@its-mkt/its-ui';
 import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCard';
 import { Card } from '../components/common/Card';
 import { ExtLink } from '../components/common/ExtLink';
 import { Muted } from '../components/common/Muted';
+import { KeyValueTable } from '../components/common/KeyValueTable';
+import { SkelKpi } from '../components/common/SkeletonView';
+import { ViewNote } from '../components/common/Note';
+import { ymLabel } from '../utils/allPeriod';
 
 interface DataViewProps {
   data: DashboardData;
@@ -52,7 +56,8 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
   const sourceRows: {
     media: string;
     variant: 'g' | 'n' | 'm' | 'it' | 'etc';
-    titleSuffix: string;
+    /** 소스 이름 (한국어 매체 이름 + 종류) */
+    title: string;
     desc: string;
     method: string;
     liveSummary: string;
@@ -62,7 +67,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
     {
       media: 'Naver',
       variant: 'n',
-      titleSuffix: '검색광고 SA',
+      title: '네이버 검색광고 SA',
       desc: '비용·노출·클릭·전환, 키워드 입찰가, 확장소재',
       method: '검색광고 API → 시트 1시간 자동 적재',
       liveSummary: `월별 ${fmt(naverSaRows.length)}행 · 키워드 ${fmt(naverKws.length)}개 · 소재 ${fmt(data.ads.filter((a) => a.media === 'Naver').length)}개`,
@@ -71,8 +76,8 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
     {
       media: '견적',
       variant: 'it',
-      titleSuffix: '아이티켓 · zbyhp · cadkorea · 전화문의',
-      desc: '견적 일시·카테고리·유입 매체',
+      title: '견적 접수',
+      desc: '아이티켓·zbyhp·cadkorea·전화문의 — 견적 일시·카테고리·유입 경로',
       method: '쇼핑몰(고도몰5) 견적 접수 즉시 웹훅·시트 자동 적재',
       liveSummary: `원장 ${fmt(totalQuotesCount)}건 · 월별 요약 ${fmt(data.quotes.length)}행`,
       ...withDelay('quote', totalQuotesCount > 0 ? '정상 연동' : '수집 대기', totalQuotesCount > 0 ? 'ok' : 'chk'),
@@ -80,7 +85,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
     {
       media: 'Naver',
       variant: 'n',
-      titleSuffix: '스마트스토어',
+      title: '네이버 스마트스토어',
       desc: '쇼핑검색 캠페인 · 수수료·프로모션비',
       method: '검색광고 쇼핑검색 + 커머스 API 자동 적재',
       liveSummary: `쇼핑검색 ${fmt(storeSpendRows.length)}행 (${fmt(sumBy(storeSpendRows, (r) => r.cost))}원)${storeManualRows.length ? ` · 정산 ${storeManualRows.length}행` : ''}`,
@@ -90,7 +95,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
     {
       media: 'MDF',
       variant: 'etc',
-      titleSuffix: '광고비 지원금',
+      title: 'MDF 광고비 지원금',
       desc: '제조사(HPE 등) 협약 지원금 캠페인',
       method: '네이버·구글 검색광고 API → MDF 캠페인 자동 집계',
       liveSummary: `MDF 캠페인 ${fmt(mdfSpendRows.length)}행 (${fmt(sumBy(mdfSpendRows, (r) => r.cost))}원)${mdfManualRows.length ? ` · 수동 ${mdfManualRows.length}행` : ''}`,
@@ -100,7 +105,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
     {
       media: 'Google',
       variant: 'g',
-      titleSuffix: 'SA·DA',
+      title: '구글 검색·디스플레이 (SA·DA)',
       desc: '비용·노출·클릭·전환, 키워드 입찰가, 소재',
       method: 'Google Ads Script → 시트 1시간 자동 적재',
       liveSummary:
@@ -112,7 +117,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
     {
       media: 'Naver',
       variant: 'n',
-      titleSuffix: '디스플레이 DA (GFA)',
+      title: '네이버 디스플레이 DA (GFA)',
       desc: '성과형 디스플레이 배너 비용·노출·클릭·전환',
       method: 'GFA 리포트 이메일/스케줄러 → 시트 자동 동기화',
       liveSummary:
@@ -125,7 +130,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
     {
       media: 'Meta',
       variant: 'm',
-      titleSuffix: '광고비',
+      title: '메타 광고비',
       desc: 'Facebook · Instagram 스폰서드 광고',
       method: '시트 manual 탭 한 줄 입력 (연 1회 내외)',
       liveSummary:
@@ -145,48 +150,48 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
   return (
     <View name="data" title="데이터 연결">
       <ViewHeader
-        title="데이터 연결 및 동기화"
-        description="매체 API 및 견적 웹훅 수집 현황과 실시간 통계 무결성 검증"
+        title="데이터 연결"
+        description="매체 API·견적 웹훅 수집 현황과 화면 통계 무결성 검증"
         status={status}
       />
 
       {/* 한눈에 보는 연결 상태 — 연동 · 소스 · 검증 · 적재량 */}
       <KpiSection id="kpiData">
+        {loading ? (
+          Array.from({ length: 4 }, (_, i) => <SkelKpi key={i} />)
+        ) : (
+        <>
         <KpiCard
           label="연동 상태"
           value={live ? '정상 연동' : status === 'error' ? '동기화 지연' : '연결 중'}
-          sub={
-            data.updated
-              ? `마지막 수집 ${data.updated}`
-              : loading
-                ? '데이터를 받는 중'
-                : '데이터 동기화 대기 중'
-          }
+          sub={data.updated ? `마지막 수집 ${data.updated}` : '데이터 동기화 대기 중'}
           detail="1시간 주기 자동 동기화"
         />
         <KpiCard
           label="수집 소스"
-          value={loading ? '–' : `${okSources} / ${autoSources}개 정상`}
+          value={`${okSources} / ${autoSources}개 정상`}
           sub="API·웹훅 자동 수집 소스 기준"
-          detail={
-            loading ? null : (
-              <KpiDetailItems items={[['자동', autoSources], ['수동', sourceRows.length - autoSources], ['점검 필요', autoSources - okSources]]} />
-            )
-          }
+          detail={<KpiDetailItems items={[['자동', autoSources], ['수동', sourceRows.length - autoSources], ['점검 필요', autoSources - okSources]]} />}
         />
         <KpiCard
           label="무결성 검증"
-          value={loading ? '–' : `${audit.passedCount} / ${audit.totalCount}항목 통과`}
-          sub={loading ? undefined : audit.passedCount === audit.totalCount ? '모든 항목 통과' : '확인이 필요한 항목이 있습니다'}
+          value={`${audit.passedCount} / ${audit.totalCount}항목 통과`}
+          sub={audit.passedCount === audit.totalCount ? '모든 항목 통과' : '확인이 필요한 항목이 있습니다'}
           detail="실시간 데이터 대조"
         />
         <KpiCard
           label="적재 데이터"
-          value={loading ? '–' : `견적 ${fmt(totalQuotesCount)}건`}
-          sub={loading ? undefined : `광고비 ${fmt(data.spend.length)}행 · 키워드 ${fmt(data.keywords.length)}개 · 소재 ${fmt(data.ads.length)}개`}
-          detail={loading ? null : `월별 견적 요약 ${fmt(data.quotes.length)}행`}
+          value={`견적 ${fmt(totalQuotesCount)}건`}
+          sub={`광고비 ${fmt(data.spend.length)}행 · 키워드 ${fmt(data.keywords.length)}개 · 소재 ${fmt(data.ads.length)}개`}
+          detail={`월별 견적 요약 ${fmt(data.quotes.length)}행`}
         />
+        </>
+        )}
       </KpiSection>
+
+      <ViewNote>
+        ※ 1시간마다 자동 동기화 · 무결성 검증은 동기화 때마다 실행 · 카테고리 매칭은 {ymLabel(audit.curMonth)} 기준 · 메타 광고비는 시트에 직접 입력
+      </ViewNote>
 
       {/* 데이터 소스별 실시간 수집 현황 */}
       <DataSourceTable sourceRows={sourceRows} loading={loading} />
@@ -198,53 +203,37 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
       <CategoryMappingSection audit={audit} loading={loading} />
 
       <Card name="connection" id="data-connection" title="연결 정보">
-          <table className="kv">
-            <tbody>
-              <tr>
-                <th>취합 스프레드시트</th>
-                <td>
-                  <ExtLink href={EXTERNAL_LINKS.masterSheet} className="link-acc">
-                    광고비·전환·견적 취합 시트 (1mxrTeh7bo...)
-                    <ArrowUpRight size="0.75rem" aria-hidden="true" />
-                  </ExtLink>
-                </td>
-              </tr>
-              <tr>
-                <th>Apps Script 웹앱</th>
-                <td>
-                  <code id="dataViewUrl" className="url-code">
+          <KeyValueTable
+            items={[
+              [
+                '취합 스프레드시트',
+                <ExtLink href={EXTERNAL_LINKS.masterSheet} className="link-acc">
+                  광고비·전환·견적 취합 시트 (1mxrTeh7bo...)
+                  <icons.goTo size="0.75rem" aria-hidden="true" />
+                </ExtLink>,
+              ],
+              [
+                'Apps Script 웹앱',
+                <span className="url-row">
+                  <Code id="dataViewUrl" className="url-code">
                     {cfg.url || DEFAULT_URL}
-                  </code>
-                </td>
-              </tr>
-              </tbody>
-          </table>
+                  </Code>
+                  <CopyButton value={cfg.url || DEFAULT_URL} size="sm" aria-label="웹앱 주소 복사" toast="웹앱 주소를 복사했습니다" data-btn="copy-webapp-url" />
+                </span>,
+              ],
+            ]}
+          />
       </Card>
 
       <div className="grid">
           <Card name="refresh" id="refresh-policy" title="갱신 주기">
-            <table className="kv">
-              <tbody>
-                <tr>
-                  <th>매일 08:00</th>
-                  <td>
-                    전일 확정 수치 수집 <Muted>(기본)</Muted>
-                  </td>
-                </tr>
-                <tr>
-                  <th>1시간마다</th>
-                  <td>
-                    당일 비용·클릭 <Muted>— 잠정치로 표시</Muted>
-                  </td>
-                </tr>
-                <tr>
-                  <th>매월 초</th>
-                  <td>
-                    전월 재수집 <Muted>— 매체 사후 보정 반영</Muted>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <KeyValueTable
+              items={[
+                ['매일 08:00', <>전일 확정 수치 수집 <Muted>(기본)</Muted></>],
+                ['1시간마다', <>당일 비용·클릭 <Muted>— 잠정치로 표시</Muted></>],
+                ['매월 초', <>전월 재수집 <Muted>— 매체 사후 보정 반영</Muted></>],
+              ]}
+            />
           </Card>
           <Card name="security" className="warn" id="security-policy" title="보안 정책">
             <ul>

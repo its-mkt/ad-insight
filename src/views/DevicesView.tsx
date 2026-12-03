@@ -37,6 +37,7 @@ import { GODOMALL_ORDER_LINES, GODOMALL_ORDERS, lineInCutoff } from '../data/god
 import { usePreviewMode } from '../context/PreviewModeContext';
 import { previewRealDevices } from '../data/previewPayload';
 import { monthsUpTo, sameMonthsLastYear } from '../utils/allPeriod';
+import { toDayKey } from '../utils/dayRange';
 import { ctrText, fmt, isOpenPeriod, mLabel, prevM, sumBy, THIS_M, ym } from '../utils/format';
 
 interface DevicesViewProps {
@@ -112,22 +113,30 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
 
   const periodLabel = allPeriod ? '전체 기간' : yearTotal ? `${yr}년` : mLabel(selectedMonth);
   const partial = scope.includes(THIS_M);
-  // GA4 기기별 값은 달 합계로만 받아 진행 중인 달을 전월·작년 같은 날짜로 자를 수 없다 — 진행 중인 달이 들면 달 전체와 비교하지 않는다
-  // (늘 하락으로 보이던 것, 2026-12-03 사용자 결정: 진행 중인 기간은 동기간 비교, 자를 수 없으면 비교하지 않음)
-  const cmpLabel = allPeriod || partial ? undefined : yearTotal ? '전년 동기' : '전월';
   // 달 합계로만 받는 값(GA4·구글 기기별 광고)은 진행 중인 달에 오늘 값이 섞여 있다 — 마지막 날이 있으면(비로그인) 그 달은 빼고 마감 후 반영으로 둔다
   const liveHidden = !!cutoffDay && partial;
   const g = useMemo(() => {
     const all = ga4 ?? {};
     return cutoffDay ? Object.fromEntries(Object.entries(all).filter(([mo]) => mo !== THIS_M)) : all;
   }, [ga4, cutoffDay]);
+  // 비교 기준 — 마감된 달은 전월 전체, 진행 중인 달 하나는 전월 동기간 (2026-12-03 사용자 요청: 당월만 증감이 없던 것).
+  // GA4 기기 값은 달 합계라 수집기가 진행 중인 달에 넣어 둔 전월 같은 기간 값(prevSame)으로 비교하고, 없으면 비교하지 않는다.
+  // 연도 합계·전체 기간에 진행 중인 달이 들면 작년 같은 날짜로 자를 값이 없어 비교하지 않는다
+  const liveMonth = partial && !allPeriod && !yearTotal && !liveHidden;
+  const sameDay = liveMonth ? g[THIS_M]?.prevSame ?? null : null;
+  const cmpLabel = allPeriod || (partial && !sameDay) ? undefined : sameDay ? '전월 동기간' : yearTotal ? '전년 동기' : '전월';
+  // 판매는 주문마다 결제일이 있어 GA4 와 따로 오늘 날짜까지 자른다
+  const saleCmpDay = liveMonth ? toDayKey(new Date()).slice(8, 10) : null;
+  const saleCmpLabel = allPeriod || (partial && !saleCmpDay) ? undefined : saleCmpDay ? '전월 동기간' : yearTotal ? '전년 동기' : '전월';
   /** GA4 값이 없을 때의 글자 */
   const gaWait = liveHidden ? CLOSED : PENDING;
 
   // GA4 방문·전환
   const pickSessions = (m: Ga4DeviceMonth) => (Object.keys(m.sessions).length ? m.sessions : null);
   const visits = sumGa4(g, scope, pickSessions, addDevices);
-  const prevVisits = sumGa4(g, prevScope, (m) => (Object.keys(m.sessions).length ? m.sessions : null), addDevices);
+  const prevVisits = sameDay
+    ? { acc: new Map(Object.entries(sameDay.sessions) as [string, number][]), measured: 1 }
+    : sumGa4(g, prevScope, (m) => (Object.keys(m.sessions).length ? m.sessions : null), addDevices);
   const conv = (id: Ga4ConvId, months: string[]) => sumGa4(g, months, (m) => m.conv?.[id] ?? null, addDevices);
   // 전환을 받은 달이 있는데 견적 완료가 한 번도 없으면 그 사이트는 견적 완료를 세지 않는다 (견적 완료 화면이 없는 온코어) —
   // 그때는 '수집 전' 대신 실제로 세는 주문 완료를 기준 전환으로 보여 준다 (사이트 이름이 아니라 받은 데이터로 판단)
@@ -187,12 +196,13 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
   const noOrders = GODOMALL_ORDER_LINES.length === 0 && Object.keys(GODOMALL_ORDERS).length === 0;
   // 고른 달이 모두 수집됐고 결제 주문이 0건이면 '수집 전'이 아니라 0건이다 (월별 건수 기준)
   const noSales = !noOrders && scope.every((m) => GODOMALL_ORDERS[m] === 0);
-  // 비교 기간 판매 건수 — 방문 카드와 같은 비교 기준(cmpLabel). 비교 달 중 하나라도 수집 전이면 비교하지 않는다
+  // 비교 기간 판매 건수 (saleCmpLabel, 진행 중인 달은 전월 1일~오늘 날짜). 비교 달 중 하나라도 수집 전이면 비교하지 않는다
   const prevSaleTotal = (() => {
     // 월 건수는 있는데 주문 줄을 아직 받지 않은 달이 끼면 0건으로 세지 않는다
-    if (!cmpLabel || !prevScope.length || prevScope.some((m) => typeof GODOMALL_ORDERS[m] !== 'number' || (GODOMALL_ORDERS[m] > 0 && !GODOMALL_ORDER_LINES.some((l) => l.month === m)))) return null;
+    if (!saleCmpLabel || !prevScope.length || prevScope.some((m) => typeof GODOMALL_ORDERS[m] !== 'number' || (GODOMALL_ORDERS[m] > 0 && !GODOMALL_ORDER_LINES.some((l) => l.month === m)))) return null;
     const set = new Set(prevScope);
-    return new Set(GODOMALL_ORDER_LINES.filter((l) => set.has(l.month) && lineInCutoff(l)).map((l) => l.key)).size;
+    const inDay = (l: (typeof GODOMALL_ORDER_LINES)[number]) => !saleCmpDay || l.paid.slice(8, 10) <= saleCmpDay;
+    return new Set(GODOMALL_ORDER_LINES.filter((l) => set.has(l.month) && lineInCutoff(l) && inDay(l)).map((l) => l.key)).size;
   })();
 
   // 추이 차트 — 전체 기간은 연도별 합계
@@ -261,10 +271,6 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
   return (
     <View name="devices" title={TITLE}>
       <ViewHeader title={TITLE} description="PC·모바일·태블릿별 방문, 견적·주문 전환, 광고 성과와 판매를 한 화면에 봅니다" status={status} />
-      <ViewNote>
-        ※ {periodLabel} 기준 · 방문·전환 GA4 · 광고 구글·네이버 · 판매 고도몰
-        {estimateUntracked && ' · 전환은 주문 완료 기준'}
-      </ViewNote>
 
       <KpiSection id="kpiDevices">
         {KPI_DEVICES.map((d) => {
@@ -303,7 +309,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
           value={saleCollected || noSales ? `${fmt(saleTotal)}건` : PENDING}
           cur={saleCollected || noSales ? saleTotal : null}
           prev={prevSaleTotal}
-          cmpLabel={cmpLabel}
+          cmpLabel={saleCmpLabel}
           detail={
             saleCollected ? (
               <KpiDetailItems items={saleRows.slice(0, 4).map((r): [string, string] => [r.label, `${fmt(r.orders)}건`])} />
@@ -313,6 +319,10 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
           }
         />
       </KpiSection>
+      <ViewNote>
+        ※ {periodLabel} 기준 · 방문·전환 GA4 · 광고 구글·네이버 · 판매 고도몰
+        {estimateUntracked && ' · 전환은 주문 완료 기준'}
+      </ViewNote>
 
       <ChartTableToggle value={trendMode} onChange={setTrendMode} />
       {!loading && trendMode === 'table' ? (

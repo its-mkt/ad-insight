@@ -194,46 +194,6 @@
   padding: 1rem;
   box-shadow: var(--sh);
 
-  // 접힌 줄도 펼친 상자와 같은 여백 (.live 의 padding 을 그대로 쓴다)
-  &.live-collapsed {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .live-collapsed-content {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    font-size: 0.875rem;
-    color: var(--ink);
-    flex-wrap: wrap;
-
-    .live-collapsed-label {
-      font-weight: 600;
-      color: var(--sub);
-      font-size: 0.75rem;
-    }
-
-    .live-collapsed-val {
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--ink);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .live-collapsed-sub {
-      color: var(--sub);
-      font-size: 0.75rem;
-    }
-  }
-
-  // 펼치기/접기 — its-ui 작은 버튼, 휴대폰에서 두 줄로 꺾이지 않게
-  .btn-live-toggle {
-    flex: none;
-  }
-
   .num {
     font-size: 1.5rem;
     font-weight: 600;
@@ -256,26 +216,12 @@
   .live-head {
     display: flex;
     align-items: center;
-    min-height: var(--h-32); // 두 열 머리줄 높이를 같게 — 오른쪽은 접기 버튼(32px)이 들어간다
+    min-height: var(--h-32); // 두 열 머리줄 높이를 같게
     margin-bottom: 0.5rem;
     white-space: nowrap;
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--ink);
-  }
-
-  // 제목과 접기 버튼을 한 줄 양 끝에 — 위치를 띄우지(absolute) 않고 흐름 안에 둔다
-  .live-head-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-
-    span {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
   }
 
   .label {
@@ -438,191 +384,6 @@
   .roll > b,
   .roll.gone {
     animation: none;
-  }
-}
-
-.chart-stats {
-  display: flex;
-  gap: 1.75rem;
-  flex-wrap: wrap;
-  margin: -0.25rem 0 1rem;
-
-  div {
-    min-width: 5.75rem;
-  }
-
-  .label {
-    font-size: 0.75rem;
-    color: var(--sub);
-  }
-
-  .value {
-    font-size: 1rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-  }
-
-  small {
-    font-size: 0.75rem;
-    color: var(--sub);
-    font-weight: 400;
-    margin-left: 0.25rem;
-  }
-}
-
-.chart {
-  position: relative;
-
-  svg {
-    touch-action: pan-y;
-
-    rect.hit-area,
-    rect.hit-area:hover {
-      fill: transparent;
-      cursor: pointer;
-    }
-
-    text.bar-value {
-      fill: var(--ink2);
-      font-size: 0.75rem;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-
-      &.max {
-        fill: var(--hi-ink);
-      }
-    }
-
-    text.weekend {
-      fill: var(--weekend);
-    }
-
-    text.wd-lbl {
-      font-size: 0.625rem;
-    }
-
-    rect.day-bar {
-      fill: var(--bar);
-
-      &.weekend {
-        fill: var(--bar);
-        opacity: 0.42;
-      }
-
-      &.max {
-        fill: var(--hi);
-      }
-
-      &.partial {
-        fill: url(#ph);
-        stroke: var(--bar);
-        stroke-width: 1;
-      }
-
-    }
-
-    .partial-fill {
-      fill: var(--bar);
-    }
-
-    rect.hover-band {
-      fill: var(--accbg);
-      opacity: 0;
-
-      &.on {
-        opacity: 0.7;
-      }
-    }
-
-    line.avg {
-      stroke: var(--ink2);
-      stroke-dasharray: 4 4;
-      stroke-width: 1.2;
-    }
-
-    text.avg-label {
-      font-size: 0.75rem;
-      paint-order: stroke;
-      stroke: var(--card);
-      stroke-width: 4px;
-      stroke-linejoin: round;
-      fill: var(--ink2);
-      font-weight: 600;
-    }
-  }
-}
-
-.tip {
-  position: absolute;
-  pointer-events: none;
-  background: var(--card);
-  border: 1px solid var(--line2);
-  border-radius: 0;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.75rem;
-  line-height: 1.45;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-  white-space: nowrap;
-  z-index: 4;
-  opacity: 0;
-  transition: opacity 0.08s;
-
-  b {
-    display: block;
-    font-size: 1rem;
-    font-variant-numeric: tabular-nums;
-
-    &.pct-inline {
-      display: inline;
-      font-size: 0.75rem;
-
-      &.up {
-        color: var(--up);
-      }
-
-      &.down {
-        color: var(--down);
-      }
-    }
-  }
-
-  span {
-    color: var(--sub);
-  }
-}
-
-// 범례 줄·네모 크기는 its-ui Legend(.its-legend). 여기는 차트 막대 모양별 네모(평일·주말·진행 중·최고·평균)만
-.its-legend.legend {
-  margin-top: 0.5rem;
-  padding-top: 0;
-
-  i {
-    &.s-bar {
-      background: var(--bar);
-    }
-
-    &.s-we {
-      background: var(--bar);
-      opacity: 0.42;
-    }
-
-    &.s-pt {
-      background: repeating-linear-gradient(135deg, var(--bar) 0 2px, transparent 2px 4px);
-      box-shadow: inset 0 0 0 1px var(--bar);
-    }
-
-    &.s-hi {
-      background: var(--hi);
-    }
-
-    &.s-avg {
-      width: 1rem;
-      height: 0;
-      border-radius: 0;
-      border-top: 2px dashed var(--ink2);
-      vertical-align: 0.125rem;
-    }
   }
 }
 
@@ -881,35 +642,31 @@ td.td-stat {
 
 }
 
-// 순위(Rank) 인디케이터 (절제된 모노스페이스 넘버링)
-.rank-badge {
+// 표 맨 끝 '바로가기' 칸의 '새 탭에서 페이지 열기' 버튼 (SiteLink) — 줄을 누르면 서랍, 이 버튼은 실제 페이지
+.th-site-link,
+.td-site-link {
+  width: 4.5rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.site-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.75rem;
-  font-weight: 500;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
   color: var(--sub);
-  font-variant-numeric: tabular-nums;
-  width: var(--h-20);
-  height: var(--h-20);
-  border-radius: 0;
-
-  &.top-1 {
-    color: var(--ink);
-    font-weight: 700;
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  background: var(--card, #fff);
+  vertical-align: middle;
+  &:hover,
+  &:focus-visible {
+    color: var(--acc);
+    border-color: var(--acc);
   }
-
-  &.top-2 {
-    color: var(--ink2);
-    font-weight: 600;
-  }
-
-  &.top-3 {
-    color: var(--ink2);
-    font-weight: 600;
-  }
+  @include mixins.touch-target;
 }
 
 // 코드 마이크로 뱃지
@@ -1045,20 +802,6 @@ tr.its-total-row td {
 
 // 2. 고도몰 인기 항목 테이블 (.card-shop table)
 .card-shop table {
-  // 순번 (#) - 컴팩트하게 중앙 정렬 및 대칭 패딩
-  .th-rank,
-  .td-rank {
-    width: 4rem;
-    min-width: 4rem;
-    max-width: 4.25rem;
-    padding-left: 1.25rem !important;
-    padding-right: 1.25rem !important;
-    text-align: center;
-    color: var(--sub);
-    font-size: 0.75rem;
-    white-space: nowrap;
-  }
-
   // 상품명 / 항목명 (가변 확장)
   .th-name {
     width: auto;
@@ -1073,13 +816,13 @@ tr.its-total-row td {
     white-space: nowrap;
   }
 
-  // 식별 코드 (상품번호, 카테고리 코드 등 - 중앙 정렬로 알약 뱃지 균형 배치)
+  // 식별 코드 (상품번호, 카테고리 코드 등) — 좌측 정렬: 카테고리 코드는 3자리씩 계층이라 앞자리를 세로로 맞춰 같은 1차끼리 묶여 보이게 (2026-12-03)
   .th-code,
   .td-code {
     width: 8.25rem;
     min-width: 8.25rem;
     max-width: 9rem;
-    text-align: center;
+    text-align: left;
     white-space: nowrap;
     color: var(--sub);
     font-size: 0.75rem;
@@ -1099,20 +842,6 @@ tr.its-total-row td {
 
 // 3. 인기 페이지 TOP 15 (.card-popular-pages table)
 .card-popular-pages table {
-  // 순번 (#) - .card-shop과 완벽히 동일한 너비 및 대칭 중앙 정렬 부여
-  .th-rank,
-  .td-rank {
-    width: 4rem;
-    min-width: 4rem;
-    max-width: 4.25rem;
-    padding-left: 1.25rem !important;
-    padding-right: 1.25rem !important;
-    text-align: center;
-    color: var(--sub);
-    font-size: 0.75rem;
-    white-space: nowrap;
-  }
-
   .th-page,
   .td-page {
     width: auto;
@@ -1261,6 +990,24 @@ tr.its-total-row td {
     gap: 1.25rem;
   }
 
+  // 위 검색 카드와 그 아래(결과·로딩 모양·안내) 사이 — 결과 안 카드 사이와 같은 간격 (2026-12-03)
+  .card-page-search + * {
+    margin-top: 1.25rem;
+  }
+
+  // 서랍 안 KPI 묶음은 바깥 여백 없이 — 카드 사이 간격(gap 1.25rem)만 쓴다. 결과·로딩 모양이 같은 간격이 되게
+  .drawer-body-inner > section,
+  .its-kpi-section {
+    margin-bottom: 0;
+  }
+
+  // 로딩 모양도 결과(.drawer-body-inner)와 같은 카드 간격
+  .page-analysis-skel {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
   // Drawer 내에서는 모든 그리드를 1열(Single Column)로 전환하여 가독성 및 테이블 폭 극대화
   .grid {
     display: flex;
@@ -1280,14 +1027,6 @@ tr.its-total-row td {
     margin-bottom: 0;
     width: 100%;
   }
-}
-
-// 전환 KPI 아래 실데이터 출처 안내
-.conv-note {
-  font-size: 0.75rem;
-  color: var(--sub);
-  margin: -0.25rem 0 0.75rem;
-  line-height: 1.5;
 }
 
 // 5. 일별 추이 그래프/표 전환 (월 화면·페이지 분석) — 제목 줄 오른쪽 도구 묶음 + 일별 표

@@ -283,7 +283,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
           <h3 className="qr-title">
             {isPhone ? '전화문의 원본 리스트' : '견적 접수 원본 리스트'} (Google 스프레드시트 연동)
             <span className="qr-count its-muted">
-              총 <b>{fmt(siteTotal)}</b>건 중 <b>{fmt(filteredQuotesWithIndex.length)}</b>건 표시
+              (총 <b>{fmt(siteTotal)}</b>건 중 <b>{fmt(filteredQuotesWithIndex.length)}</b>건 표시)
             </span>
           </h3>
           <p className="qr-sheet-info">

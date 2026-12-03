@@ -1,5 +1,5 @@
 import React from 'react';
-import { SkelBar, SkelTable, SkelChartCard, SkelList } from '@its-mkt/its-ui';
+import { Heading, SkelBar, SkelTable, SkelChartCard, SkelList } from '@its-mkt/its-ui';
 import { KpiSection } from '../charts/KpiCard';
 
 // 자리표시 막대·표 줄·표·차트 카드·막대 목록은 its-ui 것을 그대로 쓴다 (클래스 .its-skeleton*)
@@ -49,12 +49,9 @@ export const SkeletonView: React.FC<SkeletonViewProps> = ({ title, variant = 'da
     <span className="its-sr-only" role="status">
       {title} 데이터를 불러오는 중입니다.
     </span>
-    <div className="mod-h" aria-hidden="true">
-      <div>
-        <h2>{title}</h2>
-        <Bar width="18rem" height="0.875rem" className="skel-desc" />
-      </div>
-    </div>
+    <Heading accent size="2xl" aria-hidden="true" description={<Bar width="18rem" height="0.875rem" className="skel-desc" />}>
+      {title}
+    </Heading>
 
     <div aria-hidden="true">
       {variant === 'dashboard' && (

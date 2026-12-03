@@ -1,7 +1,10 @@
 export type MetricKey = 'activeUsers' | 'sessions' | 'screenPageViews' | 'newUsers' | 'signups';
 export type ShopTabKey = 'goods' | 'categories' | 'boards';
-export type ConvByKey = 'byMedium' | 'byChannel' | 'byCampaign' | 'byLanding' | 'byGoods';
-export type ViewTab = 'overview' | 'conversion' | 'content' | 'page';
+/** 페이지·상품 탭 안의 표 고르기 — 인기 페이지 또는 고도몰 인기 항목(상품·카테고리·게시판) */
+export type ContentTabKey = 'pages' | ShopTabKey;
+export type ConvByKey = 'byMedium' | 'byChannel' | 'byCampaign' | 'byLanding' | 'byGoods' | 'byDate';
+// GA4 요약(overview) 탭은 2026-12-03 없앰 — 일별 추이는 전환 분석의 '날짜' 보기로 합침
+export type ViewTab = 'conversion' | 'content' | 'live';
 
 export interface TotalMetrics {
   activeUsers: number;

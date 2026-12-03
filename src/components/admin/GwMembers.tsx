@@ -11,6 +11,7 @@ import { Avatar } from '../common/Avatar';
 import { IconLabel } from '../common/IconLabel';
 import { TextInput } from '../common/TextInput';
 import { FilterReset } from '../common/FilterReset';
+import { FilterBar } from '../common/FilterBar';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Dropdown, type DropdownOption } from '../common/Dropdown';
 import { useAuth } from '../../context/AuthContext';
@@ -86,7 +87,7 @@ export const GwMembers: React.FC = () => {
     <Card
       name="gw-members"
       title="그룹웨어 직원"
-      subtitle={rows ? `재직 ${rows.length}명 · 관리 ${count('manager')} · 전체 ${count('full')} · 차단 ${count('blocked')}${checkedAt ? ` · ${checkedAt} 기준` : ''}` : undefined}
+      subtitle={rows ? `(재직 ${rows.length}명 · 관리 ${count('manager')} · 전체 ${count('full')} · 차단 ${count('blocked')}${checkedAt ? ` · ${checkedAt} 기준` : ''})` : undefined}
       tools={
         <Button size="sm" icon={RefreshCw} className={refreshing ? 'is-spinning' : undefined} disabled={refreshing} aria-busy={refreshing} data-btn="gw-members-refresh" onClick={() => void loadGwMembers()}>
           새로고침
@@ -95,8 +96,8 @@ export const GwMembers: React.FC = () => {
       tableWrap
     >
       {error && <Notice tone="warn">{error}</Notice>}
-      <div className="gw-members-filter">
-        <TextInput className="gw-filter-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label="그룹웨어 직원 검색" />
+      <FilterBar>
+        <TextInput className="filter-bar-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label="그룹웨어 직원 검색" />
         <Dropdown<string>
           fixedMenu
           aria-label="회사 필터"
@@ -119,7 +120,7 @@ export const GwMembers: React.FC = () => {
           onChange={setRoleFilter}
         />
         {filtered && <FilterReset onClick={resetFilters} />}
-      </div>
+      </FilterBar>
       <table className="its-table-hover member-table gw-member-table">
         <thead>
           <tr>

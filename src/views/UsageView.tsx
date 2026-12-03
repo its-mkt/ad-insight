@@ -9,6 +9,10 @@ import { Muted } from '../components/common/Muted';
 import { USAGE_SEARCH_OTHER } from '../utils/search';
 import { NumTd, TreeChildRow, TreeParentRow, childLabelOf, EmptyRow } from '../components/common/TableRows';
 import { TabBar, TabButton } from '../components/common/TabButton';
+import { FilterBar } from '../components/common/FilterBar';
+import { FilterReset } from '../components/common/FilterReset';
+import { TextInput } from '../components/common/TextInput';
+import { Dropdown } from '../components/common/Dropdown';
 import { Th } from '../components/common/Th';
 import { View } from '../components/common/View';
 import { ViewHeader } from '../components/common/ViewHeader';
@@ -68,8 +72,8 @@ const PV = ['페이지뷰 많은 순', '페이지뷰 적은 순'] as const;
 const SEC = ['체류시간 긴 순', '체류시간 짧은 순'] as const;
 const LAST = ['최근 접속 순', '오래된 접속 순'] as const;
 const VISITS = ['방문 많은 순', '방문 적은 순'] as const;
-const ACCOUNT_SORT = { role: ['등급 높은 순', '등급 낮은 순'], days: ['이용한 날 많은 순', '이용한 날 적은 순'], pageviews: PV, seconds: SEC, lastAt: LAST } as const;
-const TEAM_SORT = { users: ['이용자 많은 순', '이용자 적은 순'], pageviews: PV, seconds: SEC, lastAt: LAST } as const;
+const ACCOUNT_SORT = { role: ['등급 높은 순', '등급 낮은 순'], days: ['이용한 날 많은 순', '이용한 날 적은 순'], pageviews: PV, seconds: SEC, perDay: ['하루 평균 체류 긴 순', '하루 평균 체류 짧은 순'], lastAt: LAST } as const;
+const TEAM_SORT = { users: ['이용자 많은 순', '이용자 적은 순'], pageviews: PV, seconds: SEC, perUser: ['1인 평균 체류 긴 순', '1인 평균 체류 짧은 순'], lastAt: LAST } as const;
 const VIEW_SORT = { visits: VISITS, pageviews: PV, seconds: SEC, avg: ['평균 체류 긴 순', '평균 체류 짧은 순'] } as const;
 const SEARCH_SORT = { searches: ['많이 찾은 순', '적게 찾은 순'], devices: ['기기 많은 순', '기기 적은 순'], lastAt: ['최근 검색 순', '오래된 검색 순'] } as const;
 const CATEGORY_SORT = { visits: VISITS, picks: ['많이 고른 순', '적게 고른 순'], seconds: ['필터 체류 긴 순', '필터 체류 짧은 순'], perPick: ['선택당 체류 긴 순', '선택당 체류 짧은 순'] } as const;
@@ -91,6 +95,13 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   const [openViews, setOpenViews] = useState<Set<string>>(new Set());
   // 처음에는 계정별 — 누가 쓰는지가 가장 먼저 궁금하다 (2026-11-19 사용자 결정). 계정별 기록이 없으면 첫 탭(화면별)
   const [tab, setTab] = useState<UsageTab>('accounts');
+  // 계정별·부서별 표 필터 — 계정 관리 직원 표와 같은 검색·회사·부서·등급 (2026-12-03 사용자 요청). '' 는 전체
+  const [accQuery, setAccQuery] = useState('');
+  const [accCompany, setAccCompany] = useState('');
+  const [accTeam, setAccTeam] = useState('');
+  const [accRole, setAccRole] = useState('');
+  const accFiltered = !!(accQuery.trim() || accCompany || accTeam || accRole);
+  const resetAccFilters = () => { setAccQuery(''); setAccCompany(''); setAccTeam(''); setAccRole(''); };
   // 계정별 표의 회사·부서·직급·등급 — 그룹웨어 직원 명단(cafe24)과 가입 계정 명단에서 지금 값을 가져온다
   const gw = useGwMembers();
   const members = useMembers();
@@ -227,12 +238,27 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
         ].concat(kinds.unknown > 0 ? [['미수집', `${fmt(kinds.unknown)}대`]] : [])
       : [];
 
+    // 계정별·부서별 표에 쓰는 계정 — 필터를 거친 것만. 필터 선택지는 이 기간 전체 계정에서
+    const accountRows = (Array.isArray(cur.accounts) ? cur.accounts : []).map((acc) => ({ a: acc, info: accountInfo(acc) }));
+    const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'ko'));
+    const companyOpts = uniq(accountRows.map((r) => r.info.company));
+    const teamOpts = uniq(accountRows.filter((r) => !accCompany || r.info.company === accCompany).map((r) => r.info.team));
+    const roleOpts = [...new Set(accountRows.map((r) => r.info.role).filter(Boolean))].sort((x, y) => roleLabelRank(y) - roleLabelRank(x));
+    const accQ = accQuery.trim().toLowerCase();
+    const shownAccounts = accountRows.filter(
+      ({ info }) =>
+        (!accCompany || info.company === accCompany) &&
+        (!accTeam || info.team === accTeam) &&
+        (!accRole || info.role === accRole) &&
+        (!accQ || [info.name, info.id, info.team, info.position].some((v) => v.toLowerCase().includes(accQ)))
+    );
+    const roleCount = (role: string) => accountRows.filter((r) => r.info.role === role).length;
+
     // 부서별 — 계정별 기록을 부서 이름으로 묶는다 (회사가 달라도 같은 부서 이름은 한 줄, 2026-12-03 사용자 요청 — 회사는 보조 글자로 모두). 부서·회사는 계정별 표와 같은 지금 값(accountInfo)
     const teams = Array.isArray(cur.accounts)
       ? [
-          ...cur.accounts
-            .reduce((map, a) => {
-              const info = accountInfo(a);
+          ...shownAccounts
+            .reduce((map, { a, info }) => {
               const key = info.team;
               const g = map.get(key) ?? { key, team: info.team, companies: [] as string[], pageviews: 0, seconds: 0, lastAt: '', members: [] as { a: UsageByAccount; info: AccountInfo }[] };
               g.pageviews += a.pageviews;
@@ -261,15 +287,20 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
 
     // 표마다 머리글로 고른 정렬 — 같은 값이면 페이지뷰 많은 순
     const sortedAccounts = sortRows(
-      (Array.isArray(cur.accounts) ? cur.accounts : []).map((acc) => ({ a: acc, info: accountInfo(acc) })),
+      shownAccounts,
       ({ a, info }) => {
         const k = accountSort.sortKey;
-        return k === 'role' ? roleLabelRank(info.role) : k === 'lastAt' ? a.lastAt : a[k];
+        return k === 'role' ? roleLabelRank(info.role) : k === 'lastAt' ? a.lastAt : k === 'perDay' ? (a.days ? a.seconds / a.days : null) : a[k];
       },
       accountSort.sortOrder,
       (x, y) => byUsage(x.a, y.a)
     );
-    const sortedTeams = sortRows(teams, (g) => (teamSort.sortKey === 'users' ? g.members.length : g[teamSort.sortKey]), teamSort.sortOrder, byUsage);
+    const sortedTeams = sortRows(
+      teams,
+      (g) => (teamSort.sortKey === 'users' ? g.members.length : teamSort.sortKey === 'perUser' ? (g.members.length ? g.seconds / g.members.length : null) : g[teamSort.sortKey]),
+      teamSort.sortOrder,
+      byUsage
+    );
     const sortedViews = sortRows(cur.views, (v) => (viewSort.sortKey === 'avg' ? (v.pageviews ? v.seconds / v.pageviews : null) : v[viewSort.sortKey]), viewSort.sortOrder, byUsage);
     const sortedSearches = cur.searches ? sortRows(cur.searches, (x) => x[searchSort.sortKey], searchSort.sortOrder) : [];
     const sortedCategories = sortRows(
@@ -288,7 +319,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
     // 표는 탭으로 나눠 하나씩 보여 준다 — 계정별(맨 앞)·부서별은 기록 함수가 있을 때만
     const tabs: { id: UsageTab; label: string; count?: number; sort: string }[] = [
       ...(cur.accounts !== null
-        ? [{ id: 'accounts' as const, label: '계정별', count: Array.isArray(cur.accounts) ? cur.accounts.length : undefined, sort: sortLabelOf(ACCOUNT_SORT, accountSort) }]
+        ? [{ id: 'accounts' as const, label: '계정별', count: Array.isArray(cur.accounts) ? shownAccounts.length : undefined, sort: sortLabelOf(ACCOUNT_SORT, accountSort) }]
         : []),
       ...(Array.isArray(cur.accounts) ? [{ id: 'teams' as const, label: '부서별', count: teams.length, sort: sortLabelOf(TEAM_SORT, teamSort) }] : []),
       { id: 'views', label: '화면별', count: cur.views.length, sort: sortLabelOf(VIEW_SORT, viewSort) },
@@ -344,6 +375,33 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
               <TabButton key={t.id} className="btn-usage-tab" data-btn={`usage-tab-${t.id}`} active={activeTab === t.id} label={t.label} count={t.count} onClick={() => setTab(t.id)} />
             ))}
           </TabBar>
+          {(activeTab === 'accounts' || activeTab === 'teams') && accountRows.length > 0 && (
+            <FilterBar>
+              <TextInput className="filter-bar-search" value={accQuery} onChange={(e) => setAccQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label="계정 검색" />
+              <Dropdown<string>
+                fixedMenu
+                aria-label="회사 필터"
+                value={accCompany}
+                options={[{ value: '', label: '회사 전체' }, ...companyOpts.map((c) => ({ value: c, label: c }))]}
+                onChange={(v) => { setAccCompany(v); setAccTeam(''); }}
+              />
+              <Dropdown<string>
+                fixedMenu
+                aria-label="부서 필터"
+                value={accTeam}
+                options={[{ value: '', label: '부서 전체' }, ...teamOpts.map((t) => ({ value: t, label: t }))]}
+                onChange={setAccTeam}
+              />
+              <Dropdown<string>
+                fixedMenu
+                aria-label="등급 필터"
+                value={accRole}
+                options={[{ value: '', label: '등급 전체' }, ...roleOpts.map((r) => ({ value: r, label: `${r} ${roleCount(r)}` }))]}
+                onChange={setAccRole}
+              />
+              {accFiltered && <FilterReset onClick={resetAccFilters} />}
+            </FilterBar>
+          )}
           {activeTab === 'views' && (
             <>
               {cur.views.length ? (
@@ -408,7 +466,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                 <Notice tone="warn">
                   계정별 기록 함수가 아직 없습니다. Supabase SQL Editor에서 <code>supabase/usage.sql</code>을 다시 실행하면 그때부터 계정별 기록이 쌓입니다.
                 </Notice>
-              ) : cur.accounts.length ? (
+              ) : shownAccounts.length ? (
                 <table className="its-table-hover usage-table usage-accounts">
                   <colgroup>
                     <col className="col-us-name" />
@@ -418,6 +476,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                     <col className="col-us-role" />
                     <col className="col-us-count" />
                     <col className="col-us-count" />
+                    <col className="col-us-duration" />
                     <col className="col-us-duration" />
                     <col className="col-us-date" />
                   </colgroup>
@@ -431,6 +490,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <SortableTh {...sortThProps(accountSort)} sortKey="days" className="its-num" tip="이용한 날|그 계정으로 로그인해 화면을 연 날 수 (펼친 줄은 그 화면을 연 날 수)">이용한 날</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="seconds" className="its-num">총 체류시간</SortableTh>
+                      <SortableTh {...sortThProps(accountSort)} sortKey="perDay" className="its-num" tip="하루 평균 체류|총 체류시간 ÷ 이용한 날 (펼친 줄은 그 화면의 총 체류시간 ÷ 그 화면을 연 날)">하루 평균 체류</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="lastAt" className="its-num" tip="마지막 접속|그 계정의 마지막 기록 시각 (한국 시간)">마지막 접속</SortableTh>
                     </tr>
                   </thead>
@@ -454,6 +514,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                             <NumTd value={a.days} unit="일" />
                             <NumTd value={a.pageviews} unit="회" bold />
                             <NumTd>{durationText(a.seconds)}</NumTd>
+                            <NumTd>{a.days ? durationText(a.seconds / a.days) : '–'}</NumTd>
                             <NumTd>{lastAtText(a.lastAt)}</NumTd>
                           </TreeParentRow>
                           {isOpen &&
@@ -462,6 +523,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                                 <NumTd value={v.days} unit="일" />
                                 <NumTd value={v.pageviews} unit="회" />
                                 <NumTd>{durationText(v.seconds)}</NumTd>
+                                <NumTd>{v.days ? durationText(v.seconds / v.days) : '–'}</NumTd>
                                 <NumTd value={null} />
                               </TreeChildRow>
                             ))}
@@ -472,8 +534,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                 </table>
               ) : (
                 <EmptyState
-                  message="이 기간에 로그인해서 이용한 기록이 없습니다."
-                  description={cur.accountSince ? `계정별 기록은 ${cur.accountSince.replace(/-/g, '.')}부터 쌓였습니다.` : '계정별 기록은 배포 후부터 쌓입니다.'}
+                  message={accFiltered ? '조건에 맞는 계정이 없습니다.' : '이 기간에 로그인해서 이용한 기록이 없습니다.'}
+                  description={accFiltered ? undefined : cur.accountSince ? `계정별 기록은 ${cur.accountSince.replace(/-/g, '.')}부터 쌓였습니다.` : '계정별 기록은 배포 후부터 쌓입니다.'}
                 />
               )}
             </>
@@ -487,6 +549,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                     <col className="col-us-count" />
                     <col className="col-us-count" />
                     <col className="col-us-duration" />
+                    <col className="col-us-duration" />
                     <col className="col-us-date" />
                   </colgroup>
                   <thead>
@@ -495,6 +558,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <SortableTh {...sortThProps(teamSort)} sortKey="users" className="its-num" tip="이용자|이 기간에 로그인해서 화면을 연 계정 수">이용자</SortableTh>
                       <SortableTh {...sortThProps(teamSort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
                       <SortableTh {...sortThProps(teamSort)} sortKey="seconds" className="its-num">총 체류시간</SortableTh>
+                      <SortableTh {...sortThProps(teamSort)} sortKey="perUser" className="its-num" tip="1인 평균 체류|총 체류시간 ÷ 이용자 (펼친 줄은 그 사람의 총 체류시간)">1인 평균 체류</SortableTh>
                       <SortableTh {...sortThProps(teamSort)} sortKey="lastAt" className="its-num" tip="마지막 접속|부서 안에서 가장 최근 기록 시각 (한국 시간)">마지막 접속</SortableTh>
                     </tr>
                   </thead>
@@ -514,6 +578,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                             <NumTd value={g.members.length} unit="명" />
                             <NumTd value={g.pageviews} unit="회" bold />
                             <NumTd>{durationText(g.seconds)}</NumTd>
+                            <NumTd>{g.members.length ? durationText(g.seconds / g.members.length) : '–'}</NumTd>
                             <NumTd>{lastAtText(g.lastAt)}</NumTd>
                           </TreeParentRow>
                           {isOpen &&
@@ -521,6 +586,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                               <TreeChildRow key={a.userId} label={[info.name, info.position, g.companies.length > 1 && info.company && `(${info.company})`].filter(Boolean).join(' ')}>
                                 <NumTd value={null} />
                                 <NumTd value={a.pageviews} unit="회" />
+                                <NumTd>{durationText(a.seconds)}</NumTd>
                                 <NumTd>{durationText(a.seconds)}</NumTd>
                                 <NumTd>{lastAtText(a.lastAt)}</NumTd>
                               </TreeChildRow>
@@ -531,7 +597,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   </tbody>
                 </table>
               ) : (
-                <EmptyState message="이 기간에 로그인해서 이용한 기록이 없습니다." />
+                <EmptyState message={accFiltered ? '조건에 맞는 부서가 없습니다.' : '이 기간에 로그인해서 이용한 기록이 없습니다.'} />
               )}
             </>
           )}

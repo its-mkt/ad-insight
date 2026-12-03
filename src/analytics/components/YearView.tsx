@@ -32,6 +32,8 @@ interface YearViewProps {
   annMetric: MetricKey;
   onChangeAnnMetric: (m: MetricKey) => void;
   onSelectMonth: (monthKey: string) => void;
+  /** KPI 만 — 실시간 접속 탭처럼 KPI 아래 다른 본문이 오는 탭 */
+  kpiOnly?: boolean;
 }
 
 export function YearView({
@@ -43,6 +45,7 @@ export function YearView({
   annMetric,
   onChangeAnnMetric,
   onSelectMonth,
+  kpiOnly = false,
 }: YearViewProps) {
   // 월별 추이 그래프와 월별 요약 표는 같은 12개월 값이라 탭 하나로 — 표를 먼저 보여 준다 (2026-12-02 사용자 요청)
   const [mode, setMode] = useChartTableMode('table');
@@ -146,7 +149,7 @@ export function YearView({
         items={kpiItems}
       />
 
-      {mode === 'chart' ? (
+      {kpiOnly ? null : mode === 'chart' ? (
       <Card
         className="card-monthly-chart"
         id="sectionMonthlyChart"
@@ -189,7 +192,7 @@ export function YearView({
       />
       )}
 
-      <SourceNotice sources={yearSources(siteUrl, !!godoSignups)} />
+      {!kpiOnly && <SourceNotice sources={yearSources(siteUrl, !!godoSignups)} />}
     </>
   );
 }

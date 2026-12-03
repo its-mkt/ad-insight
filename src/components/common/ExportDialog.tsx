@@ -178,8 +178,8 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
                     />
                   </Th>
                   <Th tip="">시트</Th>
-                  <Th className="col-unit" tip="">나눔 (월별)</Th>
-                  <Th className="col-desc" tip="">담는 값</Th>
+                  <Th className="col-unit" tip="">한 줄 단위 (월마다)</Th>
+                  <Th className="col-desc" tip="">들어 있는 값</Th>
                 </tr>
               </thead>
               <tbody>

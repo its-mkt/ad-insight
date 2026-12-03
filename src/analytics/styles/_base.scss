@@ -79,25 +79,6 @@ svg.lucide {
   flex-shrink: 0;
 }
 
-.chart svg {
-  width: 100%;
-  height: auto;
-  display: block;
-
-  text {
-    fill: var(--sub);
-    font-size: 0.75rem;
-  }
-
-  .grid-line {
-    stroke: var(--line);
-  }
-
-  rect.hit-area:hover {
-    fill: var(--accbg);
-  }
-}
-
 table {
   border-collapse: separate;
   border-spacing: 0;
@@ -146,13 +127,11 @@ th.its-num {
   font-variant-numeric: tabular-nums;
 }
 
-// 식별자/코드/순번/상태 뱃지 셀: 중앙 정렬
+// 식별자/코드/상태 뱃지 셀: 중앙 정렬
 td.center,
 th.center,
 .td-center,
 .th-center,
-.td-rank,
-.th-rank,
 .td-code,
 .th-code {
   text-align: center;
