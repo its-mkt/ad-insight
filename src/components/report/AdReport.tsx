@@ -8,7 +8,7 @@ import { fmt, fmtWon } from '../../utils/format';
 /**
  * 광고 성과 보고서 — 인쇄용 문서 화면 (2026-12-03 사용자 요청: 엑셀 표를 옮긴 PDF 대신 정리·디자인된 문서).
  * 화면 위에 A4 문서를 띄우고 'PDF로 저장' 을 누르면 브라우저 인쇄 창(대상: PDF로 저장)으로 저장한다 — 글자가 그림이 아니라 글자로 남는다.
- * 순서: 첫 쪽 결론(요약 문장 · 광고비 → 클릭 → 견적 → 판매) → 흐름·매체 → 견적·카테고리·키워드 → 방문 · 전환·다음 달 제안 → 기준.
+ * 순서: 첫 쪽 결론(요약 문장 · 광고비 → 클릭 → 견적 → 판매) → 흐름·매체 → 견적·카테고리·키워드 → 유입 · 전환·다음 달 제안 → 기준.
  * 글꼴: 숫자·제목은 IBM Plex Sans KR, 해석 문장은 마루부리 (누를 때만 받는다). 스타일은 styles/_report.scss (.rp-*)
  */
 
@@ -399,8 +399,8 @@ export const AdReport: React.FC<AdReportProps> = ({ model: m, filename, onClose 
             <Reading items={m.insightBy.keyword} />
           </Section>
 
-        {/* 방문 · 전환 · 제안 · 기준 */}
-          <Section title="방문 · 전환" aside="쇼핑몰 GA4 기준">
+        {/* 유입 · 전환 · 제안 · 기준 */}
+          <Section title="유입 · 전환" aside="쇼핑몰 GA4 기준">
             {m.visit ? (
               <>
                 <dl className="rp-metrics rp-metrics-visit">

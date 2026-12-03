@@ -107,7 +107,7 @@ export interface AdReportModel {
   catWeak: ReportCatRow[];
   kwWinners: ReportKeywordRow[];
   kwIdle: ReportKeywordRow[];
-  /** 방문 · 전환 (GA4) — 받지 못하면 null */
+  /** 유입 · 전환 (GA4) — 받지 못하면 null */
   visit: ReportVisit | null;
   /** 규칙 문장 (utils/insights) — Claude 요약을 받지 못하면 이것으로 쓴다 */
   insights: Insight[];
@@ -144,7 +144,7 @@ function trendMonthsOf(all: string[], period: string, months: string[]): string[
   return period === 'all' ? all.slice(-24) : months;
 }
 
-/** 방문 · 전환 (GA4) 요약 — 수집기 웹앱에서 받는다 (실패하면 null, 보고서는 광고·견적만으로 만든다) */
+/** 유입 · 전환 (GA4) 요약 — 수집기 웹앱에서 받는다 (실패하면 null, 보고서는 광고·견적만으로 만든다) */
 async function visitOf(site: SiteId, months: string[]): Promise<ReportVisit | null> {
   const [{ loadSitePayload }, { godoCount, metricOf }] = await Promise.all([import('../analytics/hooks/useDashboardData'), import('../analytics/utils/metrics')]);
   const res = await loadSitePayload(site);
@@ -157,7 +157,7 @@ async function visitOf(site: SiteId, months: string[]): Promise<ReportVisit | nu
   const sessions = sum((m) => metricOf(m, 'sessions'));
   const engaged = sum((m) => m.total.engagedSessions || 0);
   const totalSessions = sum((m) => m.total.sessions);
-  // 회원가입 — 회원 DB(아이티켓) 값이 있으면 그것, 없으면 GA4 가입 완료 화면 (방문 · 전환 화면과 같은 기준)
+  // 회원가입 — 회원 DB(아이티켓) 값이 있으면 그것, 없으면 GA4 가입 완료 화면 (유입 · 전환 화면과 같은 기준)
   const godo = list.map((m) => godoCount(res.data!.godoSignups, m.month, null));
   const useGodo = godo.every((v) => v != null);
   const signups = useGodo ? godo.reduce<number>((a, v) => a + (v || 0), 0) : sum((m) => metricOf(m, 'signups'));

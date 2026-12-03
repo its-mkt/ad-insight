@@ -98,7 +98,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMont
           {/* KPI 는 어느 탭이든 머리말 바로 아래 (2026-12-03 사용자 요청, 예외 없음) — 기준 줄·탭은 그 아래 */}
           <div className="analytics-kpi-slot" ref={setKpiSlot} />
           {state.data && <PeriodNote data={state.data} tab={tab} selectedMonth={selectedMonth} yearTotal={yearTotal} />}
-          <TabBar className="analytics-tabs" id="analyticsTabs" role="group" aria-label="방문 · 전환 보기">
+          <TabBar className="analytics-tabs" id="analyticsTabs" role="group" aria-label="유입 · 전환 보기">
             {/* 실시간 접속 탭은 실시간 수집 주소가 있는 사이트만 — 이름 옆에 지금 접속 수 (2026-12-03) */}
             {ANALYTICS_TABS.filter((t) => t !== 'live' || liveUrl).map((t) => {
               const Btn = t === 'live' ? LiveTabButton : TabButton;

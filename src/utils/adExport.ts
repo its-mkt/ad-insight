@@ -16,7 +16,7 @@ import { downloadXlsx, type XlsxSheet } from './xlsx';
 
 /** 내보낼 시트 — group 은 창에서 묶어 보여 줄 제목 */
 const AD_GROUP = '광고 · 견적 · 판매';
-const GA_GROUP = '방문 · 전환 (GA4)';
+const GA_GROUP = '유입 · 전환 (GA4)';
 export const AD_EXPORT_SHEETS = [
   { key: 'kpi', group: AD_GROUP, name: '종합 요약', unit: '월 합계', desc: '광고비(매체별), 견적, CPA, 광고전환, 판매' },
   // 같은 값을 단위만 달리 나눈 시트는 row 로 한 줄에 합친다 (창에서 단위 단추로 고름, 엑셀에는 시트마다 따로)
@@ -31,7 +31,7 @@ export const AD_EXPORT_SHEETS = [
   { key: 'goods', group: AD_GROUP, name: '구매 제품', unit: '제품', desc: '주문 수, 수량, 결제 금액 (고도몰 결제완료 기준)' },
   { key: 'gaKpi', group: GA_GROUP, row: '방문 요약', name: 'GA4 방문 요약', unit: '월 합계', desc: '방문자(신규 포함), 세션, 페이지뷰, 회원가입, 견적 요청, 체류 시간' },
   { key: 'gaDaily', group: GA_GROUP, row: '방문 요약', name: 'GA4 일별 추이', unit: '일별', desc: '날짜별 방문자(신규 포함), 세션, 페이지뷰, 회원가입, 견적 요청, 체류 시간' },
-  { key: 'gaConv', group: GA_GROUP, name: '유입 경로 · 전환', unit: '소스/매체', desc: '세션, 방문자, 전환(견적·가입·주문), 전환율' },
+  { key: 'gaConv', group: GA_GROUP, name: '소스/매체별 전환', unit: '소스/매체', desc: '세션, 방문자, 전환(견적·가입·주문), 전환율' },
   { key: 'gaPages', group: GA_GROUP, row: '인기 페이지 · 상품', name: 'GA4 인기 페이지', unit: '페이지', desc: '조회수 상위 50개 (페이지는 방문자·체류 시간 포함)' },
   { key: 'gaGoods', group: GA_GROUP, row: '인기 페이지 · 상품', name: 'GA4 조회 상품', unit: '상품', desc: '쇼핑몰 상품별 조회수 상위 50개' },
   { key: 'gaDevices', group: GA_GROUP, name: '기기별 방문', unit: '기기', desc: '세션, 견적 완료, 주문 완료' },
@@ -130,7 +130,7 @@ export function buildAdSheets(data: DashboardData, { site, period, sheets, cutof
       ['미수집', "'미수집'은 그 매체의 광고비를 아직 모으지 않은 기간, 빈칸은 계산할 수 없거나 모으기 전인 값 (추정치로 채우지 않음)"],
       ['단위', '금액 원, CTR %, CPC 원 (반올림). 전환은 구글 부분 전환 때문에 소수가 있어 소수 둘째 자리까지 (화면은 정수로 반올림)'],
       ...(sheets.includes('catEff') ? [['카테고리 효율', '광고비는 캠페인 → 카테고리 배분표(비율)로 나눈 값, 옛 견적 분류(서버·워크스테이션 등)는 화면처럼 광고비 비율로 나눠 셈 — 카테고리 효율 화면과 같은 값']] : []),
-      ...(sheets.some((k) => k.startsWith('ga')) ? [['GA4 시트', '방문 · 전환, 기기별 통계 화면과 같은 수집값. 아이티켓 견적요청은 위 견적 기준과 같은 합산값. 진행 중인 달을 뷰어가 받으면 일별 값만 어제까지 넣고, 달 합계로만 받는 값(유입·페이지·상품·기기)은 마감 후 반영']] : []),
+      ...(sheets.some((k) => k.startsWith('ga')) ? [['GA4 시트', '유입 · 전환, 기기별 통계 화면과 같은 수집값. 아이티켓 견적요청은 위 견적 기준과 같은 합산값. 진행 중인 달을 뷰어가 받으면 일별 값만 어제까지 넣고, 달 합계로만 받는 값(유입·페이지·상품·기기)은 마감 후 반영']] : []),
     ],
   });
 
@@ -301,7 +301,7 @@ async function buildGaPayloadSheets(data: DashboardData, { site, period, sheets,
     import('../analytics/utils/siteQuotes'),
   ]);
   const res = await loadSitePayload(site);
-  if (!res.data) throw new Error(`방문 · 전환 데이터를 받지 못했습니다 (${res.error || 'unknown'})`);
+  if (!res.data) throw new Error(`유입 · 전환 데이터를 받지 못했습니다 (${res.error || 'unknown'})`);
   const months = monthsOfPeriod(Object.keys(res.data.months).filter((m) => m <= THIS_M).sort(), period);
   // 아이티켓 견적은 화면별 통계 화면과 같은 합산값 (siteQuotesOf)
   const quotes = site === 'itket' && data.quotes.length ? siteQuotesOf(stats.quotes, stats.quotesRaw, '') : null;
@@ -317,7 +317,7 @@ async function buildAllSheets(data: DashboardData, options: AdExportOptions, sta
     // 수집기 웹앱이 실패해도 광고·견적 시트는 내려받게 한다 — 받지 못한 사실은 안내 시트로 남긴다
     sheets.some((k) => GA_PAYLOAD_SHEETS.includes(k))
       ? buildGaPayloadSheets(data, options, stats).catch((e: unknown): XlsxSheet[] => [
-          { name: '방문 · 전환 (받지 못함)', rows: [['방문 · 전환 시트를 받지 못해 이 파일에서 뺐습니다. 잠시 뒤 다시 내보내 주세요.'], [String((e as Error)?.message || e)]] },
+          { name: '유입 · 전환 (받지 못함)', rows: [['유입 · 전환 시트를 받지 못해 이 파일에서 뺐습니다. 잠시 뒤 다시 내보내 주세요.'], [String((e as Error)?.message || e)]] },
         ])
       : Promise.resolve([]),
   ]);
