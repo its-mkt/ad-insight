@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { DataAuditReport } from '../../utils/dataAudit';
 import { sumBy } from '../../utils/format';
+import { ymLabel } from '../../utils/allPeriod';
 import { TableFootnote } from '../common/TableFootnote';
 import { StatusBadge } from '../common/StatusBadge';
 import { Card } from '../common/Card';
@@ -21,11 +22,12 @@ export const CategoryMappingSection: React.FC<CategoryMappingSectionProps> = ({ 
   const ranked = audit.categoryBreakdown
     .filter((c) => c.category !== '기타' && (c.curMonthSpend > 0 || c.curMonthQuotes > 0))
     .sort((x, y) => y.curMonthSpend - x.curMonthSpend);
+  const month = ymLabel(audit.curMonth);
   const flowCats = ranked.slice(0, 6).map((c) => c.category);
   const restCount = ranked.length - flowCats.length;
   return (
     <>
-      <Card name="flow" id="cat-flow" title="카테고리 매칭" subtitle={`(${audit.curMonth} 기준 실시간 매핑 현황)`}>
+      <Card name="flow" id="cat-flow" title="카테고리 매칭" subtitle={`${month} 기준 · 광고그룹·견적을 분류표로 잇는 방식`}>
       <p className="lead-t">
         매체마다 다른 캠페인·광고그룹 이름과 견적 제목을 직접 잇지 않고, <b>분류표(1차 카테고리)</b>를 가운데 두고
         양쪽을 연결합니다. 정확한 매핑표에 없으면 이름·제목으로 찾습니다.
@@ -40,7 +42,7 @@ export const CategoryMappingSection: React.FC<CategoryMappingSectionProps> = ({ 
           </div>
           <div className="mid">N : M</div>
           <div className="col">
-            <div className="col-h">분류표 1차 ({audit.curMonth} 광고비 상위)</div>
+            <div className="col-h">분류표 1차 ({month} 광고비 상위)</div>
             {loading
               ? Array.from({ length: 6 }, (_, i) => <SkelBar key={i} height="2rem" />)
               : flowCats.map((c) => (
@@ -61,7 +63,7 @@ export const CategoryMappingSection: React.FC<CategoryMappingSectionProps> = ({ 
         </div>
       </Card>
 
-      <Card name="mapping" id="cat-mapping" title="표준 카테고리별 매칭 현황" subtitle={`(${audit.curMonth} 기준)`}>
+      <Card name="mapping" id="cat-mapping" title="표준 카테고리별 매칭 현황" subtitle={`${month} 기준 · 카테고리 ${audit.categoryBreakdown.length}개`}>
       <div className="its-table-wrap">
         <table className="its-table-hover data-tbl data-tbl-map" id="tbCatMappingStatus">
           <colgroup>
@@ -75,8 +77,8 @@ export const CategoryMappingSection: React.FC<CategoryMappingSectionProps> = ({ 
             <tr>
               <Th>표준 카테고리</Th>
               <Th className="its-num">매칭된 광고그룹 수</Th>
-              <Th className="its-num">{audit.curMonth} 광고비</Th>
-              <Th className="its-num">{audit.curMonth} 접수 견적</Th>
+              <Th className="its-num">광고비</Th>
+              <Th className="its-num">접수 견적</Th>
               <Th className="its-center">매칭 상태</Th>
             </tr>
           </thead>
@@ -85,7 +87,7 @@ export const CategoryMappingSection: React.FC<CategoryMappingSectionProps> = ({ 
             {!loading && audit.categoryBreakdown.slice(0, showAll ? undefined : LIST_LIMIT).map((item) => (
               <tr key={item.category}>
                 <td>
-                  <b>{item.category}</b>
+                  {item.category}
                 </td>
                 <NumTd value={item.adgroupCount} unit="개" />
                 <NumTd value={item.curMonthSpend} unit="원" />

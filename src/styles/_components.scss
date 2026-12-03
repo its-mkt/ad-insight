@@ -534,6 +534,12 @@
   --badge-h: 1.25rem;
 }
 
+// 데이터 소스 이름 앞 선 아이콘 (로고가 없는 견적·MDF·메타) — 로고 아이콘과 같은 크기, 흐린 색
+.data-src-icon {
+  flex-shrink: 0;
+  color: var(--sub);
+}
+
 // 데이터 화면의 표 3개 — 첫 열과 상태 열의 폭을 같게 해서 표를 위아래로 볼 때 열이 맞는다
 table.data-tbl {
   table-layout: fixed;

@@ -20,8 +20,9 @@ export const DataAuditTable: React.FC<DataAuditTableProps> = ({ audit, loading =
     <Card
       name="audit"
       id="data-audit"
-      title="실시간 데이터 매칭 · 통계 무결성 검증"
-      subtitle={
+      title="통계 무결성 검증"
+      subtitle="시트 원장과 화면 통계를 동기화 때마다 대조"
+      tools={
         loading ? (
           <SkelBar width="6rem" height="1.25rem" className="its-skeleton-inline" />
         ) : (
@@ -50,7 +51,7 @@ export const DataAuditTable: React.FC<DataAuditTableProps> = ({ audit, loading =
             {!loading && audit.checks.map((chk) => (
               <tr key={chk.id}>
                 <td>
-                  <b>{chk.title}</b>
+                  {chk.title}
                 </td>
                 <td>
                   <div>{chk.summary}</div>

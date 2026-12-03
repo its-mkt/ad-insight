@@ -17,6 +17,8 @@ import { ExtLink } from '../components/common/ExtLink';
 import { Muted } from '../components/common/Muted';
 import { KeyValueTable } from '../components/common/KeyValueTable';
 import { SkelKpi } from '../components/common/SkeletonView';
+import { ViewNote } from '../components/common/Note';
+import { ymLabel } from '../utils/allPeriod';
 
 interface DataViewProps {
   data: DashboardData;
@@ -54,7 +56,8 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
   const sourceRows: {
     media: string;
     variant: 'g' | 'n' | 'm' | 'it' | 'etc';
-    titleSuffix: string;
+    /** 소스 이름 (한국어 매체 이름 + 종류) */
+    title: string;
     desc: string;
     method: string;
     liveSummary: string;
@@ -64,7 +67,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
     {
       media: 'Naver',
       variant: 'n',
-      titleSuffix: '검색광고 SA',
+      title: '네이버 검색광고 SA',
       desc: '비용·노출·클릭·전환, 키워드 입찰가, 확장소재',
       method: '검색광고 API → 시트 1시간 자동 적재',
       liveSummary: `월별 ${fmt(naverSaRows.length)}행 · 키워드 ${fmt(naverKws.length)}개 · 소재 ${fmt(data.ads.filter((a) => a.media === 'Naver').length)}개`,
@@ -73,8 +76,8 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
     {
       media: '견적',
       variant: 'it',
-      titleSuffix: '아이티켓 · zbyhp · cadkorea · 전화문의',
-      desc: '견적 일시·카테고리·유입 매체',
+      title: '견적 접수',
+      desc: '아이티켓·zbyhp·cadkorea·전화문의 — 견적 일시·카테고리·유입 경로',
       method: '쇼핑몰(고도몰5) 견적 접수 즉시 웹훅·시트 자동 적재',
       liveSummary: `원장 ${fmt(totalQuotesCount)}건 · 월별 요약 ${fmt(data.quotes.length)}행`,
       ...withDelay('quote', totalQuotesCount > 0 ? '정상 연동' : '수집 대기', totalQuotesCount > 0 ? 'ok' : 'chk'),
@@ -82,7 +85,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
     {
       media: 'Naver',
       variant: 'n',
-      titleSuffix: '스마트스토어',
+      title: '네이버 스마트스토어',
       desc: '쇼핑검색 캠페인 · 수수료·프로모션비',
       method: '검색광고 쇼핑검색 + 커머스 API 자동 적재',
       liveSummary: `쇼핑검색 ${fmt(storeSpendRows.length)}행 (${fmt(sumBy(storeSpendRows, (r) => r.cost))}원)${storeManualRows.length ? ` · 정산 ${storeManualRows.length}행` : ''}`,
@@ -92,7 +95,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
     {
       media: 'MDF',
       variant: 'etc',
-      titleSuffix: '광고비 지원금',
+      title: 'MDF 광고비 지원금',
       desc: '제조사(HPE 등) 협약 지원금 캠페인',
       method: '네이버·구글 검색광고 API → MDF 캠페인 자동 집계',
       liveSummary: `MDF 캠페인 ${fmt(mdfSpendRows.length)}행 (${fmt(sumBy(mdfSpendRows, (r) => r.cost))}원)${mdfManualRows.length ? ` · 수동 ${mdfManualRows.length}행` : ''}`,
@@ -102,7 +105,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
     {
       media: 'Google',
       variant: 'g',
-      titleSuffix: 'SA·DA',
+      title: '구글 검색·디스플레이 (SA·DA)',
       desc: '비용·노출·클릭·전환, 키워드 입찰가, 소재',
       method: 'Google Ads Script → 시트 1시간 자동 적재',
       liveSummary:
@@ -114,7 +117,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
     {
       media: 'Naver',
       variant: 'n',
-      titleSuffix: '디스플레이 DA (GFA)',
+      title: '네이버 디스플레이 DA (GFA)',
       desc: '성과형 디스플레이 배너 비용·노출·클릭·전환',
       method: 'GFA 리포트 이메일/스케줄러 → 시트 자동 동기화',
       liveSummary:
@@ -127,7 +130,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
     {
       media: 'Meta',
       variant: 'm',
-      titleSuffix: '광고비',
+      title: '메타 광고비',
       desc: 'Facebook · Instagram 스폰서드 광고',
       method: '시트 manual 탭 한 줄 입력 (연 1회 내외)',
       liveSummary:
@@ -147,8 +150,8 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
   return (
     <View name="data" title="데이터 연결">
       <ViewHeader
-        title="데이터 연결 및 동기화"
-        description="매체 API 및 견적 웹훅 수집 현황과 실시간 통계 무결성 검증"
+        title="데이터 연결"
+        description="매체 API·견적 웹훅 수집 현황과 화면 통계 무결성 검증"
         status={status}
       />
 
@@ -185,6 +188,10 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
         </>
         )}
       </KpiSection>
+
+      <ViewNote>
+        ※ 1시간마다 자동 동기화 · 무결성 검증은 동기화 때마다 실행 · 카테고리 매칭은 {ymLabel(audit.curMonth)} 기준 · 메타 광고비는 시트에 직접 입력
+      </ViewNote>
 
       {/* 데이터 소스별 실시간 수집 현황 */}
       <DataSourceTable sourceRows={sourceRows} loading={loading} />
