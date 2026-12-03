@@ -113,6 +113,15 @@ async function canView(token: string): Promise<boolean> {
   }
 }
 
+/** API 오류의 원인 문구를 함수 로그에 남긴다 (화면에는 status 만 보낸다 — 2026-12-03 400 원인을 알 수 없던 일) */
+const logApiError = (stage: string, e: unknown) => {
+  if (e instanceof Anthropic.APIError) console.error('ai-insight api error', stage, e.status, e.requestID ?? '', String(e.message).slice(0, 500));
+  else console.error('ai-insight error', stage, String(e).slice(0, 500));
+};
+
+/** Anthropic 계정 크레딧이 바닥나 거절된 요청 (400 invalid_request_error) — 다른 모델로 다시 물어도 같으므로 바로 알린다 */
+const isCreditError = (e: unknown) => e instanceof Anthropic.APIError && e.status === 400 && /credit balance/i.test(String(e.message));
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get('Origin');
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(origin) });
@@ -159,8 +168,9 @@ Deno.serve(async (req: Request) => {
     try {
       response = await ask(MODEL);
     } catch (e) {
+      logApiError('primary', e);
       // 상위 모델을 이 계정에서 쓸 수 없으면(데이터 보관 설정·권한 등 400/403/404) 기본 모델로 다시 묻는다
-      if (e instanceof Anthropic.APIError && [400, 403, 404].includes(e.status ?? 0)) response = await ask(FALLBACK_MODEL);
+      if (!isCreditError(e) && e instanceof Anthropic.APIError && [400, 403, 404].includes(e.status ?? 0)) response = await ask(FALLBACK_MODEL);
       else throw e;
     }
     if (response.stop_reason === 'refusal') return json({ error: 'refusal' }, 422, origin);
@@ -174,6 +184,8 @@ Deno.serve(async (req: Request) => {
     const saved = await db.from('ai_insight_cache').select('result, model').eq('cache_key', cacheKey).maybeSingle();
     return json({ result: saved.data?.result ?? result, model: saved.data?.model ?? response.model }, 200, origin);
   } catch (e) {
+    logApiError('final', e);
+    if (isCreditError(e)) return json({ error: 'credit' }, 402, origin);
     if (e instanceof Anthropic.RateLimitError) return json({ error: 'rate_limit' }, 429, origin);
     if (e instanceof Anthropic.AuthenticationError) return json({ error: 'api_key' }, 500, origin);
     if (e instanceof Anthropic.APIError) return json({ error: 'api', status: e.status }, 502, origin);
