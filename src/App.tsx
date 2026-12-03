@@ -16,7 +16,7 @@ import { lastMonthOfYear, TOTAL_PERIOD_VIEWS } from './utils/allPeriod';
 
 /** 진행 중인 달을 전월 동기간과 비교하는 화면 (광고비·견적 증감을 보여 주는 화면) */
 const MTD_COMPARE_VIEWS = ['overview', 'ads', 'cat-efficiency', 'keywords', 'quotes', 'search'];
-import { categoryOfQuery, type SearchTab } from './utils/search';
+import { categoryOfQuery, usageSearchTerm, type SearchTab } from './utils/search';
 import { addRecentSearch, clearRecentSearches, loadFavoriteSearches, sameSearch, toggleFavoriteSearch } from './utils/recentSearches';
 import { Star } from 'lucide-react';
 import { SkeletonView } from './components/common/SkeletonView';
@@ -34,7 +34,7 @@ import { AdminView } from './views/AdminView';
 import { UsageView } from './views/UsageView';
 import { MembersView } from './views/MembersView';
 import { applyThemeMode, getThemeMode, type ThemeMode } from './utils/theme';
-import { trackCategoryOpen, trackPageview } from './lib/usage';
+import { trackCategoryOpen, trackPageview, trackSearch } from './lib/usage';
 import { LoginModal } from './components/Layout/LoginModal';
 import { ToastHost } from './components/common/Toast';
 import { SearchDialog } from './components/Layout/SearchDialog';
@@ -359,6 +359,18 @@ export const App: React.FC = () => {
     const category = currentView === 'search' ? categoryOfQuery(searchQuery) : null;
     if (category) trackCategoryOpen(category);
   }, [currentView, currentView === 'search' ? searchQuery : '']);
+
+  // 이용 현황 '검색어별' — 검색 결과를 열 때마다 1회. 이름과 맞는지 보려면 자료가 있어야 하므로 자료를 받은 뒤에 센다
+  const trackedSearch = useRef('');
+  useEffect(() => {
+    if (currentView !== 'search') {
+      trackedSearch.current = '';
+      return;
+    }
+    if (!searchQuery || !hasData || trackedSearch.current === searchQuery) return;
+    trackedSearch.current = searchQuery;
+    trackSearch(usageSearchTerm(searchQuery, data, categoryMap));
+  }, [currentView, searchQuery, hasData, data, categoryMap]);
 
   // 설정·연동(데이터 연결·어드민 관리·이용 현황)은 로그인한 관리자만. 로그아웃하면 종합 요약으로, 로그인 없이 주소(#data·#admin)로 들어오면 종합 요약 + 로그인 모달
   useEffect(() => {

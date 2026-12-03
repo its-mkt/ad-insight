@@ -206,6 +206,12 @@ export function trackCategoryFilter(category: string): void {
   if (category && currentView) sendCategory(currentView, category, true, 0);
 }
 
+/** 검색 결과 화면을 열었을 때 부른다 — 검색어(화면에 있는 이름과 맞지 않으면 '기타', usageSearchTerm) 1회 */
+export function trackSearch(term: string): void {
+  if (!USAGE_TRACKING_ON || !term) return;
+  postRpc('track_search', { p_device: deviceId(), p_term: term.slice(0, 40), p_fp: deviceFp() });
+}
+
 /** 표에서 카테고리 줄을 펼쳤을 때 부른다 — 고른 횟수만 센다 */
 export function trackCategoryOpen(category: string): void {
   if (!USAGE_TRACKING_ON || !category || !currentView) return;
@@ -237,6 +243,17 @@ export interface UsageByCategory {
   seconds: number;
   /** 고른 화면 id */
   views: string[];
+}
+
+export interface UsageBySearch {
+  /** 검색어 — 화면에 있는 이름과 맞지 않은 검색어는 모두 '기타' */
+  term: string;
+  /** 그 검색어로 검색 결과를 연 횟수 */
+  searches: number;
+  /** 검색한 기기 수 (기간 안에서 같은 기기는 1대) */
+  devices: number;
+  /** 마지막 검색 시각 (ISO) */
+  lastAt: string;
 }
 
 export interface UsageAccountView {
@@ -273,6 +290,10 @@ export interface UsageStats {
   categories: UsageByCategory[] | null;
   /** 1차 카테고리로 묶은 이용 */
   categoryGroups: UsageByCategory[];
+  /** 검색어별 — 기록 함수가 아직 없으면(옛 SQL) null */
+  searches: UsageBySearch[] | null;
+  /** 검색어 기록 시작일 */
+  searchSince: string | null;
   /** 카테고리 기록을 시작한 날 */
   categorySince: string | null;
   /** 기간 안의 서로 다른 기기 수 */
@@ -386,6 +407,8 @@ export async function loadUsageStats(
     categories?: Partial<UsageByCategory>[];
     category_groups?: Partial<UsageByCategory>[];
     category_since?: string | null;
+    searches?: Record<string, unknown>[];
+    search_since?: string | null;
     accounts?: Record<string, unknown>[] | null;
     account_since?: string | null;
   };
@@ -410,6 +433,8 @@ export async function loadUsageStats(
       categories: raw.categories ? raw.categories.map(cat) : null,
       categoryGroups: (raw.category_groups || []).map(cat),
       categorySince: raw.category_since ? String(raw.category_since) : null,
+      searches: raw.searches ? raw.searches.map((s) => ({ term: String(s.term ?? ''), searches: num(s.searches), devices: num(s.devices), lastAt: String(s.last_at ?? '') })) : null,
+      searchSince: raw.search_since ? String(raw.search_since) : null,
       accounts: !('accounts' in raw)
         ? 'setup'
         : raw.accounts

@@ -5,6 +5,8 @@ import { EmptyState } from '../components/common/EmptyState';
 import { ViewNote } from '../components/common/Note';
 import { Notice } from '../components/common/Notice';
 import { SkelKpi, SkelTable } from '../components/common/SkeletonView';
+import { Muted } from '../components/common/Muted';
+import { USAGE_SEARCH_OTHER } from '../utils/search';
 import { NumTd, TreeChildRow, TreeParentRow, childLabelOf, EmptyRow } from '../components/common/TableRows';
 import { TabBar, TabButton } from '../components/common/TabButton';
 import { Th } from '../components/common/Th';
@@ -43,7 +45,7 @@ interface AccountInfo {
 const DAILY_MAX_DAYS = 62;
 
 /** 상세 이용 표 탭 — 화면별 · 계정별 · 카테고리별 · 일별(월별) */
-type UsageTab = 'views' | 'accounts' | 'teams' | 'categories' | 'daily';
+type UsageTab = 'views' | 'accounts' | 'teams' | 'searches' | 'categories' | 'daily';
 
 type Loaded = { cur: UsageStats; prev: UsageStats | null } | { error: string; setupNeeded: boolean } | null;
 
@@ -78,6 +80,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   // 계정별 표 정렬 — 처음은 등급 순(소유·관리·전체·일반 → 그 밖), 같은 등급은 페이지뷰 많은 순
   const accountSort = useSort<AccountSortKey>('role');
   const [openTeams, setOpenTeams] = useState<Set<string>>(new Set());
+  const [openViews, setOpenViews] = useState<Set<string>>(new Set());
   // 처음에는 계정별 — 누가 쓰는지가 가장 먼저 궁금하다 (2026-11-19 사용자 결정). 계정별 기록이 없으면 첫 탭(화면별)
   const [tab, setTab] = useState<UsageTab>('accounts');
   // 계정별 표의 회사·부서·직급·등급 — 그룹웨어 직원 명단(cafe24)과 가입 계정 명단에서 지금 값을 가져온다
@@ -234,6 +237,19 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
         ].sort((x, y) => y.pageviews - x.pageviews || y.seconds - x.seconds)
       : [];
 
+    // 화면별 표를 펼치면 그 화면을 쓴 계정 — 계정별 기록(accounts[].views)을 화면 기준으로 뒤집는다 (로그인한 이용만, 페이지뷰 많은 순)
+    const viewUsers = new Map<string, { a: UsageByAccount; info: AccountInfo; pageviews: number; seconds: number }[]>();
+    if (Array.isArray(cur.accounts))
+      cur.accounts.forEach((a) => {
+        const info = accountInfo(a);
+        a.views.forEach((v) => {
+          const list = viewUsers.get(v.view) ?? [];
+          list.push({ a, info, pageviews: v.pageviews, seconds: v.seconds });
+          viewUsers.set(v.view, list);
+        });
+      });
+    viewUsers.forEach((list) => list.sort((x, y) => y.pageviews - x.pageviews || y.seconds - x.seconds));
+
     // 계정별 표 — 머리글을 눌러 정렬한다. 같은 값이면 페이지뷰 많은 순
     const accountRank = (x: { a: UsageByAccount; info: AccountInfo }): number | string => {
       const k = accountSort.sortKey;
@@ -255,6 +271,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
         : []),
       ...(Array.isArray(cur.accounts) ? [{ id: 'teams' as const, label: '부서별', count: teams.length, sort: '페이지뷰 많은 순' }] : []),
       { id: 'views', label: '화면별', count: cur.views.length, sort: '페이지뷰 많은 순' },
+      ...(cur.searches ? [{ id: 'searches' as const, label: '검색어별', count: cur.searches.length, sort: '많이 찾은 순' }] : []),
       { id: 'categories', label: '카테고리별', count: cur.categoryGroups.length, sort: '많이 고른 순' },
       { id: 'daily', label: monthly ? '월별' : '일별', sort: '최근부터' },
     ];
@@ -327,15 +344,36 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                     </tr>
                   </thead>
                   <tbody>
-                    {cur.views.map((v) => (
-                      <tr key={v.view}>
-                        <td>{viewTitle(v.view)}</td>
-                        <NumTd value={v.visits} unit="회" />
-                        <NumTd value={v.pageviews} unit="회" />
-                        <NumTd>{durationText(v.seconds)}</NumTd>
-                        <NumTd>{v.pageviews ? durationText(v.seconds / v.pageviews) : '–'}</NumTd>
-                      </tr>
-                    ))}
+                    {cur.views.map((v) => {
+                      const users = viewUsers.get(v.view) ?? [];
+                      const isOpen = openViews.has(v.view);
+                      return (
+                        <React.Fragment key={v.view}>
+                          <TreeParentRow
+                            label={viewTitle(v.view)}
+                            childCount={users.length}
+                            countUnit="명"
+                            open={isOpen}
+                            onToggle={() => setOpenViews((prev) => toggledSet(prev, v.view))}
+                          >
+                            <NumTd value={v.visits} unit="회" />
+                            <NumTd value={v.pageviews} unit="회" />
+                            <NumTd>{durationText(v.seconds)}</NumTd>
+                            <NumTd>{v.pageviews ? durationText(v.seconds / v.pageviews) : '–'}</NumTd>
+                          </TreeParentRow>
+                          {/* 펼친 줄은 그 계정의 이 화면 이용 — 방문은 기기 기준이라 계정 줄에는 없다 */}
+                          {isOpen &&
+                            users.map((u) => (
+                              <TreeChildRow key={u.a.userId} label={u.info.position ? `${u.info.name} ${u.info.position}` : u.info.name}>
+                                <NumTd value={null} />
+                                <NumTd value={u.pageviews} unit="회" />
+                                <NumTd>{durationText(u.seconds)}</NumTd>
+                                <NumTd>{u.pageviews ? durationText(u.seconds / u.pageviews) : '–'}</NumTd>
+                              </TreeChildRow>
+                            ))}
+                        </React.Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
               ) : (
@@ -473,6 +511,43 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                 </table>
               ) : (
                 <EmptyState message="이 기간에 로그인해서 이용한 기록이 없습니다." />
+              )}
+            </>
+          )}
+          {activeTab === 'searches' && cur.searches && (
+            <>
+              {cur.searches.length ? (
+                <table className="its-table-hover usage-table">
+                  <colgroup>
+                    <col />
+                    <col className="col-us-count" />
+                    <col className="col-us-count" />
+                    <col className="col-us-date" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <Th tip="검색어|헤더 검색창이나 이름을 눌러 연 검색 결과의 검색어 — 화면에 있는 이름(키워드·광고그룹·캠페인·소재·제품·카테고리)과 맞지 않는 검색어(고객사 이름 등)는 모두 '기타'">검색어</Th>
+                      <Th className="its-num" tip="검색|그 검색어로 검색 결과를 연 횟수">검색</Th>
+                      <Th className="its-num" tip="검색한 기기|그 검색어를 찾은 기기 수 (기간 안에서 같은 기기는 1대)">검색한 기기</Th>
+                      <Th className="its-num" tip="마지막 검색|가장 최근에 그 검색어로 검색한 시각 (한국 시간)">마지막 검색</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cur.searches.map((s) => (
+                      <tr key={s.term}>
+                        <td title={s.term}>{s.term === USAGE_SEARCH_OTHER ? <Muted>{s.term}</Muted> : s.term}</td>
+                        <NumTd value={s.searches} unit="회" />
+                        <NumTd value={s.devices} unit="대" />
+                        <NumTd>{lastAtText(s.lastAt)}</NumTd>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <EmptyState
+                  message="이 기간에 기록된 검색어가 없습니다."
+                  description={cur.searchSince ? `검색어 기록은 ${cur.searchSince.replace(/-/g, '.')}부터 쌓였습니다.` : '검색어 기록은 배포 후부터 쌓입니다.'}
+                />
               )}
             </>
           )}

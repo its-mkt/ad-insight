@@ -143,6 +143,17 @@ export function parseScope(query: string): SearchScope | null {
   return campaign ? { campaign, adgroup: adgroup || undefined, keyword: keyword || undefined } : null;
 }
 
+/** 이용 현황 '검색어별' 에 남길 검색어 — 화면에 있는 이름(키워드·광고그룹·캠페인·소재·판매 제품·카테고리)과 맞을 때만 검색어 그대로, 아니면 '기타'.
+ *  견적은 고객사·담당자 이름으로도 찾히므로, 견적에서만 찾힌 검색어는 남기지 않는다 (2026-12-03 사용자 결정) */
+export const USAGE_SEARCH_OTHER = '기타';
+export function usageSearchTerm(query: string, data: DashboardData, categoryMap: CategoryMap): string {
+  const q = query.trim().replace(/\s+/g, ' ');
+  if (!q || q.length > 40) return USAGE_SEARCH_OTHER;
+  if (parseScope(q) || categoryOfQuery(q)) return q;
+  const r = searchDashboard(data, categoryMap, q, null);
+  return r.groups.length || r.keywords.length || r.ads.length || r.salesLines.length ? q : USAGE_SEARCH_OTHER;
+}
+
 export const formatScope = (parts: (string | undefined)[]): string =>
   parts.filter(Boolean).join(` ${SCOPE_SEP} `);
 
