@@ -24,7 +24,8 @@
 |---|---|
 | 앱 전체 틀 (헤더·사이드바·휴대폰 서랍) | its-ui `AppShell` + `Layout/Header`(`AppHeader`)·`Layout/Sidebar`(`AppSidebar`·`NavSection`·`NavItem`) — 서랍 열기·닫기·스크롤 잠금은 `AppShell` 이 맡는다 |
 | 화면 바깥 틀 (`view on`) | `View` (`name`, `title`) |
-| 화면 제목·설명 | `ViewHeader`, 출처 줄 `SecSrc` |
+| 화면 제목·설명 | `ViewHeader` (its-ui `Heading accent` 변환기), 출처 줄 `SecSrc` |
+| "지금 진행 중" 상태 줄 (동기화 중·승인 자동 확인 중) | its-ui `LiveStatus` (가운데 홀로 놓이면 `pill`) |
 | 화면 위 "※ 기준·집계 방식" 안내 | `ViewNote` |
 | 박스 + 제목(+보조 제목) | `Card` (`name`, `title`, `subtitle`, `tableWrap`, 제목 줄 오른쪽 끝 도구 `tools`) |
 | KPI 카드 / 묶음 / 데이터 없음 | `KpiCard`, `KpiSection`, `KpiPlaceholder` |
@@ -76,7 +77,7 @@
 | 엑셀 내보내기 창 (기간 방식 + 시트 체크 + 내려받기) | `ExportDialog` (`common/ExportDialog`, `periodModes`·`sheets`·`defaultSheets`·`onExport`) — 광고 인사이트 전체(화면별 통계 GA4 시트 포함)는 헤더 버튼 하나 → `Layout/AdExportDialog` (시트는 `utils/adExport`, GA4 시트는 `analytics/utils/exportExcel` 의 `buildGaSheets`, 화면과 같은 계산·고객 정보 없음, 시트 묶음 구분선은 `group`, 같은 값을 단위만 달리 나눈 시트는 `row` 로 한 줄에 합쳐 단위 단추로 고름) — 화면마다 내보내기 버튼을 따로 두지 않는다. xlsx 파일 쓰기는 `downloadXlsx` (`utils/xlsx`, 라이브러리는 누를 때만 받음). PDF 요약 보고서는 같은 창의 `onExportPdf` → `exportAdPdf` (`utils/adExport`, 엑셀과 같은 시트에서 상위 줄 + KPI·`utils/insights` 문장), PDF 그리기는 `downloadPdfReport` (`utils/pdfReport`, jsPDF·한글 글꼴은 누를 때만 받음) |
 | 드롭다운·월 선택·페이지 | `Dropdown`, `MonthPicker`, `PeriodNav`, `Pagination` |
 | 일 선택·기간 선택 달력 | `DatePicker` (`PeriodNav` 의 `onSelectDayRange` 로 연결) |
-| 화면별 통계(GA4 방문·전환·페이지) 화면 | `views/AnalyticsView` + `src/analytics/` (예전 analytics 대시보드, 2026-12-02 합침 — 스타일은 `.view-analytics` 안에만, 탭 주소 `?tab=`는 `analytics/utils/route`·`analyticsHref`). 수집기는 `collectors/analytics/`. `src/analytics/components` 의 부품은 다른 화면에 끌어 쓰지 말고, 고칠 때 `common/` 것으로 바꿔 간다 |
+| 화면별 통계(GA4 방문·전환·페이지) 화면 | `views/AnalyticsView` + `src/analytics/` (예전 analytics 대시보드, 2026-12-02 합침 — 스타일은 `.view-analytics` 안에만, 탭 주소 `?tab=`는 `analytics/utils/route`·`analyticsHref`). 수집기는 `collectors/analytics/`. 일별·월별 막대 차트는 its-ui `BarSeriesChart` (`analytics/components/BarChart` 변환기). `src/analytics/components` 의 부품은 다른 화면에 끌어 쓰지 말고, 고칠 때 `common/` 것으로 바꿔 간다 |
 
 ### 표 열 너비
 - 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-source`(유입 경로) · `--col-duration`(체류시간)
