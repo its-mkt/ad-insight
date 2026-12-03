@@ -332,7 +332,13 @@ const fileTag = (options: AdExportOptions) => `${SITE_KO[options.site] || option
 
 /** 시트를 만들어 내려받는다 — 파일 이름: 광고인사이트_아이티켓_2026-11.xlsx */
 export async function exportAdExcel(data: DashboardData, options: AdExportOptions): Promise<void> {
-  await downloadXlsx(`광고인사이트_${fileTag(options)}.xlsx`, await buildAllSheets(data, options));
+  // 시트마다 제목 아래 기준 줄 — 사이트 · 기간 · 내려받은 시각
+  const meta = [
+    `${SITE_KO[options.site] || options.site} 광고 인사이트`,
+    adPeriodLabel(options.period),
+    `${new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })} 내려받음`,
+  ].join('  |  ');
+  await downloadXlsx(`광고인사이트_${fileTag(options)}.xlsx`, await buildAllSheets(data, options), { meta });
 }
 
 /**
