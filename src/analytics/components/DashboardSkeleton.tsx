@@ -3,7 +3,7 @@ import { SkeletonChartCard, SkeletonKpiCards, SkeletonTableCard } from './Skelet
 
 interface MonthViewSkeletonProps {
   /** 그릴 화면 — 화면마다 실제 카드 구성과 같은 모양으로 그려 로딩이 끝날 때 화면이 들썩이지 않게 한다 */
-  tab: Exclude<ViewTab, 'page'>;
+  tab: ViewTab;
   /** 이 사이트가 견적 전환을 세는지 (아이티켓 O · 온코어 X) — KPI 카드 수가 달라진다 */
   hasEstimate: boolean;
 }

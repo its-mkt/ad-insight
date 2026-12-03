@@ -6,15 +6,13 @@ export const VIEW_TITLES: Record<ViewTab, string> = {
   overview: 'GA4 요약',
   conversion: '전환 분석',
   content: '페이지 · 상품',
-  page: 'URL 분석',
 };
 
 /** 화면 머리말 아래 한 줄 설명 */
 export const VIEW_DESC: Record<ViewTab, string> = {
   overview: '방문 · 유입 · 전환 흐름을 한눈에 파악하는 월간 GA4 대시보드',
   conversion: '전환 완료 화면을 본 방문이 어떤 유입 매체 · 랜딩 페이지에서 오는지 분석',
-  content: '많이 본 페이지와 고도몰 상품 · 카테고리 · 게시판 순위',
-  page: '경로 · 주소 일부 · 상품번호로 페이지 성과를 GA4 에서 바로 조회',
+  content: '많이 본 페이지와 고도몰 상품 · 카테고리 · 게시판 순위 · URL 분석으로 페이지 하나의 성과 조회',
 };
 
 /** 연도를 고르면 탭과 상관없이 연간 화면이 열린다 */

@@ -27,6 +27,8 @@ import { InKpiSlot } from './KpiSlot';
 import { Notice } from '../../components/common/Notice';
 import { PopularPagesCard } from './PopularPagesCard';
 import { SegmentedControl } from './SegmentedControl';
+import { Search } from 'lucide-react';
+import { Button } from '../../components/common/Button';
 import { ShopCard } from './ShopCard';
 import { Tag } from './Tag';
 import { WhyCard } from './WhyCard';
@@ -220,8 +222,14 @@ export function MonthView({
 
       {/* 3. 페이지 · 상품 (content): 인기 페이지 TOP 15 또는 고도몰 상품/카테고리/게시판 — 카드 하나에서 골라 본다 */}
       {currentTab === 'content' && (() => {
+        // 표 고르기 + URL 분석 서랍 열기 (2026-12-03 URL 분석 탭을 없애고 여기서 연다)
         const contentSwitch = (
-          <SegmentedControl items={CONTENT_TABS} value={contentTab} onChange={onChangeContentTab} ariaLabel="볼 표" />
+          <div className="chart-tools">
+            <SegmentedControl items={CONTENT_TABS} value={contentTab} onChange={onChangeContentTab} ariaLabel="볼 표" />
+            <Button size="sm" icon={Search} onClick={() => onOpenPage('')}>
+              URL 분석
+            </Button>
+          </div>
         );
         return contentTab === 'pages' ? (
           <PopularPagesCard

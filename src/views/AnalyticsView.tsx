@@ -16,11 +16,9 @@ import { EmptyState } from '../analytics/components/EmptyState';
 import { LivePanel } from '../analytics/components/LivePanel';
 import { KpiSlotContext } from '../analytics/components/KpiSlot';
 import { MonthView } from '../analytics/components/MonthView';
-import { PageAnalysisView } from '../analytics/components/PageAnalysisView';
 import { PageDrawer } from '../analytics/components/PageDrawer';
 import { YearView } from '../analytics/components/YearView';
 import { MonthViewSkeleton } from '../analytics/components/DashboardSkeleton';
-import { PageAnalysisSkeleton } from '../analytics/components/PageAnalysisSkeleton';
 import { baseData, loadSitePayload, useDashboardData } from '../analytics/hooks/useDashboardData';
 import { ANALYTICS_TABS, readAnalyticsRoute, type AnalyticsRoute } from '../analytics/utils/route';
 import { VIEW_DESC, VIEW_TITLES as TAB_TITLES, yearDesc } from '../analytics/utils/views';
@@ -88,7 +86,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMont
 
   const tab = route.tab;
   const year = selectedMonth.slice(0, 4);
-  const showYear = yearTotal && tab !== 'page';
+  const showYear = yearTotal;
 
   return (
     <KpiSlotContext.Provider value={kpiSlot}>
@@ -101,7 +99,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMont
         <LivePanel liveUrl={baseData(site).liveUrl} />
         <TabBar className="analytics-tabs" id="analyticsTabs" role="group" aria-label="방문 · 전환 보기">
           {ANALYTICS_TABS.map((t) => (
-            <TabButton key={t} className="btn-analytics-tab" data-btn={`analytics-${t}`} active={tab === t} label={TAB_TITLES[t]} onClick={() => go({ tab: t, q: '' })} />
+            <TabButton key={t} className="btn-analytics-tab" data-btn={`analytics-${t}`} active={tab === t} label={TAB_TITLES[t]} onClick={() => go({ tab: t })} />
           ))}
         </TabBar>
         <div id="analytics-content" className="analytics-content">
@@ -125,8 +123,6 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMont
                 다시 시도
               </Button>
             </EmptyState>
-          ) : tab === 'page' ? (
-            <PageAnalysisSkeleton />
           ) : (
             <MonthViewSkeleton tab={tab} hasEstimate={site === 'itket'} />
           )}
@@ -141,7 +137,7 @@ const PeriodNote: React.FC<{ data: DashboardPayload; tab: AnalyticsRoute['tab'];
   const keys = Object.keys(data.months).sort();
   const year = selectedMonth.slice(0, 4);
   let period: string | undefined;
-  if (yearTotal && tab !== 'page') {
+  if (yearTotal) {
     const n = keys.filter((k) => k.startsWith(year)).length;
     period = n >= 12 ? `${year}년 12개월 전체 집계` : n ? `${year}년 ${n}개월 누적` : undefined;
   } else {
@@ -185,8 +181,16 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
   const [annMetric, setAnnMetric] = useState<MetricKey>('sessions');
   const [contentTab, setContentTab] = useState<ContentTabKey>('pages');
   const [convBy, setConvBy] = useState<ConvByKey>('byMedium');
-  // 표의 페이지를 누르면 옆에서 여는 URL 분석 창
-  const [drawerQuery, setDrawerQuery] = useState<string | null>(null);
+  // URL 분석 서랍 — null 이면 닫힘, 빈 문자열이면 검색칸만 연 상태. 표의 페이지를 누르거나 페이지 · 상품 탭의 'URL 분석' 버튼으로 연다
+  // 예전 URL 분석 탭 주소(?tab=page&q=…)로 들어오면 그 검색어로 연다
+  const [drawerQuery, setDrawerQuery] = useState<string | null>(route.q ?? null);
+  // 예전 주소는 페이지 · 상품 탭 주소로 바꿔 둔다 (검색어는 주소에 남기지 않는다)
+  useEffect(() => {
+    if (route.q === undefined) return;
+    setDrawerQuery(route.q);
+    go({ tab: route.tab });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.q]);
 
   const year = selectedMonth.slice(0, 4);
   const hasMonth = !!data.months[selectedMonth];
@@ -194,25 +198,6 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
   const pageM = hasMonth ? selectedMonth : latestKey;
 
   const body = (() => {
-    if (route.tab === 'page') {
-      return (
-        <PageAnalysisView
-          siteUrl={data.siteUrl}
-          pageQ={route.q}
-          pageM={pageM}
-          range={dayRange}
-          keys={keys}
-          months={data.months}
-          names={data.names}
-          liveUrl={data.liveUrl}
-          onOpenPage={(q, m) => {
-            setDrawerQuery(null);
-            go({ tab: 'page', q: (q ?? '').trim() });
-            if (m && m !== selectedMonth) onSelectMonth(m);
-          }}
-        />
-      );
-    }
     if (!keys.length) return <EmptyState>아직 수집된 GA4 데이터가 없습니다.</EmptyState>;
     if (showYear) {
       if (!keys.some((k) => k.startsWith(year))) return <EmptyState>{year}년은 GA4 수집 전입니다 ({ymLabel(keys[0])}부터 수집).</EmptyState>;
@@ -256,7 +241,7 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
         onChangeContentTab={setContentTab}
         onChangeConvBy={setConvBy}
         onOpenPage={setDrawerQuery}
-        onOpenTab={(t) => go({ tab: t, q: '' })}
+        onOpenTab={(t) => go({ tab: t })}
       />
     );
   })();
@@ -265,19 +250,17 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
     <>
       {body}
       <PageDrawer
-        isOpen={!!drawerQuery}
+        isOpen={drawerQuery !== null}
         onClose={() => setDrawerQuery(null)}
         pageQ={drawerQuery || ''}
-        pageM={selectedMonth}
+        pageM={pageM}
+        range={dayRange}
         keys={keys}
         months={data.months}
         names={data.names}
         liveUrl={data.liveUrl}
-        onOpenFullPage={(q, m) => {
-          setDrawerQuery(null);
-          go({ tab: 'page', q });
-          if (m && m !== selectedMonth) onSelectMonth(m);
-        }}
+        onChangeQuery={(q) => setDrawerQuery(q.trim())}
+        onSelectMonth={(m) => m !== selectedMonth && onSelectMonth(m)}
       />
     </>
   );
