@@ -4,6 +4,7 @@ import { SkelTable } from '../common/SkeletonView';
 import { EmptyRow, NumTd } from '../common/TableRows';
 import { Th } from '../common/Th';
 import { SortableTh } from '../common/SortableTh';
+import { RoleName } from '../common/RoleName';
 import { useSort } from '../../hooks/useSort';
 import { roleLabelRank } from '../../lib/permissions';
 import { sortLabelOf, sortRows, sortThProps } from '../../utils/sortRows';
@@ -123,7 +124,7 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
                     <td title={`그룹웨어 아이디 ${r.id}`}>{r.id}</td>
                     <td title={info.company || undefined}>{info.company || '–'}</td>
                     <td title={info.team || undefined}>{info.team || '–'}</td>
-                    <td>{info.role || '–'}</td>
+                    <td>{info.role ? <RoleName label={info.role} /> : '–'}</td>
                     <NumTd>{clockText(r.firstAt)}</NumTd>
                     <NumTd value={r.todayPageviews} unit="회" />
                     <NumTd>{durationText(r.todaySeconds)}</NumTd>

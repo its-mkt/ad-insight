@@ -1,10 +1,11 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { RoleName } from '../common/RoleName';
 import { setMemberRole, type MemberRole } from '../../hooks/useMembers';
 
 /** 등급 이름 — 계정 관리 표와 같은 이름 */
-export const ROLE_LABEL: Record<MemberRole, string> = { member: '뷰어', manager: '관리자' };
+export const ROLE_LABEL: Record<MemberRole, string> = { member: '뷰어', manager: '에디터' };
 
 /** 바꾼 뒤 달라지는 것 — 창에서 한 줄로 알려 준다 */
 const ROLE_EFFECT: Record<MemberRole, string> = {
@@ -43,9 +44,9 @@ export const RoleChangeModal: React.FC<RoleChangeModalProps> = ({ change, onClos
         <>
           {who}의 등급을 바꿉니다.
           <span className="role-change-flow" aria-label={`${ROLE_LABEL[change.from]}에서 ${ROLE_LABEL[change.to]}로`}>
-            <span className="role-change-from">{ROLE_LABEL[change.from]}</span>
+            <span className="role-change-from"><RoleName label={ROLE_LABEL[change.from]} /></span>
             <ArrowRight size="1rem" aria-hidden="true" />
-            <span className="role-change-to">{ROLE_LABEL[change.to]}</span>
+            <span className="role-change-to"><RoleName label={ROLE_LABEL[change.to]} /></span>
           </span>
           <span className="role-change-effect">{ROLE_EFFECT[change.to]}</span>
         </>

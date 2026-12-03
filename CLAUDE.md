@@ -74,6 +74,7 @@
 | 화면 위에 띄우는 창 (흐린 바탕·닫기·Esc) | `Modal` (`open`, `onClose`, `labelledBy`, `className`) — 로그인 창·내 계정 설정 |
 | 실행 전에 한 번 더 묻는 창 (되돌리기·등급 바꾸기 등) | `ConfirmDialog` (`common/ConfirmDialog`, `title`·`description`·`confirmLabel`·`danger`, `onConfirm` 이 Promise 면 끝날 때까지 기다림) — 브라우저 `confirm()` 을 쓰지 않는다 |
 | 헤더 검색창 | `Layout/SearchDialog` (its-ui `SearchDialog`·`SearchGroup`·`SearchItem`·`SearchItemAction`·`SearchMore`), 단축키는 `useSearchHotkey` |
+| 등급 이름 (뷰어·매니저·에디터·마스터·차단) 표 칸·드롭다운·뱃지 | `RoleName` (`common/RoleName`, `label` 은 `ROLE_LABEL` 값, 필터 인원 수는 `count`) — 앞 아이콘(눈·서류가방·펜·왕관·금지)을 함께 그림, 이름·설명 원본은 `lib/permissions` |
 | 프로필 사진 동그라미 (사진 없으면 이니셜) | `Avatar` (`src`, `name`, `size` sm·lg·xl, `as`) — 원 모양 스타일은 `mixins.avatar-circle` |
 | 표 하단 출처·단위 | `TableFootnote` |
 | 이름 · 값 두 칸 안내 표 (연결 정보·갱신 주기) | `KeyValueTable` (`items` [이름, 값][], `table.kv`) — 짧은 코드·주소는 its-ui `Code`, 복사는 `CopyButton` |

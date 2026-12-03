@@ -13,6 +13,7 @@ import { FilterBar } from '../components/common/FilterBar';
 import { FilterReset } from '../components/common/FilterReset';
 import { TextInput } from '../components/common/TextInput';
 import { Dropdown } from '../components/common/Dropdown';
+import { RoleName } from '../components/common/RoleName';
 import { Th } from '../components/common/Th';
 import { View } from '../components/common/View';
 import { ViewHeader } from '../components/common/ViewHeader';
@@ -396,7 +397,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                 fixedMenu
                 aria-label="등급 필터"
                 value={accRole}
-                options={[{ value: '', label: '등급 전체' }, ...roleOpts.map((r) => ({ value: r, label: `${r} ${roleCount(r)}` }))]}
+                options={[{ value: '', label: '등급 전체' }, ...roleOpts.map((r) => ({ value: r, label: <RoleName label={r} count={roleCount(r)} /> }))]}
                 onChange={setAccRole}
               />
               {accFiltered && <FilterReset onClick={resetAccFilters} />}
@@ -510,7 +511,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                             <td title={info.id ? `${info.idTitle} ${info.id}` : undefined}>{info.id || '–'}</td>
                             <td title={info.company || undefined}>{info.company || '–'}</td>
                             <td title={info.team || undefined}>{info.team || '–'}</td>
-                            <td>{info.role || '–'}</td>
+                            <td>{info.role ? <RoleName label={info.role} /> : '–'}</td>
                             <NumTd value={a.days} unit="일" />
                             <NumTd value={a.pageviews} unit="회" bold />
                             <NumTd>{durationText(a.seconds)}</NumTd>

@@ -10,6 +10,7 @@ import { SkelRows } from '../common/SkeletonView';
 import { Notice } from '../common/Notice';
 import { Avatar } from '../common/Avatar';
 import { IconLabel } from '../common/IconLabel';
+import { RoleName } from '../common/RoleName';
 import { Dropdown, type DropdownOption } from '../common/Dropdown';
 import { SegmentedControl, type SegmentOption } from '../common/SegmentedControl';
 import { useAuth } from '../../context/AuthContext';
@@ -39,8 +40,8 @@ const shortAt = (at: string) => (at ? at.slice(2, 16).replace(/-/g, '.') : '–'
 
 const ROLE_TEXT: Record<MemberRole, string> = { member: ROLE_LABEL_ALL.member!, manager: ROLE_LABEL_ALL.manager! };
 const ROLE_OPTIONS: DropdownOption<MemberRole>[] = [
-  { value: 'member', label: ROLE_TEXT.member, title: '대시보드만' },
-  { value: 'manager', label: ROLE_TEXT.manager, title: '대시보드 + 원문 데이터·계정 관리·이용 현황·데이터 연결' },
+  { value: 'member', label: <RoleName label={ROLE_TEXT.member} />, title: '대시보드만' },
+  { value: 'manager', label: <RoleName label={ROLE_TEXT.manager} />, title: '대시보드 + 원문 데이터·계정 관리·이용 현황·데이터 연결' },
 ];
 
 /**
@@ -156,7 +157,7 @@ export const MemberApprovals: React.FC<MemberApprovalsProps> = ({ title = '가�
                       fixedMenu
                     />
                   ) : (
-                    ROLE_TEXT[role]
+                    <RoleName label={ROLE_TEXT[role]} />
                   )}
                 </td>
                 <td className="member-at" title={r.requested_at || undefined}>{shortAt(r.requested_at)}</td>
@@ -169,7 +170,7 @@ export const MemberApprovals: React.FC<MemberApprovalsProps> = ({ title = '가�
                     if (canDecide && r.status === 'approved') items.push({ key: 'password', label: '비밀번호 재설정 안내 보내기', icon: KeyRound, onSelect: () => void sendPasswordGuide(r.email) });
                     // 소유자 넘기기는 승인된 운영자에게만 (뷰어는 먼저 운영자로 바꾼다)
                     if (isSuperAdmin && r.status === 'approved' && role === 'manager')
-                      items.push({ key: 'owner', label: '소유자 권한 넘기기', icon: Crown, onSelect: () => setTransferTo({ email: r.email, name: r.name }) });
+                      items.push({ key: 'owner', label: '마스터 권한 넘기기', icon: Crown, onSelect: () => setTransferTo({ email: r.email, name: r.name }) });
                     if (isSuperAdmin)
                       items.push({ key: 'delete', label: '삭제', icon: Trash2, danger: true, confirmLabel: '한 번 더 누르면 삭제', onSelect: () => void deleteMember(r.email) });
                     return items.length ? (

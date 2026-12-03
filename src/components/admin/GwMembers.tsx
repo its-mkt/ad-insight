@@ -14,6 +14,7 @@ import { FilterReset } from '../common/FilterReset';
 import { FilterBar } from '../common/FilterBar';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Dropdown, type DropdownOption } from '../common/Dropdown';
+import { RoleName } from '../common/RoleName';
 import { useAuth } from '../../context/AuthContext';
 import { lastAtText } from '../../utils/usageFormat';
 import { loadGwMembers, setGwRole, useGwMembers, type GwMemberRow, type GwRole } from '../../hooks/useGwMembers';
@@ -21,7 +22,7 @@ import { GW_ROLE_ACCESS, GW_ROLE_ORDER, ROLE_DESC, ROLE_TIP, gwRoleLabel, gwRole
 
 // 등급 이름·설명·고를 수 있는 순서는 lib/permissions 한곳에서 정한다
 const roleDesc = (role: GwRole) => ROLE_DESC[GW_ROLE_ACCESS[role]] || '';
-const ALL_OPTIONS: DropdownOption<GwRole>[] = GW_ROLE_ORDER.map((r) => ({ value: r, label: gwRoleLabel(r), title: roleDesc(r) }));
+const ALL_OPTIONS: DropdownOption<GwRole>[] = GW_ROLE_ORDER.map((r) => ({ value: r, label: <RoleName label={gwRoleLabel(r)} />, title: roleDesc(r) }));
 // 등급별 정렬 — 관리, 전체, 차단, 일반 순 (그 안에서는 그룹웨어 순서)
 const ROLE_SORT: Record<GwRole, number> = { manager: 0, full: 1, blocked: 2, member: 3 };
 /** 정렬할 수 있는 칸 */
@@ -116,7 +117,7 @@ export const GwMembers: React.FC = () => {
           fixedMenu
           aria-label="등급 필터"
           value={roleFilter}
-          options={[{ value: ALL, label: '등급 전체' }, ...GW_ROLE_ORDER.map((r) => ({ value: r, label: `${gwRoleLabel(r)} ${count(r)}` }))]}
+          options={[{ value: ALL, label: '등급 전체' }, ...GW_ROLE_ORDER.map((r) => ({ value: r, label: <RoleName label={gwRoleLabel(r)} count={count(r)} /> }))]}
           onChange={setRoleFilter}
         />
         {filtered && <FilterReset onClick={resetFilters} />}
@@ -162,7 +163,7 @@ export const GwMembers: React.FC = () => {
                         fixedMenu
                       />
                     ) : (
-                      gwRoleLabel(r.role)
+                      <RoleName label={gwRoleLabel(r.role)} />
                     )}
                   </td>
                 </tr>
@@ -182,9 +183,9 @@ export const GwMembers: React.FC = () => {
             <>
               {change.row.name || change.row.id} 님({change.row.id})의 등급을 바꿉니다.
               <span className="role-change-flow" aria-label={`${gwRoleLabel(change.row.role)}에서 ${gwRoleLabel(change.to)}(으)로`}>
-                <span className="role-change-from">{gwRoleLabel(change.row.role)}</span>
+                <span className="role-change-from"><RoleName label={gwRoleLabel(change.row.role)} /></span>
                 <ArrowRight size="1rem" aria-hidden="true" />
-                <span className="role-change-to">{gwRoleLabel(change.to)}</span>
+                <span className="role-change-to"><RoleName label={gwRoleLabel(change.to)} /></span>
               </span>
               <span className="role-change-effect">{roleDesc(change.to)}</span>
             </>

@@ -3,6 +3,8 @@ import { Card } from '../common/Card';
 import { Avatar } from '../common/Avatar';
 import { StatusBadge } from '../common/StatusBadge';
 import { SkelBar } from '../common/SkeletonView';
+import { RoleName } from '../common/RoleName';
+import { ROLE_LABEL } from '../../lib/permissions';
 import { useAuth } from '../../context/AuthContext';
 import { useMembers } from '../../hooks/useMembers';
 
@@ -21,7 +23,7 @@ export const OwnerCard: React.FC = () => {
   if (rows && !emails.length) return null;
 
   return (
-    <Card name="owners" title="소유자" subtitle="(모든 권한 · 이 화면에서 바꿀 수 없습니다)">
+    <Card name="owners" title={ROLE_LABEL.admin} subtitle="(모든 권한 · 이 화면에서 바꿀 수 없습니다)">
       <ul className="owner-list">
         {!rows ? (
           <li className="owner-item">
@@ -41,10 +43,10 @@ export const OwnerCard: React.FC = () => {
                     {name || email}
                     {me && <span className="owner-me">(나)</span>}
                   </span>
-                  <span className="owner-sub">{[name ? email : '', org].filter(Boolean).join(' · ') || '이름·소속은 소유자 본인에게만 보입니다'}</span>
+                  <span className="owner-sub">{[name ? email : '', org].filter(Boolean).join(' · ') || '이름·소속은 마스터 본인에게만 보입니다'}</span>
                 </span>
                 <StatusBadge level="info" size="sm">
-                  소유자
+                  <RoleName label={ROLE_LABEL.admin!} />
                 </StatusBadge>
               </li>
             );
