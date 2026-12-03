@@ -61,6 +61,19 @@ interface SearchViewProps {
   isLoggedIn: boolean;
   onLogin: () => void;
   onSelectAllPeriod: () => void;
+  /** 결과가 없을 때 '데이터가 있는 달' 단추 — 그 달 하나로 기간을 바꾼다 */
+  onSelectMonth?: (month: string) => void;
+}
+
+/** 결과 없음 화면에 보여 줄 '데이터가 있는 달' 최대 개수 (최근 순) */
+const HIT_MONTH_LIMIT = 6;
+
+/** 결과가 있는 달 하나 — 광고비·견적·판매 */
+interface HitMonth {
+  month: string;
+  cost: number;
+  quotes: number;
+  sales: number;
 }
 
 const TITLE = '검색 결과';
@@ -84,6 +97,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   isLoggedIn,
   onLogin,
   onSelectAllPeriod,
+  onSelectMonth,
 }) => {
   const months = useMemo(
     () => (dayRange ? monthsOfRange(dayRange) : allPeriod ? null : yearTotal ? monthsUpTo(selectedMonth) : [selectedMonth]),
@@ -156,6 +170,33 @@ export const SearchView: React.FC<SearchViewProps> = ({
     return out;
   }, [result]);
 
+  // 고른 기간에 결과가 없을 때 — 전체 기간에서 다시 찾아 결과가 있는 달(광고비·클릭·전환·견적·판매)을 최근 순으로 모은다.
+  // 결과가 있는 기간에는 계산하지 않는다. 추이 차트와 같이 원본 월 데이터(monthly)로 본다
+  const hitMonths = useMemo((): HitMonth[] => {
+    if (!query || !result || allPeriod) return [];
+    const hit = Math.round(result.cost) > 0 || result.clk > 0 || result.conv > 0 || result.quotes.length > 0 || (result.sales ?? 0) > 0;
+    if (hit) return [];
+    const all = searchDashboard(monthly ?? data, categoryMap, scopedQuery, null);
+    const by = new Map<string, HitMonth & { clk: number; conv: number; orders: Set<string> }>();
+    const at = (month: string) => {
+      let m = by.get(month);
+      if (!m) by.set(month, (m = { month, cost: 0, quotes: 0, sales: 0, clk: 0, conv: 0, orders: new Set() }));
+      return m;
+    };
+    all.spendRows.forEach((r) => {
+      const m = at(r.month);
+      m.cost += r.cost;
+      m.clk += r.clk;
+      m.conv += r.conv;
+    });
+    all.quotes.forEach((r) => at(r.date.slice(0, 7)).quotes++);
+    all.salesLines.forEach((l) => at(l.month).orders.add(l.key));
+    return [...by.values()]
+      .map(({ orders, ...m }) => ({ ...m, sales: orders.size }))
+      .filter((m) => Math.round(m.cost) > 0 || m.clk > 0 || m.conv > 0 || m.quotes > 0 || m.sales > 0)
+      .sort((a, b) => b.month.localeCompare(a.month));
+  }, [query, result, allPeriod, monthly, data, categoryMap, scopedQuery]);
+
   const periodLabel = dayRange
     ? rangeLabel(dayRange)
     : allPeriod
@@ -195,11 +236,37 @@ export const SearchView: React.FC<SearchViewProps> = ({
         <Card name="empty" id="search-empty">
           <EmptyState
             message={`${periodLabel}에 "${query}" 검색 결과가 없습니다.`}
-            description={total ? "다른 기간에는 일치하는 광고·견적이 있습니다. 전체 기간에서 찾아보세요." : SEARCH_HINT}
+            description={
+              hitMonths.length
+                ? `데이터가 남아 있는 달은 ${ymLabel(hitMonths[hitMonths.length - 1].month)} ~ ${ymLabel(hitMonths[0].month)} 사이 ${hitMonths.length}개월입니다. 아래 달을 누르면 그 달 결과로 바뀝니다${hitMonths.length > HIT_MONTH_LIMIT ? ` (최근 ${HIT_MONTH_LIMIT}개월)` : ''}.`
+                : allPeriod
+                  ? SEARCH_HINT
+                  : '다른 기간에도 일치하는 광고비·견적·판매가 없습니다. ' + SEARCH_HINT
+            }
           />
-          {!allPeriod && (
+          {hitMonths.length > 0 && onSelectMonth && (
+            <div className="search-hit-months" id="search-hit-months">
+              {/* 최근 6개월을 골라 오래된 달부터 왼쪽에 두고, 연도마다 묶는다 */}
+              {Object.entries(
+                hitMonths
+                  .slice(0, HIT_MONTH_LIMIT)
+                  .reverse()
+                  .reduce<Record<string, HitMonth[]>>((acc, m) => ((acc[m.month.slice(0, 4)] ||= []).push(m), acc), {})
+              ).map(([year, list]) => (
+                <div key={year} className="search-hit-year" data-year={year}>
+                  <span className="search-hit-year-label">{year}년</span>
+                  {list.map((m) => (
+                    <Button key={m.month} size="sm" className="btn-search-month" data-btn="search-month" onClick={() => onSelectMonth(m.month)}>
+                      {mLabel(m.month)}
+                    </Button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+          {!allPeriod && hitMonths.length > 0 && (
             <div className="search-actions">
-              <Button size="sm" className="btn-search-all" id="btn-search-all" data-btn="search-all" onClick={onSelectAllPeriod}>
+              <Button size="sm" variant="primary" className="btn-search-all" id="btn-search-all" data-btn="search-all" onClick={onSelectAllPeriod}>
                 전체 기간에서 찾기
               </Button>
             </div>

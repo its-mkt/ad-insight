@@ -1126,6 +1126,16 @@ tr.kw-more-row td {
     tr.is-blocked td:not(:last-child) {
       color: var(--sub);
     }
+    // 내 줄 — 강조색 옅은 바탕 + 왼쪽 강조 막대 (마우스를 올리면 조금 진하게)
+    tr.is-mine td {
+      background: var(--accbg);
+      &:first-child {
+        box-shadow: inset 3px 0 0 var(--acc);
+      }
+    }
+    tr.is-mine:hover td {
+      background: color-mix(in srgb, var(--acc) 14%, var(--card));
+    }
   }
 
   // 승인·거절·해제·삭제는 설정 버튼 메뉴(ActionMenu)로 — 다른 칸처럼 왼쪽에 맞춘다
@@ -1655,6 +1665,35 @@ td > .its-empty {
   padding-top: 0.75rem;
 }
 
+// 결과 없음 — 데이터가 있는 달 단추 (누르면 그 달로 기간을 바꾼다)
+.search-hit-months {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0 auto;
+  padding-top: 0.25rem;
+
+  // 연도 묶음 — "2025년" 이름 뒤에 그 해 달 단추
+  .search-hit-year {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .search-hit-year + .search-hit-year {
+    padding-left: 0.75rem;
+    border-left: 1px solid var(--line);
+  }
+
+  .search-hit-year-label {
+    color: var(--sub);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+}
+
 .search-sub {
   color: var(--sub);
   font-size: 0.875rem;
@@ -2125,8 +2164,20 @@ td > .its-empty {
 
 
 // 계정별 이용 — 담당자·아이디·회사·부서·등급 칸. 부서는 남는 폭을 쓰고(그룹웨어 부서명이 길다), 글자가 넘치면 말줄임 (마우스를 올리면 전체)
+// 숫자 칸(페이지뷰·총 이용시간·평균 이용시간·마지막 접속)은 이 표만 공통 너비보다 조금씩 넓힌다 (2026-12-03 '이용한 날' 칸을 빼며)
 .usage-table.usage-accounts {
-  min-width: calc(73rem + var(--col-duration));
+  // 고정 칸 39rem + 숫자 칸(넓힌 몫 5rem 포함) + 부서 칸 최소 6rem
+  min-width: calc(39rem + var(--col-count) + 2 * var(--col-duration) + var(--col-date) + 5rem + 6rem);
+
+  .col-us-count {
+    width: calc(var(--col-count) + 1rem);
+  }
+  .col-us-duration {
+    width: calc(var(--col-duration) + 1.5rem);
+  }
+  .col-us-date {
+    width: calc(var(--col-date) + 1rem);
+  }
 
   .col-us-name {
     width: 8rem;
@@ -2636,6 +2687,11 @@ td > .its-empty {
     padding: 0.75rem 0.875rem;
     border-left: 3px solid var(--acc);
     background: color-mix(in srgb, var(--acc) 6%, var(--card));
+  }
+
+  // 요약 바로 아래 AI 분석 실패 안내(Notice) — 요약 상자와 붙지 않게 위에 간격, 아래는 카드 안쪽 여백·더보기 간격으로 (2026-12-03 사용자 요청)
+  > .its-notice {
+    margin: 0.75rem 0 0;
   }
 
   .ins-key-text {

@@ -17,3 +17,6 @@ tmp/
 # 화면별 통계 GA4 수집기 — 로컬 점검·고도몰 보조 스크립트가 쓰는 파일 (예전 analytics .gitignore)
 collectors/analytics/data/
 collectors/analytics/.sample/
+
+# Supabase CLI 작업 폴더
+supabase/.temp/

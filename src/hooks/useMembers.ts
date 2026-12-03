@@ -102,7 +102,7 @@ export async function decideMember(email: string, status: Exclude<MemberStatus, 
   const res = await postAuthedAction('decideMember', { email, status });
   setState({ busy: '' });
   if (res.error) {
-    showToast(res.error === 'forbidden' ? '이 계정을 바꿀 권한이 없습니다. 운영자 계정은 소유자만 바꿀 수 있습니다.' : '바꾸지 못했습니다. 잠시 뒤 다시 시도해 주세요.', 'error');
+    showToast(res.error === 'forbidden' ? '이 계정을 바꿀 권한이 없습니다. 에디터 계정은 마스터만 바꿀 수 있습니다.' : '바꾸지 못했습니다. 잠시 뒤 다시 시도해 주세요.', 'error');
     return;
   }
   const done: Record<typeof status, string> = {
@@ -124,7 +124,7 @@ export async function setMemberRole(email: string, role: MemberRole): Promise<vo
     showToast(res.error === 'not_approved' ? '승인된 계정만 등급을 바꿀 수 있습니다.' : '등급을 바꾸지 못했습니다. 잠시 뒤 다시 시도해 주세요.', 'error');
     return;
   }
-  const roleText = role === 'manager' ? '관리 등급으로' : '일반 등급으로';
+  const roleText = role === 'manager' ? '에디터 등급으로' : '뷰어 등급으로';
   // 이용 현황 권한을 못 맞췄으면 직접 확인해야 하므로 닫을 때까지 남는 주의 알림으로
   if (res.usage === 'failed' || res.usage === 'kept')
     showToast(`${who}의 등급을 ${roleText} 바꿨지만, 이용 현황의 계정별 조회 권한은 맞추지 못했습니다. Supabase usage_admins를 확인해 주세요.`, 'warn');
@@ -145,7 +145,7 @@ export async function sendPasswordGuide(email: string): Promise<void> {
   const text: Record<string, string> = {
     too_many: '같은 계정에는 한 시간에 3번까지 보낼 수 있습니다. 잠시 뒤 다시 시도해 주세요.',
     not_approved: '승인된 계정에만 보낼 수 있습니다.',
-    forbidden: '이 계정에 보낼 권한이 없습니다. 운영자 계정은 소유자만 보낼 수 있습니다.',
+    forbidden: '이 계정에 보낼 권한이 없습니다. 에디터 계정은 마스터만 보낼 수 있습니다.',
   };
   showToast(text[res.error] || '안내 메일을 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.', 'error');
 }
@@ -168,7 +168,7 @@ export async function editMember(email: string, info: { name: string; company: s
   setState({ busy: '' });
   if (res.error) {
     const text: Record<string, string> = {
-      forbidden: '이 계정을 고칠 권한이 없습니다. 운영자 계정·내 계정은 소유자만 고칠 수 있습니다.',
+      forbidden: '이 계정을 고칠 권한이 없습니다. 에디터 계정·내 계정은 마스터만 고칠 수 있습니다.',
       not_found: '명단에 없는 계정입니다. 새로고침한 뒤 다시 시도해 주세요.',
       bad_request: '담당자·회사·팀을 모두 입력해 주세요.',
     };
@@ -193,7 +193,7 @@ export async function deleteMember(email: string): Promise<void> {
   const res = await postAuthedAction<{ account?: string }>('deleteMember', { email });
   setState({ busy: '' });
   if (res.error) {
-    showToast(res.error === 'admin_protected' ? '소유자 계정은 삭제할 수 없습니다.' : '삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.', 'error');
+    showToast(res.error === 'admin_protected' ? '마스터 계정은 삭제할 수 없습니다.' : '삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.', 'error');
     return;
   }
   // 로그인 계정이 남았거나 못 지웠으면 닫을 때까지 남는 주의 알림으로
@@ -243,7 +243,7 @@ export async function transferOwner(
   if (me.isDevAdmin) {
     if (confirm.trim().toLowerCase() !== email.toLowerCase()) return { error: '받는 사람 이메일이 맞지 않습니다.', step: 'confirm' };
     await new Promise((r) => setTimeout(r, 600));
-    showToast(`테스트 계정이라 실제로 넘기지 않았습니다. 실제 소유자 계정이면 ${whoOf(email)}에게 소유자 권한이 넘어갑니다.`, 'warn');
+    showToast(`테스트 계정이라 실제로 넘기지 않았습니다. 실제 마스터 계정이면 ${whoOf(email)}에게 마스터 권한이 넘어갑니다.`, 'warn');
     return {};
   }
   const check = await supabase.auth.signInWithPassword({ email: me.email, password });
@@ -263,12 +263,12 @@ export async function transferOwner(
       confirm_mismatch: { error: '받는 사람 이메일이 맞지 않습니다.', step: 'confirm' },
       not_manager: { error: '승인된 운영자에게만 넘길 수 있습니다. 먼저 등급을 운영자로 바꿔 주세요.' },
       not_found: { error: '명단에 없는 계정입니다. 새로고침한 뒤 다시 시도해 주세요.' },
-      forbidden: { error: '소유자만 넘길 수 있습니다.' },
+      forbidden: { error: '마스터만 넘길 수 있습니다.' },
       busy: { error: '다른 변경을 처리하는 중입니다. 잠시 뒤 다시 시도해 주세요.' },
     };
     return text[res.error] || { error: '넘기지 못했습니다. 잠시 뒤 다시 시도해 주세요.' };
   }
-  showToast(`${who}에게 소유자 권한을 넘겼습니다. 이제 운영자 권한으로 보입니다.`);
+  showToast(`${who}에게 마스터 권한을 넘겼습니다. 이제 에디터 권한으로 보입니다.`);
   // 내 등급이 운영자로 바뀌었으니 화면 권한을 다시 확인하고, 명단도 다시 받는다
   window.dispatchEvent(new Event(ACCESS_CHANGED_EVENT));
   await loadMembers();

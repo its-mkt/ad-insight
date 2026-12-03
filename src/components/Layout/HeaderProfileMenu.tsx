@@ -5,6 +5,7 @@ import { ArrowLeftRight, LogOut, Palette, Settings, User, type LucideIcon } from
 import { SkelBar } from '../common/SkeletonView';
 import { Avatar } from '../common/Avatar';
 import { StatusBadge } from '../common/StatusBadge';
+import { RoleName } from '../common/RoleName';
 import { SegmentedControl } from '../common/SegmentedControl';
 import { AccountSettings } from './AccountSettings';
 import { GW_AUTH } from '../../lib/gwAuth';
@@ -102,7 +103,7 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
               <div className="pm-user-head">
                 <span className="pm-user-name">{user?.name || roleLabel}</span>
                 <StatusBadge level={isLoggedIn ? 'ok' : 'neutral'} size="sm">
-                  {roleLabel}
+                  <RoleName label={roleLabel} />
                 </StatusBadge>
               </div>
               <div className="pm-user-email">{user?.email}</div>

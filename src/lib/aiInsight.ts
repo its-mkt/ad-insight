@@ -83,16 +83,22 @@ export const AI_ERROR_TEXT: Record<string, string> = {
   refusal: 'AI가 이 자료에 답하지 않았습니다.',
   credit: 'AI 분석 사용량(크레딧)이 모두 소진되어 지금은 규칙으로 만든 문장만 보입니다. 관리자에게 알려 주세요.',
   network: 'AI 분석 서버에 연결하지 못했습니다. (서버 함수가 아직 배포되지 않았을 수 있습니다)',
+  pending: 'Claude 요약을 준비하고 있습니다. 보통 30분 안에 채워지며, 그동안은 규칙으로 만든 문장을 보여 드립니다.',
 };
+
+/** 오류가 아니라 안내로 보일 코드 — 대기 줄에 들어가 PC 가 채우기를 기다리는 중 */
+export const AI_PENDING = 'pending';
 
 /** 서버 함수에 묻는다 — 서버가 같은 자리의 답을 이미 저장해 두었으면 Claude 를 부르지 않고 그 답을 돌려준다 (모두 같은 답) */
 export async function requestAiInsight(facts: AiInsightFacts, slot: AiInsightSlot): Promise<AiInsightResult> {
   // 로그인 토큰을 직접 싣는다 — cafe24 화면(그룹웨어 로그인)은 Supabase 세션이 없어 기본값(공개 키)이 가서 늘 forbidden 이었다 (2026-12-03)
   const token = await currentAccessToken();
-  const { data, error } = await supabase.functions.invoke<{ result?: AiInsightResult; error?: string }>('ai-insight', {
+  const { data, error } = await supabase.functions.invoke<{ result?: AiInsightResult; error?: string; pending?: boolean }>('ai-insight', {
     body: { ...slot, facts },
     ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
   });
+  // 대기 줄에 들어감 (서버 처리 방식 queue) — 사무실 PC 의 Claude Code 가 채우면 다음에 물을 때 답이 온다
+  if (data?.pending) throw new Error(AI_PENDING);
   if (error || !data?.result) {
     // 함수가 오류 본문을 돌려주면 그 코드를 쓴다
     let code = data?.error || 'network';
@@ -113,4 +119,32 @@ export async function requestAiInsight(facts: AiInsightFacts, slot: AiInsightSlo
     /* 저장 실패는 무시 */
   }
   return data.result;
+}
+
+/** 데이터 연결 화면의 AI 요약 처리 현황 (서버 함수 action 'status') */
+export interface AiInsightStatus {
+  /** queue: 사무실 PC 의 Claude Code(구독)가 채움 · api: 서버가 Claude API(크레딧)를 바로 부름 */
+  mode: 'queue' | 'api';
+  /** 채워지기를 기다리는 요약 수 */
+  pending: number;
+  /** 3번 실패해 더 처리하지 않는 요약 수 */
+  failed: number;
+  oldestPendingAt: string | null;
+  /** PC 예약 작업이 마지막으로 대기 줄을 확인한 시각 */
+  workerSeenAt: string | null;
+  /** 마지막으로 요약이 저장된 시각 */
+  lastFilledAt: string | null;
+  /** 이번 달 만든 요약 수 / 모델별 */
+  monthCount: number;
+  monthByModel: Record<string, number>;
+}
+
+export async function fetchAiInsightStatus(): Promise<AiInsightStatus> {
+  const token = await currentAccessToken();
+  const { data, error } = await supabase.functions.invoke<AiInsightStatus>('ai-insight', {
+    body: { action: 'status' },
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  });
+  if (error || !data) throw new Error('status');
+  return data;
 }

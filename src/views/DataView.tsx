@@ -10,6 +10,7 @@ import { ViewHeader } from '../components/common/ViewHeader';
 import { DataAuditTable } from '../components/data/DataAuditTable';
 import { DataSourceTable } from '../components/data/DataSourceTable';
 import { CategoryMappingSection } from '../components/data/CategoryMappingSection';
+import { AiInsightStatusCard } from '../components/data/AiInsightStatusCard';
 import { Code, CopyButton, icons } from '@its-mkt/its-ui';
 import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCard';
 import { Card } from '../components/common/Card';
@@ -201,6 +202,9 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
 
       {/* 카테고리 매칭 실시간 현황 */}
       <CategoryMappingSection audit={audit} loading={loading} />
+
+      {/* AI 요약(Claude) 처리 현황 — 대기 줄·PC 마지막 확인·이번 달 건수 */}
+      <AiInsightStatusCard />
 
       <Card name="connection" id="data-connection" title="연결 정보">
           <KeyValueTable

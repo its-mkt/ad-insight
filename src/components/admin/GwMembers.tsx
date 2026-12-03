@@ -14,6 +14,7 @@ import { FilterReset } from '../common/FilterReset';
 import { FilterBar } from '../common/FilterBar';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Dropdown, type DropdownOption } from '../common/Dropdown';
+import { RoleName } from '../common/RoleName';
 import { useAuth } from '../../context/AuthContext';
 import { lastAtText } from '../../utils/usageFormat';
 import { loadGwMembers, setGwRole, useGwMembers, type GwMemberRow, type GwRole } from '../../hooks/useGwMembers';
@@ -21,7 +22,7 @@ import { GW_ROLE_ACCESS, GW_ROLE_ORDER, ROLE_DESC, ROLE_TIP, gwRoleLabel, gwRole
 
 // 등급 이름·설명·고를 수 있는 순서는 lib/permissions 한곳에서 정한다
 const roleDesc = (role: GwRole) => ROLE_DESC[GW_ROLE_ACCESS[role]] || '';
-const ALL_OPTIONS: DropdownOption<GwRole>[] = GW_ROLE_ORDER.map((r) => ({ value: r, label: gwRoleLabel(r), title: roleDesc(r) }));
+const ALL_OPTIONS: DropdownOption<GwRole>[] = GW_ROLE_ORDER.map((r) => ({ value: r, label: <RoleName label={gwRoleLabel(r)} />, title: roleDesc(r) }));
 // 등급별 정렬 — 관리, 전체, 차단, 일반 순 (그 안에서는 그룹웨어 순서)
 const ROLE_SORT: Record<GwRole, number> = { manager: 0, full: 1, blocked: 2, member: 3 };
 /** 정렬할 수 있는 칸 */
@@ -41,7 +42,7 @@ interface RoleChange {
  * 그룹웨어 직원 — 계정 관리 화면 맨 위 (cafe24 빌드 전용, 2026-12-02 사용자 결정).
  * 명단은 그룹웨어 DB 의 재직 직원이고, 등급(일반·전체·관리·차단)을 고르면 확인 창에서 한 번 더 확인한 뒤 웹앱이 바꾼다.
  * 바꿀 수 있는 등급은 gwRoleTargets (소유 모두 · 관리는 관리 아닌 직원을 일반·전체·차단 사이로 · 전체는 일반→전체·차단, 차단→일반).
- * 웹앱도 같은 규칙으로 막는다. 내 줄은 바꾸지 못한다
+ * 웹앱도 같은 규칙으로 막는다. 내 줄은 바꾸지 못하고, 강조색 바탕으로 구분한다 (2026-12-03)
  */
 export const GwMembers: React.FC = () => {
   const { rows, error, busy, refreshing, checkedAt } = useGwMembers();
@@ -87,7 +88,7 @@ export const GwMembers: React.FC = () => {
     <Card
       name="gw-members"
       title="그룹웨어 직원"
-      subtitle={rows ? `(재직 ${rows.length}명 · 관리 ${count('manager')} · 전체 ${count('full')} · 차단 ${count('blocked')}${checkedAt ? ` · ${checkedAt} 기준` : ''})` : undefined}
+      subtitle={rows ? `(재직 ${rows.length}명 · ${gwRoleLabel('manager')} ${count('manager')} · ${gwRoleLabel('full')} ${count('full')} · ${gwRoleLabel('blocked')} ${count('blocked')}${checkedAt ? ` · ${checkedAt} 기준` : ''})` : undefined}
       tools={
         <Button size="sm" icon={RefreshCw} className={refreshing ? 'is-spinning' : undefined} disabled={refreshing} aria-busy={refreshing} data-btn="gw-members-refresh" onClick={() => void loadGwMembers()}>
           새로고침
@@ -116,7 +117,7 @@ export const GwMembers: React.FC = () => {
           fixedMenu
           aria-label="등급 필터"
           value={roleFilter}
-          options={[{ value: ALL, label: '등급 전체' }, ...GW_ROLE_ORDER.map((r) => ({ value: r, label: `${gwRoleLabel(r)} ${count(r)}` }))]}
+          options={[{ value: ALL, label: '등급 전체' }, ...GW_ROLE_ORDER.map((r) => ({ value: r, label: <RoleName label={gwRoleLabel(r)} /> }))]}
           onChange={setRoleFilter}
         />
         {filtered && <FilterReset onClick={resetFilters} />}
@@ -143,7 +144,7 @@ export const GwMembers: React.FC = () => {
               const canEdit = !mine && targets.length > 0;
               const options = ALL_OPTIONS.filter((o) => o.value === r.role || targets.includes(o.value));
               return (
-                <tr key={r.id} className={r.role === 'blocked' ? 'is-blocked' : undefined}>
+                <tr key={r.id} className={[r.role === 'blocked' && 'is-blocked', mine && 'is-mine'].filter(Boolean).join(' ') || undefined}>
                   <td title={[r.name, r.position].filter(Boolean).join(' ') || undefined}>
                     <IconLabel icon={<Avatar name={r.name || r.id} />} title={r.name || r.id} sub={r.position || undefined} />
                   </td>
@@ -162,7 +163,7 @@ export const GwMembers: React.FC = () => {
                         fixedMenu
                       />
                     ) : (
-                      gwRoleLabel(r.role)
+                      <RoleName label={gwRoleLabel(r.role)} />
                     )}
                   </td>
                 </tr>
@@ -182,9 +183,9 @@ export const GwMembers: React.FC = () => {
             <>
               {change.row.name || change.row.id} 님({change.row.id})의 등급을 바꿉니다.
               <span className="role-change-flow" aria-label={`${gwRoleLabel(change.row.role)}에서 ${gwRoleLabel(change.to)}(으)로`}>
-                <span className="role-change-from">{gwRoleLabel(change.row.role)}</span>
+                <span className="role-change-from"><RoleName label={gwRoleLabel(change.row.role)} /></span>
                 <ArrowRight size="1rem" aria-hidden="true" />
-                <span className="role-change-to">{gwRoleLabel(change.to)}</span>
+                <span className="role-change-to"><RoleName label={gwRoleLabel(change.to)} /></span>
               </span>
               <span className="role-change-effect">{roleDesc(change.to)}</span>
             </>
