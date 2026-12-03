@@ -22,7 +22,7 @@ export const RoleName: React.FC<RoleNameProps> = ({ label }) => {
   const Icon = iconOfLabel(label);
   return (
     <span className="role-name">
-      {Icon && <Icon size="0.875rem" aria-hidden="true" className="role-name-ic" />}
+      {Icon && <Icon size="0.75rem" aria-hidden="true" className="role-name-ic" />}
       {label}
     </span>
   );

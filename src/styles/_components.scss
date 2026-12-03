@@ -7,7 +7,7 @@
 
 /* ── 등급 이름 + 앞 아이콘 (common/RoleName) — 표 칸·드롭다운·뱃지 공용 ── */
 .role-name {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 0.5rem;
   white-space: nowrap;
