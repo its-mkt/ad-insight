@@ -244,7 +244,7 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
           prev={hasPvData && pvCpc ? pvCpc : null}
           cmpLabel={cmpLabel}
           sub={`${fmt(totalClk)}클릭 기준`}
-          detail={cpcDetail ?? <KpiDetailItems items={[['네이버', '0원'], ['구글', '0원']]} />}
+          detail={cpcDetail ?? <KpiDetailItems items={[['네이버', '–'], ['구글', '–']]} />}
         />
         <KpiCard
           label="광고전환"
@@ -253,7 +253,7 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
           prev={hasPvData ? pvConv : null}
           cmpLabel={cmpLabel}
           sub={kpiAdCpa ? `건당 ${fmt(kpiAdCpa)}원` : '견적 CPA는 카테고리 효율 참고'}
-          detail={<KpiDetailItems items={[['건당', `${fmt(kpiAdCpa)}원`]]} />}
+          detail={<KpiDetailItems items={[['건당', kpiAdCpa ? `${fmt(kpiAdCpa)}원` : '–']]} />}
         />
       </KpiSection>
 

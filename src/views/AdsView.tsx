@@ -14,7 +14,7 @@ import {
   isOpenPeriod,
 } from '../utils/format';
 import { EXTERNAL_LINKS, SOURCE_LINKS } from '../utils/constants';
-import { cmpCaptionOf, daysOfMonth, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
+import { cmpCaptionOf, daysOfMonth, lastDataDay, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
 import { View } from '../components/common/View';
 import { PendingTag } from '../components/common/Muted';
 import { ViewNote } from '../components/common/Note';
@@ -191,11 +191,14 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
   const curNaverCost  = sumBy(at(curM).filter((r) => r.media === 'Naver'),  (r) => r.cost);
   const curMetaCost   = sumBy(at(curM).filter((r) => r.media === 'Meta'),   (r) => r.cost);
   const mdfRatioPct   = tot(curM) > 0 ? ((mdfCost(curM) / tot(curM)) * 100).toFixed(1) : null;
-  // 일평균: 진행 중인 달은 오늘까지의 날짜 수로 나눠, 다 끝난 전월과 같은 기준으로 비교한다
-  const elapsedDays = (mo: string) => (mo === THIS_M ? new Date().getDate() : daysOfMonth(mo));
+  // 일평균: 진행 중인 달은 자료가 있는 마지막 날까지의 날짜 수로 나눈다 — 뷰어는 어제까지만 받으므로 오늘 날짜로 나누면 하루치만큼 낮게 나온다.
+  // 전월 동기간 비교(compare.prevDays)도 같은 마지막 날을 기준으로 잡는다 (App 의 mtdTo). 자료가 없으면 오늘 날짜
+  const thisMonthDays = +(lastDataDay(data.spendDaily, data.quotesRaw, THIS_M).slice(8, 10) || new Date().getDate());
+  const elapsedDays = (mo: string) => (mo === THIS_M ? thisMonthDays : daysOfMonth(mo));
   const dailySpend = (mo: string) => tot(mo) / (period ? (mo === pv ? period.prevDays : period.days) : compare && mo === pv ? compare.prevDays : elapsedDays(mo));
-  // 수동 입력 MDF 는 달 전체 금액이라, 같은 날짜 비교에서는 일수 비율만큼만 쓴다
-  const pvMdf = mdfCost(pv);
+  // 수동 입력 MDF 는 달 전체 금액이다. 이번 달도 수동 입력이면 달 전체끼리 비교하고,
+  // 이번 달이 API 값(1일~마지막 자료 날짜)이면 전월 수동 금액은 전월 동기간 일수 비율만큼만 쓴다
+  const pvMdf = compare && !period && !man(curM, 'MDF') && man(pv, 'MDF') ? (man(pv, 'MDF') * compare.prevDays) / daysOfMonth(pv) : mdfCost(pv);
   const missing = uncollectedMedia(data.spend, [curM]).map((m): [string, string] => [m, '미수집']);
   // 매체별 성과 표 — 위 KPI 와 같은 기간 (전체 / 연도 합계 / 선택한 달·일 기간)
   const statsRows = allPeriod ? data.spend : data.spend.filter((r) => (yearTotal ? yearMonths : [curM]).includes(r.month));

@@ -10,6 +10,7 @@ import {
   THIS_M,
   ym,
 } from '../../utils/format';
+import { lastDataDay } from '../../utils/dayRange';
 import { DeltaSpan } from '../charts/KpiCard';
 import { SourceBarChart } from '../charts/SourceBarChart';
 import { SourceShareTable } from './SourceShareTable';
@@ -143,8 +144,9 @@ export const MonthlyQuotesTable: React.FC<MonthlyQuotesTableProps> = ({
   const totMonth = (mo: string) =>
     indexed(mo) ? counts.quote.get(mo) || 0 : sumBy(quotes.filter((r) => r.month.startsWith(mo)), (r) => r.count);
 
-  // 진행 중인 달은 작년 같은 날짜까지만 세어 다 끝난 달과 비교되지 않게 한다 (끝난 달은 월 합계 그대로)
-  const today = new Date().getDate();
+  // 진행 중인 달은 작년 같은 날짜까지만 세어 다 끝난 달과 비교되지 않게 한다 (끝난 달은 월 합계 그대로).
+  // 기준일은 오늘이 아니라 이번 달 접수 자료의 마지막 날 — 뷰어는 어제까지만 받으므로 오늘로 자르면 작년만 하루 더 센다
+  const today = +(lastDataDay([], quotesRaw, THIS_M).slice(8, 10) || new Date().getDate());
   const lastYearQuote = (mo: string) => {
     const lastYear = ym(+yr - 1, +mo.slice(5));
     if (mo !== THIS_M) return totMonth(lastYear);

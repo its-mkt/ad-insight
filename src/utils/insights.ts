@@ -34,8 +34,8 @@ export interface InsightTotals {
   cmpLabel?: string;
 }
 
-/** 확대 추천: 견적이 이 건수 이상인 카테고리만 (한두 건은 우연일 수 있다) */
-const MIN_QUOTES_FOR_SCALE = 3;
+/** 확대 추천·최고 효율 KPI: 견적이 이 건수 이상인 카테고리만 (한두 건은 우연일 수 있다) */
+export const MIN_QUOTES_FOR_SCALE = 3;
 /** 확대 추천: 평균 CPA 의 이 배수 이하 */
 const SCALE_CPA_RATIO = 0.8;
 /** 축소 검토: 평균 CPA 의 이 배수 이상 */

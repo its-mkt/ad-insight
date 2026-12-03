@@ -38,7 +38,7 @@ import { cmpLabelOf, compareMonthsOf, dotYm, inMonths, monthsUpTo, periodStartsO
 import { useQuoteStats } from '../hooks/useQuoteStats';
 import { InsightPanel } from '../components/common/InsightPanel';
 import { isClosedAiPeriod } from '../utils/aiFacts';
-import { categoryInsights, groupCat1, INSIGHT_FOOT_CAT } from '../utils/insights';
+import { categoryInsights, groupCat1, INSIGHT_FOOT_CAT, MIN_QUOTES_FOR_SCALE } from '../utils/insights';
 
 interface CatEfficiencyViewProps {
   data: DashboardData;
@@ -192,7 +192,8 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
     const quotes = qOf(k);
     const clk = catClk[k] || 0;
     const conv = catConv[k] || 0;
-    const cpa = quotes > 0 ? cost / quotes : null;
+    // 광고비가 없으면 CPA 를 내지 않는다 — 0원은 공짜 전환처럼 읽히고 CPA 오름차순 맨 위로 온다 (매체 광고비 화면과 같은 기준)
+    const cpa = cost > 0 && quotes > 0 ? cost / quotes : null;
     return {
       k,
       cost,
@@ -225,10 +226,10 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
         return aggQ > 0 ? [{ k: catFilter.cat1, cpa: aggC / aggQ, quotes: aggQ }] : [];
       })()
     : cpaRank;
-  // 1차 필터 활성 시에는 집계 항목 자체가 KPI이므로 '기타' 제외를 적용하지 않는다
-  const bestCpaCat = catFilter.cat1
-    ? bestCpaPool[0]
-    : bestCpaPool.find((c) => c.k.split(' > ').pop() !== '기타');
+  // 1차 필터 활성 시에는 집계 항목 자체가 KPI이므로 '기타' 제외를 적용하지 않는다.
+  // 견적 1~2건은 우연일 수 있어 자동 인사이트와 같은 최소 건수(MIN_QUOTES_FOR_SCALE) 이상인 항목을 먼저 고르고, 없으면 전체에서 고른다
+  const bestCpaOf = (pool: typeof bestCpaPool) => (catFilter.cat1 ? pool[0] : pool.find((c) => c.k.split(' > ').pop() !== '기타'));
+  const bestCpaCat = bestCpaOf(bestCpaPool.filter((c) => c.quotes >= MIN_QUOTES_FOR_SCALE)) || bestCpaOf(bestCpaPool);
   const avgCpa = totQuotes > 0 ? totSpend / totQuotes : 0;
 
   // KPI 비교 기준: 월 선택은 전월, 연도 전체는 전년 동기. 전체 기간은 비교하지 않는다
@@ -238,7 +239,7 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
     spend: catSum(categoryMap, spendByMonth.get(mo) || [], (r) => r.cost),
   }));
   const qPrevOf = memoByKey((c: string) => sumBy(prevInputs, (m) => quoteCountFor(m.rows, c, m.spend)));
-  const cpaOf = (cost: number, quotes: number) => (quotes > 0 ? cost / quotes : null);
+  const cpaOf = (cost: number, quotes: number) => (cost > 0 && quotes > 0 ? cost / quotes : null);
   // 최고 효율은 1차 합산일 수 있어 그 아래 2차까지 더해 같은 기준으로 비교한다
   const bestPrevKeys = bestCpaCat ? allCatKeys.filter((k) => k === bestCpaCat.k || k.startsWith(`${bestCpaCat.k} > `)) : [];
   const bestPrevCpa = cpaOf(sumBy(bestPrevKeys, (k) => catSpendPrev[k] || 0), sumBy(bestPrevKeys, qPrevOf));
@@ -316,7 +317,7 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
           prev={bestPrevCpa}
           cmpLabel={cmpLabel}
           sub={noCompareSub}
-          detail={bestCpaCat ? <KpiDetailItems items={[['건당', `${fmt(bestCpaCat.cpa)}원`], ['견적', `${fmt(bestCpaCat.quotes)}건`]]} /> : <KpiDetailItems items={[['건당', '0원'], ['견적', '0건']]} />}
+          detail={bestCpaCat ? <KpiDetailItems items={[['건당', `${fmt(bestCpaCat.cpa)}원`], ['견적', `${fmt(bestCpaCat.quotes)}건`]]} /> : <KpiDetailItems items={[['건당', '–'], ['견적', '0건']]} />}
         />
         <KpiCard
           label={`${periodLabel} 전체 평균 CPA`}

@@ -71,7 +71,7 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
       const clk     = sumBy(items, (i) => i.clk);
       const conv    = sumBy(items, (i) => i.conv);
       const quotes  = sumBy(items, (i) => i.quotes);
-      const cpa     = quotes > 0 ? cost / quotes : null;
+      const cpa     = cost > 0 && quotes > 0 ? cost / quotes : null; // 광고비가 없으면 '–'
       return { parentKey, items, cost, clk, conv, quotes, cpa };
     });
   }, [catData]);
