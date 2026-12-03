@@ -146,7 +146,7 @@ export async function setGwRole(row: Pick<GwMemberRow, 'id' | 'name'>, role: GwR
   setState({ busy: '' });
   if (res.error) {
     showToast(
-      res.error === 'forbidden' ? '이 직원의 등급을 바꿀 권한이 없습니다. (관리: 일반→관리 승급과 일반 차단·해제만 · 운영: 운영 지정·해제는 소유만)' : res.error === 'self' ? '내 등급은 바꿀 수 없습니다.' : '바꾸지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
+      res.error === 'forbidden' ? '이 직원의 등급을 바꿀 권한이 없습니다. (리더: 뷰어→리더 승급과 뷰어 차단·해제만 · 관리자: 관리자 지정·해제는 소유자만)' : res.error === 'self' ? '내 등급은 바꿀 수 없습니다.' : '바꾸지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
       'error'
     );
     return;

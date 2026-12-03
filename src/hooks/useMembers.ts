@@ -124,7 +124,7 @@ export async function setMemberRole(email: string, role: MemberRole): Promise<vo
     showToast(res.error === 'not_approved' ? '승인된 계정만 등급을 바꿀 수 있습니다.' : '등급을 바꾸지 못했습니다. 잠시 뒤 다시 시도해 주세요.', 'error');
     return;
   }
-  const roleText = role === 'manager' ? '운영 등급으로' : '일반 등급으로';
+  const roleText = role === 'manager' ? '관리자 등급으로' : '뷰어 등급으로';
   // 이용 현황 권한을 못 맞췄으면 직접 확인해야 하므로 닫을 때까지 남는 주의 알림으로
   if (res.usage === 'failed' || res.usage === 'kept')
     showToast(`${who}의 등급을 ${roleText} 바꿨지만, 이용 현황의 계정별 조회 권한은 맞추지 못했습니다. Supabase usage_admins를 확인해 주세요.`, 'warn');
