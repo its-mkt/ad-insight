@@ -111,8 +111,10 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
   }, [scope, prevScope, chartMonths, site]);
 
   const periodLabel = allPeriod ? '전체 기간' : yearTotal ? `${yr}년` : mLabel(selectedMonth);
-  const cmpLabel = allPeriod ? undefined : yearTotal ? '전년 동기' : '전월';
   const partial = scope.includes(THIS_M);
+  // GA4 기기별 값은 달 합계로만 받아 진행 중인 달을 전월·작년 같은 날짜로 자를 수 없다 — 진행 중인 달이 들면 달 전체와 비교하지 않는다
+  // (늘 하락으로 보이던 것, 2026-12-03 사용자 결정: 진행 중인 기간은 동기간 비교, 자를 수 없으면 비교하지 않음)
+  const cmpLabel = allPeriod || partial ? undefined : yearTotal ? '전년 동기' : '전월';
   // 달 합계로만 받는 값(GA4·구글 기기별 광고)은 진행 중인 달에 오늘 값이 섞여 있다 — 마지막 날이 있으면(비로그인) 그 달은 빼고 마감 후 반영으로 둔다
   const liveHidden = !!cutoffDay && partial;
   const g = useMemo(() => {
@@ -270,7 +272,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
               label={<>{periodLabel} {DEVICE_LABELS[d]} 방문{partial && <PendingTag />}</>}
               value={kpiValue(n)}
               cur={visits.measured ? n ?? 0 : null}
-              prev={prevVisits.measured ? prevVisits.acc.get(d) ?? 0 : null}
+              prev={cmpLabel && prevVisits.measured ? prevVisits.acc.get(d) ?? 0 : null}
               cmpLabel={cmpLabel}
               detail={
                 <KpiDetailItems

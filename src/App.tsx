@@ -7,6 +7,7 @@ import { fetchDailyHist, siteConnected, useDashboardData } from './hooks/useDash
 import { Sidebar } from './components/Layout/Sidebar';
 import { Header } from './components/Layout/Header';
 import { AppShell, TipHost, useSearchHotkey } from '@its-mkt/its-ui';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { PeriodNav } from './components/common/PeriodNav';
 import { lastMonthOfYear, TOTAL_PERIOD_VIEWS } from './utils/allPeriod';
 
@@ -37,7 +38,7 @@ import { SearchDialog } from './components/Layout/SearchDialog';
 import { isPermissionView, VIEW_PERMISSION } from './lib/permissions';
 import { useAuth } from './context/AuthContext';
 import { openPreviewLogin, usePreviewMode } from './context/PreviewModeContext';
-import { dayPeriodOf, lastDataDay, monthToDateCompareOf, rangeDays, rangeLabel, sameRangeLastMonth, type DayRange } from './utils/dayRange';
+import { dayPeriodOf, lastDataDay, lastYearDay, monthToDateCompareOf, rangeDays, rangeLabel, sameRangeLastMonth, type DayRange } from './utils/dayRange';
 import { applyDayRange, dailyMonthsToLoad, rangeCovered, withDailyHist, withPrevSamePeriod } from './utils/dayData';
 import type { SpendDailyRow } from './types/dashboard';
 import { clipForGuest, guestLastDay } from './utils/guestCutoff';
@@ -65,7 +66,7 @@ const EXPORT_VIEWS: ViewId[] = ['overview', 'ads', 'cat-efficiency', 'keywords',
 export const App: React.FC = () => {
   // 사이드바에서 고른 사이트 — 주소 경로 앞부분(/itket·/oncore/…)이 기준이라 링크를 공유해도 같은 사이트로 열린다
   const [site, setSite] = useState<SiteId>(() => parseRoute().site);
-  const { data, categoryMap, status, isSyncing, load, updateQuotesRaw, updateQuotesSites } = useDashboardData(site);
+  const { data, categoryMap, status, isSyncing, syncFailed, load, updateQuotesRaw, updateQuotesSites } = useDashboardData(site);
   const [currentView, setCurrentView] = useState<ViewId>(() => parseRoute().view);
   const [searchQuery, setSearchQuery] = useState(() => parseRoute().query);
   const [searchTab, setSearchTab] = useState<SearchTab | undefined>();
@@ -191,8 +192,16 @@ export const App: React.FC = () => {
     return lastDataDay(fullData.spendDaily, fullData.quotesRaw, THIS_M) || null;
   }, [searchDay, allPeriod, yearTotal, viewMonth, currentView, fullData]);
   const mtdPrevRange = useMemo(() => (mtdTo ? monthToDateCompareOf(mtdTo).prevRange : null), [mtdTo]);
+  // 연도 합계에 진행 중인 달이 들어 있으면 작년 같은 달도 1일~같은 날짜까지만 센다 (2026-12-03 사용자 결정 — 작년 달 전체와 비교하면 늘 하락으로 보임).
+  // 전월 동기간과 같은 방식으로 작년 그 달 자리만 그 구간 값으로 바꾼다. 일별 광고비가 그 구간을 덮지 못하면 예전처럼 달 전체끼리 비교한다
+  const ytdPrevRange = useMemo((): DayRange | null => {
+    if (searchDay || allPeriod || !yearTotal || viewMonth !== THIS_M || !MTD_COMPARE_VIEWS.includes(currentView)) return null;
+    const to = lastDataDay(fullData.spendDaily, fullData.quotesRaw, THIS_M);
+    return to ? { from: `${lastYearDay(to).slice(0, 7)}-01`, to: lastYearDay(to) } : null;
+  }, [searchDay, allPeriod, yearTotal, viewMonth, currentView, fullData]);
+  const samePeriodRange = mtdPrevRange ?? ytdPrevRange;
   useEffect(() => {
-    const range = searchDay ?? mtdPrevRange;
+    const range = searchDay ?? samePeriodRange;
     const need = range ? dailyMonthsToLoad(fullData, range).filter((m) => !dailyFailed.current.has(m)).slice(0, 48) : [];
     if (!need.length) {
       setDailyLoading(false);
@@ -212,10 +221,10 @@ export const App: React.FC = () => {
     return () => {
       alive = false;
     };
-  }, [searchDay, mtdPrevRange, fullData]);
+  }, [searchDay, samePeriodRange, fullData]);
   const dayCovered = !!searchDay && rangeCovered(fullData, searchDay);
   // 진행 중인 달은 전월 동기간(전월 1일~같은 날짜)과 비교한다 — 전달 자리만 그 구간 값으로 바꾸고, 추이 그래프는 월 합계(monthly)로 그린다
-  const mtdData = useMemo(() => (mtdPrevRange ? withPrevSamePeriod(fullData, mtdPrevRange) : null), [fullData, mtdPrevRange]);
+  const mtdData = useMemo(() => (samePeriodRange ? withPrevSamePeriod(fullData, samePeriodRange) : null), [fullData, samePeriodRange]);
   const mtdCompare = useMemo(() => (mtdData && mtdTo ? monthToDateCompareOf(mtdTo) : undefined), [mtdData, mtdTo]);
   const viewData = useMemo(
     () => (searchDay && currentView !== 'admin' && currentView !== 'data' ? applyDayRange(fullData, searchDay, { quotes: currentView !== 'search' }) : mtdData ?? baseData),
@@ -410,6 +419,7 @@ export const App: React.FC = () => {
           updated={data.updated}
           sources={data.sources}
           isSyncing={isSyncing}
+          syncFailed={syncFailed}
           onNavigate={handleNavigate}
           onReload={load}
           site={site}
@@ -498,6 +508,8 @@ export const App: React.FC = () => {
         </>
         }
       >
+        {/* 화면 하나에서 예외가 나도 메뉴·기간 바는 살려 두고 그 자리만 안내로 바꾼다 (메뉴·사이트를 옮기면 다시 그림) */}
+        <ErrorBoundary resetKey={`${site}/${currentView}`}>
               {oncorePending && <OncoreView status={status} />}
               {isLoading && !oncorePending && (
                 <SkeletonView
@@ -506,7 +518,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'overview' && (
-                <OverviewView monthly={period || mtdCompare ? baseData : undefined} period={period} compare={mtdCompare}
+                <OverviewView monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}
                   categoryMap={categoryMap}
                   status={status}
@@ -517,7 +529,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'ads' && (
-                <AdsView monthly={period || mtdCompare ? baseData : undefined} period={period} compare={mtdCompare}
+                <AdsView monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}
                   status={status}
                   selectedMonth={viewMonth}
@@ -547,7 +559,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'quotes' && (
-                <QuotesView monthly={period || mtdCompare ? baseData : undefined} period={period} compare={mtdCompare}
+                <QuotesView monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}
                   status={status}
                   isSyncing={isSyncing}
@@ -589,7 +601,7 @@ export const App: React.FC = () => {
                   dayRange={searchDay}
                   dayCovered={dayCovered}
                   compare={mtdCompare}
-                  monthly={mtdCompare ? baseData : undefined}
+                  monthly={mtdData ? baseData : undefined}
                   // 승인된 계정(뷰어 포함)은 견적 목록을 본다 — 뷰어는 웹앱이 고객 정보를 *** 로 가려 준다. 로그인 전 미리보기만 로그인 안내
                   isLoggedIn={canView}
                   onLogin={openLogin}
@@ -615,6 +627,7 @@ export const App: React.FC = () => {
                   dayRange={usageRecentOn ?? searchDay}
                   onSelectDayRange={setUsageRecent}
                 />}
+        </ErrorBoundary>
       </AppShell>
       <TipHost />
       <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />

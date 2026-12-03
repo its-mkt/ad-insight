@@ -14,7 +14,7 @@ import { TrendTable } from '../components/quotes/TrendTable';
 import { useChartTableMode } from '../hooks/useChartTableMode';
 import { GA4_SOURCE_LABELS, ga4OrderSourceSet, loadGa4OrderSources } from '../data/ga4OrderSources';
 import { GODOMALL_DAILY, GODOMALL_ORDERS, GODOMALL_ORDERS_AS_OF, goodsInMonth, goodsTotalsInRange, salesCutoff, salesInMonths, salesInRange } from '../data/godomallOrders';
-import { daysOfMonth, sameRangeLastMonth } from '../utils/dayRange';
+import { daysOfMonth, lastYearDay, sameRangeLastMonth } from '../utils/dayRange';
 import { fmt, isOpenPeriod, mLabel, prevM, sumBy, THIS_M, ym } from '../utils/format';
 import { lastYearMonth, monthsUpTo, ymLabel } from '../utils/allPeriod';
 
@@ -139,6 +139,12 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMo
   // 일별 판매 수집이 전월 구간 도중에 시작했으면 덜 세므로 비교하지 않는다
   const pvSameCount = partial && GODOMALL_DAILY.some((r) => r.date <= pvRange.from) ? salesInRange(pvRange.from, pvRange.to) : null;
   const pvSameGoods = partial ? goodsTotalsInRange(pvRange.from, pvRange.to) : null;
+  // 연도 합계도 마지막 달이 진행 중이면 작년 그 달은 1일~같은 날짜까지만 센다 (2026-12-03 사용자 결정).
+  // 작년 그 달을 일별 판매로 자를 수 없으면 달 전체와 비교하지 않고 집계일만 적는다 (월 보기와 같은 규칙)
+  const lyRange = { from: `${lastYear}-01`, to: lastYearDay(AS_OF) };
+  const lySame = partial && GODOMALL_DAILY.some((r) => r.date <= lyRange.from) ? salesInRange(lyRange.from, lyRange.to) : null;
+  const ytdPrev = !partial ? lastYtdTotal : lastYtdTotal === null || lySame === null ? null : totalOf(lastYtd.slice(0, -1)) + lySame;
+  const ytdCmp = (scale = 1) => (partial && ytdPrev === null ? { sub: `${AS_OF_DAY}일까지 집계` } : { prev: ytdPrev === null ? null : ytdPrev / scale, cmpLabel: '전년 동기' });
   const monthCompare = (cur: number | null, prev: number | null, pvSame: number | null | undefined) =>
     !partial ? { cur, prev, cmpLabel: '전월' } : pvSame == null ? { sub: `${AS_OF_DAY}일까지 집계` } : { cur, prev: pvSame, cmpLabel: '전월 동기간' };
 
@@ -193,8 +199,8 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMo
           </>
         ) : yearTotal ? (
           <>
-            <KpiCard label={`${yr}년 판매 건수`} value={hasOrders ? countText(ytdTotal) : PENDING} cur={hasOrders ? ytdTotal : null} prev={lastYtdTotal} cmpLabel="전년 동기" />
-            <KpiCard label="월평균" value={hasOrders ? avgText(ytdTotal / mm) : PENDING} cur={hasOrders ? ytdTotal / mm : null} prev={lastYtdTotal === null ? null : lastYtdTotal / mm} cmpLabel="전년 동기" />
+            <KpiCard label={`${yr}년 판매 건수`} value={hasOrders ? countText(ytdTotal) : PENDING} cur={hasOrders ? ytdTotal : null} {...ytdCmp()} />
+            <KpiCard label="월평균" value={hasOrders ? avgText(ytdTotal / mm) : PENDING} cur={hasOrders ? ytdTotal / mm : null} {...ytdCmp(mm)} />
             {peakCard(ytd)}
           </>
         ) : (
