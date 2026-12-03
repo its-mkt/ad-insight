@@ -49,7 +49,18 @@ async function fetchPrevRange(liveUrl: string, q: string, range: DayRange): Prom
     `mode=page&month=${pr.to.slice(0, 7)}&q=${encodeURIComponent(q)}${rangeParam(pr)}`,
     (r) => r.from === pr.from && r.to === pr.to,
   );
-  return prev && { screenPageViews: prev.total?.screenPageViews || 0, activeUsers: prev.total?.activeUsers ?? null };
+  return prev && wholePrevOf(prev);
+}
+
+/** 비교 조회 결과 전체를 비교 값으로 — 기간 합계가 그대로 맞는 경우(일·기간, 마감된 달)에만 쓴다 */
+function wholePrevOf(prev: PageAnalysisResult): PrevSame {
+  const t = prev.total || {};
+  return {
+    screenPageViews: t.screenPageViews || 0,
+    activeUsers: t.activeUsers ?? null,
+    entrySessions: prev.entry ? prev.entry.sessions : null,
+    engagePerUser: t.activeUsers ? (t.userEngagementDuration || 0) / t.activeUsers : null,
+  };
 }
 
 export interface PathStoreSeriesItem {
@@ -137,6 +148,9 @@ export function usePageAnalysis(
           const day = lastCollectedDay({ daily: base.daily });
           // 월 단위로 답했으면 수집기가 고른 달(base.month) 기준으로 비교한다
           (prevMonthP ?? fetchPrevMonth(liveUrl, base.month || pageM, pageQ)).then((prev) => apply(prev && prevSameOf(prev, day)));
+        } else if (!range && !base.partial && base.month) {
+          // 마감된 달 — 처음 들어온 방문·방문자당 체류는 월별 값(monthly)에 없어 전월 조회를 받아 비교한다 (마감된 달이라 수집기가 1시간 캐시)
+          fetchPrevMonth(liveUrl, base.month, pageQ).then((prev) => apply(prev && wholePrevOf(prev)));
         }
       })
       .catch(() => {

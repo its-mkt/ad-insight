@@ -294,7 +294,14 @@ export interface PageAnalysisResult {
   monthly?: PageAnalysisMonthlyRow[];
   /** 전월 동기간 비교 값 (화면이 전월 조회로 채운다, hooks/usePageAnalysis)
    *  — 진행 중인 달: 전월 1일~같은 날짜의 조회수·일별 방문자 합 / 일·기간: 전월 같은 날짜 구간의 조회수·방문자 */
-  prevSame?: { screenPageViews: number; activeUsers: number | null };
+  prevSame?: {
+    screenPageViews: number;
+    activeUsers: number | null;
+    /** 비교 기간에 이 페이지로 처음 들어온 세션 — 일·기간·마감된 달만 (진행 중인 달은 같은 날짜까지 자를 수 없어 없음) */
+    entrySessions?: number | null;
+    /** 비교 기간의 방문자당 체류(초) — 일·기간·마감된 달만 */
+    engagePerUser?: number | null;
+  };
   sources?: PageAnalysisSourceRow[];
   devices?: PageAnalysisDeviceRow[];
   urls?: PageAnalysisUrlRow[];

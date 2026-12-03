@@ -77,7 +77,7 @@ export function buildPageDailySeries(
  */
 /**
  * 페이지 분석 KPI 4장 — 월 화면과 같은 규칙(ad-insight KpiCard): 이름에 기간, 단위, 비교 하나(전월), 아래 줄.
- * 전월 비교는 페이지 월별 값(monthly)이 있는 조회수·방문자만 하고, 나머지는 '– 전월 값 없음'.
+ * 마감된 달의 조회수·방문자는 페이지 월별 값(monthly)과, 처음 들어온 방문·방문자당 체류는 전월 조회(result.prevSame)와 비교한다 (진행 중인 달은 두 지표를 비교하지 않음).
  * 진행 중인 달은 전월 동기간(전월 1일~같은 날짜, result.prevSame) 비교 — 방문자 증감은 양쪽 모두 일별 방문자 합으로 잰다 (2026-12-02)
  * 일·기간 조회(result.from·to)는 전월 같은 날짜 구간(result.prevSame)과 비교 — 방문자는 양쪽 모두 그 구간의 방문자 수
  */
@@ -124,10 +124,10 @@ export function buildPageKpis(result: PageAnalysisResult): KpiItem[] {
       label: name('처음 들어온 방문'),
       value: entry.sessions,
       unit: '회',
-      // 전월 값을 받지 않는 지표 — 카드 줄을 맞추려고 규칙대로 '– 전월 값 없음'
+      // 일·기간·마감된 달은 비교 조회 값과 비교, 진행 중인 달은 같은 날짜까지 자를 수 없어 비교하지 않는다 (기기별 통계와 같은 규칙)
       cur: entry.sessions,
-      prev: null,
-      cmpLabel,
+      prev: mtd ? null : ps?.entrySessions ?? null,
+      cmpLabel: mtd ? undefined : cmpLabel,
       detail: [
         ['전환', `${fmt(entryConv)}건`],
         ['전환율', pct(entryConv, entry.sessions)],
@@ -137,8 +137,9 @@ export function buildPageKpis(result: PageAnalysisResult): KpiItem[] {
     {
       label: name('방문자당 체류'),
       value: dur(users ? (t.userEngagementDuration || 0) / users : 0),
-      prev: null,
-      cmpLabel,
+      cur: users ? (t.userEngagementDuration || 0) / users : null,
+      prev: mtd ? null : ps?.engagePerUser ?? null,
+      cmpLabel: mtd ? undefined : cmpLabel,
       detail: [['세션당', dur(sessions ? (t.userEngagementDuration || 0) / sessions : 0)]],
     },
   ];
