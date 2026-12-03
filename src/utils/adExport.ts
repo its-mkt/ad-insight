@@ -131,7 +131,7 @@ export function buildAdSheets(data: DashboardData, { site, period, sheets, cutof
       ['미수집', "'미수집'은 그 매체의 광고비를 아직 모으지 않은 기간, 빈칸은 계산할 수 없거나 모으기 전인 값 (추정치로 채우지 않음)"],
       ['단위', '금액 원, CTR %, CPC 원 (반올림). 전환은 구글 부분 전환 때문에 소수가 있어 소수 둘째 자리까지 (화면은 정수로 반올림)'],
       ...(sheets.includes('catEff') ? [['카테고리 효율', '광고비는 캠페인 → 카테고리 배분표(비율)로 나눈 값, 옛 견적 분류(서버·워크스테이션 등)는 화면처럼 광고비 비율로 나눠 셈 — 카테고리 효율 화면과 같은 값']] : []),
-      ...(sheets.some((k) => k.startsWith('ga')) ? [['GA4 시트', '방문·전환 통계·기기별 통계와 같은 수집값. 아이티켓 견적요청은 위 견적 기준과 같은 합산값. 진행 중인 달을 뷰어가 받으면 일별 값만 어제까지 넣고, 달 합계로만 받는 값(유입·페이지·상품·기기)은 마감 후 반영']] : []),
+      ...(sheets.some((k) => k.startsWith('ga')) ? [['GA4 시트', '방문 · 전환, 기기별 통계 화면과 같은 수집값. 아이티켓 견적요청은 위 견적 기준과 같은 합산값. 진행 중인 달을 뷰어가 받으면 일별 값만 어제까지 넣고, 달 합계로만 받는 값(유입·페이지·상품·기기)은 마감 후 반영']] : []),
     ],
   });
 
@@ -302,7 +302,7 @@ async function buildGaPayloadSheets(data: DashboardData, { site, period, sheets,
     import('../analytics/utils/siteQuotes'),
   ]);
   const res = await loadSitePayload(site);
-  if (!res.data) throw new Error(`방문·전환 통계 데이터를 받지 못했습니다 (${res.error || 'unknown'})`);
+  if (!res.data) throw new Error(`방문 · 전환 데이터를 받지 못했습니다 (${res.error || 'unknown'})`);
   const months = monthsOfPeriod(Object.keys(res.data.months).filter((m) => m <= THIS_M).sort(), period);
   // 아이티켓 견적은 화면별 통계 화면과 같은 합산값 (siteQuotesOf)
   const quotes = site === 'itket' && data.quotes.length ? siteQuotesOf(stats.quotes, stats.quotesRaw, '') : null;
@@ -318,7 +318,7 @@ async function buildAllSheets(data: DashboardData, options: AdExportOptions, sta
     // 수집기 웹앱이 실패해도 광고·견적 시트는 내려받게 한다 — 받지 못한 사실은 안내 시트로 남긴다
     sheets.some((k) => GA_PAYLOAD_SHEETS.includes(k))
       ? buildGaPayloadSheets(data, options, stats).catch((e: unknown): XlsxSheet[] => [
-          { name: '방문·전환 통계 (받지 못함)', rows: [['방문·전환 통계 시트를 받지 못해 이 파일에서 뺐습니다. 잠시 뒤 다시 내보내 주세요.'], [String((e as Error)?.message || e)]] },
+          { name: '방문 · 전환 (받지 못함)', rows: [['방문 · 전환 시트를 받지 못해 이 파일에서 뺐습니다. 잠시 뒤 다시 내보내 주세요.'], [String((e as Error)?.message || e)]] },
         ])
       : Promise.resolve([]),
   ]);
