@@ -14,7 +14,7 @@
     "sync:gfa": "node scripts/sync-gfa.js"
   },
   "dependencies": {
-    "@its-mkt/its-ui": "^1.2.0",
+    "@its-mkt/its-ui": "~1.3.0",
     "@supabase/supabase-js": "^2.118.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
