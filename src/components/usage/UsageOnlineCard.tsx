@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Card } from '../common/Card';
 import { SkelTable } from '../common/SkeletonView';
-import { Muted } from '../common/Muted';
+import { AccordionChevron } from '../common/AccordionChevron';
 import { EmptyRow, NumTd } from '../common/TableRows';
 import { Th } from '../common/Th';
 import { loadUsageOnline, USAGE_ONLINE_MINUTES, type UsageByAccount, type UsageOnline } from '../../lib/usage';
@@ -59,15 +59,15 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
       {rows === undefined ? (
         <SkelTable rows={2} />
       ) : (
-        // 칸·너비는 아래 계정별 표(.usage-accounts)와 같게 — 위아래 표의 담당자·아이디·회사·부서·등급 칸이 줄을 맞춘다
+        // 칸·너비는 아래 계정별 표(.usage-accounts)와 똑같이 — 9칸 모두 같은 너비라 위아래 표의 칸 경계가 한 줄로 맞는다 (부서는 남는 폭)
         <table className="its-table-hover usage-table usage-accounts usage-online">
           <colgroup>
             <col className="col-us-name" />
             <col className="col-us-id" />
             <col className="col-us-company" />
-            <col className="col-us-team" />
+            <col />
             <col className="col-us-role" />
-            <col className="col-us-date" />
+            <col className="col-us-count" />
             <col className="col-us-count" />
             <col className="col-us-duration" />
             <col className="col-us-date" />
@@ -105,9 +105,11 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
                 });
                 return (
                   <tr key={r.id}>
+                    {/* 아래 계정별 표(TreeParentRow)와 같은 모양 — 펼칠 내용이 없어 화살표는 자리만 두고 숨겨, 이름 글자 시작을 맞춘다 */}
                     <td title={info.position ? `${info.name} ${info.position}` : info.name}>
-                      {info.name}
-                      {info.position && <Muted small> {info.position}</Muted>}
+                      <AccordionChevron variant="tree" open={false} placeholder />
+                      <b>{info.name}</b>
+                      {info.position && <small className="tree-row-sub">{info.position}</small>}
                     </td>
                     <td title={`그룹웨어 아이디 ${r.id}`}>{r.id}</td>
                     <td title={info.company || undefined}>{info.company || '–'}</td>
