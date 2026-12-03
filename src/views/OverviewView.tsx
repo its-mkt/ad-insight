@@ -18,7 +18,7 @@ import {
 import { SOURCE_LINKS } from '../utils/constants';
 import { useQuoteStats } from '../hooks/useQuoteStats';
 import { CompareLegend } from '../components/common/Legend';
-import { cmpCaptionOf, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
+import { cmpCaptionOf, type DayPeriod, type DayRange, type MonthToDateCompare } from '../utils/dayRange';
 import { View } from '../components/common/View';
 import { PendingTag } from '../components/common/Muted';
 import { ViewNote } from '../components/common/Note';
@@ -26,7 +26,7 @@ import { ViewHeader, SecSrc, type SourceLinkItem } from '../components/common/Vi
 import { KpiCard, KpiDetailItems, KpiSpendQuoteDetail, KpiPlaceholder, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
 import { originGroupCounts } from '../utils/quoteOrigin';
 import { colTip } from '../utils/columnTips';
-import { GODOMALL_ORDERS, salesInMonths, salesInRange } from '../data/godomallOrders';
+import { GODOMALL_GOODS, GODOMALL_ORDERS, goodsInMonth, goodsTotalsInRange, salesInMonths, salesInRange } from '../data/godomallOrders';
 import { MultiChart } from '../components/charts/MultiChart';
 import { ChartTableToggle } from '../components/common/SegmentedControl';
 import { useChartTableMode } from '../hooks/useChartTableMode';
@@ -196,6 +196,26 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   // 전체 누적은 견적과 같은 시작 달부터 센다
   const allSales = salesInMonths(Object.keys(GODOMALL_ORDERS).filter((mo) => mo >= quotesFrom));
 
+  // 광고비 대비 매출 (ROAS) — 쇼핑몰 전체 결제 매출 ÷ 같은 기간 광고비 (2026-12-03).
+  // 광고 유입 주문만 가려낸 값이 아니다: 유입 경로 기록은 11-09 부터 일부 주문에만 있어, 추정 없이 셀 수 있는 전체 매출을 쓰고 기준을 툴팁에 밝힌다.
+  // 매출은 구매 상세와 같은 결제완료 주문 금액. 수집 범위 밖이면 null('–')
+  const amountIn = (list: string[]): number | null => {
+    const parts = list.map(goodsInMonth);
+    return parts.some(Boolean) ? sumBy(parts, (g) => (g ? sumBy(g, (r) => r.amount) : 0)) : null;
+  };
+  // 일·기간·전월 동기간 — 주문 줄(결제일)로 다시 센다. 한 달 안의 구간만 (주문 줄을 받은 달만)
+  const amountInRange = (r: DayRange): number | null => (r.from.slice(0, 7) === r.to.slice(0, 7) ? goodsTotalsInRange(r.from, r.to)?.amount ?? null : null);
+  const roasOf = (amount: number | null, spend: number) => (amount !== null && spend > 0 ? (amount / spend) * 100 : null);
+  const curAmount = period ? amountInRange(period.range) : amountIn([curM]);
+  const pvAmount = period ? amountInRange(period.prevRange) : compare ? amountInRange(compare.prevRange) : amountIn([pv]);
+  const ytdAmount = amountIn(months);
+  // 연도 합계에 진행 중인 달이 들면 작년 그 달을 같은 날짜로 자를 주문 줄이 없어 비교하지 않는다
+  const lastYrAmount = curM === THIS_M ? null : amountIn(lastYrMonths);
+  // 전체 기간 — 매출을 수집한 달끼리만 광고비와 맞춘다 (광고비는 매출 수집 전부터 있다)
+  const goodsMonths = Object.keys(GODOMALL_GOODS).filter((mo) => mo >= quotesFrom);
+  const allAmount = amountIn(goodsMonths);
+  const allAmountSpend = sumBy(data.spend.filter(inMonths(goodsMonths)), (r) => r.cost);
+
   // 사이트별 견적 건수 breakdown — quotesExtra(어드민)가 있을 때만 의미 있다
   const siteBreak = (rows: QuoteRawRow[]): React.ReactNode => <KpiDetailItems items={originGroupCounts(rows, data.site)} />;
   const curSiteDetail = siteBreak(stats.quotesRaw.filter((r) => r.date?.slice(0, 7) === curM));
@@ -254,6 +274,24 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       detail={convDetail}
     />
   );
+
+  const roasTip = '쇼핑몰(고도몰) 전체 결제 매출 ÷ 같은 기간 광고비. 광고로 들어온 주문만 가려낸 값이 아니라 참고 지표입니다';
+  const roasCard = (label: string, amount: number | null, spend: number, sales: number | null, prev?: { amount: number | null; spend: number; cmpLabel?: string }) => {
+    const roas = roasOf(amount, spend);
+    const pvRoas = prev?.cmpLabel ? roasOf(prev.amount, prev.spend) : null;
+    return (
+      <KpiCard
+        to="purchases"
+        label={<span data-tip={roasTip} data-tip-desc="">{label}</span>}
+        value={roas === null ? '–' : `${fmt(Math.round(roas))}%`}
+        cur={pvRoas === null ? null : roas}
+        prev={pvRoas}
+        cmpLabel={pvRoas === null ? undefined : prev?.cmpLabel}
+        sub="전체 매출 기준"
+        detail={<KpiDetailItems items={[['매출', amount === null ? '–' : fmtWon(amount)], ['판매당 광고비', sales ? fmtWon(spend / sales) : '–']]} />}
+      />
+    );
+  };
 
   const fullList = buildCategoryBarItems(
     catSpendCur,
@@ -347,6 +385,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               detail={<KpiSpendQuoteDetail spend={cpaSpend} quotes={cpaQuotes} />}
             />
             {convCard('전체 광고전환')}
+            {roasCard('광고비 대비 매출', allAmount, allAmountSpend, salesInMonths(goodsMonths))}
           </>
         ) : yearTotal ? (
           <>
@@ -386,6 +425,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               detail={<KpiSpendQuoteDetail spend={ytdCpaSpend} quotes={ytdAdQuotes} />}
             />
             {convCard(`${yearLabel} 광고전환`, '전년 동기')}
+            {roasCard(`${yearLabel} 광고비 대비 매출`, ytdAmount, ytdSpend, ytdSales, { amount: lastYrAmount, spend: lastYrSpend, cmpLabel: '전년 동기' })}
           </>
         ) : (
           <>
@@ -425,6 +465,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           detail={<KpiSpendQuoteDetail spend={curSpendTot} quotes={curAdQuotes} />}
         />
         {convCard(`${curCaption} 광고전환`, cmp)}
+        {roasCard(`${curCaption} 광고비 대비 매출`, curAmount, curSpendTot, curSales, { amount: pvAmount, spend: pvSpendTot, cmpLabel: cmp })}
           </>
         )}
       </KpiSection>
