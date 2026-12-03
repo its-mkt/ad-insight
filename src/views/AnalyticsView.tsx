@@ -185,7 +185,6 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
     const asOf = lastDataDay(adData.spendDaily, stats.quotesRaw);
     return { ...gaData, godoQuotes: siteQuotesOf(stats.quotes, stats.quotesRaw, asOf) };
   }, [gaData, useAdQuotes, adData, stats]);
-  const [chartMetric, setChartMetric] = useState<MetricKey>('activeUsers');
   const [annMetric, setAnnMetric] = useState<MetricKey>('sessions');
   const [contentTab, setContentTab] = useState<ContentTabKey>('pages');
   const [convBy, setConvBy] = useState<ConvByKey>('byMedium');
@@ -243,10 +242,8 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
         godoQuotesLoading={godoQuotesLoading}
         siteVisitors={data.siteVisitors}
         currentTab={route.tab}
-        chartMetric={chartMetric}
         contentTab={contentTab}
         convBy={convBy}
-        onChangeChartMetric={setChartMetric}
         onChangeContentTab={setContentTab}
         onChangeConvBy={setConvBy}
         onOpenPage={setDrawerQuery}

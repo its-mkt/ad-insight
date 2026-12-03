@@ -3,7 +3,6 @@ import type {
   GodomallQuotes,
   GodomallSignups,
   InternalFilterConfig,
-  MetricKey,
   MonthData,
   NamesMap,
   ContentTabKey,
@@ -11,14 +10,9 @@ import type {
   SiteVisitors,
   ViewTab,
 } from '../types/analytics';
-import { k2v, lastCollectedDay, lateStartDay, METRICS, okCmp, prevKey, samePeriodOf, suspOf, tracksEstimate } from '../utils/metrics';
-import { CardChartTableTabs } from '../../components/common/SegmentedControl';
-import { useChartTableMode } from '../../hooks/useChartTableMode';
+import { lastCollectedDay, lateStartDay, okCmp, prevKey, samePeriodOf, suspOf, tracksEstimate } from '../utils/metrics';
 import { InsightPanel } from '../../components/common/InsightPanel';
 import { gaInsights, INSIGHT_FOOT_GA } from '../../utils/insights';
-import { DailyChart } from './BarChart';
-import { DailyTable } from './DailyTable';
-import { Card } from './Card';
 import { ConversionSection } from './ConversionSection';
 import { MonthViewSkeleton } from './DashboardSkeleton';
 import { InternalFilterNote } from './InternalFilterNote';
@@ -62,11 +56,9 @@ interface MonthViewProps {
   godoQuotesLoading?: boolean;
   /** 다른 쇼핑몰(zbyhp·cadkorea) 방문자 — KPI 카드의 사이트별 줄 */
   siteVisitors?: SiteVisitors | null;
-  currentTab: 'overview' | 'conversion' | 'content' | 'live';
-  chartMetric: MetricKey;
+  currentTab: ViewTab;
   contentTab: ContentTabKey;
   convBy: ConvByKey;
-  onChangeChartMetric: (m: MetricKey) => void;
   onChangeContentTab: (tab: ContentTabKey) => void;
   onChangeConvBy: (by: ConvByKey) => void;
   onOpenPage: (query: string) => void;
@@ -86,17 +78,13 @@ export function MonthView({
   godoQuotesLoading,
   siteVisitors,
   currentTab,
-  chartMetric,
   contentTab,
   convBy,
-  onChangeChartMetric,
   onChangeContentTab,
   onChangeConvBy,
   onOpenPage,
   onOpenTab,
 }: MonthViewProps) {
-  // 화면별 통계는 표를 먼저 보여 주고 그래프는 전환으로 (2026-12-02 사용자 요청)
-  const [dailyMode, setDailyMode] = useChartTableMode('table');
   const m = months[monthKey];
   if (!m) {
     return <MonthViewSkeleton tab={currentTab} hasEstimate={tracksEstimate(Object.values(months))} />;
@@ -112,7 +100,6 @@ export function MonthView({
   const prev = prevFull && cmpDay ? samePeriodOf(prevFull, cmpDay) : prevFull;
   const cmpLabel = cmpDay ? '전월 동기간' : '전월';
 
-  const series = m.daily.map((r) => k2v(r, m));
   const sp = suspOf(m);
 
   return (
@@ -161,55 +148,9 @@ export function MonthView({
         />
       </InKpiSlot>
 
-      {/* 1. 종합 요약 (overview): 일별 추이 차트 + 분석 각주 */}
-      {currentTab === 'overview' && (
-        <>
-          <Card
-            className="card-daily-chart"
-            id="sectionDailyChart"
-            labelledBy="headingDailyChart"
-          >
-            <h2 id="headingDailyChart">
-              <span>일별 추이</span>
-              <span className="chart-tools">
-                {/* 지표 고르기는 그래프에만 — 표는 다섯 지표를 한 번에 보여 준다 */}
-                {dailyMode === 'chart' && (
-                  <SegmentedControl
-                    items={METRICS}
-                    value={chartMetric}
-                    onChange={onChangeChartMetric}
-                  />
-                )}
-                <CardChartTableTabs id="seg-daily-mode" value={dailyMode} onChange={setDailyMode} />
-              </span>
-            </h2>
-            {dailyMode === 'chart' ? (
-              <DailyChart
-                vals={series.map((r) => r[chartMetric])}
-                dates={m.daily.map((r) => r.date)}
-                unit={chartMetric === 'signups' ? '건' : ''}
-              />
-            ) : (
-              <DailyTable
-                dates={m.daily.map((r) => r.date)}
-                columns={METRICS.map(([key, label]) => ({
-                  key,
-                  label,
-                  vals: series.map((r) => r[key]),
-                  unit: key === 'signups' ? '건' : undefined,
-                }))}
-                footBasis="산출 근거: GA4 일별 값 · 합계는 날짜별 값을 더한 값이라 세션·페이지뷰가 위 월 KPI(월 전체 집계)와 조금 다를 수 있음 · 회원가입은 가입 완료 화면 기준"
-                footUnit="명·회·건"
-              />
-            )}
-          </Card>
-
-          <WhyCard />
-        </>
-      )}
-
-      {/* 2. 전환 분석 (conversion): 견적/가입/주문 3대 전환 통합 분석 표 */}
+      {/* 전환 분석 (conversion, 첫 탭): 견적/가입/주문 3대 전환 통합 분석 표 — '날짜' 보기는 예전 GA4 요약의 일별 추이 */}
       {currentTab === 'conversion' && (
+        <>
         <ConversionSection
           monthData={m}
           names={names}
@@ -218,6 +159,9 @@ export function MonthView({
           onChangeConvBy={onChangeConvBy}
           onOpenPage={onOpenPage}
         />
+        {/* GA4 와 고도몰 통계가 다른 이유 — 예전 GA4 요약 탭에서 옮김 (처음엔 접혀 있다) */}
+        <WhyCard />
+        </>
       )}
 
       {/* 3. 페이지 · 상품 (content): 인기 페이지 TOP 15 또는 고도몰 상품/카테고리/게시판 — 카드 하나에서 골라 본다 */}

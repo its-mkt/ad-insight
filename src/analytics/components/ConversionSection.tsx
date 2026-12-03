@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { WEEKDAY_LABELS as WD } from '../../utils/dayRange';
 import type {
   ConvByKey,
   ConversionDef,
@@ -97,10 +98,28 @@ function buildConversionRows(
     });
   }
 
-  // 3. 이벤트 기반 집계 (랜딩, 상품, 캠페인)
+  // 3. 날짜 — 예전 GA4 요약 탭의 일별 추이를 합침 (2026-12-03). 세션·방문자는 GA4 일별 값, 전환은 전환 항목별 일별 세션(conv.daily). 날짜 순서 그대로 전부
+  if (convBy === 'byDate') {
+    const maps: Record<string, Map<string, number>> = {};
+    for (const d of defs) {
+      maps[d.id] = new Map((c.daily?.[d.id] || []).map((r) => [r.date, r.count]));
+    }
+    return monthData.daily.map((x) => {
+      const convs: Record<string, number> = {};
+      let totalConv = 0;
+      for (const d of defs) {
+        const s = maps[d.id]?.get(x.date) || 0;
+        convs[d.id] = s;
+        totalConv += s;
+      }
+      return { k: x.date, n: x.sessions, u: x.activeUsers, convs, totalConv };
+    });
+  }
+
+  // 4. 이벤트 기반 집계 (랜딩, 상품, 캠페인)
   const map = new Map<string, { k: string; n: number; convs: Record<string, number> }>();
   for (const d of defs) {
-    const rows = c[convBy]?.[d.id] || [];
+    const rows = c[convBy as 'byCampaign' | 'byLanding' | 'byGoods']?.[d.id] || [];
     for (const r of rows) {
       if (!map.has(r.k)) {
         map.set(r.k, { k: r.k, n: r.n, convs: {} });
@@ -144,7 +163,8 @@ export function ConversionSection({
 }: ConversionSectionProps) {
   const c = monthData.conv;
   const defs = c?.defs || FALLBACK_DEFS;
-  const isSourceBased = convBy === 'byMedium' || convBy === 'byChannel';
+  // 세션 기준 줄(방문자 칸·막대는 세션) — 유입 매체·채널·날짜
+  const isSourceBased = convBy === 'byMedium' || convBy === 'byChannel' || convBy === 'byDate';
   const rows = useMemo(
     () => (c ? buildConversionRows(monthData, convBy, defs) : []),
     [monthData, convBy, defs, c],
@@ -165,6 +185,12 @@ export function ConversionSection({
           {camp} <Muted>· {md || ''}</Muted>
         </>
       );
+    }
+    if (convBy === 'byDate') {
+      const w = new Date(`${r.k}T00:00:00`).getDay();
+      const label = `${+r.k.slice(5, 7)}/${+r.k.slice(8)} (${WD[w]})`;
+      // 주말은 흐리게 — 예전 일별 표와 같은 읽기 (평일·주말 차이가 크다)
+      return w === 0 || w === 6 ? <Muted>{label}</Muted> : label;
     }
     if (convBy === 'byGoods') {
       const gName =
@@ -293,6 +319,7 @@ export function ConversionSection({
             <b>전환</b> 목표 화면 도달 세션(견적·가입·주문) ·{' '}
             <b>전환율</b> 전환 세션 ÷ 전체 세션 · <b>랜딩·상품</b> 첫 진입 기준
             {multiSiteNote ? ' · GA4 를 수집하는 itket.com 만 (zbyhp·cadkorea·전화문의 제외)' : ''}
+            {convBy === 'byDate' ? ' · 날짜별은 그날 GA4 일별 값 (오늘은 집계 중)' : ''}
             {clickable ? ' · 행 클릭 시 상세 분석 이동' : ''}
           </span>
         </TableFootnote>
