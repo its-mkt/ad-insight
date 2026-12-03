@@ -65,7 +65,7 @@
 | 표 줄 끝 설정(톱니) 버튼 + 할 일 메뉴 (승인·해제·삭제 등, 위험 항목은 두 번 눌러 실행) | `ActionMenu` (`items`, `ariaLabel`, `icon`, `align`, 항목 `danger`·`confirmLabel`) — 줄마다 버튼을 늘어놓지 않는다 |
 | 알림 박스 | `Notice` |
 | 화면 하나가 그리다 오류 나도 앱 전체가 흰 화면이 되지 않게 | `ErrorBoundary` (`common/ErrorBoundary`, `resetKey` 가 바뀌면 다시 그림, App 이 화면 영역을 이미 감싸 둠) |
-| KPI 아래 자동 인사이트(요약·확대·축소 추천) | `InsightPanel` (`name`, `items`, `basis`, `foot`, Claude 분석은 `aiPage`, 함께 보낼 화면 수치는 `aiData`, 끝난 기간은 `aiClosed`(`isClosedAiPeriod`)(`utils/aiFacts`, 고객 정보·담당자 이름 금지) — 서버 함수 `supabase/functions/ai-insight`) — 문장은 `utils/insights` (`summaryInsight`·`categoryInsights`·`keywordInsights`·`mediaInsights`·`quoteInsights`), 화면에서 문장을 직접 만들지 않는다 |
+| KPI 아래 자동 인사이트(요약·확대·축소 추천) | `InsightPanel` (`name`, `items`, `basis`, `foot`, Claude 분석은 `aiPage`, 함께 보낼 화면 수치는 `aiData`, 끝난 기간은 `aiClosed`(`isClosedAiPeriod`)(`utils/aiFacts`, 고객 정보·담당자 이름 금지) — 서버 함수 `supabase/functions/ai-insight`) — 문장은 `utils/insights` (`summaryInsight`·`categoryInsights`·`keywordInsights`·`mediaInsights`·`quoteInsights`·화면별 통계 GA4 `gaInsights`), 화면에서 문장을 직접 만들지 않는다 |
 | 저장·승인 등 결과 알림 (헤더 아래 가운데, 성공은 3초 뒤 자동 닫힘) | `showToast(message, tone)` (`common/Toast`, 자리는 App 의 `ToastHost`) — 계속 보여야 하는 경고는 `Notice` |
 | 화면 위에 띄우는 창 (흐린 바탕·닫기·Esc) | `Modal` (`open`, `onClose`, `labelledBy`, `className`) — 로그인 창·내 계정 설정 |
 | 실행 전에 한 번 더 묻는 창 (되돌리기·등급 바꾸기 등) | `ConfirmDialog` (`common/ConfirmDialog`, `title`·`description`·`confirmLabel`·`danger`, `onConfirm` 이 Promise 면 끝날 때까지 기다림) — 브라우저 `confirm()` 을 쓰지 않는다 |
