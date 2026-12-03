@@ -5,6 +5,11 @@
   margin: 0 0 1rem;
 }
 
+/* 계정 관리 위 등급 안내 — 등급마다 한 줄 (ROLE_TIP 의 줄바꿈) */
+.role-note {
+  white-space: pre-line;
+}
+
 /* ── 등급 이름 + 앞 아이콘 (common/RoleName) — 표 칸·드롭다운·뱃지 공용 ── */
 .role-name {
   display: flex;

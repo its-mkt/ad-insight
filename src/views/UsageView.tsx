@@ -485,7 +485,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <Th tip="아이디|그룹웨어 로그인은 그룹웨어 아이디, 관리자 로그인은 이메일">아이디</Th>
                       <Th>회사</Th>
                       <Th>부서</Th>
-                      <SortableTh {...sortThProps(accountSort)} sortKey="role" tip={`등급|지금 계정 관리에 정해진 등급 — ${ROLE_TIP}`}>등급</SortableTh>
+                      <SortableTh {...sortThProps(accountSort)} sortKey="role" tip={`등급|계정 관리에 정해진 등급\n${ROLE_TIP}`}>등급</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="seconds" className="its-num">총 이용시간</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="avg" className="its-num" tip="평균 이용시간|총 이용시간 ÷ 페이지뷰 (화면을 한 번 열 때 평균)">평균 이용시간</SortableTh>

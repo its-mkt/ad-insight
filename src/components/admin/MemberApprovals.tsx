@@ -94,7 +94,7 @@ export const MemberApprovals: React.FC<MemberApprovalsProps> = ({ title = '가�
             <Th className="col-mem-team">팀</Th>
             <Th className="col-mem-email">이메일</Th>
             <Th className="col-mem-status">상태</Th>
-            <Th className="col-mem-role" tip={`등급|${ROLE_TIP} (이메일 계정의 등급은 소유만 바꿀 수 있습니다)`}>등급</Th>
+            <Th className="col-mem-role" tip={`등급|${ROLE_TIP}\n이메일 계정의 등급은 마스터만 바꿀 수 있습니다`}>등급</Th>
             <Th className="col-mem-date">요청</Th>
             <Th className="col-mem-date">처리</Th>
             <Th className="col-mem-actions">관리</Th>

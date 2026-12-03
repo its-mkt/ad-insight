@@ -41,14 +41,14 @@ export const roleLabelRank = (label: string): number => ({ [ROLE_LABEL.admin!]: 
 /** 등급 한 줄 설명 (등급 옆 ⓘ) */
 export const ROLE_DESC: Partial<Record<AccessRole, string>> = {
   member: '대시보드만 보기 (고객 정보 가림, 진행 중인 달은 어제까지)',
-  full: '임원·직책자 — 설정 · 연동까지 보기 (표준 카테고리 수정 불가, 등급은 뷰어→매니저 승급과 뷰어 차단·해제만)',
-  manager: '마케팅팀 — 모든 기능 (에디터 지정·해제와 마스터 넘기기는 불가)',
-  admin: '모든 기능, 계정 하나',
+  full: '임원·직책자 — 설정 · 연동까지 보기 (표준 카테고리 수정 불가, 등급은 뷰어 승급·차단만)',
+  manager: '마케팅팀 — 모든 기능 (에디터 지정과 마스터 넘기기는 불가)',
+  admin: '계정 하나 — 모든 기능',
   revoked: '열람 불가',
 };
 
-/** ⓘ 설명 한 덩어리 — "뷰어: … · 매니저: … · 에디터: … · 마스터: … · 차단: …" */
-export const ROLE_TIP = (['member', 'full', 'manager', 'admin', 'revoked'] as const).map((r) => `${ROLE_LABEL[r]}: ${ROLE_DESC[r]}`).join(' · ');
+/** ⓘ 설명 — 등급마다 한 줄 "뷰어: …" (2026-12-03 사용자 요청: 한 덩어리는 읽기 어려움). 말풍선 설명은 줄바꿈을 그대로 보인다 */
+export const ROLE_TIP = (['member', 'full', 'manager', 'admin', 'revoked'] as const).map((r) => `${ROLE_LABEL[r]}: ${ROLE_DESC[r]}`).join('\n');
 
 /** 설정·운영 화면 → 그 화면을 여는 권한 (사이드바 '설정 · 연동' 과 주소로 들어올 때 막기에 함께 쓴다) */
 export const VIEW_PERMISSION = { data: 'data', admin: 'sources', members: 'members', usage: 'usage' } as const satisfies Record<string, Permission>;

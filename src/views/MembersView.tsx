@@ -19,18 +19,14 @@ export const MembersView: React.FC = () =>
   GW_AUTH ? (
     <View name="members" title={TITLE} className="members-view">
       <ViewHeader title={TITLE} description="그룹웨어 직원의 광고 인사이트 등급(뷰어·매니저·에디터·차단)을 관리합니다. 회사·부서·등급 필터로 골라 볼 수 있습니다." status="live" />
-      <ViewNote>
-        ※ {ROLE_TIP}
-      </ViewNote>
+      <ViewNote className="role-note">※ 등급 안내{'\n'}{ROLE_TIP}</ViewNote>
       <OwnerCard />
       <GwMembers />
     </View>
   ) : (
     <View name="members" title={TITLE} className="members-view">
-      <ViewHeader title={TITLE} description="광고 인사이트 가입 요청을 승인·거절하고, 승인된 계정의 등급(일반·관리)과 열람 권한을 관리합니다." status="live" />
-      <ViewNote>
-        ※ {ROLE_TIP}
-      </ViewNote>
+      <ViewHeader title={TITLE} description="광고 인사이트 가입 요청을 승인·거절하고, 승인된 계정의 등급(뷰어·에디터)과 열람 권한을 관리합니다." status="live" />
+      <ViewNote className="role-note">※ 등급 안내{'\n'}{ROLE_TIP}</ViewNote>
       <OwnerCard />
       <MemberApprovals />
     </View>
