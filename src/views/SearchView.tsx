@@ -21,7 +21,6 @@ import { TrendTable } from '../components/quotes/TrendTable';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
-import { Muted } from '../components/common/Muted';
 import { TabBar, TabButton } from '../components/common/TabButton';
 import { LIST_LIMIT, MoreButton, ShowMoreButton } from '../components/common/MoreButton';
 import { useSort } from '../hooks/useSort';
@@ -259,10 +258,6 @@ export const SearchView: React.FC<SearchViewProps> = ({
                   {list.map((m) => (
                     <Button key={m.month} size="sm" className="btn-search-month" data-btn="search-month" onClick={() => onSelectMonth(m.month)}>
                       {mLabel(m.month)}
-                      {/* 광고비는 빼고 견적·판매만 덧붙인다 (2026-12-03 사용자 요청) */}
-                      {(m.quotes > 0 || m.sales > 0) && (
-                        <Muted small>{[m.quotes > 0 && `견적 ${fmt(m.quotes)}건`, m.sales > 0 && `판매 ${fmt(m.sales)}건`].filter(Boolean).join(' · ')}</Muted>
-                      )}
                     </Button>
                   ))}
                 </div>
