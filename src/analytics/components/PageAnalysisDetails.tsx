@@ -4,7 +4,7 @@ import type { PageAnalysisResult } from '../types/analytics';
 import { fmt, pct } from '../utils/format';
 import { ProgressBar } from './ProgressBar';
 import { Card } from './Card';
-import { TableFoot } from './TableFoot';
+import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
 import { NumTd } from '../../components/common/TableRows';
 
@@ -161,9 +161,11 @@ export function PageAnalysisDetails({
               })}
             </tbody>
           </table>
-          <TableFoot unit="단위: 세션·%">
-            첫 랜딩 방문({fmt(en.sessions)}회) 기준 전환 도달 세션 및 전환율 (GA4)
-          </TableFoot>
+          <TableFootnote unit="세션·%">
+            <span>
+              첫 랜딩 방문({fmt(en.sessions)}회) 기준 전환 도달 세션 및 전환율 (GA4)
+            </span>
+          </TableFootnote>
         </DetailCard>
 
         <DetailCard name="Devices" cls="devices" title="기기" isEmpty={devices.length === 0}>

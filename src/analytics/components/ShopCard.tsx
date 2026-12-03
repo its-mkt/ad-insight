@@ -8,7 +8,7 @@ import { EmptyState } from './EmptyState';
 import { ProgressBar } from './ProgressBar';
 import { RankBadge } from './RankBadge';
 import { SegmentedControl } from './SegmentedControl';
-import { TableFoot } from './TableFoot';
+import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
 import { NumTd } from '../../components/common/TableRows';
 
@@ -123,9 +123,11 @@ export function ShopCard({
           </tbody>
         </table>
       </TableWrap>
-      <TableFoot unit="단위: 회·%">
-        <b>조회수</b> GA4 기준 · <b>명칭</b> 고도몰 매핑 · {shopTab === 'goods' ? '행 클릭 시 상품 분석 서랍' : '상위 30건'}
-      </TableFoot>
+      <TableFootnote unit="회·%">
+        <span>
+          <b>조회수</b> GA4 기준 · <b>명칭</b> 고도몰 매핑 · {shopTab === 'goods' ? '행 클릭 시 상품 분석 서랍' : '상위 30건'}
+        </span>
+      </TableFootnote>
     </Card>
   );
 }

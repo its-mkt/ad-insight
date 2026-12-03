@@ -833,7 +833,7 @@ td.td-stat {
   }
 }
 
-// 표 카드 — 다른 메뉴 표 카드(its-ui Card + .its-table-wrap)와 같게: 카드 안쪽 여백 안에 제목(h2) → 표 → 각주(.tbl-foot, 공용 TableFootnote 와 같은 모양)
+// 표 카드 — 다른 메뉴 표 카드(its-ui Card + .its-table-wrap)와 같게: 카드 안쪽 여백 안에 제목(h2) → 표 → 각주(공용 TableFootnote)
 .card-conversion,
 .card-shop,
 .card-popular-pages,
@@ -879,36 +879,6 @@ td.td-stat {
     gap: 0.5rem;
   }
 
-  .tbl-foot {
-    margin: 0.75rem 0 0;
-    padding: 0;
-    background: transparent;
-    border: 0;
-    font-size: 0.75rem;
-    color: var(--sub);
-    line-height: 1.5;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.25rem 0.75rem;
-    flex-wrap: wrap;
-
-    .foot-left,
-    .foot-desc {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      flex-wrap: wrap;
-    }
-
-    .foot-right,
-    .foot-unit {
-      margin-left: auto;
-      font-weight: 500;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-  }
 }
 
 // 순위(Rank) 인디케이터 (절제된 모노스페이스 넘버링)

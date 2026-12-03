@@ -11,7 +11,7 @@ import { quoteSourceText } from '../utils/siteQuotes';
 import { isGap, metricOf, okM, tracksEstimate } from '../utils/metrics';
 import { CardHeader } from './CardHeader';
 import { Card } from './Card';
-import { TableFoot } from './TableFoot';
+import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
 import { Muted } from '../../components/common/Muted';
 
@@ -180,9 +180,11 @@ export function YearSummaryTable({
           </tfoot>
         </table>
       </TableWrap>
-      <TableFoot unit="단위: 명·회·건">
-        <b>방문자</b> 일별 합산 · <b>세션·PV·신규</b> GA4 기준 · {showEst ? <><b>회원가입</b> (*고도몰 회원 DB) · <b>견적요청</b> (*{quoteSourceText(godoQuotes)})</> : <><b>회원가입</b> 가입 완료 화면 기준</>}
-      </TableFoot>
+      <TableFootnote unit="명·회·건">
+        <span>
+          <b>방문자</b> 일별 합산 · <b>세션·PV·신규</b> GA4 기준 · {showEst ? <><b>회원가입</b> (*고도몰 회원 DB) · <b>견적요청</b> (*{quoteSourceText(godoQuotes)})</> : <><b>회원가입</b> 가입 완료 화면 기준</>}
+        </span>
+      </TableFootnote>
     </Card>
   );
 }

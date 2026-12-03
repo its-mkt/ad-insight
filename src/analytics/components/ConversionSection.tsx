@@ -15,7 +15,7 @@ import { Card } from './Card';
 import { KpiCardsGrid } from './KpiCardsGrid';
 import { ProgressBar } from './ProgressBar';
 import { SegmentedControl } from './SegmentedControl';
-import { TableFoot } from './TableFoot';
+import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
 import { NumTd } from '../../components/common/TableRows';
 import { Muted } from '../../components/common/Muted';
@@ -373,11 +373,13 @@ export function ConversionSection({
           </table>
         </TableWrap>
 
-        <TableFoot unit="단위: 세션·%">
-          <b>전환</b> 목표 화면 도달 세션(견적·가입·주문) ·{' '}
-          <b>전환율</b> 전환 세션 ÷ 전체 세션 · <b>랜딩·상품</b> 첫 진입 기준
-          {clickable ? ' · 행 클릭 시 상세 분석 이동' : ''}
-        </TableFoot>
+        <TableFootnote unit="세션·%">
+          <span>
+            <b>전환</b> 목표 화면 도달 세션(견적·가입·주문) ·{' '}
+            <b>전환율</b> 전환 세션 ÷ 전체 세션 · <b>랜딩·상품</b> 첫 진입 기준
+            {clickable ? ' · 행 클릭 시 상세 분석 이동' : ''}
+          </span>
+        </TableFootnote>
       </Card>
     </>
   );

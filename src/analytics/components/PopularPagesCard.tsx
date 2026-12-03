@@ -7,7 +7,7 @@ import { Card } from './Card';
 import { ProgressBar } from './ProgressBar';
 import { RankBadge } from './RankBadge';
 import { SuspiciousPageNote } from './SuspiciousPageNote';
-import { TableFoot } from './TableFoot';
+import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
 import { NumTd } from '../../components/common/TableRows';
 import { Muted } from '../../components/common/Muted';
@@ -119,9 +119,11 @@ export function PopularPagesCard({
           </tbody>
         </table>
       </TableWrap>
-      <TableFoot unit="단위: 회·명">
-        <b>조회수·방문자</b> GA4 경로 기준 · <b>체류시간</b> 평균 참여 시간 · 행 클릭 시 상세 분석 서랍
-      </TableFoot>
+      <TableFootnote unit="회·명">
+        <span>
+          <b>조회수·방문자</b> GA4 경로 기준 · <b>체류시간</b> 평균 참여 시간 · 행 클릭 시 상세 분석 서랍
+        </span>
+      </TableFootnote>
       <SuspiciousPageNote
         count={susp.list.length}
         excess={susp.excess}
