@@ -26,3 +26,14 @@ export const originGroupCounts = (rows: QuoteRawRow[], site: SiteId = 'itket'): 
 /** 유입경로가 기록되지 않은 견적의 화면 이름 — 데이터 값은 '미수집'(또는 빈 값)이고 화면에서만 바꿔 보여 준다 */
 export const SOURCE_UNTRACKED_LABEL = '수집 불가';
 export const sourceLabel = (source?: string): string => (!source || source === '미수집' ? SOURCE_UNTRACKED_LABEL : source);
+
+/** 견적 유입 경로 중 매체 광고 클릭으로 들어온 값 — '네이버(광고) - 꼬리표' 처럼 뒤에 꼬리표가 붙어도 앞부분으로 본다 */
+export const AD_QUOTE_SOURCE = { Naver: '네이버(광고)', Google: '구글(광고)' } as const;
+
+/** 광고 유입 견적인지 — media 를 주면 그 매체 광고만 */
+export const isAdQuoteSource = (source: string | undefined, media?: keyof typeof AD_QUOTE_SOURCE): boolean =>
+  !!source && (media ? [AD_QUOTE_SOURCE[media]] : Object.values(AD_QUOTE_SOURCE)).some((s) => source.startsWith(s));
+
+/** 광고 유입 경로가 처음 기록된 달 (YYYY-MM) — 그 전 달은 광고 유입 견적이 0 으로 보이므로 견적당 광고비 계산에서 뺀다 */
+export const adQuoteFirstMonth = (rows: { month: string; source?: string }[]): string | undefined =>
+  rows.reduce<string | undefined>((min, r) => (isAdQuoteSource(r.source) && (!min || r.month < min) ? r.month : min), undefined);

@@ -9,9 +9,8 @@ import { TableFootnote } from '../common/TableFootnote';
 import { MediaPill } from '../common/MediaPill';
 import { IconLabel } from '../common/IconLabel';
 import { DeltaSpan } from '../charts/KpiCard';
+import { isAdQuoteSource } from '../../utils/quoteOrigin';
 
-/** 견적 유입 경로 중 그 매체의 광고 클릭으로 들어온 것 — '네이버(광고)', '네이버(광고) - 꼬리표' 처럼 앞부분으로 본다 */
-const AD_SOURCE: Record<'Naver' | 'Google', string> = { Naver: '네이버(광고)', Google: '구글(광고)' };
 const MEDIA = ['Naver', 'Google'] as const;
 
 interface AdQuoteCpaTableProps {
@@ -38,7 +37,7 @@ interface Line {
 
 const lineOf = (spend: SpendRow[], quotes: QuoteRow[], media: 'Naver' | 'Google'): Line => ({
   cost: sumBy(spend.filter((r) => r.media === media), (r) => r.cost),
-  quotes: sumBy(quotes.filter((r) => (r.source || '').startsWith(AD_SOURCE[media])), (r) => r.count),
+  quotes: sumBy(quotes.filter((r) => isAdQuoteSource(r.source, media)), (r) => r.count),
 });
 const cpaOf = (l: Line | null): number | null => (l && l.cost > 0 && l.quotes > 0 ? l.cost / l.quotes : null);
 

@@ -20,9 +20,15 @@ interface CatEfficiencyTableProps {
   totConv: number;
   totQuotes: number;
   avgCpa: number;
+  /** 합계 줄 광고 유입 견적 — 없으면(유입 경로 기록 전 기간) 광고 유입 칸을 그리지 않는다 */
+  totAdQuotes?: number;
+  /** 합계 줄 광고 유입 CPA 의 분자 — 유입 경로를 기록한 달의 광고비 */
+  totAdCost?: number;
+  /** 광고 유입 경로를 처음 기록한 달 (YYYY-MM) — 각주에 밝힌다 */
+  adFrom?: string;
 }
 
-type SortKey = 'k' | 'cost' | 'clk' | 'conv' | 'quotes' | 'convRate' | 'cpa';
+type SortKey = 'k' | 'cost' | 'clk' | 'conv' | 'quotes' | 'convRate' | 'cpa' | 'adQuotes' | 'adCpa';
 
 interface ParentGroup {
   parentKey: string;
@@ -32,6 +38,8 @@ interface ParentGroup {
   conv: number;
   quotes: number;
   cpa: number | null;
+  adQuotes: number;
+  adCpa: number | null;
 }
 
 export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
@@ -42,7 +50,11 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
   totConv,
   totQuotes,
   avgCpa,
+  totAdQuotes,
+  totAdCost = 0,
+  adFrom,
 }) => {
+  const showAd = totAdQuotes !== undefined;
   const { sortKey, sortOrder, toggleSort } = useSort<SortKey>('cost');
   const [showAll, setShowAll] = useState(false);
   const [openParents, setOpenParents] = useState<Set<string>>(new Set());
@@ -72,7 +84,10 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
       const conv    = sumBy(items, (i) => i.conv);
       const quotes  = sumBy(items, (i) => i.quotes);
       const cpa     = cost > 0 && quotes > 0 ? cost / quotes : null; // 광고비가 없으면 '–'
-      return { parentKey, items, cost, clk, conv, quotes, cpa };
+      const adQuotes = sumBy(items, (i) => i.adQuotes);
+      const adCost   = sumBy(items, (i) => i.adCost);
+      const adCpa    = adCost > 0 && adQuotes > 0 ? adCost / adQuotes : null;
+      return { parentKey, items, cost, clk, conv, quotes, cpa, adQuotes, adCpa };
     });
   }, [catData]);
 
@@ -85,13 +100,15 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
         const ra = a.clk > 0 ? a.quotes / a.clk : 0;
         const rb = b.clk > 0 ? b.quotes / b.clk : 0;
         diff = ra - rb;
-      } else if (sortKey === 'cpa') {
+      } else if (sortKey === 'cpa' || sortKey === 'adCpa') {
         // CPA 가 없는 그룹(견적 0건)은 정렬 방향과 관계없이 맨 뒤로 보낸다
-        if (a.cpa == null || b.cpa == null) return (a.cpa == null ? 1 : 0) - (b.cpa == null ? 1 : 0);
-        diff = a.cpa - b.cpa;
+        const ca = a[sortKey];
+        const cb = b[sortKey];
+        if (ca == null || cb == null) return (ca == null ? 1 : 0) - (cb == null ? 1 : 0);
+        diff = ca - cb;
       } else {
-        diff = (a[sortKey as 'cost' | 'clk' | 'conv' | 'quotes'] as number)
-             - (b[sortKey as 'cost' | 'clk' | 'conv' | 'quotes'] as number);
+        diff = (a[sortKey as 'cost' | 'clk' | 'conv' | 'quotes' | 'adQuotes'] as number)
+             - (b[sortKey as 'cost' | 'clk' | 'conv' | 'quotes' | 'adQuotes'] as number);
       }
       return sortOrder === 'desc' ? -diff : diff;
     });
@@ -118,7 +135,7 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
       title="카테고리별 집행 성과 및 전환 효율 상세"
       subtitle={`(${periodLabel} 기준)`}
     >
-      <table className="its-table-hover" id="tbCatEfficiency">
+      <table className={`its-table-hover${showAd ? ' with-ad' : ''}`} id="tbCatEfficiency">
         <colgroup>
           <col className="col-eff-name" />
           <col className="col-eff-clk" />
@@ -126,6 +143,8 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
           <col className="col-eff-rate" />
           <col className="col-eff-quotes" />
           <col className="col-eff-cpa" />
+          {showAd && <col className="col-eff-quotes" />}
+          {showAd && <col className="col-eff-cpa" />}
           <col className="col-eff-cost" />
         </colgroup>
         <thead>
@@ -136,11 +155,13 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
             {th('견적전환율', 'convRate')}
             {th('총 접수 견적', 'quotes')}
             {th('CPA', 'cpa')}
+            {showAd && th('광고 유입 견적', 'adQuotes')}
+            {showAd && th('광고 유입 CPA', 'adCpa')}
             {th('광고비', 'cost')}
           </tr>
         </thead>
         <tbody>
-          {sortedGroups.slice(0, showAll ? undefined : LIST_LIMIT).map(({ parentKey, items, cost, clk, conv, quotes, cpa }) => {
+          {sortedGroups.slice(0, showAll ? undefined : LIST_LIMIT).map(({ parentKey, items, cost, clk, conv, quotes, cpa, adQuotes, adCpa }) => {
             const hasChildren = items.length > 1 || items[0].k !== parentKey;
             const isOpen = openParents.has(parentKey);
 
@@ -157,6 +178,8 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
                   <NumTd>{convRateStr(quotes, clk)}</NumTd>
                   <NumTd value={quotes || null} unit="건" bold />
                   <NumTd bold>{cpaStr(cpa)}</NumTd>
+                  {showAd && <NumTd value={adQuotes || null} unit="건" />}
+                  {showAd && <NumTd>{cpaStr(adCpa)}</NumTd>}
                   <NumTd value={cost} unit="원" />
                 </TreeParentRow>
 
@@ -167,6 +190,8 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
                     <NumTd>{convRateStr(item.quotes, item.clk)}</NumTd>
                     <NumTd value={item.quotes || null} unit="건" />
                     <NumTd>{cpaStr(item.cpa)}</NumTd>
+                    {showAd && <NumTd value={item.adQuotes || null} unit="건" />}
+                    {showAd && <NumTd>{cpaStr(item.adCpa)}</NumTd>}
                     <NumTd value={item.cost} unit="원" />
                   </TreeChildRow>
                 ))}
@@ -179,6 +204,8 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
             <NumTd>{convRateStr(totQuotes, totClk)}</NumTd>
             <NumTd value={totQuotes} unit="건" bold />
             <NumTd bold>{cpaStr(avgCpa || null)}</NumTd>
+            {showAd && <NumTd value={totAdQuotes} unit="건" />}
+            {showAd && <NumTd>{cpaStr(totAdCost > 0 && totAdQuotes ? totAdCost / totAdQuotes : null)}</NumTd>}
             <NumTd value={totSpend} unit="원" />
           </TotalRow>
         </tbody>
@@ -187,7 +214,7 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
       <TableFootnote
         id="srcCatEfficiency"
         unit="원·건"
-        basis="산출 근거: 견적전환율 = 견적 ÷ 클릭 × 100 · CPA = 광고비 ÷ 견적"
+        basis={`산출 근거: 견적전환율 = 견적 ÷ 클릭 × 100 · CPA = 광고비 ÷ 견적${showAd ? ` · 광고 유입 CPA = 광고비 ÷ 유입 경로가 네이버(광고)·구글(광고)인 견적 (${adFrom ? `${adFrom.replace('-', '.')}부터 기록, ` : ''}그 전 달은 광고비도 뺌)` : ''}`}
         sources={[
           <span key="ads">
             광고비·클릭·전환 — <AdApiSource separator="/" suffix="API" />

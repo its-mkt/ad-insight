@@ -36,6 +36,7 @@ import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
 import { cmpLabelOf, compareMonthsOf, dotYm, inMonths, monthsUpTo, periodStartsOf, yearRangeLabel } from '../utils/allPeriod';
 import { useQuoteStats } from '../hooks/useQuoteStats';
+import { adQuoteFirstMonth, isAdQuoteSource } from '../utils/quoteOrigin';
 import { InsightPanel } from '../components/common/InsightPanel';
 import { isClosedAiPeriod } from '../utils/aiFacts';
 import { categoryInsights, groupCat1, INSIGHT_FOOT_CAT, MIN_QUOTES_FOR_SCALE } from '../utils/insights';
@@ -190,6 +191,19 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
     ? sumBy(catKeys, (k) => qOf(k))
     : sumBy(curQuotes, (r) => r.count);
 
+  // 광고 유입 견적 — 유입 경로가 네이버(광고)·구글(광고)인 견적만, 유입 경로를 처음 기록한 달부터.
+  // 그 전 달은 광고 유입이 0 으로 보여 광고비만 남으므로 분자(광고비)도 기록한 달만 센다
+  const adFrom = adQuoteFirstMonth(quoteRows);
+  const adMonths = adFrom ? curMonths.filter((mo) => mo >= adFrom) : [];
+  const adInputs = adMonths.map((mo) => ({
+    rows: (quotesByMonth.get(mo) || []).filter((r) => isAdQuoteSource(r.source)),
+    spend: catSum(categoryMap, spendByMonth.get(mo) || [], (r) => r.cost),
+  }));
+  const adQOf = memoByKey((c: string) => sumBy(adInputs, (m) => quoteCountFor(m.rows, c, m.spend)));
+  const adCostOf = (c: string) => sumBy(adInputs, (m) => m.spend[c] || 0);
+  const totAdQuotes = isFiltered ? sumBy(catKeys, adQOf) : sumBy(adInputs.flatMap((m) => m.rows), (r) => r.count);
+  const totAdCost = isFiltered ? sumBy(catKeys, adCostOf) : sumBy(adInputs, (m) => sumBy(Object.values(m.spend), (v) => v));
+
   const catData = catKeys.map((k) => {
     const cost = catSpendCur[k] || 0;
     const prevCost = catSpendPrev[k] || 0;
@@ -198,7 +212,12 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
     const conv = catConv[k] || 0;
     // 광고비가 없으면 CPA 를 내지 않는다 — 0원은 공짜 전환처럼 읽히고 CPA 오름차순 맨 위로 온다 (매체 광고비 화면과 같은 기준)
     const cpa = cost > 0 && quotes > 0 ? cost / quotes : null;
+    const adQuotes = adQOf(k);
+    const adCost = adCostOf(k);
     return {
+      adQuotes,
+      adCost,
+      adCpa: adCost > 0 && adQuotes > 0 ? adCost / adQuotes : null,
       k,
       cost,
       prevCost,
@@ -387,6 +406,9 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
         totConv={totConv}
         totQuotes={totQuotes}
         avgCpa={avgCpa}
+        totAdQuotes={adFrom ? totAdQuotes : undefined}
+        totAdCost={totAdCost}
+        adFrom={adFrom}
       />
       <SecSrc sources={CAT_EFF_SOURCES} />
     </View>

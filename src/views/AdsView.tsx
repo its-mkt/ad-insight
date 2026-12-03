@@ -27,6 +27,7 @@ import { SpendDetailTable } from '../components/ads/SpendDetailTable';
 import { MediaCompareTable, MediaStatsTabs } from '../components/ads/MediaStatsTable';
 import { AdQuoteCpaTable } from '../components/ads/AdQuoteCpaTable';
 import { useQuoteStats } from '../hooks/useQuoteStats';
+import { adQuoteFirstMonth } from '../utils/quoteOrigin';
 import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
 import { dotYm, monthsUpTo, periodStartsOf, sameMonthsLastYear, uncollectedMedia, yearRangeLabel, ymLabel } from '../utils/allPeriod';
@@ -215,7 +216,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
   const statsPrev = allPeriod ? null : data.spend.filter((r) => (yearTotal ? lastYrMonths : [pv]).includes(r.month));
   const statsCmp = yearTotal ? '전년 동기' : cmp;
   // 매체별 광고 유입 견적 — 위 표와 같은 기간의 견적 (다른 사이트·전화 합산). 광고 유입 경로가 처음 기록된 달부터
-  const adQuoteFrom = quoteStats.quotes.filter((r) => /^(네이버|구글)(광고)/.test(r.source || '')).map((r) => r.month).sort()[0];
+  const adQuoteFrom = adQuoteFirstMonth(quoteStats.quotes);
   const statsQuotes = allPeriod ? quoteStats.quotes : quoteStats.quotes.filter((r) => (yearTotal ? yearMonths : [curM]).includes(r.month));
   const statsPrevQuotes = allPeriod ? null : quoteStats.quotes.filter((r) => (yearTotal ? lastYrMonths : [pv]).includes(r.month));
   const statsLabel = allPeriod ? '전체 기간' : yearTotal ? yearLabel : period ? period.label : ymLabel(curM);
