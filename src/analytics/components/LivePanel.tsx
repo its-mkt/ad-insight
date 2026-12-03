@@ -23,9 +23,23 @@ export function LiveProvider({ liveUrl, children }: { /** 실시간 수집 주�
   return <LiveContext.Provider value={state}>{children}</LiveContext.Provider>;
 }
 
-/** '실시간 접속' 탭 버튼 — 이름 옆에 지금 접속 수 */
-export function LiveTabButton(props: Omit<ComponentProps<typeof TabButton>, 'count'>) {
-  return <TabButton {...props} count={liveTabCount(useContext(LiveContext))} />;
+/** '실시간 접속' 탭 버튼 — 이름 뒤에 '· 지금 접속 수' 를 글자로 (건수 배지 대신, 2026-12-03 사용자 요청) */
+export function LiveTabButton({ label, ...props }: Omit<ComponentProps<typeof TabButton>, 'count'>) {
+  const n = liveTabCount(useContext(LiveContext));
+  return (
+    <TabButton
+      {...props}
+      label={
+        n === undefined ? (
+          label
+        ) : (
+          <>
+            {label} · <span className="live-tab-num">{fmt(n)}</span>
+          </>
+        )
+      }
+    />
+  );
 }
 
 const DEVICE_LABELS: Record<string, string> = {
