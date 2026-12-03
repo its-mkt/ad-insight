@@ -87,7 +87,7 @@ export const GwMembers: React.FC = () => {
     <Card
       name="gw-members"
       title="그룹웨어 직원"
-      subtitle={rows ? `(재직 ${rows.length}명 · 관리 ${count('manager')} · 전체 ${count('full')} · 차단 ${count('blocked')}${checkedAt ? ` · ${checkedAt} 기준` : ''})` : undefined}
+      subtitle={rows ? `(재직 ${rows.length}명 · ${gwRoleLabel('manager')} ${count('manager')} · ${gwRoleLabel('full')} ${count('full')} · ${gwRoleLabel('blocked')} ${count('blocked')}${checkedAt ? ` · ${checkedAt} 기준` : ''})` : undefined}
       tools={
         <Button size="sm" icon={RefreshCw} className={refreshing ? 'is-spinning' : undefined} disabled={refreshing} aria-busy={refreshing} data-btn="gw-members-refresh" onClick={() => void loadGwMembers()}>
           새로고침

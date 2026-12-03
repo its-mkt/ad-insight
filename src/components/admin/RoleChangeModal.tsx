@@ -4,7 +4,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { setMemberRole, type MemberRole } from '../../hooks/useMembers';
 
 /** 등급 이름 — 계정 관리 표와 같은 이름 */
-export const ROLE_LABEL: Record<MemberRole, string> = { member: '일반', manager: '관리' };
+export const ROLE_LABEL: Record<MemberRole, string> = { member: '일반', manager: '운영' };
 
 /** 바꾼 뒤 달라지는 것 — 창에서 한 줄로 알려 준다 */
 const ROLE_EFFECT: Record<MemberRole, string> = {
