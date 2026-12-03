@@ -467,14 +467,14 @@ revoke all on function public.usage_stats(date, date, boolean) from public;
 grant execute on function public.usage_stats(date, date, boolean) to authenticated;
 
 
--- 4. 지금 보는 중 (2026-12-03) — 최근 p_minutes 분 안에 기록이 온 그룹웨어 직원 한 명당 한 줄 + 오늘 이용 시간(초)
+-- 4. 지금 보는 중 (2026-12-03) — 최근 p_minutes 분 안에 기록이 온 그룹웨어 직원 한 명당 한 줄 + 오늘 이용 시간(초)·페이지뷰·첫 접속
 --    화면은 보는 동안 1분마다 기록을 보내고 5분 무조작이면 멈추므로, 3분 안에 기록이 있으면 '보는 중' 으로 본다.
 --    본체는 서버 함수 usage-gw(action online, 등급 확인)만, 로그인한 관리자(usage_admins)는 usage_gw_online 으로 부른다
---    돌려주는 칸이 바뀌면(보고 있는 화면 → 오늘 이용 시간) create or replace 로 안 되므로 먼저 지운다
+--    돌려주는 칸이 바뀌면 create or replace 로 안 되므로 먼저 지운다
 drop function if exists public.usage_gw_online(int);
 drop function if exists public.usage_gw_online_core(int);
 create or replace function public.usage_gw_online_core(p_minutes int default 3)
-returns table (gw_id text, name text, company text, team text, "position" text, today_seconds int, last_at timestamptz)
+returns table (gw_id text, name text, company text, team text, "position" text, today_seconds int, today_pageviews int, first_at timestamptz, last_at timestamptz)
 language sql
 stable
 security definer
@@ -488,17 +488,20 @@ as $$
     order by d.gw_id, d.last_at desc
   )
   select r.gw_id, r.name, r.company, r.team, r.position,
-    coalesce((select sum(t.active_seconds)::int from public.usage_gw_daily t
-              where t.gw_id = r.gw_id and t.visit_date = (now() at time zone 'Asia/Seoul')::date), 0),
-    r.last_at
-  from recent r;
+    coalesce(td.seconds, 0), coalesce(td.pageviews, 0), td.first_at, r.last_at
+  from recent r
+  left join lateral (
+    select sum(t.active_seconds)::int as seconds, sum(t.pageviews)::int as pageviews, min(t.first_at) as first_at
+    from public.usage_gw_daily t
+    where t.gw_id = r.gw_id and t.visit_date = (now() at time zone 'Asia/Seoul')::date
+  ) td on true;
 $$;
 
 revoke all on function public.usage_gw_online_core(int) from public, anon, authenticated;
 grant execute on function public.usage_gw_online_core(int) to service_role;
 
 create or replace function public.usage_gw_online(p_minutes int default 3)
-returns table (gw_id text, name text, company text, team text, "position" text, today_seconds int, last_at timestamptz)
+returns table (gw_id text, name text, company text, team text, "position" text, today_seconds int, today_pageviews int, first_at timestamptz, last_at timestamptz)
 language plpgsql
 stable
 security definer

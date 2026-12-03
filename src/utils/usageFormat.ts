@@ -33,6 +33,9 @@ export const lastAtText = (iso: string) => {
   return `${p(k.getUTCMonth() + 1)}.${p(k.getUTCDate())} ${p(k.getUTCHours())}:${p(k.getUTCMinutes())}`;
 };
 
+/** ISO 시각 → "09:12" (한국 시간, 오늘 시각처럼 날짜가 뻔할 때) */
+export const clockText = (iso: string) => (iso ? lastAtText(iso).slice(6) : '–');
+
 /** ISO 시각 → "방금" · "2분 전" (now 기준) */
 export const agoText = (iso: string, now: number) => {
   const sec = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));

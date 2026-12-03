@@ -5,14 +5,14 @@ import { Muted } from '../common/Muted';
 import { EmptyRow, NumTd } from '../common/TableRows';
 import { Th } from '../common/Th';
 import { loadUsageOnline, USAGE_ONLINE_MINUTES, type UsageByAccount, type UsageOnline } from '../../lib/usage';
-import { agoText, durationText } from '../../utils/usageFormat';
+import { agoText, clockText, durationText } from '../../utils/usageFormat';
 
 /** 목록을 다시 받는 간격 — 화면은 보는 동안 1분마다 기록을 보낸다 */
 const REFRESH_MS = 60 * 1000;
 
 interface UsageOnlineCardProps {
   /** 계정별 표와 같은 계정 정보 채우기 — 기록에 없는 회사·부서·직급을 지금 직원 명단으로 채운다 */
-  accountInfo: (a: UsageByAccount) => { name: string; company: string; team: string; position: string };
+  accountInfo: (a: UsageByAccount) => { name: string; company: string; team: string; position: string; role: string };
 }
 
 /**
@@ -59,19 +59,28 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
       {rows === undefined ? (
         <SkelTable rows={2} />
       ) : (
-        <table className="its-table-hover usage-table usage-online">
+        // 칸·너비는 아래 계정별 표(.usage-accounts)와 같게 — 위아래 표의 담당자·아이디·회사·부서·등급 칸이 줄을 맞춘다
+        <table className="its-table-hover usage-table usage-accounts usage-online">
           <colgroup>
             <col className="col-us-name" />
+            <col className="col-us-id" />
             <col className="col-us-company" />
-            <col />
+            <col className="col-us-team" />
+            <col className="col-us-role" />
+            <col className="col-us-date" />
+            <col className="col-us-count" />
             <col className="col-us-duration" />
             <col className="col-us-date" />
           </colgroup>
           <thead>
             <tr>
               <Th>담당자</Th>
+              <Th tip="아이디|그룹웨어 아이디">아이디</Th>
               <Th>회사</Th>
               <Th>부서</Th>
+              <Th>등급</Th>
+              <Th className="its-num" tip="첫 접속|오늘(한국 시간) 처음 화면을 연 시각">첫 접속</Th>
+              <Th className="its-num" tip="페이지뷰|오늘 화면을 연 횟수">페이지뷰</Th>
               <Th className="its-num" tip="오늘 이용 시간|오늘(한국 시간) 화면을 본 시간의 합 — 5분 동안 조작이 없던 시간은 뺀다">오늘 이용 시간</Th>
               <Th className="its-num" tip="마지막 활동|마지막으로 기록이 온 시각 — 보는 동안 1분마다 오고, 5분 동안 조작이 없으면 멈춘다">
                 마지막 활동
@@ -100,15 +109,19 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
                       {info.name}
                       {info.position && <Muted small> {info.position}</Muted>}
                     </td>
+                    <td title={`그룹웨어 아이디 ${r.id}`}>{r.id}</td>
                     <td title={info.company || undefined}>{info.company || '–'}</td>
                     <td title={info.team || undefined}>{info.team || '–'}</td>
+                    <td>{info.role || '–'}</td>
+                    <NumTd>{clockText(r.firstAt)}</NumTd>
+                    <NumTd value={r.todayPageviews} unit="회" />
                     <NumTd>{durationText(r.todaySeconds)}</NumTd>
                     <NumTd>{agoText(r.lastAt, now)}</NumTd>
                   </tr>
                 );
               })
             ) : (
-              <EmptyRow colSpan={5} message="지금 보고 있는 직원이 없습니다." />
+              <EmptyRow colSpan={9} message="지금 보고 있는 직원이 없습니다." />
             )}
           </tbody>
         </table>

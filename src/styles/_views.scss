@@ -2350,16 +2350,14 @@ td > .its-empty {
   }
 }
 
-// 지금 보는 중 — 칸이 다섯뿐이라 숫자 칸(공통 너비) 앞의 담당자·회사·부서가 폭을 고르게 나눠 쓴다 (부서는 남는 폭)
-.usage-table.usage-online {
-  .col-us-name,
-  .col-us-company {
-    width: 25%;
+// 지금 보는 중 — 계정별 표와 같은 칸에 부서도 너비를 줘서, 남는 폭이 부서 한 칸에 몰리지 않고 모든 칸에 고르게 나뉜다.
+// 아이디는 그룹웨어 아이디만 나오므로 이메일 폭(13rem)이 필요 없다 (계정별 표 규칙보다 앞에 있어 클래스를 하나 더 붙여 이긴다)
+.usage-table.usage-accounts.usage-online {
+  .col-us-id {
+    width: 8rem;
   }
-  td:nth-child(-n + 3) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .col-us-team {
+    width: 12rem;
   }
 }
 
