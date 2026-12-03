@@ -656,20 +656,6 @@ td.td-stat {
   @include mixins.touch-target;
 }
 
-// 표 줄 이름 옆 '새 탭에서 페이지 열기' 아이콘 (SiteLink) — 줄을 누르면 서랍, 이 아이콘은 실제 페이지
-.site-link {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 0.25rem;
-  color: var(--sub);
-  vertical-align: -1px;
-  &:hover,
-  &:focus-visible {
-    color: var(--acc);
-  }
-  @include mixins.touch-target;
-}
-
 // 코드 마이크로 뱃지
 .code-pill {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -991,9 +977,22 @@ tr.its-total-row td {
     gap: 1.25rem;
   }
 
-  // 위 검색 카드와 결과(KPI부터) 사이 — 결과 안 카드 사이와 같은 간격 (2026-12-03)
-  .card-page-search + .drawer-body-inner {
+  // 위 검색 카드와 그 아래(결과·로딩 모양·안내) 사이 — 결과 안 카드 사이와 같은 간격 (2026-12-03)
+  .card-page-search + * {
     margin-top: 1.25rem;
+  }
+
+  // 서랍 안 KPI 묶음은 바깥 여백 없이 — 카드 사이 간격(gap 1.25rem)만 쓴다. 결과·로딩 모양이 같은 간격이 되게
+  .drawer-body-inner > section,
+  .its-kpi-section {
+    margin-bottom: 0;
+  }
+
+  // 로딩 모양도 결과(.drawer-body-inner)와 같은 카드 간격
+  .page-analysis-skel {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
   }
 
   // Drawer 내에서는 모든 그리드를 1열(Single Column)로 전환하여 가독성 및 테이블 폭 극대화
