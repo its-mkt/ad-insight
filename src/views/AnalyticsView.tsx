@@ -91,12 +91,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMont
     <View name="analytics" title={TITLE} className="view-analytics">
       <ViewHeader title={TITLE} description={showYear ? yearDesc(year) : VIEW_DESC[tab]} status={state.data ? 'live' : 'init'} />
       {state.data && <PeriodNote data={state.data} tab={tab} selectedMonth={selectedMonth} yearTotal={yearTotal} />}
+      {/* 실시간 접속은 탭과 상관없이 늘 같으므로 탭 위에 둔다 (2026-12-03 사용자 요청) */}
+      <LivePanel liveUrl={baseData(site).liveUrl} />
       <TabBar className="analytics-tabs" id="analyticsTabs" role="group" aria-label="화면별 통계 보기">
         {ANALYTICS_TABS.map((t) => (
           <TabButton key={t} className="btn-analytics-tab" data-btn={`analytics-${t}`} active={tab === t} label={TAB_TITLES[t]} onClick={() => go({ tab: t, q: '' })} />
         ))}
       </TabBar>
-      <LivePanel liveUrl={baseData(site).liveUrl} />
       <div id="analytics-content" className="analytics-content">
         {state.data ? (
           <AnalyticsBody
