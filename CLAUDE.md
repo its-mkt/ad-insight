@@ -31,6 +31,7 @@
 | 증감(▲▼) 표시 | `DeltaSpan` (비중처럼 %p 차이는 `points`), 카드는 `KpiCard` |
 | 막대 목록(카테고리·유입 경로) 증감 칸 | `BarDelta` |
 | 견적 접수처 판별·KPI 접수처 건수 / CTR 표기 | `originOf`·`originGroupCounts` (`utils/quoteOrigin`), `ctrText` (`utils/format`) |
+| 광고 유입 견적 판별 (유입 경로 네이버(광고)·구글(광고)) / 기록 시작 달 | `isAdQuoteSource`·`adQuoteFirstMonth` (`utils/quoteOrigin`) — 견적당 광고비는 기록 시작 달 전의 광고비도 뺀다 |
 | KPI 큰 값 + 작고 흐린 보조 값 / 견적·판매 함께 | `KpiSubValue`, `QuoteSalesValue` (`charts/KpiCard`, 판매 건수는 `salesInMonths`·`salesInRange`) |
 | KPI 보조 줄 "이름 값 \| 이름 값" / CPA 의 "광고비 \| 견적" | `KpiDetailItems`, `KpiSpendQuoteDetail` (`charts/KpiCard`) |
 | 견적 통계(다른 사이트·전화 합산) | `useQuoteStats(data)` (`hooks/useQuoteStats`, 계산은 `utils/quoteStats`) — 화면마다 `useMemo(() => quoteStatsOf(…))` 를 복사하지 않는다 |
