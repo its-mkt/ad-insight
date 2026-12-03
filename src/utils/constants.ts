@@ -79,7 +79,7 @@ export const VIEW_TITLES: Record<ViewId, string> = {
   quotes: '견적 상세',
   purchases: '구매 상세',
   devices: '기기별 통계',
-  analytics: '화면별 통계',
+  analytics: '방문·전환 통계',
   'cat-efficiency': '카테고리 효율',
   keywords: '키워드 · 소재',
   search: '검색 결과',

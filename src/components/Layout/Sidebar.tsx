@@ -84,7 +84,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     // 예전 analytics 대시보드 (GA4 방문·전환·페이지) — 화면 안 탭으로 종합 요약·전환 분석·페이지 · 상품·URL 분석을 고른다
     id: 'analytics',
-    label: '화면별 통계',
+    label: '방문·전환 통계',
     icon: AppWindow,
   },
 ];
