@@ -253,7 +253,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
         (!accRole || info.role === accRole) &&
         (!accQ || [info.name, info.id, info.team, info.position].some((v) => v.toLowerCase().includes(accQ)))
     );
-    const roleCount = (role: string) => accountRows.filter((r) => r.info.role === role).length;
 
     // 부서별 — 계정별 기록을 부서 이름으로 묶는다 (회사가 달라도 같은 부서 이름은 한 줄, 2026-12-03 사용자 요청 — 회사는 보조 글자로 모두). 부서·회사는 계정별 표와 같은 지금 값(accountInfo)
     const teams = Array.isArray(cur.accounts)
@@ -397,7 +396,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                 fixedMenu
                 aria-label="등급 필터"
                 value={accRole}
-                options={[{ value: '', label: '등급 전체' }, ...roleOpts.map((r) => ({ value: r, label: <RoleName label={r} count={roleCount(r)} /> }))]}
+                options={[{ value: '', label: '등급 전체' }, ...roleOpts.map((r) => ({ value: r, label: <RoleName label={r} /> }))]}
                 onChange={setAccRole}
               />
               {accFiltered && <FilterReset onClick={resetAccFilters} />}

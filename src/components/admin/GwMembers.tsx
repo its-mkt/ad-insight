@@ -117,7 +117,7 @@ export const GwMembers: React.FC = () => {
           fixedMenu
           aria-label="등급 필터"
           value={roleFilter}
-          options={[{ value: ALL, label: '등급 전체' }, ...GW_ROLE_ORDER.map((r) => ({ value: r, label: <RoleName label={gwRoleLabel(r)} count={count(r)} /> }))]}
+          options={[{ value: ALL, label: '등급 전체' }, ...GW_ROLE_ORDER.map((r) => ({ value: r, label: <RoleName label={gwRoleLabel(r)} /> }))]}
           onChange={setRoleFilter}
         />
         {filtered && <FilterReset onClick={resetFilters} />}
