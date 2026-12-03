@@ -82,7 +82,8 @@
 
 ### 화면 배치 순서 (2026-12-03 사용자 지시, 예외 없음)
 - KPI 묶음(`KpiSection`)은 **반드시 화면 머리말(`ViewHeader`, `.its-heading-text`) 바로 아래**에 둔다. 기준 안내(`ViewNote`)·탭·필터·실시간 접속 등은 모두 KPI 아래
-- 화면별 통계처럼 KPI 가 탭 본문 안에서 그려지는 화면은 머리말 아래 자리(`analytics/components/KpiSlot`)로 옮겨 그린다
+- AI 요약(`InsightPanel`)이 있는 화면은 **반드시 KPI 바로 아래**에 둔다 (2026-12-03, 예외 없음) — 순서는 머리말 → KPI → AI 요약 → 나머지
+- 화면별 통계처럼 KPI 가 탭 본문 안에서 그려지는 화면은 머리말 아래 자리(`analytics/components/KpiSlot`)로 옮겨 그린다 (KPI 와 AI 요약은 한 `InKpiSlot` 으로 함께 감싼다)
 
 ### 표 열 너비
 - 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-source`(유입 경로) · `--col-duration`(체류시간)

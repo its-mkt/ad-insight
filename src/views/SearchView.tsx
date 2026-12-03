@@ -435,6 +435,8 @@ export const SearchView: React.FC<SearchViewProps> = ({
       </KpiSection>
       )}
 
+      <InsightPanel name="search" aiPage={`검색 결과: ${scopedQuery}`} aiData={searchAi} aiClosed={isClosedAiPeriod({ selectedMonth, allPeriod, yearTotal, dayTo: dayRange?.to })} items={searchInsights} basis={periodLabel} foot={INSIGHT_FOOT_SEARCH} />
+
       {catTabs.length > 0 && (
         <TabBar className="search-cat-tabs" id="searchCatTabs" role="group" aria-label="카테고리별로 보기">
           <TabButton className="btn-search-cat" data-btn="search-cat-all" active={!activeCat} label="전체" count={baseResult?.quotes.length} onClick={() => selectCat(null)} />
@@ -461,8 +463,6 @@ export const SearchView: React.FC<SearchViewProps> = ({
           ※ {periodLabel} 기준 · 이름·카테고리·매체 일치 합계 · CPA는 추정({cpaLabel})
       </ViewNote>
       )}
-
-      <InsightPanel name="search" aiPage={`검색 결과: ${scopedQuery}`} aiData={searchAi} aiClosed={isClosedAiPeriod({ selectedMonth, allPeriod, yearTotal, dayTo: dayRange?.to })} items={searchInsights} basis={periodLabel} foot={INSIGHT_FOOT_SEARCH} />
 
       <ChartTableToggle value={trendMode} onChange={setTrendMode} />
       {trendMode === 'table' ? (

@@ -377,12 +377,6 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
         )}
       </KpiSection>
 
-      {allPeriod && (
-        <ViewNote>
-          ※ 전체 기간 합산. 견적은 {dotYm(firstM)}부터, 유입 매체는 2026.10.12부터 추적합니다.
-        </ViewNote>
-      )}
-
       {/* KPI 와 같은 범위(달 → 전월·전월 동기간, 연도 → 전년 동기). 전체 기간은 비교 대상이 없어 뺀다 */}
       {!allPeriod && (
         <InsightPanel
@@ -399,6 +393,12 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
           onSelectCategory={onSearchName && ((k: string) => onSearchName(categoryKeyScope(k)))}
           onSelectKeyword={onSearchName}
         />
+      )}
+
+      {allPeriod && (
+        <ViewNote>
+          ※ 전체 기간 합산. 견적은 {dotYm(firstM)}부터, 유입 매체는 2026.10.12부터 추적합니다.
+        </ViewNote>
       )}
 
       <ChartTableToggle value={mode} onChange={setMode} />
