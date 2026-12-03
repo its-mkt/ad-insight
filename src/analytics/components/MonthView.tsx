@@ -23,7 +23,7 @@ import { ConversionSection } from './ConversionSection';
 import { MonthViewSkeleton } from './DashboardSkeleton';
 import { InternalFilterNote } from './InternalFilterNote';
 import { MonthKpiCards } from './MonthKpiCards';
-import { Note } from './Note';
+import { Notice } from '../../components/common/Notice';
 import { PopularPagesCard } from './PopularPagesCard';
 import { SegmentedControl } from './SegmentedControl';
 import { ShopCard } from './ShopCard';
@@ -109,7 +109,7 @@ export function MonthView({
       <InternalFilterNote internal={internal} monthKey={monthKey} />
 
       {(startDay > 0 || prevStartDay > 0) && (
-        <Note className="flex-note">
+        <Notice tone="warn" className="flex-note">
           <Tag tone="warn">수집 시작</Tag>
           <span>
             {startDay > 0 ? (
@@ -122,7 +122,7 @@ export function MonthView({
               </>
             )}
           </span>
-        </Note>
+        </Notice>
       )}
 
       {/* 1. 종합 요약 (overview): KPI 요약 카드 + 일별 추이 차트 + 분석 각주 */}
