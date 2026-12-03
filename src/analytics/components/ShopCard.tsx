@@ -12,7 +12,7 @@ import { TableWrap } from './TableWrap';
 import { NumTd } from '../../components/common/TableRows';
 import { DeltaSpan } from '../../components/charts/KpiCard';
 import { SHOP_PATH, siteHref } from '../utils/pageNames';
-import { SiteLink } from './SiteLink';
+import { SiteLinkTd, SiteLinkTh } from './SiteLink';
 
 const SHOP_NOUNS: Record<ShopTabKey, string> = { goods: '상품', categories: '카테고리', boards: '게시판' };
 
@@ -93,6 +93,7 @@ export function ShopCard({
               <th className="num th-stat th-views">조회수</th>
               <th className="num th-stat th-rate">비율</th>
               {prevViews && <th className="num th-stat">전월 대비</th>}
+              <SiteLinkTh />
             </tr>
           </thead>
           <tbody>
@@ -110,7 +111,6 @@ export function ShopCard({
                   <td className="td-name">
                     <span className="cell-text" title={displayName}>
                       {displayName}
-                      <SiteLink href={siteHref(siteUrl, SHOP_PATH[shopTab](r.id))} />
                     </span>
                     <ProgressBar value={r.views} max={mx} />
                   </td>
@@ -126,6 +126,7 @@ export function ShopCard({
                       <DeltaSpan a={r.views} b={prevViews.get(r.id)} />
                     </NumTd>
                   )}
+                  <SiteLinkTd href={siteHref(siteUrl, SHOP_PATH[shopTab](r.id))} />
                 </tr>
               );
             })}

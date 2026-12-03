@@ -14,7 +14,7 @@ import { Muted } from '../../components/common/Muted';
 import { DeltaSpan } from '../../components/charts/KpiCard';
 import { pctLabel } from '../../utils/format';
 import { pageLabelOf, siteHref } from '../utils/pageNames';
-import { SiteLink } from './SiteLink';
+import { SiteLinkTd, SiteLinkTh } from './SiteLink';
 
 interface SuspResult {
   list: PageRow[];
@@ -73,6 +73,7 @@ export function PopularPagesCard({
               {prevViews && <th className="num th-stat">전월 대비</th>}
               <th className="num th-stat">방문자</th>
               <th className="num hide-mobile th-stat">체류</th>
+              <SiteLinkTh />
             </tr>
           </thead>
           <tbody>
@@ -100,7 +101,6 @@ export function PopularPagesCard({
                         <span className="goods-tag">상품</span>
                       ) : null}
                       <b className="page-title">{info.title}</b>
-                      <SiteLink href={siteHref(siteUrl, p.pagePath)} />
                       {info.sub && (
                         <Muted className="page-sub"> {info.sub}</Muted>
                       )}
@@ -122,6 +122,7 @@ export function PopularPagesCard({
                         : 0,
                     )}
                   </NumTd>
+                  <SiteLinkTd href={siteHref(siteUrl, p.pagePath)} />
                 </tr>
               );
             })}

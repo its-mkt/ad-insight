@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LIST_LIMIT, ShowMoreButton } from '../../components/common/MoreButton';
 import { goodsNoOf, pageLabelOf, SHOP_PATH, siteHref } from '../utils/pageNames';
-import { SiteLink } from './SiteLink';
+import { SiteLinkTd, SiteLinkTh } from './SiteLink';
 import { WEEKDAY_LABELS as WD } from '../../utils/dayRange';
 import { ga4ChannelLabel, ga4SourceLabel } from '../../utils/ga4Source';
 import type {
@@ -221,31 +221,28 @@ export function ConversionSection({
     // 랜딩 페이지는 페이지 이름 + 흐린 경로 (인기 페이지 표와 같은 이름, utils/pageNames)
     if (convBy === 'byLanding') {
       const l = pageLabelOf(r.k, names);
-      const link = <SiteLink href={siteHref(siteUrl, r.k)} />;
       return l.sub ? (
         <>
-          {l.title}
-          {link} <Muted>· {l.sub}</Muted>
+          {l.title} <Muted>· {l.sub}</Muted>
         </>
-      ) : (
-        <>
-          {l.title}
-          {link}
-        </>
-      );
+      ) : l.title;
     }
     if (convBy === 'byGoods') {
       const gName =
         (names && names.goods && names.goods[r.k]) || `상품 #${r.k}`;
       return (
         <>
-          {gName}
-          <SiteLink href={siteHref(siteUrl, SHOP_PATH.goods(r.k))} /> <Muted>#{r.k}</Muted>
+          {gName} <Muted>#{r.k}</Muted>
         </>
       );
     }
     return r.k;
   };
+
+  // 실제 쇼핑몰 페이지가 있는 기준(랜딩 페이지·상품)만 맨 끝 '바로가기' 칸을 둔다
+  const hasPage = convBy === 'byLanding' || convBy === 'byGoods';
+  const pageHref = (r: IntegratedRow) =>
+    siteHref(siteUrl, convBy === 'byGoods' ? SHOP_PATH.goods(r.k) : r.k);
 
   const getRowQuery = (r: IntegratedRow) =>
     convBy === 'byGoods'
@@ -300,6 +297,7 @@ export function ConversionSection({
                 ))}
                 <th className="num th-stat th-conv-total">전체 전환</th>
                 <th className="num th-stat th-rate">전환율</th>
+                {hasPage && <SiteLinkTh />}
               </tr>
             </thead>
             <tbody>
@@ -350,6 +348,7 @@ export function ConversionSection({
                         <span className="rate-zero">0.0%</span>
                       )}
                     </NumTd>
+                    {hasPage && <SiteLinkTd href={pageHref(r)} />}
                   </tr>
                 );
               })}

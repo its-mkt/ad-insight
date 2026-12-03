@@ -642,16 +642,29 @@ td.td-stat {
 
 }
 
-// 표 줄 이름 옆 '새 탭에서 페이지 열기' 아이콘 (SiteLink) — 줄을 누르면 서랍, 이 아이콘은 실제 페이지
+// 표 맨 끝 '바로가기' 칸의 '새 탭에서 페이지 열기' 버튼 (SiteLink) — 줄을 누르면 서랍, 이 버튼은 실제 페이지
+.th-site-link,
+.td-site-link {
+  width: 4.5rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
 .site-link {
   display: inline-flex;
   align-items: center;
-  margin-left: 0.25rem;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
   color: var(--sub);
-  vertical-align: -1px;
+  background: var(--card, #fff);
+  vertical-align: middle;
   &:hover,
   &:focus-visible {
     color: var(--acc);
+    border-color: var(--acc);
   }
   @include mixins.touch-target;
 }

@@ -7,8 +7,8 @@ interface SiteLinkProps {
 }
 
 /**
- * 표 줄의 이름 옆 '새 탭에서 페이지 열기' 작은 아이콘 (2026-12-03).
- * 줄을 누르면 URL 분석 서랍이 열리므로, 이 아이콘을 누를 때는 줄 클릭으로 번지지 않게 막는다
+ * '새 탭에서 페이지 열기' 작은 아이콘 버튼 (2026-12-03).
+ * 줄을 누르면 URL 분석 서랍이 열리므로, 이 버튼을 누를 때는 줄 클릭으로 번지지 않게 막는다
  */
 export function SiteLink({ href }: SiteLinkProps) {
   if (!href) return null;
@@ -20,7 +20,21 @@ export function SiteLink({ href }: SiteLinkProps) {
       aria-label="새 탭에서 페이지 열기"
       onClick={(e) => e.stopPropagation()}
     >
-      <ExternalLink size={12} aria-hidden="true" />
+      <ExternalLink size={14} aria-hidden="true" />
     </ExtLink>
+  );
+}
+
+/** 표 맨 끝 '바로가기' 머리글 칸 — 줄마다 SiteLinkTd 와 짝 */
+export function SiteLinkTh() {
+  return <th className="th-site-link">바로가기</th>;
+}
+
+/** 표 맨 끝 '바로가기' 칸 — 이름 칸과 떨어진 따로 칸에 열기 버튼 (주소가 없으면 빈 칸) */
+export function SiteLinkTd({ href }: SiteLinkProps) {
+  return (
+    <td className="td-site-link">
+      <SiteLink href={href} />
+    </td>
   );
 }
