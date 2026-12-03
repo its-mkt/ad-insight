@@ -1586,7 +1586,27 @@ function gwAccessOf_(token) {
   }
   if (!j || j.ok !== true || j.id !== m[1]) return { role: 'invalid' };
   cache.put(ck, m[1], Math.min(left, 6 * 3600));
+  if (gwAutoFull_(m[1], j.post)) acc.role = gwRoleAccess_(m[1]);
   return acc;
+}
+/**
+ * 직책자 자동 '관리' (2026-12-03 사용자 지시) — 그룹웨어 직급 칸이 팀장·본부장·임원(대표이사·부사장·이사)인 직원은
+ * 처음 확인될 때(로그인 토큰을 처음 확인할 때) gw_roles 에 full(관리)로 적는다. 이미 줄이 있으면(누가 등급을 정했으면) 건드리지 않는다
+ */
+const GW_AUTO_FULL_POSTS_ = /^(팀장|본부장|대표이사|부사장|이사)$/;
+function gwAutoFull_(id, post) {
+  post = String(post || '').trim();
+  if (!GW_AUTO_FULL_POSTS_.test(post)) return false;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10 * 1000)) return false;
+  try {
+    const ss = authSheet_();
+    if (gwRoleRows_(ss).some((r) => r.gw_id === id)) return false;
+    const now = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
+    gwRolesSheet_(ss).appendRow([id, 'full', '', now, 'auto:' + post]);
+    CacheService.getScriptCache().remove('gwrole:' + id);
+    return true;
+  } finally { lock.releaseLock(); }
 }
 /**
  * 그룹웨어 직원 등급 (계정 관리, 2026-12-02 사용자 결정) — 권한 시트 gw_roles 탭에 아이디별로 둔다.

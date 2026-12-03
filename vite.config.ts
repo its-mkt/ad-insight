@@ -113,7 +113,8 @@ function gwSecret() {
   $s = file_exists($f) ? include $f : '';
   return (is_string($s) && strlen($s) >= 32) ? $s : '';
 }
-// 수집기 웹앱의 토큰 확인 — {"ok":true,"id":"…"} 또는 {"ok":false}
+// 수집기 웹앱의 토큰 확인 — {"ok":true,"id":"…","post":"직급·직책"} 또는 {"ok":false}
+// post 는 그룹웨어 직원 표의 직급 칸 — 웹앱이 직책자(팀장·본부장·임원)를 처음 로그인할 때 '관리' 등급으로 정하는 데 쓴다 (2026-12-03)
 if (isset($_GET['verify'])) {
   $t = (string) $_GET['verify'];
   $secret = gwSecret();
@@ -121,7 +122,15 @@ if (isset($_GET['verify'])) {
   if ($secret !== '' && preg_match('/^gw\\.([a-z0-9_]{2,30})\\.(\\d{9,11})\\.([0-9a-f]{64})$/', $t, $m) && (int) $m[2] > time()) {
     $ok = hash_hmac('sha256', $m[1] . '.' . $m[2], $secret) === $m[3];
   }
-  echo $ok ? json_encode(array('ok' => true, 'id' => $m[1], 'exp' => (int) $m[2])) : '{"ok":false}';
+  $post = '';
+  if ($ok) {
+    $db = gwDb();
+    if ($db) {
+      $res = mysql_query("SELECT post FROM ITSmember_tb WHERE ID = '" . mysql_real_escape_string($m[1], $db) . "' AND retired != 'Y' LIMIT 1", $db);
+      if ($res && ($r = mysql_fetch_array($res))) $post = gwUtf8($r['post']);
+    }
+  }
+  echo $ok ? json_encode(array('ok' => true, 'id' => $m[1], 'exp' => (int) $m[2], 'post' => $post)) : '{"ok":false}';
   exit;
 }
 /** 그룹웨어 DB 연결 (그룹웨어 설정 파일을 그대로 쓴다) — 실패하면 null */
