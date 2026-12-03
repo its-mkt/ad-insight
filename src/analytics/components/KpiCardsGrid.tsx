@@ -2,6 +2,7 @@ import type React from 'react';
 import { KpiCard, KpiSection, KpiDetailItems } from '../../components/charts/KpiCard';
 import { SkelKpi } from '../../components/common/SkeletonView';
 import { fmt } from '../utils/format';
+import { InKpiSlot } from './KpiSlot';
 
 /**
  * KPI 카드 한 장 — 다른 메뉴와 같은 공용 KpiCard(its-ui)로 그린다 (2026-12-03):
@@ -39,8 +40,10 @@ const valueText = (item: KpiItem) => `${typeof item.value === 'number' ? fmt(ite
 
 /** 화면별 통계 KPI 묶음 — 공용 KpiSection 안에 KpiCard 를 놓는다. 구역 이름(aria-label)은 바깥 section 에 */
 export function KpiCardsGrid({ items, id, className, ariaLabel = '주요 지표' }: KpiCardsGridProps) {
+  // 화면 머리말 바로 아래 KPI 자리로 옮겨 그린다 (KpiSlot)
   return (
-    <section aria-label={ariaLabel}>
+    <InKpiSlot>
+      <section aria-label={ariaLabel}>
       <KpiSection id={id} className={className || undefined}>
         {items.map((item, idx) => {
           const key = item.label || idx;
@@ -68,5 +71,6 @@ export function KpiCardsGrid({ items, id, className, ariaLabel = '주요 지표'
         })}
       </KpiSection>
     </section>
+    </InKpiSlot>
   );
 }

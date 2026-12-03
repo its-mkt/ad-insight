@@ -298,22 +298,6 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
         status={status}
       />
 
-      <PeriodNavSlot active={!!catFilter.cat1} onReset={() => catState.setCat1('')}>
-        <CategoryFilter filter={catFilter} />
-      </PeriodNavSlot>
-
-      {allPeriod && (
-        <ViewNote>
-          ※ {dotYm(cpaFrom)} 이후만 합산 (종합 요약 누적보다 적음)
-        </ViewNote>
-      )}
-
-      {yearTotal && curMonths[0] < cpaFrom && (
-        <ViewNote>
-          ※ {dotYm(cpaFrom)} 이전 CPA는 자료가 부족해 부정확할 수 있음
-        </ViewNote>
-      )}
-
       <KpiSection id="kpiCatEff">
         <KpiCard
           label="최다 집행 카테고리"
@@ -352,6 +336,22 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
           detail={<KpiDetailItems items={[['광고비', fmtWon(totSpend)], ['견적', `${fmt(totQuotes)}건`]]} />}
         />
       </KpiSection>
+
+      <PeriodNavSlot active={!!catFilter.cat1} onReset={() => catState.setCat1('')}>
+        <CategoryFilter filter={catFilter} />
+      </PeriodNavSlot>
+
+      {allPeriod && (
+        <ViewNote>
+          ※ {dotYm(cpaFrom)} 이후만 합산 (종합 요약 누적보다 적음)
+        </ViewNote>
+      )}
+
+      {yearTotal && curMonths[0] < cpaFrom && (
+        <ViewNote>
+          ※ {dotYm(cpaFrom)} 이전 CPA는 자료가 부족해 부정확할 수 있음
+        </ViewNote>
+      )}
 
       {/* 1차를 고르면 그 안의 2차끼리, 아니면 1차끼리 비교한다 (최고 효율 KPI 와 같은 단위) */}
       <InsightPanel

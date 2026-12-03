@@ -357,13 +357,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         status={status}
       />
 
-      {allPeriod && (
-        <ViewNote>
-          ※ 전체 기간 합산. 집계 시작: 견적 {dotYm(quotesFrom)}, 구글 {dotYm(starts.google)}, 네이버 {dotYm(starts.naver)}
-          {starts.meta && `, 메타 ${dotYm(starts.meta)}`}. CPA는 {dotYm(starts.cpaFrom)} 이후만 계산합니다.
-        </ViewNote>
-      )}
-
       <KpiSection id="kpiOverview">
         {allPeriod ? (
           <>
@@ -469,6 +462,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </>
         )}
       </KpiSection>
+
+      {allPeriod && (
+        <ViewNote>
+          ※ 전체 기간 합산. 집계 시작: 견적 {dotYm(quotesFrom)}, 구글 {dotYm(starts.google)}, 네이버 {dotYm(starts.naver)}
+          {starts.meta && `, 메타 ${dotYm(starts.meta)}`}. CPA는 {dotYm(starts.cpaFrom)} 이후만 계산합니다.
+        </ViewNote>
+      )}
 
       <InsightPanel
         name="overview"

@@ -261,10 +261,6 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
   return (
     <View name="devices" title={TITLE}>
       <ViewHeader title={TITLE} description="PC·모바일·태블릿별 방문, 견적·주문 전환, 광고 성과와 판매를 한 화면에 봅니다" status={status} />
-      <ViewNote>
-        ※ {periodLabel} 기준 · 방문·전환 GA4 · 광고 구글·네이버 · 판매 고도몰
-        {estimateUntracked && ' · 전환은 주문 완료 기준'}
-      </ViewNote>
 
       <KpiSection id="kpiDevices">
         {KPI_DEVICES.map((d) => {
@@ -313,6 +309,10 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
           }
         />
       </KpiSection>
+      <ViewNote>
+        ※ {periodLabel} 기준 · 방문·전환 GA4 · 광고 구글·네이버 · 판매 고도몰
+        {estimateUntracked && ' · 전환은 주문 완료 기준'}
+      </ViewNote>
 
       <ChartTableToggle value={trendMode} onChange={setTrendMode} />
       {!loading && trendMode === 'table' ? (

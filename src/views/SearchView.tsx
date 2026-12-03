@@ -345,33 +345,6 @@ export const SearchView: React.FC<SearchViewProps> = ({
     <View name="search" title={TITLE}>
       <ViewHeader title={`"${query}" ${TITLE}`} highlight={query} description={DESCRIPTION} status={status} />
 
-      {catTabs.length > 0 && (
-        <TabBar className="search-cat-tabs" id="searchCatTabs" role="group" aria-label="카테고리별로 보기">
-          <TabButton className="btn-search-cat" data-btn="search-cat-all" active={!activeCat} label="전체" count={baseResult?.quotes.length} onClick={() => selectCat(null)} />
-          {catTabs.map(([k, n]) => (
-            <TabButton key={k} className="btn-search-cat" data-btn="search-cat" active={activeCat === k} label={k} count={n} onClick={() => selectCat(k)} />
-          ))}
-        </TabBar>
-      )}
-
-      {dayRange && (
-        <ViewNote>
-          {dayCovered
-            ? '※ 선택 날짜 기준 · 키워드·소재는 월 단위 · 비교 없음'
-            : `※ 광고 지표는 ${monthsOfRange(dayRange).map(mLabel).join('·')} 전체(일별 수집 전) · 비교·CPA 없음`}
-        </ViewNote>
-      )}
-
-      {sourceScope ? (
-        <ViewNote>
-          ※ {periodLabel} 기준 · 유입 매체 "{sourceScope}" 견적만 (2026.10.12부터 추적) · 광고비·CPA 없음
-        </ViewNote>
-      ) : (
-      <ViewNote>
-          ※ {periodLabel} 기준 · 이름·카테고리·매체 일치 합계 · CPA는 추정({cpaLabel})
-      </ViewNote>
-      )}
-
       {sourceScope ? (
         <KpiSection id="kpiSearch">
           <KpiCard
@@ -460,6 +433,33 @@ export const SearchView: React.FC<SearchViewProps> = ({
           detail={<KpiDetailItems items={[['클릭', result.clk], ['광고전환', result.conv], ['CTR', ctrText(result.clk, result.imp)]]} />}
         />
       </KpiSection>
+      )}
+
+      {catTabs.length > 0 && (
+        <TabBar className="search-cat-tabs" id="searchCatTabs" role="group" aria-label="카테고리별로 보기">
+          <TabButton className="btn-search-cat" data-btn="search-cat-all" active={!activeCat} label="전체" count={baseResult?.quotes.length} onClick={() => selectCat(null)} />
+          {catTabs.map(([k, n]) => (
+            <TabButton key={k} className="btn-search-cat" data-btn="search-cat" active={activeCat === k} label={k} count={n} onClick={() => selectCat(k)} />
+          ))}
+        </TabBar>
+      )}
+
+      {dayRange && (
+        <ViewNote>
+          {dayCovered
+            ? '※ 선택 날짜 기준 · 키워드·소재는 월 단위 · 비교 없음'
+            : `※ 광고 지표는 ${monthsOfRange(dayRange).map(mLabel).join('·')} 전체(일별 수집 전) · 비교·CPA 없음`}
+        </ViewNote>
+      )}
+
+      {sourceScope ? (
+        <ViewNote>
+          ※ {periodLabel} 기준 · 유입 매체 "{sourceScope}" 견적만 (2026.10.12부터 추적) · 광고비·CPA 없음
+        </ViewNote>
+      ) : (
+      <ViewNote>
+          ※ {periodLabel} 기준 · 이름·카테고리·매체 일치 합계 · CPA는 추정({cpaLabel})
+      </ViewNote>
       )}
 
       <InsightPanel name="search" aiPage={`검색 결과: ${scopedQuery}`} aiData={searchAi} aiClosed={isClosedAiPeriod({ selectedMonth, allPeriod, yearTotal, dayTo: dayRange?.to })} items={searchInsights} basis={periodLabel} foot={INSIGHT_FOOT_SEARCH} />

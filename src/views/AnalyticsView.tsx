@@ -14,6 +14,7 @@ import { readPeriodQuery, withPeriodQuery } from '../utils/periodQuery';
 import { ymLabel } from '../utils/allPeriod';
 import { EmptyState } from '../analytics/components/EmptyState';
 import { LivePanel } from '../analytics/components/LivePanel';
+import { KpiSlotContext } from '../analytics/components/KpiSlot';
 import { MonthView } from '../analytics/components/MonthView';
 import { PageAnalysisView } from '../analytics/components/PageAnalysisView';
 import { PageDrawer } from '../analytics/components/PageDrawer';
@@ -53,6 +54,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMont
   const [state, setState] = useState<{ data?: DashboardPayload; error?: string }>({});
   const [tick, setTick] = useState(0);
   const [route, setRoute] = useState<AnalyticsRoute>(readAnalyticsRoute);
+  // KPI 자리 — 탭 본문의 KPI 묶음이 머리말 바로 아래 이 자리로 옮겨 그린다 (KpiSlot)
+  const [kpiSlot, setKpiSlot] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -88,44 +91,48 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMont
   const showYear = yearTotal && tab !== 'page';
 
   return (
-    <View name="analytics" title={TITLE} className="view-analytics">
-      <ViewHeader title={TITLE} description={showYear ? yearDesc(year) : VIEW_DESC[tab]} status={state.data ? 'live' : 'init'} />
-      {state.data && <PeriodNote data={state.data} tab={tab} selectedMonth={selectedMonth} yearTotal={yearTotal} />}
-      {/* 실시간 접속은 탭과 상관없이 늘 같으므로 탭 위에 둔다 (2026-12-03 사용자 요청) */}
-      <LivePanel liveUrl={baseData(site).liveUrl} />
-      <TabBar className="analytics-tabs" id="analyticsTabs" role="group" aria-label="화면별 통계 보기">
-        {ANALYTICS_TABS.map((t) => (
-          <TabButton key={t} className="btn-analytics-tab" data-btn={`analytics-${t}`} active={tab === t} label={TAB_TITLES[t]} onClick={() => go({ tab: t, q: '' })} />
-        ))}
-      </TabBar>
-      <div id="analytics-content" className="analytics-content">
-        {state.data ? (
-          <AnalyticsBody
-            key={site}
-            site={site}
-            initial={state.data}
-            route={route}
-            go={go}
-            selectedMonth={selectedMonth}
-            dayRange={dayRange}
-            showYear={showYear}
-            onSelectMonth={onSelectMonth}
-            adData={adData}
-          />
-        ) : state.error ? (
-          <EmptyState>
-            데이터를 불러오지 못했습니다.{' '}
-            <Button size="xs" onClick={() => setTick((n) => n + 1)}>
-              다시 시도
-            </Button>
-          </EmptyState>
-        ) : tab === 'page' ? (
-          <PageAnalysisSkeleton />
-        ) : (
-          <MonthViewSkeleton tab={tab} hasEstimate={site === 'itket'} />
-        )}
-      </div>
-    </View>
+    <KpiSlotContext.Provider value={kpiSlot}>
+      <View name="analytics" title={TITLE} className="view-analytics">
+        <ViewHeader title={TITLE} description={showYear ? yearDesc(year) : VIEW_DESC[tab]} status={state.data ? 'live' : 'init'} />
+        {/* KPI 는 어느 탭이든 머리말 바로 아래 (2026-12-03 사용자 요청, 예외 없음) — 기준 줄·실시간 접속·탭은 그 아래 */}
+        <div className="analytics-kpi-slot" ref={setKpiSlot} />
+        {state.data && <PeriodNote data={state.data} tab={tab} selectedMonth={selectedMonth} yearTotal={yearTotal} />}
+        {/* 실시간 접속은 탭과 상관없이 늘 같으므로 탭 위에 둔다 (2026-12-03 사용자 요청) */}
+        <LivePanel liveUrl={baseData(site).liveUrl} />
+        <TabBar className="analytics-tabs" id="analyticsTabs" role="group" aria-label="화면별 통계 보기">
+          {ANALYTICS_TABS.map((t) => (
+            <TabButton key={t} className="btn-analytics-tab" data-btn={`analytics-${t}`} active={tab === t} label={TAB_TITLES[t]} onClick={() => go({ tab: t, q: '' })} />
+          ))}
+        </TabBar>
+        <div id="analytics-content" className="analytics-content">
+          {state.data ? (
+            <AnalyticsBody
+              key={site}
+              site={site}
+              initial={state.data}
+              route={route}
+              go={go}
+              selectedMonth={selectedMonth}
+              dayRange={dayRange}
+              showYear={showYear}
+              onSelectMonth={onSelectMonth}
+              adData={adData}
+            />
+          ) : state.error ? (
+            <EmptyState>
+              데이터를 불러오지 못했습니다.{' '}
+              <Button size="xs" onClick={() => setTick((n) => n + 1)}>
+                다시 시도
+              </Button>
+            </EmptyState>
+          ) : tab === 'page' ? (
+            <PageAnalysisSkeleton />
+          ) : (
+            <MonthViewSkeleton tab={tab} hasEstimate={site === 'itket'} />
+          )}
+        </div>
+      </View>
+    </KpiSlotContext.Provider>
   );
 };
 

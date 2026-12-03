@@ -7,3 +7,8 @@
   }
 }
 
+
+// 머리말 바로 아래 KPI 자리 (KpiSlot) — KPI 가 없는 탭·상태에서는 자리를 차지하지 않는다
+.analytics-kpi-slot:empty {
+  display: none;
+}
