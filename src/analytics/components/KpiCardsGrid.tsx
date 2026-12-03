@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { KpiCard, KpiSection, KpiDetailItems } from '../../components/charts/KpiCard';
 import { SkelKpi } from '../../components/common/SkeletonView';
 import { fmt } from '../utils/format';
@@ -22,8 +22,6 @@ export interface KpiItem {
   cmpLabel?: string;
   /** 아래 보조 줄 — [이름, 값] 목록 */
   detail?: Array<[string, string | number]>;
-  /** 두 번째 보조 줄 (예: 사이트별 itket | zbyhp | cadkorea) — 같은 모양으로 detail 아래에 */
-  detail2?: Array<[string, string | number]>;
   /** 카드에 마우스를 올리면 보이는 설명 */
   title?: string;
   /** 누르면 이동 — 카드 전체가 링크가 되고 오른쪽 위에 ↗ */
@@ -47,18 +45,7 @@ export function KpiCardsGrid({ items, id, className, ariaLabel = '주요 지표'
         {items.map((item, idx) => {
           const key = item.label || idx;
           if (item.loading) return <SkelKpi key={key} />;
-          const lines = [item.detail, item.detail2].filter((d): d is Array<[string, string | number]> => !!d?.length);
-          // 두 줄이면 사이에 꽉 찬 폭의 빈 칸을 넣어 다음 줄로 내린다 (보조 줄 상자는 줄바꿈 flex)
-          const detail = lines.length ? (
-            <>
-              {lines.map((d, i) => (
-                <React.Fragment key={i}>
-                  {i > 0 && <span className="kpi-detail-break" aria-hidden="true" />}
-                  <KpiDetailItems items={d} />
-                </React.Fragment>
-              ))}
-            </>
-          ) : undefined;
+          const detail = item.detail?.length ? <KpiDetailItems items={item.detail} /> : undefined;
           const common = {
             value: valueText(item),
             cur: item.cur,

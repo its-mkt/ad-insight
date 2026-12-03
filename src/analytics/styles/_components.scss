@@ -1318,9 +1318,3 @@ tr.its-total-row td {
     }
   }
 }
-
-// KPI 카드 두 번째 보조 줄 (사이트별 방문자 등) — 보조 줄 상자(줄바꿈 flex)에서 다음 줄로 내린다
-.kpi-detail-break {
-  flex-basis: 100%;
-  height: 0;
-}
