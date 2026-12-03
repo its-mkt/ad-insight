@@ -12,3 +12,9 @@
 .analytics-kpi-slot:empty {
   display: none;
 }
+
+// '실시간 접속' 탭 숫자 — 접속 수 자릿수(9 → 10 → 100)가 바뀌어도 탭 폭이 흔들리지 않게 세 자리 폭을 잡아 둔다
+[data-btn='analytics-live'] .its-tab-count {
+  min-width: calc(3ch + 1rem);
+  justify-content: center;
+}

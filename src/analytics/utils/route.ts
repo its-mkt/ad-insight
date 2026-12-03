@@ -5,11 +5,12 @@ import type { ViewTab } from '../types/analytics';
  *   /itket/analytics                         종합 요약
  *   /itket/analytics?tab=conversion          전환 분석
  *   /oncore/analytics?tab=content            온코어 페이지 · 상품
+ *   /itket/analytics?tab=live                실시간 접속 (2026-12-03)
  *   /itket/analytics?tab=page&q=/goods/123   예전 URL 분석 탭 주소 — 페이지 · 상품 탭으로 옮기고 그 검색어로 URL 분석 서랍을 연다 (2026-12-03 탭 없앰)
  * 기간은 다른 메뉴처럼 기간 선택 바가 정한다 (주소에 남기지 않는다). 앱 주소 만들기는 utils/route 의 analyticsHref.
  */
 
-export const ANALYTICS_TABS: ViewTab[] = ['overview', 'conversion', 'content'];
+export const ANALYTICS_TABS: ViewTab[] = ['overview', 'conversion', 'content', 'live'];
 
 export interface AnalyticsRoute {
   tab: ViewTab;

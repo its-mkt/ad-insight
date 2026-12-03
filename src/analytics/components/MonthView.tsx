@@ -62,7 +62,7 @@ interface MonthViewProps {
   godoQuotesLoading?: boolean;
   /** 다른 쇼핑몰(zbyhp·cadkorea) 방문자 — KPI 카드의 사이트별 줄 */
   siteVisitors?: SiteVisitors | null;
-  currentTab: 'overview' | 'conversion' | 'content';
+  currentTab: 'overview' | 'conversion' | 'content' | 'live';
   chartMetric: MetricKey;
   contentTab: ContentTabKey;
   convBy: ConvByKey;
@@ -251,7 +251,8 @@ export function MonthView({
         );
       })()}
 
-      <SourceNotice sources={monthSources(siteUrl)} />
+      {/* 실시간 접속 탭은 KPI·AI 요약 아래 실시간 상자만 (본문은 AnalyticsView) — GA4 월 집계 출처는 뺀다 */}
+      {currentTab !== 'live' && <SourceNotice sources={monthSources(siteUrl)} />}
     </>
   );
 }

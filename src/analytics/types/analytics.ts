@@ -3,7 +3,7 @@ export type ShopTabKey = 'goods' | 'categories' | 'boards';
 /** 페이지·상품 탭 안의 표 고르기 — 인기 페이지 또는 고도몰 인기 항목(상품·카테고리·게시판) */
 export type ContentTabKey = 'pages' | ShopTabKey;
 export type ConvByKey = 'byMedium' | 'byChannel' | 'byCampaign' | 'byLanding' | 'byGoods';
-export type ViewTab = 'overview' | 'conversion' | 'content';
+export type ViewTab = 'overview' | 'conversion' | 'content' | 'live';
 
 export interface TotalMetrics {
   activeUsers: number;

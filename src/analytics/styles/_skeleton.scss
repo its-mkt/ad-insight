@@ -14,19 +14,7 @@
   }
 }
 
-// 스켈레톤 실시간 패널 — 접힌 상태 (틀은 실제 .live.live-collapsed 를 그대로 쓰고 값 자리만)
-.skel-live-collapsed-val {
-  width: 2.5rem;
-  height: var(--h-20);
-}
-
-.skel-live-collapsed-sub {
-  width: 11rem;
-  max-width: 40vw;
-  height: 0.75rem;
-}
-
-// 스켈레톤 실시간 패널 — 펼친 상태
+// 스켈레톤 실시간 패널 ('실시간 접속' 탭 본문)
 .skel-live {
   display: grid;
   grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr);

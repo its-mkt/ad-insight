@@ -13,7 +13,7 @@ import { analyticsHref } from '../utils/route';
 import { readPeriodQuery, withPeriodQuery } from '../utils/periodQuery';
 import { ymLabel } from '../utils/allPeriod';
 import { EmptyState } from '../analytics/components/EmptyState';
-import { LivePanel } from '../analytics/components/LivePanel';
+import { LivePanel, LiveProvider, LiveTabButton } from '../analytics/components/LivePanel';
 import { KpiSlotContext } from '../analytics/components/KpiSlot';
 import { MonthView } from '../analytics/components/MonthView';
 import { PageDrawer } from '../analytics/components/PageDrawer';
@@ -54,6 +54,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMont
   const [route, setRoute] = useState<AnalyticsRoute>(readAnalyticsRoute);
   // KPI 자리 — 탭 본문의 KPI 묶음이 머리말 바로 아래 이 자리로 옮겨 그린다 (KpiSlot)
   const [kpiSlot, setKpiSlot] = useState<HTMLDivElement | null>(null);
+  // 실시간 접속 — 탭과 상관없이 15초마다 받아 탭 이름 숫자와 '실시간 접속' 탭 본문이 함께 쓴다 (LiveProvider)
+  const liveUrl = baseData(site).liveUrl;
 
   useEffect(() => {
     let alive = true;
@@ -89,46 +91,52 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMont
   const showYear = yearTotal;
 
   return (
-    <KpiSlotContext.Provider value={kpiSlot}>
-      <View name="analytics" title={TITLE} className="view-analytics">
-        <ViewHeader title={TITLE} description={showYear ? yearDesc(year) : VIEW_DESC[tab]} status={state.data ? 'live' : 'init'} />
-        {/* KPI 는 어느 탭이든 머리말 바로 아래 (2026-12-03 사용자 요청, 예외 없음) — 기준 줄·실시간 접속·탭은 그 아래 */}
-        <div className="analytics-kpi-slot" ref={setKpiSlot} />
-        {state.data && <PeriodNote data={state.data} tab={tab} selectedMonth={selectedMonth} yearTotal={yearTotal} />}
-        {/* 실시간 접속은 탭과 상관없이 늘 같으므로 탭 위에 둔다 (2026-12-03 사용자 요청) */}
-        <LivePanel liveUrl={baseData(site).liveUrl} />
-        <TabBar className="analytics-tabs" id="analyticsTabs" role="group" aria-label="방문 · 전환 보기">
-          {ANALYTICS_TABS.map((t) => (
-            <TabButton key={t} className="btn-analytics-tab" data-btn={`analytics-${t}`} active={tab === t} label={TAB_TITLES[t]} onClick={() => go({ tab: t })} />
-          ))}
-        </TabBar>
-        <div id="analytics-content" className="analytics-content">
-          {state.data ? (
-            <AnalyticsBody
-              key={site}
-              site={site}
-              initial={state.data}
-              route={route}
-              go={go}
-              selectedMonth={selectedMonth}
-              dayRange={dayRange}
-              showYear={showYear}
-              onSelectMonth={onSelectMonth}
-              adData={adData}
-            />
-          ) : state.error ? (
-            <EmptyState>
-              데이터를 불러오지 못했습니다.{' '}
-              <Button size="xs" onClick={() => setTick((n) => n + 1)}>
-                다시 시도
-              </Button>
-            </EmptyState>
-          ) : (
-            <MonthViewSkeleton tab={tab} hasEstimate={site === 'itket'} />
-          )}
-        </div>
-      </View>
-    </KpiSlotContext.Provider>
+    <LiveProvider liveUrl={liveUrl}>
+      <KpiSlotContext.Provider value={kpiSlot}>
+        <View name="analytics" title={TITLE} className="view-analytics">
+          <ViewHeader title={TITLE} description={showYear ? yearDesc(year) : VIEW_DESC[tab]} status={state.data ? 'live' : 'init'} />
+          {/* KPI 는 어느 탭이든 머리말 바로 아래 (2026-12-03 사용자 요청, 예외 없음) — 기준 줄·탭은 그 아래 */}
+          <div className="analytics-kpi-slot" ref={setKpiSlot} />
+          {state.data && <PeriodNote data={state.data} tab={tab} selectedMonth={selectedMonth} yearTotal={yearTotal} />}
+          <TabBar className="analytics-tabs" id="analyticsTabs" role="group" aria-label="방문 · 전환 보기">
+            {/* 실시간 접속 탭은 실시간 수집 주소가 있는 사이트만 — 이름 옆에 지금 접속 수 (2026-12-03) */}
+            {ANALYTICS_TABS.filter((t) => t !== 'live' || liveUrl).map((t) => {
+              const Btn = t === 'live' ? LiveTabButton : TabButton;
+              return <Btn key={t} className="btn-analytics-tab" data-btn={`analytics-${t}`} active={tab === t} label={TAB_TITLES[t]} onClick={() => go({ tab: t })} />;
+            })}
+          </TabBar>
+          <div id="analytics-content" className="analytics-content">
+            {state.data ? (
+              <AnalyticsBody
+                key={site}
+                site={site}
+                initial={state.data}
+                route={route}
+                go={go}
+                selectedMonth={selectedMonth}
+                dayRange={dayRange}
+                showYear={showYear}
+                onSelectMonth={onSelectMonth}
+                adData={adData}
+              />
+            ) : state.error ? (
+              <EmptyState>
+                데이터를 불러오지 못했습니다.{' '}
+                <Button size="xs" onClick={() => setTick((n) => n + 1)}>
+                  다시 시도
+                </Button>
+              </EmptyState>
+            ) : (
+              <>
+                <MonthViewSkeleton tab={tab} hasEstimate={site === 'itket'} />
+                {/* 실시간 값은 GA4 월 자료와 따로 받으므로 기다리지 않고 보여 준다 */}
+                {tab === 'live' && <LivePanel liveUrl={liveUrl} />}
+              </>
+            )}
+          </div>
+        </View>
+      </KpiSlotContext.Provider>
+    </LiveProvider>
   );
 };
 
@@ -211,6 +219,7 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
           annMetric={annMetric}
           onChangeAnnMetric={setAnnMetric}
           onSelectMonth={onSelectMonth}
+          kpiOnly={route.tab === 'live'}
         />
       );
     }
@@ -233,7 +242,7 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
         godoQuotes={data.godoQuotes}
         godoQuotesLoading={godoQuotesLoading}
         siteVisitors={data.siteVisitors}
-        currentTab={route.tab as 'overview' | 'conversion' | 'content'}
+        currentTab={route.tab}
         chartMetric={chartMetric}
         contentTab={contentTab}
         convBy={convBy}
@@ -249,6 +258,8 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
   return (
     <>
       {body}
+      {/* 실시간 접속 탭 — KPI·AI 요약 아래 실시간 상자 */}
+      {route.tab === 'live' && <LivePanel liveUrl={baseData(site).liveUrl} />}
       <PageDrawer
         isOpen={drawerQuery !== null}
         onClose={() => setDrawerQuery(null)}

@@ -6,6 +6,8 @@ export const VIEW_TITLES: Record<ViewTab, string> = {
   overview: 'GA4 요약',
   conversion: '전환 분석',
   content: '페이지 · 상품',
+  // 탭 위 접힌 줄을 탭으로 옮김 (2026-12-03) — 탭 이름 옆에 지금 접속 수
+  live: '실시간 접속',
 };
 
 /** 화면 머리말 아래 한 줄 설명 */
@@ -13,6 +15,7 @@ export const VIEW_DESC: Record<ViewTab, string> = {
   overview: '방문 · 유입 · 전환 흐름을 한눈에 파악하는 월간 GA4 대시보드',
   conversion: '전환 완료 화면을 본 방문이 어떤 유입 매체 · 랜딩 페이지에서 오는지 분석',
   content: '많이 본 페이지와 고도몰 상품 · 카테고리 · 게시판 순위 · URL 분석으로 페이지 하나의 성과 조회',
+  live: '지금(최근 30분) 사이트에 접속한 방문자와 보고 있는 페이지 — 기간 선택과 상관없이 15초마다 갱신',
 };
 
 /** 연도를 고르면 탭과 상관없이 연간 화면이 열린다 */

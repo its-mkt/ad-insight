@@ -194,46 +194,6 @@
   padding: 1rem;
   box-shadow: var(--sh);
 
-  // 접힌 줄도 펼친 상자와 같은 여백 (.live 의 padding 을 그대로 쓴다)
-  &.live-collapsed {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .live-collapsed-content {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    font-size: 0.875rem;
-    color: var(--ink);
-    flex-wrap: wrap;
-
-    .live-collapsed-label {
-      font-weight: 600;
-      color: var(--sub);
-      font-size: 0.75rem;
-    }
-
-    .live-collapsed-val {
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--ink);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .live-collapsed-sub {
-      color: var(--sub);
-      font-size: 0.75rem;
-    }
-  }
-
-  // 펼치기/접기 — its-ui 작은 버튼, 휴대폰에서 두 줄로 꺾이지 않게
-  .btn-live-toggle {
-    flex: none;
-  }
-
   .num {
     font-size: 1.5rem;
     font-weight: 600;
@@ -256,26 +216,12 @@
   .live-head {
     display: flex;
     align-items: center;
-    min-height: var(--h-32); // 두 열 머리줄 높이를 같게 — 오른쪽은 접기 버튼(32px)이 들어간다
+    min-height: var(--h-32); // 두 열 머리줄 높이를 같게
     margin-bottom: 0.5rem;
     white-space: nowrap;
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--ink);
-  }
-
-  // 제목과 접기 버튼을 한 줄 양 끝에 — 위치를 띄우지(absolute) 않고 흐름 안에 둔다
-  .live-head-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-
-    span {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
   }
 
   .label {
