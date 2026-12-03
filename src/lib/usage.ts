@@ -295,8 +295,8 @@ export interface UsageOnline {
   company: string;
   team: string;
   position: string;
-  /** 보고 있는 화면 id (가장 최근 기록) */
-  view: string;
+  /** 오늘(한국 시간) 이용 시간(초) — 5분 무조작 제외, 모든 화면 합 */
+  todaySeconds: number;
   /** 마지막 기록 시각 (ISO) */
   lastAt: string;
 }
@@ -304,7 +304,7 @@ export interface UsageOnline {
 /** '보는 중' 기준 — 이 시간 안에 기록이 온 직원 (서버 함수·SQL 의 3분과 같음) */
 export const USAGE_ONLINE_MINUTES = 3;
 
-type OnlineRow = { gw_id: string; name: string; company: string; team: string; position: string; view: string; last_at: string };
+type OnlineRow = { gw_id: string; name: string; company: string; team: string; position: string; today_seconds: number; last_at: string };
 
 /**
  * 지금 보는 중인 직원 — 관리자 로그인(Supabase)은 usage_gw_online, cafe24 의 그룹웨어 운영자는 서버 함수 usage-gw(action online).
@@ -332,7 +332,7 @@ export async function loadUsageOnline(): Promise<UsageOnline[] | null> {
     }
   }
   return rows
-    .map((r) => ({ id: r.gw_id, name: r.name, company: r.company, team: r.team, position: r.position, view: r.view, lastAt: r.last_at }))
+    .map((r) => ({ id: r.gw_id, name: r.name, company: r.company, team: r.team, position: r.position, todaySeconds: r.today_seconds || 0, lastAt: r.last_at }))
     .sort((a, b) => b.lastAt.localeCompare(a.lastAt));
 }
 

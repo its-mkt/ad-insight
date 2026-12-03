@@ -5,7 +5,7 @@ import { Muted } from '../common/Muted';
 import { EmptyRow, NumTd } from '../common/TableRows';
 import { Th } from '../common/Th';
 import { loadUsageOnline, USAGE_ONLINE_MINUTES, type UsageByAccount, type UsageOnline } from '../../lib/usage';
-import { agoText, viewTitle } from '../../utils/usageFormat';
+import { agoText, durationText } from '../../utils/usageFormat';
 
 /** 목록을 다시 받는 간격 — 화면은 보는 동안 1분마다 기록을 보낸다 */
 const REFRESH_MS = 60 * 1000;
@@ -16,7 +16,7 @@ interface UsageOnlineCardProps {
 }
 
 /**
- * 이용 현황 '지금 보는 중' — 최근 3분 안에 화면을 보며 기록을 보낸 그룹웨어 직원 (2026-12-03 사용자 요청).
+ * 이용 현황 '지금 보는 중' — 최근 3분 안에 화면을 보며 기록을 보낸 그룹웨어 직원과 오늘 이용 시간 (2026-12-03 사용자 요청, 보고 있는 화면은 금방 바뀌어 뺌).
  * 기간 선택과 무관하게 지금 기준이며, 1분마다(창이 보일 때만) 다시 받는다. 받지 못하면(권한·함수 없음) 카드를 숨긴다
  */
 export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
@@ -64,7 +64,7 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
             <col className="col-us-name" />
             <col className="col-us-company" />
             <col />
-            <col className="col-us-view" />
+            <col className="col-us-duration" />
             <col className="col-us-date" />
           </colgroup>
           <thead>
@@ -72,7 +72,7 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
               <Th>담당자</Th>
               <Th>회사</Th>
               <Th>부서</Th>
-              <Th tip="보고 있는 화면|가장 최근에 기록이 온 메뉴">보고 있는 화면</Th>
+              <Th className="its-num" tip="오늘 이용 시간|오늘(한국 시간) 화면을 본 시간의 합 — 5분 동안 조작이 없던 시간은 뺀다">오늘 이용 시간</Th>
               <Th className="its-num" tip="마지막 활동|마지막으로 기록이 온 시각 — 보는 동안 1분마다 오고, 5분 동안 조작이 없으면 멈춘다">
                 마지막 활동
               </Th>
@@ -102,7 +102,7 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
                     </td>
                     <td title={info.company || undefined}>{info.company || '–'}</td>
                     <td title={info.team || undefined}>{info.team || '–'}</td>
-                    <td>{viewTitle(r.view)}</td>
+                    <NumTd>{durationText(r.todaySeconds)}</NumTd>
                     <NumTd>{agoText(r.lastAt, now)}</NumTd>
                   </tr>
                 );
