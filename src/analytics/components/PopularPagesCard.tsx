@@ -1,4 +1,5 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { LIST_LIMIT, ShowMoreButton } from '../../components/common/MoreButton';
 import { AlertTriangle } from 'lucide-react';
 import type { NamesMap, PageRow } from '../types/analytics';
 import { dur, fmt } from '../utils/format';
@@ -54,6 +55,8 @@ export function PopularPagesCard({
   actions,
   prevPages,
 }: PopularPagesCardProps) {
+  // 처음엔 10개 — '더보기'로 수집본 전체(달마다 상위 50개)까지. 달을 바꾸면 MonthView 가 key 로 새로 그려 다시 접힌다
+  const [expanded, setExpanded] = useState(false);
   const prevViews = useMemo(
     () => (prevPages ? new Map(prevPages.map((p) => [p.pagePath, p.screenPageViews])) : null),
     [prevPages],
@@ -83,7 +86,7 @@ export function PopularPagesCard({
             </tr>
           </thead>
           <tbody>
-            {pages.slice(0, 15).map((p) => {
+            {pages.slice(0, expanded ? undefined : LIST_LIMIT).map((p) => {
               const isSusp = susp.list.includes(p);
               const info = formatPageLabel(p.pagePath, names);
               return (
@@ -134,6 +137,7 @@ export function PopularPagesCard({
           </tbody>
         </table>
       </TableWrap>
+      <ShowMoreButton noun="페이지" total={pages.length} expanded={expanded} onToggle={() => setExpanded((v) => !v)} dataBtn="analytics-pages-more" />
       <TableFootnote unit="회·명">
         <span>
           <b>조회수·방문자</b> GA4 경로 기준 · <b>비중</b> 그 달 전체 조회수 중 몫 ·{' '}

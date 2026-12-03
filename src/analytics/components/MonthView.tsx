@@ -179,6 +179,7 @@ export function MonthView({
         const prevClosed = m.partial ? undefined : prevFull;
         return contentTab === 'pages' ? (
           <PopularPagesCard
+            key={monthKey}
             pages={m.pages}
             totalViews={m.total.screenPageViews}
             susp={sp}

@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { LIST_LIMIT, ShowMoreButton } from '../../components/common/MoreButton';
 import { WEEKDAY_LABELS as WD } from '../../utils/dayRange';
 import type {
   ConvByKey,
@@ -35,6 +36,9 @@ interface IntegratedRow {
   totalConv: number;
 }
 
+/** 표에 담는 최대 줄 — 처음엔 LIST_LIMIT(10)줄, '더보기'로 여기까지 (2026-12-03) */
+const ROW_CAP = 50;
+
 function getDefShortName(d: ConversionDef): string {
   if (d.id === 'estimate') return '견적 요청';
   if (d.id === 'signup') return '회원가입';
@@ -56,7 +60,7 @@ function buildConversionRows(
     for (const d of defs) {
       maps[d.id] = new Map((c.byMedium?.[d.id] || []).map((r) => [r.k, r.s]));
     }
-    return (monthData.sources || []).slice(0, 15).map((x) => {
+    return (monthData.sources || []).slice(0, ROW_CAP).map((x) => {
       const convs: Record<string, number> = {};
       let totalConv = 0;
       for (const d of defs) {
@@ -80,7 +84,7 @@ function buildConversionRows(
     for (const d of defs) {
       maps[d.id] = new Map((c.byChannel?.[d.id] || []).map((r) => [r.k, r.s]));
     }
-    return (monthData.channels || []).slice(0, 15).map((x) => {
+    return (monthData.channels || []).slice(0, ROW_CAP).map((x) => {
       const convs: Record<string, number> = {};
       let totalConv = 0;
       for (const d of defs) {
@@ -144,7 +148,7 @@ function buildConversionRows(
   });
 
   merged.sort((a, b) => b.totalConv - a.totalConv || b.n - a.n);
-  return merged.slice(0, 15);
+  return merged.slice(0, ROW_CAP);
 }
 
 const FALLBACK_DEFS: ConversionDef[] = [
@@ -169,6 +173,13 @@ export function ConversionSection({
     () => (c ? buildConversionRows(monthData, convBy, defs) : []),
     [monthData, convBy, defs, c],
   );
+
+  // 처음엔 10줄만 — 기준(유입 매체·채널…)이나 달을 바꾸면 다시 접는다. 날짜는 시간 순서라 접지 않는다
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [monthData.month, convBy]);
+  const foldable = convBy !== 'byDate';
+  const expanded = !foldable || open;
+  const shownRows = expanded ? rows : rows.slice(0, LIST_LIMIT);
 
   const mx = useMemo(
     () => Math.max(1, ...rows.map((r) => (isSourceBased ? r.n : r.totalConv))),
@@ -260,7 +271,7 @@ export function ConversionSection({
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
+              {shownRows.map((r) => {
                 const q = getRowQuery(r);
                 const barVal = isSourceBased ? r.n : r.totalConv;
                 return (
@@ -313,6 +324,15 @@ export function ConversionSection({
             </tbody>
           </table>
         </TableWrap>
+        {foldable && (
+          <ShowMoreButton
+            noun={colHeader}
+            total={rows.length}
+            expanded={expanded}
+            onToggle={() => setOpen((v) => !v)}
+            dataBtn="analytics-conversion-more"
+          />
+        )}
 
         <TableFootnote unit="세션·%">
           <span>
