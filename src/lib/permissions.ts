@@ -34,6 +34,9 @@ export const ROLE_LABEL: Partial<Record<AccessRole, string>> = {
   revoked: '차단',
 };
 
+/** 화면 등급 이름의 정렬 순위 — 높을수록 위. 소유·관리·전체·일반, 그 밖(승인 전·해제·차단·퇴사·빈 값)은 0 */
+export const roleLabelRank = (label: string): number => ({ [ROLE_LABEL.admin!]: 4, [ROLE_LABEL.manager!]: 3, [ROLE_LABEL.full!]: 2, [ROLE_LABEL.member!]: 1 } as Record<string, number>)[label] ?? 0;
+
 /** 등급 한 줄 설명 (등급 옆 ⓘ) */
 export const ROLE_DESC: Partial<Record<AccessRole, string>> = {
   member: '대시보드 (고객 정보 가림, 진행 중인 달은 어제까지)',

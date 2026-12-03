@@ -16,7 +16,7 @@ import { lastMonthOfYear, TOTAL_PERIOD_VIEWS } from './utils/allPeriod';
 
 /** 진행 중인 달을 전월 동기간과 비교하는 화면 (광고비·견적 증감을 보여 주는 화면) */
 const MTD_COMPARE_VIEWS = ['overview', 'ads', 'cat-efficiency', 'keywords', 'quotes', 'search'];
-import { categoryOfQuery, type SearchTab } from './utils/search';
+import { categoryOfQuery, usageSearchTerm, type SearchTab } from './utils/search';
 import { addRecentSearch, clearRecentSearches, loadFavoriteSearches, sameSearch, toggleFavoriteSearch } from './utils/recentSearches';
 import { Star } from 'lucide-react';
 import { SkeletonView } from './components/common/SkeletonView';
@@ -34,7 +34,7 @@ import { AdminView } from './views/AdminView';
 import { UsageView } from './views/UsageView';
 import { MembersView } from './views/MembersView';
 import { applyThemeMode, getThemeMode, type ThemeMode } from './utils/theme';
-import { trackCategoryOpen, trackPageview } from './lib/usage';
+import { trackCategoryOpen, trackPageview, trackSearch } from './lib/usage';
 import { LoginModal } from './components/Layout/LoginModal';
 import { ToastHost } from './components/common/Toast';
 import { SearchDialog } from './components/Layout/SearchDialog';
@@ -182,9 +182,6 @@ export const App: React.FC = () => {
     const next = withPeriodQuery(search, { month: selectedMonth !== THIS_M ? selectedMonth : undefined, year: yearTotalOn, all: allPeriodOn, range: searchDay });
     if (next !== search) window.history.replaceState(window.history.state, '', pathname + next + hash);
   }, [selectedMonth, yearTotalOn, allPeriodOn, searchDay, currentView, site, searchQuery]);
-  // 이용 현황의 '최근 N일' — 이용 현황 전용이라 다른 메뉴의 기간에는 쓰지 않는다. 이용 현황에서 기간 선택 바를 건드리면 풀린다
-  const [usageRecent, setUsageRecent] = useState<DayRange | null>(null);
-  const usageRecentOn = currentView === 'usage' ? usageRecent : null;
   // 일·기간 — 일별 광고비 구간 안이면 그 기간의 광고비·견적으로 다시 모은 자료를 화면에 준다 (구간 밖이면 월 단위)
   // 최근 구간보다 앞선 날짜를 고르면 그 달의 일별 광고비를 추가로 받아 합친다
   const [dailyHist, setDailyHist] = useState<{ rows: SpendDailyRow[]; months: string[] }>({ rows: [], months: [] });
@@ -300,14 +297,6 @@ export const App: React.FC = () => {
     return head;
   })();
 
-  // 기간 선택 바를 이용 현황에서 건드리면 '최근 N일' 을 풀고 고른 기간을 모든 메뉴에 쓴다
-  const periodNavAction =
-    <A extends unknown[]>(fn: (...a: A) => void) =>
-    (...a: A) => {
-      if (currentView === 'usage') setUsageRecent(null);
-      fn(...a);
-    };
-
   // 일·기간 선택 — 기간 선택 바의 달력 (모든 메뉴가 함께 쓴다)
   const selectDayRange = (r: DayRange | null) => {
     setSearchDay(r);
@@ -370,6 +359,18 @@ export const App: React.FC = () => {
     const category = currentView === 'search' ? categoryOfQuery(searchQuery) : null;
     if (category) trackCategoryOpen(category);
   }, [currentView, currentView === 'search' ? searchQuery : '']);
+
+  // 이용 현황 '검색어별' — 검색 결과를 열 때마다 1회. 이름과 맞는지 보려면 자료가 있어야 하므로 자료를 받은 뒤에 센다
+  const trackedSearch = useRef('');
+  useEffect(() => {
+    if (currentView !== 'search') {
+      trackedSearch.current = '';
+      return;
+    }
+    if (!searchQuery || !hasData || trackedSearch.current === searchQuery) return;
+    trackedSearch.current = searchQuery;
+    trackSearch(usageSearchTerm(searchQuery, data, categoryMap));
+  }, [currentView, searchQuery, hasData, data, categoryMap]);
 
   // 설정·연동(데이터 연결·어드민 관리·이용 현황)은 로그인한 관리자만. 로그아웃하면 종합 요약으로, 로그인 없이 주소(#data·#admin)로 들어오면 종합 요약 + 로그인 모달
   useEffect(() => {
@@ -480,25 +481,25 @@ export const App: React.FC = () => {
           {currentView !== 'data' && currentView !== 'members' && !oncorePending && (
             <PeriodNav
               years={availableYears}
-              selectedYear={usageRecentOn ? usageRecentOn.to.slice(0, 4) : selectedYear}
-              selectedMonth={usageRecentOn ? usageRecentOn.to.slice(0, 7) : selectedMonth}
+              selectedYear={selectedYear}
+              selectedMonth={selectedMonth}
               minAvailableMonth={minAvailableMonth}
               maxAvailableMonth={maxAvailableMonth}
-              onSelectYear={periodNavAction(setSelectedYear)}
-              periodChanged={!!usageRecentOn || !!searchDay || allPeriod || yearTotal || selectedMonth !== THIS_M}
-              onResetPeriod={periodNavAction(() => {
+              onSelectYear={setSelectedYear}
+              periodChanged={!!searchDay || allPeriod || yearTotal || selectedMonth !== THIS_M}
+              onResetPeriod={() => {
                 clearPeriodModes();
                 setSelectedYear(String(THIS_Y));
                 setSelectedMonth(THIS_M);
-              })}
-              onSelectMonth={periodNavAction((m: string) => {
+              }}
+              onSelectMonth={(m: string) => {
                 clearPeriodModes();
                 setSelectedMonth(m);
-              })}
-              allPeriod={usageRecentOn ? false : allPeriod}
-              onSelectAll={supportsTotal ? periodNavAction(selectAllPeriod) : undefined}
-              yearTotal={usageRecentOn ? false : yearTotal}
-              dayRange={usageRecentOn ?? searchDay}
+              }}
+              allPeriod={allPeriod}
+              onSelectAll={supportsTotal ? selectAllPeriod : undefined}
+              yearTotal={yearTotal}
+              dayRange={searchDay}
               note={guestNote}
               maxDay={guest ? guestLastDay() : undefined}
               dayNote={
@@ -514,15 +515,15 @@ export const App: React.FC = () => {
                       : `이 기간은 일별 광고비 수집 전이라 ${+searchDay.to.slice(5, 7)}월 전체 기준으로 표시됩니다`
                   : undefined
               }
-              onSelectDayRange={periodNavAction(selectDayRange)}
+              onSelectDayRange={selectDayRange}
               onSelectYearTotal={
                 supportsYearTotal
-                  ? periodNavAction((m: string) => {
+                  ? (m: string) => {
                       setSearchDay(null);
                       setAllPeriodOn(false);
                       setYearTotalOn(true);
                       setSelectedMonth(m);
-                    })
+                    }
                   : undefined
               }
             />
@@ -648,11 +649,10 @@ export const App: React.FC = () => {
               {currentView === 'members' && can('members') && <MembersView />}
               {currentView === 'usage' && authLoading && <SkeletonView title={VIEW_TITLES.usage} variant="table" />}
               {currentView === 'usage' && can('usage') && <UsageView
-                  selectedMonth={usageRecentOn ? usageRecentOn.to.slice(0, 7) : viewMonth}
-                  allPeriod={usageRecentOn ? false : allPeriod}
-                  yearTotal={usageRecentOn ? false : yearTotal}
-                  dayRange={usageRecentOn ?? searchDay}
-                  onSelectDayRange={setUsageRecent}
+                  selectedMonth={viewMonth}
+                  allPeriod={allPeriod}
+                  yearTotal={yearTotal}
+                  dayRange={searchDay}
                 />}
         </ErrorBoundary>
       </AppShell>

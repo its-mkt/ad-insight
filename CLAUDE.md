@@ -53,7 +53,7 @@
 | 매핑 흐름도 이름표 | `Chip` |
 | 흐린 보조 글자 / "(진행 중)" | `Muted` (`small`, 문단은 `as="p"`), `PendingTag` |
 | 차트 범례 / 기준·비교 범례 | `Legend`+`LegendItem`, `CompareLegend` |
-| 표 머리글 (정렬 없음/있음) | `Th`, `SortableTh` |
+| 표 머리글 (정렬 없음/있음) | `Th`, `SortableTh` — 정렬 상태는 `useSort`, 머리글 props 는 `sortThProps(sort)`, 줄 정렬은 `sortRows(rows, 값, 방향, 같을 때)`(값 없는 줄은 맨 뒤), 카드 제목 정렬 설명은 `sortLabelOf` (`utils/sortRows`) |
 | 표 숫자 칸 (오른쪽 정렬, 단위, 굵게, 빈 값 `–`) | `NumTd` |
 | 표 합계 줄 | `TotalRow` (`label`, 추가 클래스 `className`) |
 | 1차 > 2차 펼침 줄 | `TreeParentRow` (이름 뒤 흐린 보조 글자는 `sub`), `TreeChildRow`, `childLabelOf` |

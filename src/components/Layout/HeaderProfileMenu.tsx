@@ -109,8 +109,7 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
             </div>
           </div>
 
-          {/* cafe24 빌드는 이름·소속을 그룹웨어가 정해 '내 계정 설정'을 두지 않는다 (2026-12-02 사용자 결정) — 그룹웨어 열람이면 관리자 로그인만 */}
-          {(isGroupware || !GW_AUTH) && (
+          {/* 그룹웨어 열람은 이름·소속을 그룹웨어가 정해 관리자 로그인만. 관리자 계정(앱 계정 로그인)은 cafe24 에서도 '내 계정 설정' (2026-12-03 사용자 요청) */}
           <div className="pm-group" role="group" aria-label="계정">
             {isGroupware ? (
               <MenuItem icon={User} label="관리자 로그인" btn="admin-login" onClick={pick(onLogin)} />
@@ -118,7 +117,6 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
               <MenuItem icon={Settings} label="내 계정 설정" btn="account-settings" onClick={pick(() => setSettingsOpen(true))} />
             )}
           </div>
-          )}
 
           {onThemeMode && (
           <div className="pm-group pm-theme" role="group" aria-label="테마">

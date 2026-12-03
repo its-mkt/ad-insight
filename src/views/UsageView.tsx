@@ -1,14 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { MultiChart } from '../components/charts/MultiChart';
-import { TrendTable } from '../components/quotes/TrendTable';
 import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCard';
 import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
 import { ViewNote } from '../components/common/Note';
 import { Notice } from '../components/common/Notice';
-import { ChartTableToggle, SegmentedControl, type SegmentOption } from '../components/common/SegmentedControl';
-import { useChartTableMode } from '../hooks/useChartTableMode';
 import { SkelKpi, SkelTable } from '../components/common/SkeletonView';
+import { Muted } from '../components/common/Muted';
+import { USAGE_SEARCH_OTHER } from '../utils/search';
 import { NumTd, TreeChildRow, TreeParentRow, childLabelOf, EmptyRow } from '../components/common/TableRows';
 import { TabBar, TabButton } from '../components/common/TabButton';
 import { Th } from '../components/common/Th';
@@ -17,13 +15,16 @@ import { ViewHeader } from '../components/common/ViewHeader';
 import { loadUsageStats, USAGE_TRACKING_ON, type UsageByAccount, type UsageDay, type UsageStats } from '../lib/usage';
 import { UsageOnlineCard } from '../components/usage/UsageOnlineCard';
 import { useGwMembers } from '../hooks/useGwMembers';
-import { ROLE_LABEL, ROLE_TIP, gwRoleLabel } from '../lib/permissions';
+import { ROLE_LABEL, ROLE_TIP, gwRoleLabel, roleLabelRank } from '../lib/permissions';
+import { useSort } from '../hooks/useSort';
+import { SortableTh } from '../components/common/SortableTh';
+import { sortLabelOf, sortRows, sortThProps } from '../utils/sortRows';
 import { useMembers } from '../hooks/useMembers';
 import { GW_LIVE } from '../lib/gwAuth';
-import { addDays, daysBetween, toDayKey, type DayRange } from '../utils/dayRange';
-import { fmt, isOpenPeriod, sumBy } from '../utils/format';
+import { daysBetween, toDayKey, type DayRange } from '../utils/dayRange';
+import { fmt, sumBy } from '../utils/format';
 import { toggledSet } from '../utils/toggleSet';
-import { dayWithWeekday, daySlashLabel, durationText, lastAtText, monthText, viewTitle } from '../utils/usageFormat';
+import { dayWithWeekday, durationText, lastAtText, monthText, viewTitle } from '../utils/usageFormat';
 import { usagePeriodOf } from '../utils/usagePeriod';
 
 const TITLE = '이용 현황';
@@ -44,11 +45,8 @@ interface AccountInfo {
 /** 이 일수를 넘는 기간은 그래프·표를 월 단위로 묶는다 */
 const DAILY_MAX_DAYS = 62;
 
-/** 빠른 기간 — 누르면 기간 선택 바의 일·기간이 '오늘까지 N일' 로 바뀐다 */
-const RECENT_DAYS = [1, 7, 30, 90] as const;
-
 /** 상세 이용 표 탭 — 화면별 · 계정별 · 카테고리별 · 일별(월별) */
-type UsageTab = 'views' | 'accounts' | 'categories' | 'daily';
+type UsageTab = 'views' | 'accounts' | 'teams' | 'searches' | 'categories' | 'daily';
 
 type Loaded = { cur: UsageStats; prev: UsageStats | null } | { error: string; setupNeeded: boolean } | null;
 
@@ -61,18 +59,38 @@ interface UsageViewProps {
   yearTotal?: boolean;
   /** 일·기간 선택 (켜져 있으면 월 선택보다 우선) */
   dayRange?: DayRange | null;
-  /** '최근 N일' 을 누르면 이용 현황 전용 기간으로 바꾼다 (다른 메뉴의 기간은 그대로) */
-  onSelectDayRange: (range: DayRange) => void;
 }
 
 /** 직원 이용 현황 — 방문(기기당 하루 1회)·페이지뷰·체류시간. 로그인한 관리자만 보고, 기간은 상단 기간 선택을 따른다 */
-export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod = false, yearTotal = false, dayRange = null, onSelectDayRange }) => {
+// 상세 이용 표마다 머리글을 눌러 정렬한다 (2026-12-03 사용자 요청). 처음 정렬은 탭마다 예전 순서 그대로, 계정별만 등급 순
+// 정렬 설명 — [내림차순, 오름차순]. 카드 제목 '(기간 · 정렬)' 에 보인다
+const PV = ['페이지뷰 많은 순', '페이지뷰 적은 순'] as const;
+const SEC = ['체류시간 긴 순', '체류시간 짧은 순'] as const;
+const LAST = ['최근 접속 순', '오래된 접속 순'] as const;
+const VISITS = ['방문 많은 순', '방문 적은 순'] as const;
+const ACCOUNT_SORT = { role: ['등급 높은 순', '등급 낮은 순'], days: ['이용한 날 많은 순', '이용한 날 적은 순'], pageviews: PV, seconds: SEC, lastAt: LAST } as const;
+const TEAM_SORT = { users: ['이용자 많은 순', '이용자 적은 순'], pageviews: PV, seconds: SEC, lastAt: LAST } as const;
+const VIEW_SORT = { visits: VISITS, pageviews: PV, seconds: SEC, avg: ['평균 체류 긴 순', '평균 체류 짧은 순'] } as const;
+const SEARCH_SORT = { searches: ['많이 찾은 순', '적게 찾은 순'], devices: ['기기 많은 순', '기기 적은 순'], lastAt: ['최근 검색 순', '오래된 검색 순'] } as const;
+const CATEGORY_SORT = { visits: VISITS, picks: ['많이 고른 순', '적게 고른 순'], seconds: ['필터 체류 긴 순', '필터 체류 짧은 순'], perPick: ['선택당 체류 긴 순', '선택당 체류 짧은 순'] } as const;
+const DAILY_SORT = { date: ['최근부터', '오래된 것부터'], visits: VISITS, pageviews: PV, seconds: SEC, perVisit: ['방문당 체류 긴 순', '방문당 체류 짧은 순'] } as const;
+/** 같은 값이면 페이지뷰 많은 순, 그다음 체류시간 긴 순 */
+const byUsage = (x: { pageviews: number; seconds: number }, y: { pageviews: number; seconds: number }) => y.pageviews - x.pageviews || y.seconds - x.seconds;
+
+export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod = false, yearTotal = false, dayRange = null }) => {
   const [loaded, setLoaded] = useState<Loaded>(null);
   const [openCats, setOpenCats] = useState<Set<string>>(new Set());
   const [openAccounts, setOpenAccounts] = useState<Set<string>>(new Set());
+  const accountSort = useSort<keyof typeof ACCOUNT_SORT>('role');
+  const teamSort = useSort<keyof typeof TEAM_SORT>('pageviews');
+  const viewSort = useSort<keyof typeof VIEW_SORT>('pageviews');
+  const searchSort = useSort<keyof typeof SEARCH_SORT>('searches');
+  const categorySort = useSort<keyof typeof CATEGORY_SORT>('picks');
+  const dailySort = useSort<keyof typeof DAILY_SORT>('date');
+  const [openTeams, setOpenTeams] = useState<Set<string>>(new Set());
+  const [openViews, setOpenViews] = useState<Set<string>>(new Set());
   // 처음에는 계정별 — 누가 쓰는지가 가장 먼저 궁금하다 (2026-11-19 사용자 결정). 계정별 기록이 없으면 첫 탭(화면별)
   const [tab, setTab] = useState<UsageTab>('accounts');
-  const [trendMode, setTrendMode] = useChartTableMode();
   // 계정별 표의 회사·부서·직급·등급 — 그룹웨어 직원 명단(cafe24)과 가입 계정 명단에서 지금 값을 가져온다
   const gw = useGwMembers();
   const members = useMembers();
@@ -106,9 +124,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   const today = toDayKey(new Date());
   const { cur: range, prev: prevRange, label, cmpLabel } = usagePeriodOf(selectedMonth, allPeriod, yearTotal, dayRange, today);
   const future = range.from > today;
-  // 지금 기간이 '오늘까지 N일' 이면 그 버튼을 켠다
-  const recentOn = dayRange && dayRange.to === today ? RECENT_DAYS.find((n) => dayRange.from === addDays(today, -(n - 1))) : undefined;
-  const recentOptions: SegmentOption<number>[] = RECENT_DAYS.map((n) => ({ value: n, label: `최근 ${n}일` }));
 
   useEffect(() => {
     let alive = true;
@@ -145,6 +160,20 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
     return { buckets: [...byMonth.values()], monthly: true, spanDays: daily.length };
   }, [loaded, range.from, range.to, future]);
 
+  // 지금 보는 중 — 기간 KPI 바로 아래 (KPI 가 화면 맨 위, 2026-12-03 사용자 요청). 기간과 무관한 지금 기준 카드
+  const onlineCard = <UsageOnlineCard accountInfo={accountInfo} />;
+
+  // 기준 안내 — KPI 바로 아래 (2026-12-03 사용자 요청, 최근 N일 단추는 위 기간 바와 겹쳐 뺌). KPI 가 없는 오류 화면은 맨 위
+  const since = loaded && 'cur' in loaded ? loaded.cur.since : null;
+  const tools = (
+    <>
+      <ViewNote>
+        ※ 방문은 기기당 하루 1회 · 체류시간은 5분 무조작 제외{since && ` · ${since.replace(/-/g, '.')}부터 수집`}
+        {!USAGE_TRACKING_ON && ' · 개발 환경은 기록 안 함'}
+      </ViewNote>
+    </>
+  );
+
   let body: React.ReactNode;
   if (!loaded) {
     body = (
@@ -154,33 +183,32 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
             <SkelKpi key={l} />
           ))}
         </KpiSection>
+        {tools}
+        {onlineCard}
         <Card name="usage-loading">
           <SkelTable rows={6} />
         </Card>
       </>
     );
   } else if ('error' in loaded) {
-    body = loaded.setupNeeded ? (
-      <Notice tone="warn">
-        이용 현황 테이블이 아직 없습니다. Supabase SQL Editor에서 <code>supabase/usage.sql</code>을 실행하면 그때부터 기록이 쌓입니다.
-      </Notice>
-    ) : (
-      <Notice tone="warn">이용 현황을 불러오지 못했습니다 ({loaded.error})</Notice>
+    body = (
+      <>
+        {tools}
+        {loaded.setupNeeded ? (
+          <Notice tone="warn">
+            이용 현황 테이블이 아직 없습니다. Supabase SQL Editor에서 <code>supabase/usage.sql</code>을 실행하면 그때부터 기록이 쌓입니다.
+          </Notice>
+        ) : (
+          <Notice tone="warn">이용 현황을 불러오지 못했습니다 ({loaded.error})</Notice>
+        )}
+        {onlineCard}
+      </>
     );
   } else {
     const { cur, prev } = loaded;
     const visits = sumBy(cur.daily, (d) => d.visits);
     const pageviews = sumBy(cur.daily, (d) => d.pageviews);
     const seconds = sumBy(cur.daily, (d) => d.seconds);
-    // 추이 그래프·표가 함께 쓰는 가로축·계열
-    const trendLabels = buckets.map((d) => (monthly ? monthText(d.date) : daySlashLabel(d.date)));
-    const trendSeries =
-      visits || pageviews
-        ? [
-            { k: '방문', c: '--c-it', v: buckets.map((d) => d.visits) },
-            { k: '페이지뷰', c: '--c-g', v: buckets.map((d) => d.pageviews) },
-          ]
-        : [];
     const prevVisits = prev ? sumBy(prev.daily, (d) => d.visits) : 0;
     const prevPageviews = prev ? sumBy(prev.daily, (d) => d.pageviews) : 0;
     const prevSeconds = prev ? sumBy(prev.daily, (d) => d.seconds) : 0;
@@ -199,14 +227,74 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
         ].concat(kinds.unknown > 0 ? [['미수집', `${fmt(kinds.unknown)}대`]] : [])
       : [];
 
-    // 표는 탭으로 나눠 하나씩 보여 준다 — 계정별(맨 앞)은 기록 함수가 있을 때만
+    // 부서별 — 계정별 기록을 부서 이름으로 묶는다 (회사가 달라도 같은 부서 이름은 한 줄, 2026-12-03 사용자 요청 — 회사는 보조 글자로 모두). 부서·회사는 계정별 표와 같은 지금 값(accountInfo)
+    const teams = Array.isArray(cur.accounts)
+      ? [
+          ...cur.accounts
+            .reduce((map, a) => {
+              const info = accountInfo(a);
+              const key = info.team;
+              const g = map.get(key) ?? { key, team: info.team, companies: [] as string[], pageviews: 0, seconds: 0, lastAt: '', members: [] as { a: UsageByAccount; info: AccountInfo }[] };
+              g.pageviews += a.pageviews;
+              g.seconds += a.seconds;
+              if (a.lastAt > g.lastAt) g.lastAt = a.lastAt;
+              if (info.company && !g.companies.includes(info.company)) g.companies.push(info.company);
+              g.members.push({ a, info });
+              return map.set(key, g);
+            }, new Map<string, { key: string; team: string; companies: string[]; pageviews: number; seconds: number; lastAt: string; members: { a: UsageByAccount; info: AccountInfo }[] }>())
+            .values(),
+        ]
+      : [];
+
+    // 화면별 표를 펼치면 그 화면을 쓴 계정 — 계정별 기록(accounts[].views)을 화면 기준으로 뒤집는다 (로그인한 이용만, 페이지뷰 많은 순)
+    const viewUsers = new Map<string, { a: UsageByAccount; info: AccountInfo; pageviews: number; seconds: number }[]>();
+    if (Array.isArray(cur.accounts))
+      cur.accounts.forEach((a) => {
+        const info = accountInfo(a);
+        a.views.forEach((v) => {
+          const list = viewUsers.get(v.view) ?? [];
+          list.push({ a, info, pageviews: v.pageviews, seconds: v.seconds });
+          viewUsers.set(v.view, list);
+        });
+      });
+    viewUsers.forEach((list) => list.sort((x, y) => y.pageviews - x.pageviews || y.seconds - x.seconds));
+
+    // 표마다 머리글로 고른 정렬 — 같은 값이면 페이지뷰 많은 순
+    const sortedAccounts = sortRows(
+      (Array.isArray(cur.accounts) ? cur.accounts : []).map((acc) => ({ a: acc, info: accountInfo(acc) })),
+      ({ a, info }) => {
+        const k = accountSort.sortKey;
+        return k === 'role' ? roleLabelRank(info.role) : k === 'lastAt' ? a.lastAt : a[k];
+      },
+      accountSort.sortOrder,
+      (x, y) => byUsage(x.a, y.a)
+    );
+    const sortedTeams = sortRows(teams, (g) => (teamSort.sortKey === 'users' ? g.members.length : g[teamSort.sortKey]), teamSort.sortOrder, byUsage);
+    const sortedViews = sortRows(cur.views, (v) => (viewSort.sortKey === 'avg' ? (v.pageviews ? v.seconds / v.pageviews : null) : v[viewSort.sortKey]), viewSort.sortOrder, byUsage);
+    const sortedSearches = cur.searches ? sortRows(cur.searches, (x) => x[searchSort.sortKey], searchSort.sortOrder) : [];
+    const sortedCategories = sortRows(
+      cur.categoryGroups,
+      (g) => (categorySort.sortKey === 'perPick' ? (g.picks && g.seconds ? g.seconds / g.picks : null) : g[categorySort.sortKey]),
+      categorySort.sortOrder,
+      (x, y) => y.picks - x.picks
+    );
+    const sortedBuckets = sortRows(
+      buckets,
+      (d) => (dailySort.sortKey === 'perVisit' ? (d.visits ? d.seconds / d.visits : null) : d[dailySort.sortKey]),
+      dailySort.sortOrder,
+      (x, y) => y.date.localeCompare(x.date)
+    );
+
+    // 표는 탭으로 나눠 하나씩 보여 준다 — 계정별(맨 앞)·부서별은 기록 함수가 있을 때만
     const tabs: { id: UsageTab; label: string; count?: number; sort: string }[] = [
       ...(cur.accounts !== null
-        ? [{ id: 'accounts' as const, label: '계정별', count: Array.isArray(cur.accounts) ? cur.accounts.length : undefined, sort: '페이지뷰 많은 순' }]
+        ? [{ id: 'accounts' as const, label: '계정별', count: Array.isArray(cur.accounts) ? cur.accounts.length : undefined, sort: sortLabelOf(ACCOUNT_SORT, accountSort) }]
         : []),
-      { id: 'views', label: '화면별', count: cur.views.length, sort: '페이지뷰 많은 순' },
-      { id: 'categories', label: '카테고리별', count: cur.categoryGroups.length, sort: '많이 고른 순' },
-      { id: 'daily', label: monthly ? '월별' : '일별', sort: '최근부터' },
+      ...(Array.isArray(cur.accounts) ? [{ id: 'teams' as const, label: '부서별', count: teams.length, sort: sortLabelOf(TEAM_SORT, teamSort) }] : []),
+      { id: 'views', label: '화면별', count: cur.views.length, sort: sortLabelOf(VIEW_SORT, viewSort) },
+      ...(cur.searches ? [{ id: 'searches' as const, label: '검색어별', count: cur.searches.length, sort: sortLabelOf(SEARCH_SORT, searchSort) }] : []),
+      { id: 'categories', label: '카테고리별', count: cur.categoryGroups.length, sort: sortLabelOf(CATEGORY_SORT, categorySort) },
+      { id: 'daily', label: monthly ? '월별' : '일별', sort: sortLabelOf(DAILY_SORT, dailySort) },
     ];
     const activeTab: UsageTab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
     const tabInfo = tabs.find((t) => t.id === activeTab)!;
@@ -247,31 +335,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
             detail={<KpiDetailItems items={[['총 체류', durationText(seconds)]]} />}
           />
         </KpiSection>
-
-        <ChartTableToggle value={trendMode} onChange={setTrendMode} />
-        {trendMode === 'chart' ? (
-        <MultiChart
-          id="chUsage"
-          title={`${monthly ? '월별' : '일별'} 방문 · 페이지뷰`}
-          labels={trendLabels}
-          series={trendSeries}
-          unit="회"
-          partialLast={isOpenPeriod(buckets.at(-1)?.date)}
-          emptyMessage="이 기간에 기록된 방문이 없습니다."
-        />
-        ) : (
-          // 방문과 페이지뷰는 더해도 뜻이 없어 열 합계 줄은 뺀다 (줄 끝 합계는 각자의 기간 합)
-          <TrendTable
-            id="tbUsage"
-            title={`${monthly ? '월별' : '일별'} 방문 · 페이지뷰`}
-            subtitle="(단위: 회)"
-            nameLabel="구분"
-            totalRow={false}
-            labels={trendLabels}
-            series={trendSeries}
-            emptyMessage="이 기간에 기록된 방문이 없습니다."
-          />
-        )}
+        {tools}
+        {onlineCard}
 
         <Card name="usage-detail" id="usage-detail" tableWrap title="상세 이용" subtitle={`(${label} · ${tabInfo.sort})`}>
           <TabBar>
@@ -293,22 +358,43 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   <thead>
                     <tr>
                       <Th>화면</Th>
-                      <Th className="its-num" tip="방문|그 화면을 연 기기 수를 날마다 더한 값 (같은 기기는 하루 1회)">방문</Th>
-                      <Th className="its-num">페이지뷰</Th>
-                      <Th className="its-num">총 체류시간</Th>
-                      <Th className="its-num" tip="평균 체류|총 체류시간 ÷ 페이지뷰">평균 체류</Th>
+                      <SortableTh {...sortThProps(viewSort)} sortKey="visits" className="its-num" tip="방문|그 화면을 연 기기 수를 날마다 더한 값 (같은 기기는 하루 1회)">방문</SortableTh>
+                      <SortableTh {...sortThProps(viewSort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
+                      <SortableTh {...sortThProps(viewSort)} sortKey="seconds" className="its-num">총 체류시간</SortableTh>
+                      <SortableTh {...sortThProps(viewSort)} sortKey="avg" className="its-num" tip="평균 체류|총 체류시간 ÷ 페이지뷰">평균 체류</SortableTh>
                     </tr>
                   </thead>
                   <tbody>
-                    {cur.views.map((v) => (
-                      <tr key={v.view}>
-                        <td>{viewTitle(v.view)}</td>
-                        <NumTd value={v.visits} unit="회" />
-                        <NumTd value={v.pageviews} unit="회" />
-                        <NumTd>{durationText(v.seconds)}</NumTd>
-                        <NumTd>{v.pageviews ? durationText(v.seconds / v.pageviews) : '–'}</NumTd>
-                      </tr>
-                    ))}
+                    {sortedViews.map((v) => {
+                      const users = viewUsers.get(v.view) ?? [];
+                      const isOpen = openViews.has(v.view);
+                      return (
+                        <React.Fragment key={v.view}>
+                          <TreeParentRow
+                            label={viewTitle(v.view)}
+                            childCount={users.length}
+                            countUnit="명"
+                            open={isOpen}
+                            onToggle={() => setOpenViews((prev) => toggledSet(prev, v.view))}
+                          >
+                            <NumTd value={v.visits} unit="회" />
+                            <NumTd value={v.pageviews} unit="회" />
+                            <NumTd>{durationText(v.seconds)}</NumTd>
+                            <NumTd>{v.pageviews ? durationText(v.seconds / v.pageviews) : '–'}</NumTd>
+                          </TreeParentRow>
+                          {/* 펼친 줄은 그 계정의 이 화면 이용 — 방문은 기기 기준이라 계정 줄에는 없다 */}
+                          {isOpen &&
+                            users.map((u) => (
+                              <TreeChildRow key={u.a.userId} label={u.info.position ? `${u.info.name} ${u.info.position}` : u.info.name}>
+                                <NumTd value={null} />
+                                <NumTd value={u.pageviews} unit="회" />
+                                <NumTd>{durationText(u.seconds)}</NumTd>
+                                <NumTd>{u.pageviews ? durationText(u.seconds / u.pageviews) : '–'}</NumTd>
+                              </TreeChildRow>
+                            ))}
+                        </React.Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
               ) : (
@@ -341,17 +427,16 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <Th tip="아이디|그룹웨어 로그인은 그룹웨어 아이디, 관리자 로그인은 이메일">아이디</Th>
                       <Th>회사</Th>
                       <Th>부서</Th>
-                      <Th tip={`등급|지금 계정 관리에 정해진 등급 — ${ROLE_TIP}`}>등급</Th>
-                      <Th className="its-num" tip="이용한 날|그 계정으로 로그인해 화면을 연 날 수 (펼친 줄은 그 화면을 연 날 수)">이용한 날</Th>
-                      <Th className="its-num">페이지뷰</Th>
-                      <Th className="its-num">총 체류시간</Th>
-                      <Th className="its-num" tip="마지막 접속|그 계정의 마지막 기록 시각 (한국 시간)">마지막 접속</Th>
+                      <SortableTh {...sortThProps(accountSort)} sortKey="role" tip={`등급|지금 계정 관리에 정해진 등급 — ${ROLE_TIP}`}>등급</SortableTh>
+                      <SortableTh {...sortThProps(accountSort)} sortKey="days" className="its-num" tip="이용한 날|그 계정으로 로그인해 화면을 연 날 수 (펼친 줄은 그 화면을 연 날 수)">이용한 날</SortableTh>
+                      <SortableTh {...sortThProps(accountSort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
+                      <SortableTh {...sortThProps(accountSort)} sortKey="seconds" className="its-num">총 체류시간</SortableTh>
+                      <SortableTh {...sortThProps(accountSort)} sortKey="lastAt" className="its-num" tip="마지막 접속|그 계정의 마지막 기록 시각 (한국 시간)">마지막 접속</SortableTh>
                     </tr>
                   </thead>
                   <tbody>
-                    {cur.accounts.map((a) => {
+                    {sortedAccounts.map(({ a, info }) => {
                       const isOpen = openAccounts.has(a.userId);
-                      const info = accountInfo(a);
                       return (
                         <React.Fragment key={a.userId}>
                           <TreeParentRow
@@ -393,6 +478,100 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
               )}
             </>
           )}
+          {activeTab === 'teams' && (
+            <>
+              {teams.length ? (
+                <table className="its-table-hover usage-table">
+                  <colgroup>
+                    <col />
+                    <col className="col-us-count" />
+                    <col className="col-us-count" />
+                    <col className="col-us-duration" />
+                    <col className="col-us-date" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <Th tip="부서|그룹웨어 직원 명단의 지금 부서 — 회사가 달라도 부서 이름이 같으면 한 줄로 묶는다 (흐린 글자는 회사)">부서</Th>
+                      <SortableTh {...sortThProps(teamSort)} sortKey="users" className="its-num" tip="이용자|이 기간에 로그인해서 화면을 연 계정 수">이용자</SortableTh>
+                      <SortableTh {...sortThProps(teamSort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
+                      <SortableTh {...sortThProps(teamSort)} sortKey="seconds" className="its-num">총 체류시간</SortableTh>
+                      <SortableTh {...sortThProps(teamSort)} sortKey="lastAt" className="its-num" tip="마지막 접속|부서 안에서 가장 최근 기록 시각 (한국 시간)">마지막 접속</SortableTh>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sortedTeams.map((g) => {
+                      const isOpen = openTeams.has(g.key);
+                      return (
+                        <React.Fragment key={g.key}>
+                          <TreeParentRow
+                            label={g.team || '부서 없음'}
+                            sub={g.companies.join(' · ') || undefined}
+                            childCount={g.members.length}
+                            showCount={false}
+                            open={isOpen}
+                            onToggle={() => setOpenTeams((prev) => toggledSet(prev, g.key))}
+                          >
+                            <NumTd value={g.members.length} unit="명" />
+                            <NumTd value={g.pageviews} unit="회" bold />
+                            <NumTd>{durationText(g.seconds)}</NumTd>
+                            <NumTd>{lastAtText(g.lastAt)}</NumTd>
+                          </TreeParentRow>
+                          {isOpen &&
+                            g.members.map(({ a, info }) => (
+                              <TreeChildRow key={a.userId} label={[info.name, info.position, g.companies.length > 1 && info.company && `(${info.company})`].filter(Boolean).join(' ')}>
+                                <NumTd value={null} />
+                                <NumTd value={a.pageviews} unit="회" />
+                                <NumTd>{durationText(a.seconds)}</NumTd>
+                                <NumTd>{lastAtText(a.lastAt)}</NumTd>
+                              </TreeChildRow>
+                            ))}
+                        </React.Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              ) : (
+                <EmptyState message="이 기간에 로그인해서 이용한 기록이 없습니다." />
+              )}
+            </>
+          )}
+          {activeTab === 'searches' && cur.searches && (
+            <>
+              {cur.searches.length ? (
+                <table className="its-table-hover usage-table">
+                  <colgroup>
+                    <col />
+                    <col className="col-us-count" />
+                    <col className="col-us-count" />
+                    <col className="col-us-date" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <Th tip="검색어|헤더 검색창이나 이름을 눌러 연 검색 결과의 검색어 — 화면에 있는 이름(키워드·광고그룹·캠페인·소재·제품·카테고리)과 맞지 않는 검색어(고객사 이름 등)는 모두 '기타'">검색어</Th>
+                      <SortableTh {...sortThProps(searchSort)} sortKey="searches" className="its-num" tip="검색|그 검색어로 검색 결과를 연 횟수">검색</SortableTh>
+                      <SortableTh {...sortThProps(searchSort)} sortKey="devices" className="its-num" tip="검색한 기기|그 검색어를 찾은 기기 수 (기간 안에서 같은 기기는 1대)">검색한 기기</SortableTh>
+                      <SortableTh {...sortThProps(searchSort)} sortKey="lastAt" className="its-num" tip="마지막 검색|가장 최근에 그 검색어로 검색한 시각 (한국 시간)">마지막 검색</SortableTh>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sortedSearches.map((s) => (
+                      <tr key={s.term}>
+                        <td title={s.term}>{s.term === USAGE_SEARCH_OTHER ? <Muted>{s.term}</Muted> : s.term}</td>
+                        <NumTd value={s.searches} unit="회" />
+                        <NumTd value={s.devices} unit="대" />
+                        <NumTd>{lastAtText(s.lastAt)}</NumTd>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <EmptyState
+                  message="이 기간에 기록된 검색어가 없습니다."
+                  description={cur.searchSince ? `검색어 기록은 ${cur.searchSince.replace(/-/g, '.')}부터 쌓였습니다.` : '검색어 기록은 배포 후부터 쌓입니다.'}
+                />
+              )}
+            </>
+          )}
           {activeTab === 'categories' && (
             <>
               {cur.categories === null ? (
@@ -411,23 +590,27 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   <thead>
                     <tr>
                       <Th>카테고리</Th>
-                      <Th className="its-num" tip="방문|그 카테고리를 고른 기기 수를 날마다 더한 값 (같은 기기는 하루 1회)">방문</Th>
-                      <Th className="its-num" tip="선택|카테고리 필터(카테고리 효율·키워드·견적 목록)로 고르거나, 표에서 카테고리 줄을 펼치거나, 카테고리로 검색한 횟수">선택</Th>
-                      <Th className="its-num" tip="필터 체류|카테고리 필터를 그 카테고리로 둔 채 실제로 본 시간 (줄 펼침·카테고리 검색은 시간을 세지 않음)">필터 체류</Th>
-                      <Th className="its-num" tip="선택당 체류|필터 체류 ÷ 선택">선택당 체류</Th>
+                      <SortableTh {...sortThProps(categorySort)} sortKey="visits" className="its-num" tip="방문|그 카테고리를 고른 기기 수를 날마다 더한 값 (같은 기기는 하루 1회)">방문</SortableTh>
+                      <SortableTh {...sortThProps(categorySort)} sortKey="picks" className="its-num" tip="선택|카테고리 필터(카테고리 효율·키워드·견적 목록)로 고르거나, 표에서 카테고리 줄을 펼치거나, 카테고리로 검색한 횟수">선택</SortableTh>
+                      <SortableTh {...sortThProps(categorySort)} sortKey="seconds" className="its-num" tip="필터 체류|카테고리 필터를 그 카테고리로 둔 채 실제로 본 시간 (줄 펼침·카테고리 검색은 시간을 세지 않음)">필터 체류</SortableTh>
+                      <SortableTh {...sortThProps(categorySort)} sortKey="perPick" className="its-num" tip="선택당 체류|필터 체류 ÷ 선택">선택당 체류</SortableTh>
                     </tr>
                   </thead>
                   <tbody>
-                    {cur.categoryGroups.map((g) => {
+                    {sortedCategories.map((g) => {
                       const children = cur.categories!.filter((c) => c.category === g.category || c.category.startsWith(`${g.category} > `));
-                      const hasChildren = children.some((c) => c.category !== g.category);
+                      const hasSubCats = children.some((c) => c.category !== g.category);
+                      // 펼치면 2차 카테고리 다음에 그 카테고리를 고른 부서 — 부서를 남기기 전 기록은 '부서 기록 전' 한 줄 (이름 있는 부서가 있을 때만)
+                      const teamRows = (cur.categoryTeams || []).filter((t) => t.category === g.category).sort((x, y) => (x.team ? 0 : 1) - (y.team ? 0 : 1) || y.picks - x.picks);
+                      const hasTeams = teamRows.some((t) => t.team);
+                      const hasChildren = hasSubCats || hasTeams;
                       const isOpen = openCats.has(g.category);
                       return (
                         <React.Fragment key={g.category}>
                           <TreeParentRow
                             label={g.category}
                             sub={g.views.map(viewTitle).join(' · ')}
-                            childCount={hasChildren ? children.length : 0}
+                            childCount={hasChildren ? (hasSubCats ? children.length : 0) + (hasTeams ? teamRows.length : 0) : 0}
                             open={isOpen}
                             onToggle={() => setOpenCats((prev) => toggledSet(prev, g.category))}
                           >
@@ -436,7 +619,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                             <NumTd>{durationText(g.seconds)}</NumTd>
                             <NumTd>{g.picks && g.seconds ? durationText(g.seconds / g.picks) : '–'}</NumTd>
                           </TreeParentRow>
-                          {hasChildren &&
+                          {hasSubCats &&
                             isOpen &&
                             children.map((c) => (
                               <TreeChildRow key={c.category} label={c.category === g.category ? '1차 전체' : childLabelOf(c.category, g.category)}>
@@ -444,6 +627,28 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                                 <NumTd value={c.picks} unit="회" />
                                 <NumTd>{durationText(c.seconds)}</NumTd>
                                 <NumTd>{c.picks && c.seconds ? durationText(c.seconds / c.picks) : '–'}</NumTd>
+                              </TreeChildRow>
+                            ))}
+                          {hasTeams &&
+                            isOpen &&
+                            teamRows.map((t) => (
+                              <TreeChildRow
+                                key={`team:${t.company}·${t.team}`}
+                                label={
+                                  t.team ? (
+                                    <>
+                                      <Muted small>부서</Muted> {t.team}
+                                      {t.company && <Muted small> {t.company}</Muted>}
+                                    </>
+                                  ) : (
+                                    <Muted>부서 기록 전</Muted>
+                                  )
+                                }
+                              >
+                                <NumTd value={t.visits} unit="회" />
+                                <NumTd value={t.picks} unit="회" />
+                                <NumTd>{durationText(t.seconds)}</NumTd>
+                                <NumTd>{t.picks && t.seconds ? durationText(t.seconds / t.picks) : '–'}</NumTd>
                               </TreeChildRow>
                             ))}
                         </React.Fragment>
@@ -471,18 +676,18 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                 </colgroup>
                 <thead>
                   <tr>
-                    <Th>{monthly ? '월' : '날짜'}</Th>
-                    <Th className="its-num" tip="방문|그날 접속한 기기 수 (같은 기기는 하루 1회, 월은 날마다 더한 값)">방문</Th>
-                    <Th className="its-num">페이지뷰</Th>
-                    <Th className="its-num">체류시간</Th>
-                    <Th className="its-num" tip="방문당 체류|체류시간 ÷ 방문">방문당 체류</Th>
+                    <SortableTh {...sortThProps(dailySort)} sortKey="date">{monthly ? '월' : '날짜'}</SortableTh>
+                    <SortableTh {...sortThProps(dailySort)} sortKey="visits" className="its-num" tip="방문|그날 접속한 기기 수 (같은 기기는 하루 1회, 월은 날마다 더한 값)">방문</SortableTh>
+                    <SortableTh {...sortThProps(dailySort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
+                    <SortableTh {...sortThProps(dailySort)} sortKey="seconds" className="its-num">체류시간</SortableTh>
+                    <SortableTh {...sortThProps(dailySort)} sortKey="perVisit" className="its-num" tip="방문당 체류|체류시간 ÷ 방문">방문당 체류</SortableTh>
                   </tr>
                 </thead>
                 <tbody>
                   {buckets.length === 0 && (
                     <EmptyRow colSpan={5} message="이 기간에 기록된 방문이 없습니다." />
                   )}
-                  {[...buckets].reverse().map((d) => (
+                  {sortedBuckets.map((d) => (
                     <tr key={d.date}>
                       <td>{monthly ? monthText(d.date) : dayWithWeekday(d.date)}</td>
                       <NumTd value={d.visits || null} unit="회" />
@@ -500,24 +705,10 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
     );
   }
 
-  const since = loaded && 'cur' in loaded ? loaded.cur.since : null;
 
   return (
     <View name="usage" title={TITLE}>
       <ViewHeader title={TITLE} description="직원들이 광고 인사이트를 얼마나 자주, 얼마나 오래 보는지 보여 줍니다." status="live" />
-      <ViewNote>
-        ※ 방문은 기기당 하루 1회 · 체류시간은 5분 무조작 제외{since && ` · ${since.replace(/-/g, '.')}부터 수집`}
-        {!USAGE_TRACKING_ON && ' · 개발 환경은 기록 안 함'}
-      </ViewNote>
-      <UsageOnlineCard accountInfo={accountInfo} />
-      <div className="usage-tools">
-        <SegmentedControl<number>
-          id="seg-usage-recent"
-          options={recentOptions}
-          value={recentOn ?? 0}
-          onChange={(n) => onSelectDayRange({ from: addDays(today, -(n - 1)), to: today })}
-        />
-      </div>
       {body}
     </View>
   );
