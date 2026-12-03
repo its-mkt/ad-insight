@@ -954,13 +954,23 @@ function namesOf_(site) {
 function decodeName_(s) {
   return s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim();
 }
-/** 쇼핑몰 페이지 HTML → 이름. 상품은 twitter:title·og:title, 카테고리·게시판은 페이지 제목 h2. 사이트 공통 제목이면 빈 이름 */
+// 페이지 제목이 아닌 h2 — 쇼핑몰 공통 창(장바구니·찜)과 화면 읽기용 숨은 제목. 이 이름으로 저장된 값은 모르는 이름으로 보고 다시 읽는다 (2026-12-03)
+const NAME_NOT_TITLE_ = /^(장바구니 담기|찜 리스트 담기|상품 목록|상품 리스트)$/;
+/** 쇼핑몰 페이지 HTML → 이름. 상품은 twitter:title·og:title, 카테고리·게시판은 페이지 제목 h1(아이티켓 main_title·온코어 oc-pg-t) → 공통 창이 아닌 h2 → title. 사이트 공통 제목이면 빈 이름 */
 function nameOf_(kind, html) {
   let m;
   if (kind === 'goods') m = html.match(/name=["']twitter:title["'][^>]*content=["']([^"']+)/i) || html.match(/property=["']og:title["'][^>]*content=["']([^"']+)/i);
-  else m = html.match(/<h2[^>]*>\s*([^<]{1,60}?)\s*<\/h2>/i) || html.match(/<title>([^<]+)<\/title>/i);
+  else {
+    m = html.match(/<h1[^>]*>\s*([^<]{1,60}?)\s*<\/h1>/i);
+    if (!m) {
+      const re = /<h2[^>]*>\s*([^<]{1,60}?)\s*<\/h2>/gi;
+      let h;
+      while ((h = re.exec(html)) && NAME_NOT_TITLE_.test(decodeName_(h[1]))) { /* 공통 창 제목은 건너뛴다 */ }
+      m = h || html.match(/<title>([^<]+)<\/title>/i);
+    }
+  }
   const n = m ? decodeName_(m[1]) : '';
-  return /^(아이티켓|온코어) - /.test(n) ? '' : n;
+  return /^(아이티켓|온코어) - /.test(n) || NAME_NOT_TITLE_.test(n) ? '' : n;
 }
 
 /** 3시간마다: 두 사이트 수집본의 순위에 나온 번호 중 이름을 모르는 것을 쇼핑몰에서 읽어 저장한다 */
@@ -976,7 +986,8 @@ function updateNames() {
       Object.keys(NAME_PATH_).forEach((k) => {
         ((store.months[m] || {})[k] || []).slice(0, NAMES.SHOW[k]).forEach((r) => {
           const id = r && r.id != null ? String(r.id) : '';
-          if (!id || names[k][id] !== undefined || seen[k + ':' + id]) return;
+          if (!id || seen[k + ':' + id]) return;
+          if (names[k][id] !== undefined && !NAME_NOT_TITLE_.test(names[k][id])) return;  // 잘못 읽어 둔 공통 창 제목은 다시 읽는다
           seen[k + ':' + id] = true;
           todo.push([k, id]);
         });
