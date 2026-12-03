@@ -1126,6 +1126,16 @@ tr.kw-more-row td {
     tr.is-blocked td:not(:last-child) {
       color: var(--sub);
     }
+    // 내 줄 — 강조색 옅은 바탕 + 왼쪽 강조 막대 (마우스를 올리면 조금 진하게)
+    tr.is-mine td {
+      background: var(--accbg);
+      &:first-child {
+        box-shadow: inset 3px 0 0 var(--acc);
+      }
+    }
+    tr.is-mine:hover td {
+      background: color-mix(in srgb, var(--acc) 14%, var(--card));
+    }
   }
 
   // 승인·거절·해제·삭제는 설정 버튼 메뉴(ActionMenu)로 — 다른 칸처럼 왼쪽에 맞춘다

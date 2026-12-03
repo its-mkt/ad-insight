@@ -42,7 +42,7 @@ interface RoleChange {
  * 그룹웨어 직원 — 계정 관리 화면 맨 위 (cafe24 빌드 전용, 2026-12-02 사용자 결정).
  * 명단은 그룹웨어 DB 의 재직 직원이고, 등급(일반·전체·관리·차단)을 고르면 확인 창에서 한 번 더 확인한 뒤 웹앱이 바꾼다.
  * 바꿀 수 있는 등급은 gwRoleTargets (소유 모두 · 관리는 관리 아닌 직원을 일반·전체·차단 사이로 · 전체는 일반→전체·차단, 차단→일반).
- * 웹앱도 같은 규칙으로 막는다. 내 줄은 바꾸지 못한다
+ * 웹앱도 같은 규칙으로 막는다. 내 줄은 바꾸지 못하고, 강조색 바탕으로 구분한다 (2026-12-03)
  */
 export const GwMembers: React.FC = () => {
   const { rows, error, busy, refreshing, checkedAt } = useGwMembers();
@@ -144,7 +144,7 @@ export const GwMembers: React.FC = () => {
               const canEdit = !mine && targets.length > 0;
               const options = ALL_OPTIONS.filter((o) => o.value === r.role || targets.includes(o.value));
               return (
-                <tr key={r.id} className={r.role === 'blocked' ? 'is-blocked' : undefined}>
+                <tr key={r.id} className={[r.role === 'blocked' && 'is-blocked', mine && 'is-mine'].filter(Boolean).join(' ') || undefined}>
                   <td title={[r.name, r.position].filter(Boolean).join(' ') || undefined}>
                     <IconLabel icon={<Avatar name={r.name || r.id} />} title={r.name || r.id} sub={r.position || undefined} />
                   </td>
