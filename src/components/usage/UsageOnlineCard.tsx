@@ -3,11 +3,24 @@ import { Card } from '../common/Card';
 import { SkelTable } from '../common/SkeletonView';
 import { EmptyRow, NumTd } from '../common/TableRows';
 import { Th } from '../common/Th';
+import { SortableTh } from '../common/SortableTh';
+import { useSort } from '../../hooks/useSort';
+import { roleLabelRank } from '../../lib/permissions';
+import { sortLabelOf, sortRows, sortThProps } from '../../utils/sortRows';
 import { loadUsageOnline, USAGE_ONLINE_MINUTES, type UsageByAccount, type UsageOnline } from '../../lib/usage';
 import { agoText, clockText, durationText } from '../../utils/usageFormat';
 
 /** 목록을 다시 받는 간격 — 화면은 보는 동안 1분마다 기록을 보낸다 */
 const REFRESH_MS = 60 * 1000;
+
+/** 머리글로 고르는 정렬 — [내림차순, 오름차순] 설명. 처음은 아래 계정별 표와 같은 등급 순 */
+const ONLINE_SORT = {
+  role: ['등급 높은 순', '등급 낮은 순'],
+  firstAt: ['늦게 들어온 순', '먼저 들어온 순'],
+  pageviews: ['페이지뷰 많은 순', '페이지뷰 적은 순'],
+  seconds: ['이용 시간 긴 순', '이용 시간 짧은 순'],
+  lastAt: ['최근 활동 순', '오래된 활동 순'],
+} as const;
 
 interface UsageOnlineCardProps {
   /** 계정별 표와 같은 계정 정보 채우기 — 기록에 없는 회사·부서·직급을 지금 직원 명단으로 채운다 */
@@ -22,6 +35,7 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
   // undefined: 받는 중 · null: 받지 못함
   const [rows, setRows] = useState<UsageOnline[] | null | undefined>(undefined);
   const [now, setNow] = useState(() => Date.now());
+  const sort = useSort<keyof typeof ONLINE_SORT>('role');
 
   useEffect(() => {
     let alive = true;
@@ -46,6 +60,10 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
     };
   }, []);
 
+  // 계정별 표와 같은 계정 정보 (회사·부서·직급·등급은 지금 직원 명단 값)
+  const infoOf = (r: UsageOnline) =>
+    accountInfo({ userId: `gw:${r.id}`, email: '', name: r.name, company: r.company, team: r.team, position: r.position, days: 0, pageviews: 0, seconds: 0, lastAt: r.lastAt, views: [] });
+
   if (rows === null) return null;
 
   return (
@@ -53,7 +71,7 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
       name="usage-online"
       tableWrap
       title={rows ? `지금 보는 중 ${rows.length}명` : '지금 보는 중'}
-      subtitle={`(최근 ${USAGE_ONLINE_MINUTES}분 안에 활동 · 1분마다 갱신 · 그룹웨어 로그인 직원)`}
+      subtitle={`(최근 ${USAGE_ONLINE_MINUTES}분 안에 활동 · 1분마다 갱신 · ${sortLabelOf(ONLINE_SORT, sort)})`}
     >
       {rows === undefined ? (
         <SkelTable rows={2} />
@@ -77,31 +95,24 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
               <Th tip="아이디|그룹웨어 아이디">아이디</Th>
               <Th>회사</Th>
               <Th>부서</Th>
-              <Th>등급</Th>
-              <Th className="its-num" tip="첫 접속|오늘(한국 시간) 처음 화면을 연 시각">첫 접속</Th>
-              <Th className="its-num" tip="페이지뷰|오늘 화면을 연 횟수">페이지뷰</Th>
-              <Th className="its-num" tip="오늘 이용 시간|오늘(한국 시간) 화면을 본 시간의 합 — 5분 동안 조작이 없던 시간은 뺀다">오늘 이용 시간</Th>
-              <Th className="its-num" tip="마지막 활동|마지막으로 기록이 온 시각 — 보는 동안 1분마다 오고, 5분 동안 조작이 없으면 멈춘다">
-                마지막 활동
-              </Th>
+              <SortableTh {...sortThProps(sort)} sortKey="role">등급</SortableTh>
+              <SortableTh {...sortThProps(sort)} sortKey="firstAt" className="its-num" tip="첫 접속|오늘(한국 시간) 처음 화면을 연 시각">첫 접속</SortableTh>
+              <SortableTh {...sortThProps(sort)} sortKey="pageviews" className="its-num" tip="페이지뷰|오늘 화면을 연 횟수">페이지뷰</SortableTh>
+              <SortableTh {...sortThProps(sort)} sortKey="seconds" className="its-num" tip="오늘 이용 시간|오늘(한국 시간) 화면을 본 시간의 합 — 5분 동안 조작이 없던 시간은 뺀다">오늘 이용 시간</SortableTh>
+              <SortableTh {...sortThProps(sort)} sortKey="lastAt" className="its-num" tip="마지막 활동|마지막으로 기록이 온 시각 — 보는 동안 1분마다 오고, 5분 동안 조작이 없으면 멈춘다">마지막 활동</SortableTh>
             </tr>
           </thead>
           <tbody>
             {rows.length ? (
-              rows.map((r) => {
-                const info = accountInfo({
-                  userId: `gw:${r.id}`,
-                  email: '',
-                  name: r.name,
-                  company: r.company,
-                  team: r.team,
-                  position: r.position,
-                  days: 0,
-                  pageviews: 0,
-                  seconds: 0,
-                  lastAt: r.lastAt,
-                  views: [],
-                });
+              sortRows(
+                rows.map((r) => ({ r, info: infoOf(r) })),
+                ({ r, info }) => {
+                  const k = sort.sortKey;
+                  return k === 'role' ? roleLabelRank(info.role) : k === 'pageviews' ? r.todayPageviews : k === 'seconds' ? r.todaySeconds : r[k];
+                },
+                sort.sortOrder,
+                (x, y) => y.r.todayPageviews - x.r.todayPageviews || y.r.todaySeconds - x.r.todaySeconds
+              ).map(({ r, info }) => {
                 return (
                   <tr key={r.id}>
                     {/* 펼칠 내용이 없어 화살표 자리를 두지 않는다 — 빈 자리가 이름 앞 공백으로 보였다 (2026-12-03 사용자 요청) */}
