@@ -4,7 +4,8 @@ import type { ViewTab } from '../types/analytics';
 export const VIEW_TITLES: Record<ViewTab, string> = {
   // 메뉴 '유입 · 전환' 안에서 어디로 들어와 전환했는지 보는 탭 (2026-12-03 사용자 요청 — '전환 분석' → '유입 경로', 안의 표 카드 제목은 '전환 분석' 그대로)
   conversion: '유입 경로',
-  content: '페이지 · 상품',
+  // 방문자가 본 페이지(상품·카테고리·게시판 포함) 순위와 URL 분석 (2026-12-03 사용자 지정 — '페이지 · 상품' → '방문 페이지')
+  content: '방문 페이지',
   // 탭 위 접힌 줄을 탭으로 옮김 (2026-12-03) — 탭 이름 옆에 지금 접속 수
   live: '실시간 접속',
 };
