@@ -2,7 +2,8 @@ import type { ViewTab } from '../types/analytics';
 
 /** 화면 이름 — 사이드바 메뉴 · 헤더 경로 · 화면 머리말이 같은 이름을 쓴다 (ad-insight VIEW_TITLES 와 같은 방식) */
 export const VIEW_TITLES: Record<ViewTab, string> = {
-  conversion: '전환 분석',
+  // 메뉴 '유입 · 전환' 안에서 어디로 들어와 전환했는지 보는 탭 (2026-12-03 사용자 요청 — '전환 분석' → '유입 경로', 안의 표 카드 제목은 '전환 분석' 그대로)
+  conversion: '유입 경로',
   content: '페이지 · 상품',
   // 탭 위 접힌 줄을 탭으로 옮김 (2026-12-03) — 탭 이름 옆에 지금 접속 수
   live: '실시간 접속',
