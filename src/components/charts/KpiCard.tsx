@@ -8,8 +8,8 @@ import { fmt, fmtWon, pct } from '../../utils/format';
 // 지표 카드 묶음·보조 값·보조 줄·빈 카드는 its-ui 것을 그대로 쓴다 (클래스 .its-kpi-section · .its-kpi-card)
 export { KpiSubValue, KpiDetailItems, KpiPlaceholder, KpiSection } from '@its-mkt/its-ui';
 
-interface KpiCardProps extends Omit<ItsKpiCardProps, 'href' | 'onClick' | 'tip'> {
-  /** 누르면 이동할 화면 — 카드 전체가 그 화면으로 가는 링크가 된다 (기간 선택은 화면 간에 공유된다) */
+interface KpiCardProps extends ItsKpiCardProps {
+  /** 누르면 이동할 화면 — 카드 전체가 그 화면으로 가는 링크가 된다 (기간 선택은 화면 간에 공유된다). 주면 href·onClick·tip 은 이 값으로 정한다 */
   to?: ViewId;
 }
 

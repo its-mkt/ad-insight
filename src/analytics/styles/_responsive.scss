@@ -1,12 +1,6 @@
 @use 'variables' as *;
 @use '../../styles/mixins';
 
-@include mixins.down(xl) {
-  .kpis {
-    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  }
-}
-
 @include mixins.down(lg) {
 
   .grid {
@@ -28,33 +22,6 @@
     font-size: 0.875rem;
     padding: 0.5rem 0.75rem;
     margin-bottom: 0.75rem;
-  }
-
-  .kpis {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
-  }
-
-  .kpi {
-    padding: 0.75rem;
-    min-width: 0;
-
-    .label {
-      font-size: 0.875rem;
-    }
-
-    .value {
-      font-size: 1.25rem;
-      margin: 0.25rem 0 0.25rem;
-    }
-  }
-
-  .delta {
-    display: flex;
-    width: fit-content;
-    margin: 0;
-    font-size: 0.75rem;
   }
 
   .its-card {
@@ -172,9 +139,6 @@
 }
 
 @include mixins.down(sm) {
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 
   .live {
     grid-template-columns: minmax(0, 1fr);
