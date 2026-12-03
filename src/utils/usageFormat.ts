@@ -36,11 +36,12 @@ const kstParts = (iso: string) => {
   };
 };
 
-/** ISO 시각 → 오늘이면 "오늘 14:32", 어제 이전은 "11.19 14:32" (한국 시간 날짜 기준, 2026-12-03 사용자 요청) */
+/** ISO 시각 → "오늘 14:32" · "어제 14:32", 그 이전은 "11.19 14:32" (한국 시간 날짜 기준, 2026-12-03 사용자 요청) */
 export const lastAtText = (iso: string, now: number = Date.now()) => {
   const t = kstParts(iso);
   if (!t) return '–';
-  return `${t.ymd === kstYmd(now) ? '오늘' : t.day} ${t.clock}`;
+  const label = t.ymd === kstYmd(now) ? '오늘' : t.ymd === kstYmd(now - 24 * 3600 * 1000) ? '어제' : t.day;
+  return `${label} ${t.clock}`;
 };
 
 /** ISO 시각 → "09:12" (한국 시간, 오늘 시각처럼 날짜가 뻔할 때) */
