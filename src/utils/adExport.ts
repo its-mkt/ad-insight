@@ -1,8 +1,8 @@
-import type { CategoryMap, DashboardData, QuoteRawRow, SiteId, SpendRow } from '../types/dashboard';
+import type { CategoryMap, DashboardData, QuoteRawRow, SiteId } from '../types/dashboard';
 import { quoteStatsOf } from './quoteStats';
 import { firstMonth, inMonths, periodStartsOf, uncollectedMedia, ymLabel } from './allPeriod';
 import { cpaInMonths } from './cpa';
-import { catSum, fmt, fmtWon, LEGACY_ONLY_CATS, prevM, quoteCountFor, sumBy, THIS_M } from './format';
+import { catSum, fmt, fmtWon, LEGACY_ONLY_CATS, prevM, quoteCountFor, rowsByPeriod, sumBy, THIS_M } from './format';
 import { MEDIA_KO } from './constants';
 import { originGroupCounts, sourceLabel } from './quoteOrigin';
 import { goodsInMonth, salesInMonths } from '../data/godomallOrders';
@@ -45,17 +45,21 @@ const GA_PAYLOAD_SHEETS: string[] = ['gaKpi', 'gaDaily', 'gaConv', 'gaPages', 'g
 export const adPeriodLabel = (key: string): string =>
   key === 'all' ? '전체 기간' : /^\d{4}$/.test(key) ? `${key}년 전체` : /^\d{4}-\d{2}$/.test(key) ? ymLabel(key) : key;
 
-const SITE_KO: Record<SiteId, string> = { itket: '아이티켓', oncore: '온코어' };
-const ORIGIN_KO: Record<string, string> = { itket: '아이티켓', oncore: '온코어' };
+const SITE_KO: Record<string, string> = { itket: '아이티켓', oncore: '온코어' };
 const MEDIA_ORDER = ['Naver', 'Google', 'Meta'];
 const mediaKo = (m: string) => MEDIA_KO[m] || m;
 const mediaRank = (m: string) => (MEDIA_ORDER.includes(m) ? MEDIA_ORDER.indexOf(m) : 9);
 
+type QuoteStats = ReturnType<typeof quoteStatsOf>;
+/** 견적 통계는 클릭 한 번에 한 번만 구해 시트·PDF 가 함께 쓴다 */
+const monthsWithData = (data: DashboardData, stats: QuoteStats): string[] =>
+  [...new Set([...data.spend.map((r) => r.month), ...stats.quotes.map((r) => r.month)])].filter((m) => m && m <= THIS_M).sort();
+
 /** 데이터가 있는 달 (광고비·견적, 이번 달까지) */
-export function adExportMonths(data: DashboardData): string[] {
-  const stats = quoteStatsOf(data);
-  return [...new Set([...data.spend.map((r) => r.month), ...stats.quotes.map((r) => r.month)])].filter((m) => m && m <= THIS_M).sort();
-}
+export const adExportMonths = (data: DashboardData): string[] => monthsWithData(data, quoteStatsOf(data));
+
+/** 진행 중인 달을 어디까지 셌는지 — 안내 시트·PDF 머리 공용 */
+const cutoffText = (cutoffDay?: string) => (cutoffDay ? `${+cutoffDay.slice(5, 7)}월 ${+cutoffDay.slice(8, 10)}일(어제)까지` : '오늘 수집분까지');
 
 const monthsOfPeriod = (all: string[], key: string): string[] =>
   key === 'all' ? all : /^\d{4}$/.test(key) ? all.filter((m) => m.startsWith(key)) : [key];
@@ -69,7 +73,7 @@ const ctrOf = (clk: number, imp: number) => (imp > 0 ? round((clk / imp) * 100, 
 const cpcOf = (cost: number, clk: number) => (clk > 0 ? round(cost / clk) : '');
 
 type Metric = { cost: number; imp: number; clk: number; conv: number };
-function groupSpend(rows: SpendRow[], keyOf: (r: SpendRow) => string[]): { key: string[]; m: Metric }[] {
+function groupSpend<R extends Partial<Metric>>(rows: R[], keyOf: (r: R) => string[]): { key: string[]; m: Metric }[] {
   const map = new Map<string, { key: string[]; m: Metric }>();
   rows.forEach((r) => {
     const key = keyOf(r);
@@ -96,9 +100,8 @@ export interface AdExportOptions {
 }
 
 /** 시트 내용만 만든다 (내려받기는 exportAdExcel) */
-export function buildAdSheets(data: DashboardData, { site, period, sheets, cutoffDay, categoryMap }: AdExportOptions): XlsxSheet[] {
-  const stats = quoteStatsOf(data);
-  const months = monthsOfPeriod(adExportMonths(data), period);
+export function buildAdSheets(data: DashboardData, { site, period, sheets, cutoffDay, categoryMap }: AdExportOptions, stats: QuoteStats = quoteStatsOf(data)): XlsxSheet[] {
+  const months = monthsOfPeriod(monthsWithData(data, stats), period);
   const inPeriod = inMonths(months);
   const spend = data.spend.filter(inPeriod);
   const starts = periodStartsOf(data);
@@ -111,7 +114,7 @@ export function buildAdSheets(data: DashboardData, { site, period, sheets, cutof
 
   // 안내 — 기간·기준을 첫 시트에 적는다 (숫자만 보고 기준을 오해하지 않게)
   const openNote = months.includes(THIS_M)
-    ? [[`진행 중인 달`, `${ymLabel(THIS_M)}은 ${cutoffDay ? `${+cutoffDay.slice(5, 7)}월 ${+cutoffDay.slice(8, 10)}일(어제)까지` : '오늘 수집분까지'} 반영 (마감 전 값)`]]
+    ? [[`진행 중인 달`, `${ymLabel(THIS_M)}은 ${cutoffText(cutoffDay)} 반영 (마감 전 값)`]]
     : [];
   out.push({
     name: '안내',
@@ -185,9 +188,11 @@ export function buildAdSheets(data: DashboardData, { site, period, sheets, cutof
   if (sheets.includes('catEff') && categoryMap) {
     // 카테고리 효율 화면과 같은 계산 — 달마다 배분한 광고비, 견적은 quoteCountFor(옛 분류는 광고비 비율로 나눔)
     const rows: XlsxSheet['rows'] = [['월', '카테고리', '광고비', '클릭', '전환', '견적', 'CPA']];
+    const spendOf = rowsByPeriod(data.spend);
+    const quotesOf = rowsByPeriod(stats.quotes);
     months.forEach((mo) => {
-      const sm = data.spend.filter((r) => r.month === mo);
-      const qm = stats.quotes.filter((r) => r.month === mo);
+      const sm = spendOf(mo);
+      const qm = quotesOf(mo);
       const cost = catSum(categoryMap, sm, (r) => r.cost);
       const clk = catSum(categoryMap, sm, (r) => r.clk);
       const conv = catSum(categoryMap, sm, (r) => r.conv);
@@ -221,7 +226,7 @@ export function buildAdSheets(data: DashboardData, { site, period, sheets, cutof
     const known = months.filter((m) => quotesFrom && m >= quotesFrom);
     out.push({
       name: '견적',
-      rows: [['월', '견적 합계', ...labels.map((k) => ORIGIN_KO[k] || k)], ...known.map((m) => rowOf(ymLabel(m), [m])), ...(known.length > 1 ? [rowOf('합계', known)] : [])],
+      rows: [['월', '견적 합계', ...labels.map((k) => SITE_KO[k] || k)], ...known.map((m) => rowOf(ymLabel(m), [m])), ...(known.length > 1 ? [rowOf('합계', known)] : [])],
     });
   }
 
@@ -256,23 +261,17 @@ async function buildDeviceSheets(months: string[], { site, sheets, cutoffDay }: 
   const out: XlsxSheet[] = [];
   if (sheets.includes('devicesAd')) {
     const set = new Set(months);
-    const map = new Map<string, Metric & { month: string; media: string; device: (typeof DEVICE_KEYS)[number] }>();
-    AD_DEVICE_ROWS.forEach((r) => {
-      if (!set.has(r.month) || (r.media === 'Google' && live(r.month))) return;
-      const k = `${r.month}|${r.media}|${r.device}`;
-      const cur = map.get(k) || { month: r.month, media: r.media, device: r.device, cost: 0, imp: 0, clk: 0, conv: 0 };
-      cur.cost += r.cost;
-      cur.imp += r.imp;
-      cur.clk += r.clk;
-      cur.conv += r.conv;
-      map.set(k, cur);
-    });
-    const list = [...map.values()].sort((a, b) => a.month.localeCompare(b.month) || mediaRank(a.media) - mediaRank(b.media) || DEVICE_KEYS.indexOf(a.device) - DEVICE_KEYS.indexOf(b.device));
+    type DeviceKey = (typeof DEVICE_KEYS)[number];
+    const rank = (d: string) => DEVICE_KEYS.indexOf(d as DeviceKey);
+    const list = groupSpend(
+      AD_DEVICE_ROWS.filter((r) => set.has(r.month) && !(r.media === 'Google' && live(r.month))),
+      (r) => [r.month, r.media, r.device],
+    ).sort((a, b) => a.key[0].localeCompare(b.key[0]) || mediaRank(a.key[1]) - mediaRank(b.key[1]) || rank(a.key[2]) - rank(b.key[2]));
     out.push({
       name: '기기별 광고',
       rows: [
         ['월', '매체', '기기', '광고비', '노출', '클릭', 'CTR (%)', 'CPC', '전환'],
-        ...list.map((m) => [ymLabel(m.month), mediaKo(m.media), DEVICE_LABELS[m.device], round(m.cost), m.imp, m.clk, ctrOf(m.clk, m.imp), cpcOf(m.cost, m.clk), round(m.conv, 2)]),
+        ...list.map(({ key: [mo, media, device], m }) => [ymLabel(mo), mediaKo(media), DEVICE_LABELS[device as DeviceKey], round(m.cost), m.imp, m.clk, ctrOf(m.clk, m.imp), cpcOf(m.cost, m.clk), round(m.conv, 2)]),
       ],
     });
   }
@@ -296,38 +295,37 @@ async function buildDeviceSheets(months: string[], { site, sheets, cutoffDay }: 
 }
 
 /** 화면별 통계 시트 — 수집기 웹앱에서 받는다 (화면별 통계 화면과 같은 값, 아이티켓 견적은 광고 인사이트 합산값) */
-async function buildGaPayloadSheets(data: DashboardData, { site, period, sheets, cutoffDay }: AdExportOptions): Promise<XlsxSheet[]> {
-  const [{ loadSitePayload }, { buildGaSheets }] = await Promise.all([import('../analytics/hooks/useDashboardData'), import('../analytics/utils/exportExcel')]);
+async function buildGaPayloadSheets(data: DashboardData, { site, period, sheets, cutoffDay }: AdExportOptions, stats: QuoteStats): Promise<XlsxSheet[]> {
+  const [{ loadSitePayload }, { buildGaSheets }, { siteQuotesOf }] = await Promise.all([
+    import('../analytics/hooks/useDashboardData'),
+    import('../analytics/utils/exportExcel'),
+    import('../analytics/utils/siteQuotes'),
+  ]);
   const res = await loadSitePayload(site);
   if (!res.data) throw new Error(`화면별 통계 데이터를 받지 못했습니다 (${res.error || 'unknown'})`);
   const months = monthsOfPeriod(Object.keys(res.data.months).filter((m) => m <= THIS_M).sort(), period);
-  let quotes: { monthly: Record<string, number>; daily: Record<string, number> } | null = null;
-  if (site === 'itket' && data.quotes.length) {
-    const stats = quoteStatsOf(data);
-    const monthly: Record<string, number> = {};
-    const daily: Record<string, number> = {};
-    stats.quotes.forEach((r) => (monthly[r.month] = (monthly[r.month] || 0) + r.count));
-    stats.quotesRaw.forEach((r) => {
-      const d = (r.date || '').slice(0, 10);
-      if (d) daily[d] = (daily[d] || 0) + 1;
-    });
-    quotes = { monthly, daily };
-  }
+  // 아이티켓 견적은 화면별 통계 화면과 같은 합산값 (siteQuotesOf)
+  const quotes = site === 'itket' && data.quotes.length ? siteQuotesOf(stats.quotes, stats.quotesRaw, '') : null;
   return buildGaSheets(res.data, { months, sheets, quotes, cutoffDay });
 }
 
 /** 고른 시트를 모두 만든다 (엑셀·PDF 공용) — 기기·GA4 시트는 고른 경우에만 그 자료를 받는다 */
-async function buildAllSheets(data: DashboardData, options: AdExportOptions): Promise<XlsxSheet[]> {
+async function buildAllSheets(data: DashboardData, options: AdExportOptions, stats: QuoteStats = quoteStatsOf(data)): Promise<XlsxSheet[]> {
   const { sheets } = options;
-  const months = monthsOfPeriod(adExportMonths(data), options.period);
+  const months = monthsOfPeriod(monthsWithData(data, stats), options.period);
   const [devices, ga] = await Promise.all([
     sheets.some((k) => k === 'devicesAd' || k === 'gaDevices') ? buildDeviceSheets(months, options) : Promise.resolve([]),
-    sheets.some((k) => GA_PAYLOAD_SHEETS.includes(k)) ? buildGaPayloadSheets(data, options) : Promise.resolve([]),
+    // 수집기 웹앱이 실패해도 광고·견적 시트는 내려받게 한다 — 받지 못한 사실은 안내 시트로 남긴다
+    sheets.some((k) => GA_PAYLOAD_SHEETS.includes(k))
+      ? buildGaPayloadSheets(data, options, stats).catch((e: unknown): XlsxSheet[] => [
+          { name: '화면별 통계 (받지 못함)', rows: [['화면별 통계 시트를 받지 못해 이 파일에서 뺐습니다. 잠시 뒤 다시 내보내 주세요.'], [String((e as Error)?.message || e)]] },
+        ])
+      : Promise.resolve([]),
   ]);
   // 시트 순서: 광고 시트 → 기기별 광고 → GA4 (방문 요약·일별·유입·페이지·상품) → GA4 기기별
   const gaDevice = devices.filter((s) => s.name.startsWith('GA4'));
   const adDevice = devices.filter((s) => !s.name.startsWith('GA4'));
-  return [...buildAdSheets(data, options), ...adDevice, ...ga, ...gaDevice];
+  return [...buildAdSheets(data, options, stats), ...adDevice, ...ga, ...gaDevice];
 }
 
 /** 파일 이름 가운데 — 아이티켓_2026-11 · 아이티켓_전체기간 */
@@ -374,10 +372,10 @@ function deltaOf(cur: number, prev: number | null | undefined, label: string | u
  */
 export async function exportAdPdf(data: DashboardData, options: AdExportOptions): Promise<void> {
   const { site, period, cutoffDay, categoryMap } = options;
-  const [{ downloadPdfReport }, sheets] = await Promise.all([import('./pdfReport'), buildAllSheets(data, options)]);
   const stats = quoteStatsOf(data);
+  const [{ downloadPdfReport }, sheets] = await Promise.all([import('./pdfReport'), buildAllSheets(data, options, stats)]);
   const starts = periodStartsOf(data);
-  const allMonths = adExportMonths(data);
+  const allMonths = monthsWithData(data, stats);
   const months = monthsOfPeriod(allMonths, period);
   const quotesFrom = firstMonth(stats.quotes.map((r) => r.month));
   const spendIn = (list: string[]) => sumBy(data.spend.filter(inMonths(list)), (r) => r.cost);
@@ -425,7 +423,7 @@ export async function exportAdPdf(data: DashboardData, options: AdExportOptions)
   const range = months.length > 1 ? ` (${ymLabel(months[0])} ~ ${ymLabel(months[months.length - 1])})` : '';
   const cmpText = cmp ? ` · 비교 ${cmp.label} (${cmp.months.length > 1 ? `${cmp.months[0].slice(0, 4)}년` : ymLabel(cmp.months[0])})` : '';
   const openNote = months.includes(THIS_M)
-    ? `${ymLabel(THIS_M)}은 ${cutoffDay ? `${+cutoffDay.slice(5, 7)}월 ${+cutoffDay.slice(8, 10)}일(어제)까지` : '오늘 수집분까지'} 반영한 마감 전 값이라 증감을 비교하지 않습니다 (전월 동기간 비교는 화면에서 확인)`
+    ? `${ymLabel(THIS_M)}은 ${cutoffText(cutoffDay)} 반영한 마감 전 값이라 증감을 비교하지 않습니다 (전월 동기간 비교는 화면에서 확인)`
     : '';
   await downloadPdfReport({
     filename: `광고인사이트_${fileTag(options)}_보고서.pdf`,

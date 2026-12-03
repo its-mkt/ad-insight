@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { DashboardData, SiteId } from '../types/dashboard';
-import type { DayRange } from '../utils/dayRange';
+import { lastDataDay, type DayRange } from '../utils/dayRange';
 import { useQuoteStats } from '../hooks/useQuoteStats';
 import { siteQuotesOf } from '../analytics/utils/siteQuotes';
 import { View } from '../components/common/View';
@@ -166,12 +166,8 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
   const stats = useQuoteStats(useAdQuotes && adData ? adData : NO_QUOTES);
   const data = useMemo(() => {
     if (!useAdQuotes || !adData) return gaData;
-    // 자료가 있는 마지막 날 — 진행 중인 달의 전월 동기간 비교 기준 (App 의 진행 중인 달 비교와 같은 방식: 일별 광고비·견적 중 늦은 날)
-    let asOf = '';
-    for (const d of [...adData.spendDaily.map((r) => r.date), ...stats.quotesRaw.map((r) => r.date)]) {
-      const day = (d || '').slice(0, 10);
-      if (day > asOf) asOf = day;
-    }
+    // 자료가 있는 마지막 날 — 진행 중인 달의 전월 동기간 비교 기준 (App 의 진행 중인 달 비교와 같은 함수)
+    const asOf = lastDataDay(adData.spendDaily, stats.quotesRaw);
     return { ...gaData, godoQuotes: siteQuotesOf(stats.quotes, stats.quotesRaw, asOf) };
   }, [gaData, useAdQuotes, adData, stats]);
   const [chartMetric, setChartMetric] = useState<MetricKey>('activeUsers');

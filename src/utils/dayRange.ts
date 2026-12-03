@@ -119,3 +119,17 @@ export const monthToDateCompareOf = (to: string): MonthToDateCompare => {
   return { cmpLabel: '전월 동기간', prevRange, prevDays: rangeDays(prevRange) };
 };
 
+/**
+ * 자료가 있는 마지막 날 — 일별 광고비·견적 원본 중 늦은 날 (진행 중인 달 전월 동기간 비교의 기준일, App·화면별 통계 공용).
+ * month 를 주면 그 달 안의 날짜만 본다. 없으면 빈 문자열
+ */
+export const lastDataDay = (spendDaily: { date?: string }[], quotesRaw: { date?: string }[], month = ''): string => {
+  let to = '';
+  const take = (d?: string) => {
+    const day = (d || '').slice(0, 10);
+    if (day.startsWith(month) && day > to) to = day;
+  };
+  spendDaily.forEach((r) => take(r.date));
+  quotesRaw.forEach((r) => take(r.date));
+  return to;
+};

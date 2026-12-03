@@ -107,7 +107,7 @@ export function mergeSignups(
 }
 
 /** 그 달 GA4 수집의 마지막 날짜(일) — 진행 중인 달의 전월 동기간 비교 기준 */
-export const lastCollectedDay = (m: MonthData): number => m.daily.reduce((a, r) => Math.max(a, +r.date.slice(8, 10) || 0), 0);
+export const lastCollectedDay = (m: { daily: { date: string }[] }): number => m.daily.reduce((a, r) => Math.max(a, +r.date.slice(8, 10) || 0), 0);
 
 /**
  * 진행 중인 달의 비교 대상 — 전월에서 1일~day 일만 남기고 합계를 일별 값으로 다시 낸다 (2026-11-19 사용자 결정: 진행 중인 달은 전월 동기간 비교, 메인 화면과 같음).

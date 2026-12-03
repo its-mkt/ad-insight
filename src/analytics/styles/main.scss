@@ -1,6 +1,6 @@
 // 화면별 통계(예전 analytics 대시보드) 스타일 — 다른 메뉴에 번지지 않게 화면 틀 안으로 묶는다.
 // .view-analytics : 화면 틀 (views/AnalyticsView)
-// .analytics-layer : 화면 밖(body)에 그려지는 URL 분석 서랍·엑셀 내보내기 창의 바탕 (Modal backdropClassName)
+// .analytics-layer : 화면 밖(body)에 그려지는 URL 분석 서랍의 바탕 (Modal backdropClassName)
 @use 'sass:meta';
 @use 'variables' as *;
 

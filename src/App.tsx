@@ -34,11 +34,10 @@ import { trackCategoryOpen, trackPageview } from './lib/usage';
 import { LoginModal } from './components/Layout/LoginModal';
 import { ToastHost } from './components/common/Toast';
 import { SearchDialog } from './components/Layout/SearchDialog';
-import { AdExportDialog } from './components/Layout/AdExportDialog';
 import { isPermissionView, VIEW_PERMISSION } from './lib/permissions';
 import { useAuth } from './context/AuthContext';
 import { openPreviewLogin, usePreviewMode } from './context/PreviewModeContext';
-import { dayPeriodOf, monthToDateCompareOf, rangeDays, rangeLabel, sameRangeLastMonth, type DayRange } from './utils/dayRange';
+import { dayPeriodOf, lastDataDay, monthToDateCompareOf, rangeDays, rangeLabel, sameRangeLastMonth, type DayRange } from './utils/dayRange';
 import { applyDayRange, dailyMonthsToLoad, rangeCovered, withDailyHist, withPrevSamePeriod } from './utils/dayData';
 import type { SpendDailyRow } from './types/dashboard';
 import { clipForGuest, guestLastDay } from './utils/guestCutoff';
@@ -54,6 +53,8 @@ const cmpRangeText = (r: DayRange): string => {
 
 /** 화면별 통계(GA4) — 처음 열 때만 받는다 (예전 analytics 대시보드 코드라 첫 화면 묶음을 키우지 않게) */
 const AnalyticsView = lazy(() => import('./views/AnalyticsView').then((m) => ({ default: m.AnalyticsView })));
+// 내보내기 창(시트 계산 포함)은 버튼을 눌러야 쓰므로 첫 화면 번들에서 뺀다
+const AdExportDialog = lazy(() => import('./components/Layout/AdExportDialog').then((m) => ({ default: m.AdExportDialog })));
 
 /** 브라우저 탭 제목 뒤에 붙는 서비스 이름 */
 const APP_TITLE = '아이티스 광고 인사이트';
@@ -187,14 +188,7 @@ export const App: React.FC = () => {
   // 마지막 자료 날짜는 일별 광고비·견적 중 늦은 날 (뷰어는 웹앱이 어제까지만 보내므로 저절로 어제가 된다)
   const mtdTo = useMemo(() => {
     if (searchDay || allPeriod || yearTotal || viewMonth !== THIS_M || !MTD_COMPARE_VIEWS.includes(currentView)) return null;
-    let to = '';
-    const take = (d?: string) => {
-      const day = (d || '').slice(0, 10);
-      if (day.startsWith(THIS_M) && day > to) to = day;
-    };
-    fullData.spendDaily.forEach((r) => take(r.date));
-    fullData.quotesRaw.forEach((r) => take(r.date));
-    return to || null;
+    return lastDataDay(fullData.spendDaily, fullData.quotesRaw, THIS_M) || null;
   }, [searchDay, allPeriod, yearTotal, viewMonth, currentView, fullData]);
   const mtdPrevRange = useMemo(() => (mtdTo ? monthToDateCompareOf(mtdTo).prevRange : null), [mtdTo]);
   useEffect(() => {
@@ -569,7 +563,7 @@ export const App: React.FC = () => {
                 <Suspense fallback={<SkeletonView title={VIEW_TITLES.analytics} />}>
                 <AnalyticsView
                   site={site}
-                  adData={viewData}
+                  adData={fullData /* 일·기간·전월 동기간을 적용하기 전 값 — 견적 월 합계는 그대로 두고 비교는 화면이 asOf 로 직접 맞춘다 */}
                   selectedMonth={viewMonth}
                   yearTotal={yearTotal}
                   dayRange={searchDay}
@@ -626,7 +620,8 @@ export const App: React.FC = () => {
       <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
       {/* 저장·승인 결과 알림 (showToast) — 헤더 바로 아래 가운데 */}
       <ToastHost />
-      {canExport && (
+      {canExport && exportOpen && (
+        <Suspense fallback={null}>
         <AdExportDialog
           open={exportOpen}
           onClose={() => setExportOpen(false)}
@@ -635,8 +630,9 @@ export const App: React.FC = () => {
           categoryMap={categoryMap}
           currentView={currentView}
           currentPeriod={allPeriod ? 'all' : yearTotal ? viewMonth.slice(0, 4) : viewMonth}
-          cutoffDay={guestCutDay}
+          cutoffDay={guestCutDay ?? (can('raw') ? undefined : guestLastDay()) /* 오늘 값(raw) 권한이 없으면 웹앱이 어제까지만 보낸다 — 안내 문구·기기·GA4 시트도 어제까지 */}
         />
+        </Suspense>
       )}
       {searchOpen && (
         <SearchDialog

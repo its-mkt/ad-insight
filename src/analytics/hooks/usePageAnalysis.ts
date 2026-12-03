@@ -1,23 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { MonthData, PageAnalysisResult } from '../types/analytics';
-import { isGap, prevKey } from '../utils/metrics';
+import { isGap, lastCollectedDay, prevKey } from '../utils/metrics';
 import { wrongSite } from '../utils/site';
 import { fetchWebapp } from '../lib/webapp';
 import { sameRangeLastMonth, type DayRange } from '../../utils/dayRange';
+import { THIS_M } from '../../utils/format';
 
 const PAGE_CACHE_TTL_MS = 120_000; // 2 minutes
 const pageCache: Record<string, { t: number; v: PageAnalysisResult }> = {};
 
-/** 전월 1일~day 일의 조회수·일별 방문자 합 — 전월 페이지 조회(마감된 달이라 수집기가 1시간 캐시)로 센다. 실패하면 null */
-async function fetchPrevSame(liveUrl: string, month: string, q: string, day: number): Promise<PageAnalysisResult['prevSame'] | null> {
+type PrevSame = NonNullable<PageAnalysisResult['prevSame']>;
+
+/** 비교용 페이지 조회 — 캐시에 있으면 그것을, 없으면 받아서 valid 를 통과한 것만 캐시에 둔다. 실패하면 null */
+async function cachedPage(liveUrl: string, key: string, query: string, valid: (r: PageAnalysisResult) => boolean): Promise<PageAnalysisResult | null> {
+  const hit = pageCache[key]?.v;
+  if (hit) return hit;
+  const res = await fetchWebapp<PageAnalysisResult>(liveUrl, query).catch(() => undefined);
+  if (!res || res.error || wrongSite(liveUrl, res) || !valid(res)) return null;
+  pageCache[key] = { t: Date.now(), v: res };
+  return res;
+}
+
+/** 전월 페이지 조회 (마감된 달이라 수집기가 1시간 캐시) */
+function fetchPrevMonth(liveUrl: string, month: string, q: string): Promise<PageAnalysisResult | null> {
   const pm = prevKey(month);
-  const key = `${pm}|${q.toLowerCase()}`;
-  let prev: PageAnalysisResult | undefined = pageCache[key]?.v;
-  if (!prev) {
-    prev = await fetchWebapp<PageAnalysisResult>(liveUrl, `mode=page&month=${encodeURIComponent(pm)}&q=${encodeURIComponent(q)}`).catch(() => undefined);
-    if (!prev || prev.error || wrongSite(liveUrl, prev) || prev.month !== pm) return null;
-    pageCache[key] = { t: Date.now(), v: prev };
-  }
+  return cachedPage(liveUrl, `${pm}|${q.toLowerCase()}`, `mode=page&month=${encodeURIComponent(pm)}&q=${encodeURIComponent(q)}`, (r) => r.month === pm);
+}
+
+/** 전월 1일~day 일의 조회수·일별 방문자 합 */
+function prevSameOf(prev: PageAnalysisResult, day: number): PrevSame {
   const rows = (prev.daily || []).filter((r) => +r.date.slice(8, 10) <= day);
   const hasUsers = rows.every((r) => typeof r.activeUsers === 'number');
   return {
@@ -30,16 +41,15 @@ async function fetchPrevSame(liveUrl: string, month: string, q: string, day: num
 const rangeParam = (range?: DayRange | null) => (range ? `&from=${range.from}&to=${range.to}` : '');
 
 /** 전월 같은 날짜 구간의 조회수·방문자 — 일·기간을 골랐을 때의 비교 값. 수집기가 기간 조회를 모르거나 실패하면 null */
-async function fetchPrevRange(liveUrl: string, q: string, range: DayRange): Promise<PageAnalysisResult['prevSame'] | null> {
+async function fetchPrevRange(liveUrl: string, q: string, range: DayRange): Promise<PrevSame | null> {
   const pr = sameRangeLastMonth(range);
-  const key = `${pr.from}~${pr.to}|${q.toLowerCase()}`;
-  let prev: PageAnalysisResult | undefined = pageCache[key]?.v;
-  if (!prev) {
-    prev = await fetchWebapp<PageAnalysisResult>(liveUrl, `mode=page&month=${pr.to.slice(0, 7)}&q=${encodeURIComponent(q)}${rangeParam(pr)}`).catch(() => undefined);
-    if (!prev || prev.error || wrongSite(liveUrl, prev) || prev.from !== pr.from || prev.to !== pr.to) return null;
-    pageCache[key] = { t: Date.now(), v: prev };
-  }
-  return { screenPageViews: prev.total?.screenPageViews || 0, activeUsers: prev.total?.activeUsers ?? null };
+  const prev = await cachedPage(
+    liveUrl,
+    `${pr.from}~${pr.to}|${q.toLowerCase()}`,
+    `mode=page&month=${pr.to.slice(0, 7)}&q=${encodeURIComponent(q)}${rangeParam(pr)}`,
+    (r) => r.from === pr.from && r.to === pr.to,
+  );
+  return prev && { screenPageViews: prev.total?.screenPageViews || 0, activeUsers: prev.total?.activeUsers ?? null };
 }
 
 export interface PathStoreSeriesItem {
@@ -88,6 +98,9 @@ export function usePageAnalysis(
     setPageRes(null);
 
     const month = range ? range.to.slice(0, 7) : pageM;
+    // 비교 조회는 본 조회와 함께 시작한다 (붙일지는 본 조회 결과를 보고 정한다) — 일·기간은 전월 같은 날짜 구간, 진행 중인 달은 전월 한 달
+    const prevRangeP = range ? fetchPrevRange(liveUrl, pageQ, range) : null;
+    const prevMonthP = !range && pageM === THIS_M ? fetchPrevMonth(liveUrl, pageM, pageQ) : null;
     fetchWebapp<PageAnalysisResult>(liveUrl, `mode=page&month=${encodeURIComponent(month)}&q=${encodeURIComponent(pageQ)}${rangeParam(range)}`)
       .then((result) => {
         if (cancelled) return;
@@ -98,7 +111,11 @@ export function usePageAnalysis(
             '수집기(Apps Script)가 아직 새 버전이 아닙니다. README의 “수집기 업데이트” 순서대로 새 버전으로 배포하면 사용할 수 있습니다.';
         }
         // 예전 수집기는 from·to 를 몰라 그 달 전체로 답한다 — 숫자는 그대로 두고 화면에 알린다
-        if (range && !result.error && result.from !== range.from) result = { ...result, rangeUnsupported: true };
+        // 새 수집기는 기간을 수집 범위에 맞춰 줄이거나(from·to 가 다름), 범위 밖이면 월 단위로 답한다 — from 이 없을 때만 미지원으로 본다
+        if (range && !result.error) {
+          if (!result.from) result = { ...result, rangeUnsupported: true };
+          else if (result.from !== range.from || result.to !== range.to) result = { ...result, rangeAdjusted: true };
+        }
         if (!result.error) {
           pageCache[cacheKey] = { t: Date.now(), v: result };
         }
@@ -106,22 +123,20 @@ export function usePageAnalysis(
         setPageBusy(false);
         // 진행 중인 달은 전월 같은 날짜까지와 비교한다 (2026-11-19 사용자 결정) — 전월 조회를 한 번 더 받아 일별 값을 같은 날짜까지 더한다
         const base = result;
-        if (range && !base.error && !base.rangeUnsupported) {
+        if (base.error) return;
+        const apply = (prevSame: PrevSame | null) => {
+          if (cancelled || !prevSame) return;
+          const next = { ...base, prevSame };
+          pageCache[cacheKey] = { t: Date.now(), v: next };
+          setPageRes(next);
+        };
+        if (prevRangeP && !base.rangeUnsupported && !base.rangeAdjusted) {
           // 일·기간은 전월 같은 날짜 구간과 비교한다 (다른 메뉴의 일·기간 비교와 같은 규칙)
-          fetchPrevRange(liveUrl, pageQ, range).then((prevSame) => {
-            if (cancelled || !prevSame) return;
-            const next = { ...base, prevSame };
-            pageCache[cacheKey] = { t: Date.now(), v: next };
-            setPageRes(next);
-          });
-        } else if ((!range || base.rangeUnsupported) && !base.error && base.partial && base.daily?.length) {
-          const day = base.daily.reduce((a, r) => Math.max(a, +r.date.slice(8, 10) || 0), 0);
-          fetchPrevSame(liveUrl, pageM, pageQ, day).then((prevSame) => {
-            if (cancelled || !prevSame) return;
-            const next = { ...base, prevSame };
-            pageCache[cacheKey] = { t: Date.now(), v: next };
-            setPageRes(next);
-          });
+          prevRangeP.then(apply);
+        } else if (base.partial && base.daily?.length) {
+          const day = lastCollectedDay({ daily: base.daily });
+          // 월 단위로 답했으면 수집기가 고른 달(base.month) 기준으로 비교한다
+          (prevMonthP ?? fetchPrevMonth(liveUrl, base.month || pageM, pageQ)).then((prev) => apply(prev && prevSameOf(prev, day)));
         }
       })
       .catch(() => {
