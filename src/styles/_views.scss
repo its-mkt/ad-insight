@@ -2345,13 +2345,11 @@ td > .its-empty {
   }
 }
 
-// 지금 보는 중 — 담당자·회사·부서(남는 폭)·오늘 이용 시간·마지막 활동
+// 지금 보는 중 — 칸이 다섯뿐이라 숫자 칸(공통 너비) 앞의 담당자·회사·부서가 폭을 고르게 나눠 쓴다 (부서는 남는 폭)
 .usage-table.usage-online {
-  .col-us-name {
-    width: 9rem;
-  }
+  .col-us-name,
   .col-us-company {
-    width: 10rem;
+    width: 25%;
   }
   td:nth-child(-n + 3) {
     overflow: hidden;
