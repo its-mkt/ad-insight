@@ -145,6 +145,9 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
     return { buckets: [...byMonth.values()], monthly: true, spanDays: daily.length };
   }, [loaded, range.from, range.to, future]);
 
+  // 지금 보는 중 — 기간 KPI 바로 아래 (KPI 가 화면 맨 위, 2026-12-03 사용자 요청). 기간과 무관한 지금 기준 카드
+  const onlineCard = <UsageOnlineCard accountInfo={accountInfo} />;
+
   let body: React.ReactNode;
   if (!loaded) {
     body = (
@@ -154,18 +157,24 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
             <SkelKpi key={l} />
           ))}
         </KpiSection>
+        {onlineCard}
         <Card name="usage-loading">
           <SkelTable rows={6} />
         </Card>
       </>
     );
   } else if ('error' in loaded) {
-    body = loaded.setupNeeded ? (
-      <Notice tone="warn">
-        이용 현황 테이블이 아직 없습니다. Supabase SQL Editor에서 <code>supabase/usage.sql</code>을 실행하면 그때부터 기록이 쌓입니다.
-      </Notice>
-    ) : (
-      <Notice tone="warn">이용 현황을 불러오지 못했습니다 ({loaded.error})</Notice>
+    body = (
+      <>
+        {loaded.setupNeeded ? (
+          <Notice tone="warn">
+            이용 현황 테이블이 아직 없습니다. Supabase SQL Editor에서 <code>supabase/usage.sql</code>을 실행하면 그때부터 기록이 쌓입니다.
+          </Notice>
+        ) : (
+          <Notice tone="warn">이용 현황을 불러오지 못했습니다 ({loaded.error})</Notice>
+        )}
+        {onlineCard}
+      </>
     );
   } else {
     const { cur, prev } = loaded;
@@ -247,6 +256,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
             detail={<KpiDetailItems items={[['총 체류', durationText(seconds)]]} />}
           />
         </KpiSection>
+        {onlineCard}
 
         <ChartTableToggle value={trendMode} onChange={setTrendMode} />
         {trendMode === 'chart' ? (
@@ -509,7 +519,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
         ※ 방문은 기기당 하루 1회 · 체류시간은 5분 무조작 제외{since && ` · ${since.replace(/-/g, '.')}부터 수집`}
         {!USAGE_TRACKING_ON && ' · 개발 환경은 기록 안 함'}
       </ViewNote>
-      <UsageOnlineCard accountInfo={accountInfo} />
       <div className="usage-tools">
         <SegmentedControl<number>
           id="seg-usage-recent"
