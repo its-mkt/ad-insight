@@ -68,8 +68,8 @@ const PV = ['페이지뷰 많은 순', '페이지뷰 적은 순'] as const;
 const SEC = ['체류시간 긴 순', '체류시간 짧은 순'] as const;
 const LAST = ['최근 접속 순', '오래된 접속 순'] as const;
 const VISITS = ['방문 많은 순', '방문 적은 순'] as const;
-const ACCOUNT_SORT = { role: ['등급 높은 순', '등급 낮은 순'], days: ['이용한 날 많은 순', '이용한 날 적은 순'], pageviews: PV, seconds: SEC, lastAt: LAST } as const;
-const TEAM_SORT = { users: ['이용자 많은 순', '이용자 적은 순'], pageviews: PV, seconds: SEC, lastAt: LAST } as const;
+const ACCOUNT_SORT = { role: ['등급 높은 순', '등급 낮은 순'], days: ['이용한 날 많은 순', '이용한 날 적은 순'], pageviews: PV, seconds: SEC, perDay: ['하루 평균 체류 긴 순', '하루 평균 체류 짧은 순'], lastAt: LAST } as const;
+const TEAM_SORT = { users: ['이용자 많은 순', '이용자 적은 순'], pageviews: PV, seconds: SEC, perUser: ['1인 평균 체류 긴 순', '1인 평균 체류 짧은 순'], lastAt: LAST } as const;
 const VIEW_SORT = { visits: VISITS, pageviews: PV, seconds: SEC, avg: ['평균 체류 긴 순', '평균 체류 짧은 순'] } as const;
 const SEARCH_SORT = { searches: ['많이 찾은 순', '적게 찾은 순'], devices: ['기기 많은 순', '기기 적은 순'], lastAt: ['최근 검색 순', '오래된 검색 순'] } as const;
 const CATEGORY_SORT = { visits: VISITS, picks: ['많이 고른 순', '적게 고른 순'], seconds: ['필터 체류 긴 순', '필터 체류 짧은 순'], perPick: ['선택당 체류 긴 순', '선택당 체류 짧은 순'] } as const;
@@ -264,12 +264,17 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
       (Array.isArray(cur.accounts) ? cur.accounts : []).map((acc) => ({ a: acc, info: accountInfo(acc) })),
       ({ a, info }) => {
         const k = accountSort.sortKey;
-        return k === 'role' ? roleLabelRank(info.role) : k === 'lastAt' ? a.lastAt : a[k];
+        return k === 'role' ? roleLabelRank(info.role) : k === 'lastAt' ? a.lastAt : k === 'perDay' ? (a.days ? a.seconds / a.days : null) : a[k];
       },
       accountSort.sortOrder,
       (x, y) => byUsage(x.a, y.a)
     );
-    const sortedTeams = sortRows(teams, (g) => (teamSort.sortKey === 'users' ? g.members.length : g[teamSort.sortKey]), teamSort.sortOrder, byUsage);
+    const sortedTeams = sortRows(
+      teams,
+      (g) => (teamSort.sortKey === 'users' ? g.members.length : teamSort.sortKey === 'perUser' ? (g.members.length ? g.seconds / g.members.length : null) : g[teamSort.sortKey]),
+      teamSort.sortOrder,
+      byUsage
+    );
     const sortedViews = sortRows(cur.views, (v) => (viewSort.sortKey === 'avg' ? (v.pageviews ? v.seconds / v.pageviews : null) : v[viewSort.sortKey]), viewSort.sortOrder, byUsage);
     const sortedSearches = cur.searches ? sortRows(cur.searches, (x) => x[searchSort.sortKey], searchSort.sortOrder) : [];
     const sortedCategories = sortRows(
@@ -419,6 +424,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                     <col className="col-us-count" />
                     <col className="col-us-count" />
                     <col className="col-us-duration" />
+                    <col className="col-us-duration" />
                     <col className="col-us-date" />
                   </colgroup>
                   <thead>
@@ -431,6 +437,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <SortableTh {...sortThProps(accountSort)} sortKey="days" className="its-num" tip="이용한 날|그 계정으로 로그인해 화면을 연 날 수 (펼친 줄은 그 화면을 연 날 수)">이용한 날</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="seconds" className="its-num">총 체류시간</SortableTh>
+                      <SortableTh {...sortThProps(accountSort)} sortKey="perDay" className="its-num" tip="하루 평균 체류|총 체류시간 ÷ 이용한 날 (펼친 줄은 그 화면의 총 체류시간 ÷ 그 화면을 연 날)">하루 평균 체류</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="lastAt" className="its-num" tip="마지막 접속|그 계정의 마지막 기록 시각 (한국 시간)">마지막 접속</SortableTh>
                     </tr>
                   </thead>
@@ -454,6 +461,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                             <NumTd value={a.days} unit="일" />
                             <NumTd value={a.pageviews} unit="회" bold />
                             <NumTd>{durationText(a.seconds)}</NumTd>
+                            <NumTd>{a.days ? durationText(a.seconds / a.days) : '–'}</NumTd>
                             <NumTd>{lastAtText(a.lastAt)}</NumTd>
                           </TreeParentRow>
                           {isOpen &&
@@ -462,6 +470,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                                 <NumTd value={v.days} unit="일" />
                                 <NumTd value={v.pageviews} unit="회" />
                                 <NumTd>{durationText(v.seconds)}</NumTd>
+                                <NumTd>{v.days ? durationText(v.seconds / v.days) : '–'}</NumTd>
                                 <NumTd value={null} />
                               </TreeChildRow>
                             ))}
@@ -487,6 +496,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                     <col className="col-us-count" />
                     <col className="col-us-count" />
                     <col className="col-us-duration" />
+                    <col className="col-us-duration" />
                     <col className="col-us-date" />
                   </colgroup>
                   <thead>
@@ -495,6 +505,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <SortableTh {...sortThProps(teamSort)} sortKey="users" className="its-num" tip="이용자|이 기간에 로그인해서 화면을 연 계정 수">이용자</SortableTh>
                       <SortableTh {...sortThProps(teamSort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
                       <SortableTh {...sortThProps(teamSort)} sortKey="seconds" className="its-num">총 체류시간</SortableTh>
+                      <SortableTh {...sortThProps(teamSort)} sortKey="perUser" className="its-num" tip="1인 평균 체류|총 체류시간 ÷ 이용자 (펼친 줄은 그 사람의 총 체류시간)">1인 평균 체류</SortableTh>
                       <SortableTh {...sortThProps(teamSort)} sortKey="lastAt" className="its-num" tip="마지막 접속|부서 안에서 가장 최근 기록 시각 (한국 시간)">마지막 접속</SortableTh>
                     </tr>
                   </thead>
@@ -514,6 +525,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                             <NumTd value={g.members.length} unit="명" />
                             <NumTd value={g.pageviews} unit="회" bold />
                             <NumTd>{durationText(g.seconds)}</NumTd>
+                            <NumTd>{g.members.length ? durationText(g.seconds / g.members.length) : '–'}</NumTd>
                             <NumTd>{lastAtText(g.lastAt)}</NumTd>
                           </TreeParentRow>
                           {isOpen &&
@@ -521,6 +533,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                               <TreeChildRow key={a.userId} label={[info.name, info.position, g.companies.length > 1 && info.company && `(${info.company})`].filter(Boolean).join(' ')}>
                                 <NumTd value={null} />
                                 <NumTd value={a.pageviews} unit="회" />
+                                <NumTd>{durationText(a.seconds)}</NumTd>
                                 <NumTd>{durationText(a.seconds)}</NumTd>
                                 <NumTd>{lastAtText(a.lastAt)}</NumTd>
                               </TreeChildRow>
