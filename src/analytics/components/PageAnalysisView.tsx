@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CategoryFilter, buildCategoryFilter, matchesCategory, useCategoryFilterState } from '../../components/common/CategoryFilter';
 import { PeriodNavSlot } from '../../components/common/PeriodNav';
 import type { DayRange } from '../../utils/dayRange';
@@ -8,7 +8,7 @@ import type { MonthData, NamesMap } from '../types/analytics';
 import { fmt } from '../utils/format';
 import { EmptyState } from './EmptyState';
 import { Card } from './Card';
-import { Note } from './Note';
+import { Notice } from '../../components/common/Notice';
 import { PageAnalysisResult } from './PageAnalysisResult';
 import { PageAnalysisSkeleton } from './PageAnalysisSkeleton';
 import { PageSearchCard } from './PageSearchCard';
@@ -64,18 +64,20 @@ export function PageAnalysisView({
   const latestMonth = months[keys[keys.length - 1]] || ({} as MonthData);
 
   // 빠른 검색 카테고리 필터 — 상품은 상품명, 카테고리 목록 페이지는 카테고리 이름으로 분류한다 (견적·판매와 같은 규칙)
-  const goodsAll = (latestMonth.goods || []).map((g) => {
-    const name = names?.goods?.[g.id];
-    return { id: g.id, label: name || `상품 #${g.id}`, cat: goodsCategoryOf(name || g.title || '') };
-  });
-  const catPagesAll = (latestMonth.categories || []).map((c) => {
-    const label = names?.categories?.[c.id] || (c.title || '').replace(/\s*\|\s*아이티켓$/, '') || `카테고리 ${c.id}`;
-    return { id: c.id, label, cat: categoryFromText(label) };
-  });
-  const catFilter = buildCategoryFilter(
-    [...goodsAll, ...catPagesAll].map((x) => x.cat).filter((c) => c !== '기타'),
-    catState,
-  );
+  // 분류(정규식)는 달·이름표가 바뀔 때만 다시 한다 (검색칸에 칠 때마다 돌지 않게)
+  const { goodsAll, catPagesAll, cats } = useMemo(() => {
+    const goodsAll = (latestMonth.goods || []).map((g) => {
+      const name = names?.goods?.[g.id];
+      return { id: g.id, label: name || `상품 #${g.id}`, cat: goodsCategoryOf(name || g.title || '') };
+    });
+    const catPagesAll = (latestMonth.categories || []).map((c) => {
+      const label = names?.categories?.[c.id] || (c.title || '').replace(/\s*\|\s*아이티켓$/, '') || `카테고리 ${c.id}`;
+      return { id: c.id, label, cat: categoryFromText(label) };
+    });
+    const cats = [...goodsAll, ...catPagesAll].map((x) => x.cat).filter((c) => c !== '기타');
+    return { goodsAll, catPagesAll, cats };
+  }, [latestMonth, names]);
+  const catFilter = buildCategoryFilter(cats, catState);
   const filtering = !!catFilter.cat1;
   const inCat = (x: { cat: string }) => !filtering || matchesCategory(x.cat, catFilter.cat1, catFilter.cat2);
   // 페이지 주소는 카테고리를 알 수 없어 카테고리를 고르면 빼고, 그 카테고리의 목록 페이지·상품을 더 많이 보여 준다
@@ -106,7 +108,7 @@ export function PageAnalysisView({
     const has = fallbackSeries.some((r) => r.views != null);
     bodyContent = (
       <Card className="card-page-fallback" id="sectionPageFallback">
-        <Note className="mb-sm">{why}</Note>
+        <Notice tone="warn" className="mb-sm">{why}</Notice>
         {has ? (
           <TableWrap>
             <table>

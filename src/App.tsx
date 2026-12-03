@@ -2,11 +2,15 @@ import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'rea
 import type { SiteId, ViewId } from './types/dashboard';
 import { VALID_VIEWS, VIEW_TITLES } from './utils/constants';
 import { normalizeRoutePath, parseRoute, routePath, SITES } from './utils/route';
+import { readPeriodQuery, withPeriodQuery } from './utils/periodQuery';
 import { prevM, THIS_M, THIS_Y } from './utils/format';
 import { fetchDailyHist, siteConnected, useDashboardData } from './hooks/useDashboardData';
 import { Sidebar } from './components/Layout/Sidebar';
 import { Header } from './components/Layout/Header';
 import { AppShell, TipHost, useSearchHotkey } from '@its-mkt/its-ui';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { Notice } from './components/common/Notice';
+import { agoText, sourceDelays } from './utils/freshness';
 import { PeriodNav } from './components/common/PeriodNav';
 import { lastMonthOfYear, TOTAL_PERIOD_VIEWS } from './utils/allPeriod';
 
@@ -34,11 +38,10 @@ import { trackCategoryOpen, trackPageview } from './lib/usage';
 import { LoginModal } from './components/Layout/LoginModal';
 import { ToastHost } from './components/common/Toast';
 import { SearchDialog } from './components/Layout/SearchDialog';
-import { AdExportDialog } from './components/Layout/AdExportDialog';
 import { isPermissionView, VIEW_PERMISSION } from './lib/permissions';
 import { useAuth } from './context/AuthContext';
 import { openPreviewLogin, usePreviewMode } from './context/PreviewModeContext';
-import { dayPeriodOf, monthToDateCompareOf, rangeDays, rangeLabel, sameRangeLastMonth, type DayRange } from './utils/dayRange';
+import { dayPeriodOf, lastDataDay, lastYearDay, monthToDateCompareOf, rangeDays, rangeLabel, sameRangeLastMonth, type DayRange } from './utils/dayRange';
 import { applyDayRange, dailyMonthsToLoad, rangeCovered, withDailyHist, withPrevSamePeriod } from './utils/dayData';
 import type { SpendDailyRow } from './types/dashboard';
 import { clipForGuest, guestLastDay } from './utils/guestCutoff';
@@ -54,6 +57,8 @@ const cmpRangeText = (r: DayRange): string => {
 
 /** 화면별 통계(GA4) — 처음 열 때만 받는다 (예전 analytics 대시보드 코드라 첫 화면 묶음을 키우지 않게) */
 const AnalyticsView = lazy(() => import('./views/AnalyticsView').then((m) => ({ default: m.AnalyticsView })));
+// 내보내기 창(시트 계산 포함)은 버튼을 눌러야 쓰므로 첫 화면 번들에서 뺀다
+const AdExportDialog = lazy(() => import('./components/Layout/AdExportDialog').then((m) => ({ default: m.AdExportDialog })));
 
 /** 브라우저 탭 제목 뒤에 붙는 서비스 이름 */
 const APP_TITLE = '아이티스 광고 인사이트';
@@ -64,7 +69,7 @@ const EXPORT_VIEWS: ViewId[] = ['overview', 'ads', 'cat-efficiency', 'keywords',
 export const App: React.FC = () => {
   // 사이드바에서 고른 사이트 — 주소 경로 앞부분(/itket·/oncore/…)이 기준이라 링크를 공유해도 같은 사이트로 열린다
   const [site, setSite] = useState<SiteId>(() => parseRoute().site);
-  const { data, categoryMap, status, isSyncing, load, updateQuotesRaw, updateQuotesSites } = useDashboardData(site);
+  const { data, categoryMap, status, isSyncing, syncFailed, load, updateQuotesRaw, updateQuotesSites } = useDashboardData(site);
   const [currentView, setCurrentView] = useState<ViewId>(() => parseRoute().view);
   const [searchQuery, setSearchQuery] = useState(() => parseRoute().query);
   const [searchTab, setSearchTab] = useState<SearchTab | undefined>();
@@ -152,23 +157,31 @@ export const App: React.FC = () => {
     return yrs.length > 0 ? yrs : [String(THIS_Y)];
   }, [allMonths]);
 
-  const [selectedYear, setSelectedYear] = useState<string>(String(THIS_Y));
-  const [selectedMonth, setSelectedMonth] = useState<string>(THIS_M);
+  // 처음 기간은 주소의 기간 매개변수(m·yt·all·from·to)를 따른다 — 새로고침·공유한 링크도 같은 기간으로 연다 (2026-12-03)
+  const [initialPeriod] = useState(() => readPeriodQuery(window.location.search));
+  const [selectedYear, setSelectedYear] = useState<string>(() => initialPeriod.month?.slice(0, 4) ?? String(THIS_Y));
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => initialPeriod.month ?? THIS_M);
   // 기간 선택의 '전체' — 지원하는 화면에서만 켜지고, 달을 고르면 풀린다. 고른 달은 그대로 남겨 다른 화면에서 쓴다
-  const [allPeriodOn, setAllPeriodOn] = useState(false);
+  const [allPeriodOn, setAllPeriodOn] = useState(() => !!initialPeriod.all);
   // 검색 결과도 전체·연도 합계를 고를 수 있다
   const supportsTotal = TOTAL_PERIOD_VIEWS.includes(currentView) || currentView === 'search';
   // 화면별 통계는 연도 합계(연간 요약)만 쓴다 — 전 기간 합계는 없다
   const supportsYearTotal = supportsTotal || currentView === 'analytics';
   const allPeriod = allPeriodOn && supportsTotal;
   // 월 선택의 '전체' — 선택 연도의 1월~최신 달 합계. 화면에는 그 마지막 달을 기준월로 넘긴다
-  const [yearTotalOn, setYearTotalOn] = useState(false);
+  const [yearTotalOn, setYearTotalOn] = useState(() => !!initialPeriod.year);
   const yearTotal = yearTotalOn && supportsYearTotal && !allPeriod;
   const viewMonth = yearTotal ? lastMonthOfYear(selectedMonth, maxAvailableMonth) : selectedMonth;
   // 기간 선택은 모든 화면·검색 결과가 함께 쓴다 — 검색하거나 메뉴를 옮겨도 고른 기간이 그대로 남는다 (사용자 요청 2026-11-11)
   const isSearchView = currentView === 'search';
   // 일·기간 선택 — 켜져 있으면 월 선택보다 우선한다 (견적은 날짜 그대로, 광고는 걸친 달 전체). 월·연도·전체를 고르면 풀린다
-  const [searchDay, setSearchDay] = useState<DayRange | null>(null);
+  const [searchDay, setSearchDay] = useState<DayRange | null>(() => initialPeriod.range ?? null);
+  // 고른 기간을 주소 끝에 남긴다 (기록은 늘리지 않고 지금 주소만 바꾼다). 메뉴·사이트·검색어가 바뀌어 주소가 새로 써지면 다시 붙인다
+  useEffect(() => {
+    const { pathname, search, hash } = window.location;
+    const next = withPeriodQuery(search, { month: selectedMonth !== THIS_M ? selectedMonth : undefined, year: yearTotalOn, all: allPeriodOn, range: searchDay });
+    if (next !== search) window.history.replaceState(window.history.state, '', pathname + next + hash);
+  }, [selectedMonth, yearTotalOn, allPeriodOn, searchDay, currentView, site, searchQuery]);
   // 이용 현황의 '최근 N일' — 이용 현황 전용이라 다른 메뉴의 기간에는 쓰지 않는다. 이용 현황에서 기간 선택 바를 건드리면 풀린다
   const [usageRecent, setUsageRecent] = useState<DayRange | null>(null);
   const usageRecentOn = currentView === 'usage' ? usageRecent : null;
@@ -187,18 +200,19 @@ export const App: React.FC = () => {
   // 마지막 자료 날짜는 일별 광고비·견적 중 늦은 날 (뷰어는 웹앱이 어제까지만 보내므로 저절로 어제가 된다)
   const mtdTo = useMemo(() => {
     if (searchDay || allPeriod || yearTotal || viewMonth !== THIS_M || !MTD_COMPARE_VIEWS.includes(currentView)) return null;
-    let to = '';
-    const take = (d?: string) => {
-      const day = (d || '').slice(0, 10);
-      if (day.startsWith(THIS_M) && day > to) to = day;
-    };
-    fullData.spendDaily.forEach((r) => take(r.date));
-    fullData.quotesRaw.forEach((r) => take(r.date));
-    return to || null;
+    return lastDataDay(fullData.spendDaily, fullData.quotesRaw, THIS_M) || null;
   }, [searchDay, allPeriod, yearTotal, viewMonth, currentView, fullData]);
   const mtdPrevRange = useMemo(() => (mtdTo ? monthToDateCompareOf(mtdTo).prevRange : null), [mtdTo]);
+  // 연도 합계에 진행 중인 달이 들어 있으면 작년 같은 달도 1일~같은 날짜까지만 센다 (2026-12-03 사용자 결정 — 작년 달 전체와 비교하면 늘 하락으로 보임).
+  // 전월 동기간과 같은 방식으로 작년 그 달 자리만 그 구간 값으로 바꾼다. 일별 광고비가 그 구간을 덮지 못하면 예전처럼 달 전체끼리 비교한다
+  const ytdPrevRange = useMemo((): DayRange | null => {
+    if (searchDay || allPeriod || !yearTotal || viewMonth !== THIS_M || !MTD_COMPARE_VIEWS.includes(currentView)) return null;
+    const to = lastDataDay(fullData.spendDaily, fullData.quotesRaw, THIS_M);
+    return to ? { from: `${lastYearDay(to).slice(0, 7)}-01`, to: lastYearDay(to) } : null;
+  }, [searchDay, allPeriod, yearTotal, viewMonth, currentView, fullData]);
+  const samePeriodRange = mtdPrevRange ?? ytdPrevRange;
   useEffect(() => {
-    const range = searchDay ?? mtdPrevRange;
+    const range = searchDay ?? samePeriodRange;
     const need = range ? dailyMonthsToLoad(fullData, range).filter((m) => !dailyFailed.current.has(m)).slice(0, 48) : [];
     if (!need.length) {
       setDailyLoading(false);
@@ -218,10 +232,10 @@ export const App: React.FC = () => {
     return () => {
       alive = false;
     };
-  }, [searchDay, mtdPrevRange, fullData]);
+  }, [searchDay, samePeriodRange, fullData]);
   const dayCovered = !!searchDay && rangeCovered(fullData, searchDay);
   // 진행 중인 달은 전월 동기간(전월 1일~같은 날짜)과 비교한다 — 전달 자리만 그 구간 값으로 바꾸고, 추이 그래프는 월 합계(monthly)로 그린다
-  const mtdData = useMemo(() => (mtdPrevRange ? withPrevSamePeriod(fullData, mtdPrevRange) : null), [fullData, mtdPrevRange]);
+  const mtdData = useMemo(() => (samePeriodRange ? withPrevSamePeriod(fullData, samePeriodRange) : null), [fullData, samePeriodRange]);
   const mtdCompare = useMemo(() => (mtdData && mtdTo ? monthToDateCompareOf(mtdTo) : undefined), [mtdData, mtdTo]);
   const viewData = useMemo(
     () => (searchDay && currentView !== 'admin' && currentView !== 'data' ? applyDayRange(fullData, searchDay, { quotes: currentView !== 'search' }) : mtdData ?? baseData),
@@ -249,6 +263,9 @@ export const App: React.FC = () => {
   const guestCutDay = guest ? guestLastDay() : undefined;
   // 헤더 엑셀 내보내기 — 대시보드 화면에서만 (설정·운영 화면과 로그인 전 미리보기는 두지 않는다). 집계 숫자뿐이라 열람 등급이면 모두 받는다
   const canExport = canView && !preview && hasData && EXPORT_VIEWS.includes(currentView);
+  // 수집 지연 — 매시간 수집이 몇 시간째 멈춘 매체를 대시보드·데이터 연결 화면 위에 알린다 (화면별 통계는 GA4 라 이 수집과 무관해 뺀다)
+  const syncDelays =
+    canView && !preview && status === 'live' && ((EXPORT_VIEWS.includes(currentView) && currentView !== 'analytics') || currentView === 'data') ? sourceDelays(data.sources) : [];
   const guestUntil = guest ? prevM(THIS_M) : undefined;
   const monthlyOnlyView = currentView === 'keywords' || currentView === 'purchases' || currentView === 'devices';
   // 연도 합계는 지난달이 같은 해일 때만 지난달까지로 줄여 보여 준다 (1월이면 1월 1일~어제)
@@ -319,7 +336,8 @@ export const App: React.FC = () => {
     setCurrentView(target);
     closeDrawer();
     document.title = `${VIEW_TITLES[target]} · ${APP_TITLE}`;
-    window.history.replaceState(null, '', routePath(site, target));
+    // 기록을 남겨 브라우저 뒤로 가기로 이전 메뉴로 돌아갈 수 있게 한다 (사이트 변경·검색과 같게)
+    window.history.pushState(null, '', routePath(site, target));
     window.scrollTo({ top: 0 });
   };
 
@@ -382,6 +400,13 @@ export const App: React.FC = () => {
       setSite(nextSite);
       setCurrentView(view);
       if (view === 'search') setSearchQuery(query);
+      // 기간도 그 주소에 남은 값으로 되돌린다
+      const period = readPeriodQuery(window.location.search);
+      setSelectedMonth(period.month ?? THIS_M);
+      setSelectedYear((period.month ?? THIS_M).slice(0, 4));
+      setYearTotalOn(!!period.year);
+      setAllPeriodOn(!!period.all);
+      setSearchDay(period.range ?? null);
     };
     window.addEventListener('popstate', onRouteChange);
     window.addEventListener('hashchange', onRouteChange);
@@ -416,6 +441,7 @@ export const App: React.FC = () => {
           updated={data.updated}
           sources={data.sources}
           isSyncing={isSyncing}
+          syncFailed={syncFailed}
           onNavigate={handleNavigate}
           onReload={load}
           site={site}
@@ -504,6 +530,13 @@ export const App: React.FC = () => {
         </>
         }
       >
+        {/* 화면 하나에서 예외가 나도 메뉴·기간 바는 살려 두고 그 자리만 안내로 바꾼다 (메뉴·사이트를 옮기면 다시 그림) */}
+        <ErrorBoundary resetKey={`${site}/${currentView}`}>
+              {syncDelays.length > 0 && (
+                <Notice tone="warn" className="sync-delay-notice">
+                  <b>수집 지연</b> · {syncDelays.map((d) => `${d.label} 마지막 수집 ${d.at} (${agoText(d.hours)})`).join(' · ')} — 그 뒤 값은 아직 반영되지 않았습니다.
+                </Notice>
+              )}
               {oncorePending && <OncoreView status={status} />}
               {isLoading && !oncorePending && (
                 <SkeletonView
@@ -512,7 +545,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'overview' && (
-                <OverviewView monthly={period || mtdCompare ? baseData : undefined} period={period} compare={mtdCompare}
+                <OverviewView monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}
                   categoryMap={categoryMap}
                   status={status}
@@ -523,7 +556,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'ads' && (
-                <AdsView monthly={period || mtdCompare ? baseData : undefined} period={period} compare={mtdCompare}
+                <AdsView onSearchName={searchFromName} monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}
                   status={status}
                   selectedMonth={viewMonth}
@@ -532,7 +565,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'cat-efficiency' && (
-                <CatEfficiencyView period={period} compare={mtdCompare}
+                <CatEfficiencyView onSearchName={searchFromName} period={period} compare={mtdCompare}
                   data={viewData}
                   categoryMap={categoryMap}
                   status={status}
@@ -542,7 +575,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'keywords' && (
-                <KeywordsView period={period} compare={mtdCompare}
+                <KeywordsView onSearchName={searchFromName} period={period} compare={mtdCompare}
                   data={viewData}
                   categoryMap={categoryMap}
                   status={status}
@@ -553,7 +586,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'quotes' && (
-                <QuotesView monthly={period || mtdCompare ? baseData : undefined} period={period} compare={mtdCompare}
+                <QuotesView onSearchName={searchFromName} monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}
                   status={status}
                   isSyncing={isSyncing}
@@ -569,7 +602,7 @@ export const App: React.FC = () => {
                 <Suspense fallback={<SkeletonView title={VIEW_TITLES.analytics} />}>
                 <AnalyticsView
                   site={site}
-                  adData={viewData}
+                  adData={fullData /* 일·기간·전월 동기간을 적용하기 전 값 — 견적 월 합계는 그대로 두고 비교는 화면이 asOf 로 직접 맞춘다 */}
                   selectedMonth={viewMonth}
                   yearTotal={yearTotal}
                   dayRange={searchDay}
@@ -595,7 +628,7 @@ export const App: React.FC = () => {
                   dayRange={searchDay}
                   dayCovered={dayCovered}
                   compare={mtdCompare}
-                  monthly={mtdCompare ? baseData : undefined}
+                  monthly={mtdData ? baseData : undefined}
                   // 승인된 계정(뷰어 포함)은 견적 목록을 본다 — 뷰어는 웹앱이 고객 정보를 *** 로 가려 준다. 로그인 전 미리보기만 로그인 안내
                   isLoggedIn={canView}
                   onLogin={openLogin}
@@ -621,12 +654,14 @@ export const App: React.FC = () => {
                   dayRange={usageRecentOn ?? searchDay}
                   onSelectDayRange={setUsageRecent}
                 />}
+        </ErrorBoundary>
       </AppShell>
       <TipHost />
       <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
       {/* 저장·승인 결과 알림 (showToast) — 헤더 바로 아래 가운데 */}
       <ToastHost />
-      {canExport && (
+      {canExport && exportOpen && (
+        <Suspense fallback={null}>
         <AdExportDialog
           open={exportOpen}
           onClose={() => setExportOpen(false)}
@@ -635,8 +670,9 @@ export const App: React.FC = () => {
           categoryMap={categoryMap}
           currentView={currentView}
           currentPeriod={allPeriod ? 'all' : yearTotal ? viewMonth.slice(0, 4) : viewMonth}
-          cutoffDay={guestCutDay}
+          cutoffDay={guestCutDay ?? (can('raw') ? undefined : guestLastDay()) /* 오늘 값(raw) 권한이 없으면 웹앱이 어제까지만 보낸다 — 안내 문구·기기·GA4 시트도 어제까지 */}
         />
+        </Suspense>
       )}
       {searchOpen && (
         <SearchDialog

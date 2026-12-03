@@ -30,8 +30,11 @@ import { campaignBuckets, groupKeywordRows, withGroupTotals } from '../utils/key
 import { InsightPanel } from '../components/common/InsightPanel';
 import { isClosedAiPeriod } from '../utils/aiFacts';
 import { adTotalsInsight, keywordInsights, INSIGHT_FOOT_KW } from '../utils/insights';
+import { categoryKeyScope } from '../utils/search';
 
 interface KeywordsViewProps {
+  /** 이름(카테고리·키워드·캠페인)을 누르면 그 이름으로 검색 결과를 연다 — App 의 searchFromName */
+  onSearchName?: (query: string) => void;
   data: DashboardData;
   categoryMap: CategoryMap;
   status: SyncStatus;
@@ -58,6 +61,7 @@ const KEYWORDS_SOURCES: SourceLinkItem[] = [
 
 export const KeywordsView: React.FC<KeywordsViewProps> = ({
   data,
+  onSearchName,
   categoryMap,
   status,
   isSyncing = false,
@@ -244,7 +248,7 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
           prev={hasPvData && pvCpc ? pvCpc : null}
           cmpLabel={cmpLabel}
           sub={`${fmt(totalClk)}클릭 기준`}
-          detail={cpcDetail ?? <KpiDetailItems items={[['네이버', '0원'], ['구글', '0원']]} />}
+          detail={cpcDetail ?? <KpiDetailItems items={[['네이버', '–'], ['구글', '–']]} />}
         />
         <KpiCard
           label="광고전환"
@@ -253,7 +257,7 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
           prev={hasPvData ? pvConv : null}
           cmpLabel={cmpLabel}
           sub={kpiAdCpa ? `건당 ${fmt(kpiAdCpa)}원` : '견적 CPA는 카테고리 효율 참고'}
-          detail={<KpiDetailItems items={[['건당', `${fmt(kpiAdCpa)}원`]]} />}
+          detail={<KpiDetailItems items={[['건당', kpiAdCpa ? `${fmt(kpiAdCpa)}원` : '–']]} />}
         />
       </KpiSection>
 
@@ -269,6 +273,8 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
         ]}
         basis={period ? period.label : periodLabel}
         foot={INSIGHT_FOOT_KW}
+        onSelectCategory={onSearchName && ((k: string) => onSearchName(categoryKeyScope(k)))}
+        onSelectKeyword={onSearchName}
       />
 
       {allPeriod && (

@@ -7,8 +7,10 @@ import { Card } from './Card';
 import { ProgressBar } from './ProgressBar';
 import { RankBadge } from './RankBadge';
 import { SuspiciousPageNote } from './SuspiciousPageNote';
-import { TableFoot } from './TableFoot';
+import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
+import { NumTd } from '../../components/common/TableRows';
+import { Muted } from '../../components/common/Muted';
 
 interface SuspResult {
   list: PageRow[];
@@ -97,29 +99,31 @@ export function PopularPagesCard({
                       ) : null}
                       <b className="page-title">{info.title}</b>
                       {info.sub && (
-                        <span className="muted page-sub"> {info.sub}</span>
+                        <Muted className="page-sub"> {info.sub}</Muted>
                       )}
                     </span>
                     <ProgressBar value={p.screenPageViews} max={pmax} />
                   </td>
-                  <td className="num td-stat">{fmt(p.screenPageViews)}</td>
-                  <td className="num td-stat">{fmt(p.activeUsers)}</td>
-                  <td className="num hide-mobile td-stat">
+                  <NumTd className="num td-stat">{fmt(p.screenPageViews)}</NumTd>
+                  <NumTd className="num td-stat">{fmt(p.activeUsers)}</NumTd>
+                  <NumTd className="num hide-mobile td-stat">
                     {dur(
                       p.activeUsers
                         ? p.userEngagementDuration / p.activeUsers
                         : 0,
                     )}
-                  </td>
+                  </NumTd>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </TableWrap>
-      <TableFoot unit="단위: 회·명">
-        <b>조회수·방문자</b> GA4 경로 기준 · <b>체류시간</b> 평균 참여 시간 · 행 클릭 시 상세 분석 서랍
-      </TableFoot>
+      <TableFootnote unit="회·명">
+        <span>
+          <b>조회수·방문자</b> GA4 경로 기준 · <b>체류시간</b> 평균 참여 시간 · 행 클릭 시 상세 분석 서랍
+        </span>
+      </TableFootnote>
       <SuspiciousPageNote
         count={susp.list.length}
         excess={susp.excess}

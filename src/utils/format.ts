@@ -8,9 +8,11 @@ import type {
   QuoteRow,
   SpendRow,
 } from '../types/dashboard';
+import { fmt, ym } from '@its-mkt/its-ui';
 import { categoryFromAdNames } from './categoryText';
 
-export const fmt = (n: number): string => Math.round(n).toLocaleString('ko-KR');
+// 숫자 쉼표·달 키·전달·SVG 글자 폭·축 최댓값·축 눈금은 its-ui 것을 그대로 쓴다 (같은 계산을 두 벌 두지 않는다)
+export { fmt, ym, prevM, measureSvgText, niceMax, axisLabel as axisC } from '@its-mkt/its-ui';
 
 /** CTR = 클릭 ÷ 노출 × 100, 소수 둘째 자리까지 (노출 0 이면 –) — 표·카드 모두 이 표기를 쓴다 */
 export const ctrText = (clk: number, imp: number): string => (imp > 0 ? `${((clk / imp) * 100).toFixed(2)}%` : '–');
@@ -22,22 +24,6 @@ export const fmtWon = (n: number): string =>
 export const rem = (): number =>
   parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
-export const measureSvgText = (() => {
-  let ctx: CanvasRenderingContext2D | null = null;
-  return (text: string, r: number): number => {
-    if (!ctx) {
-      const c = document.createElement('canvas');
-      ctx = c.getContext('2d');
-    }
-    if (!ctx) return text.length * r * 0.6;
-    ctx.font = `500 ${r}px "Pretendard Variable", "Pretendard", sans-serif`;
-    return ctx.measureText(text).width;
-  };
-})();
-
-export const ym = (y: number | string, m: number | string): string =>
-  `${y}-${String(m).padStart(2, '0')}`;
-
 const NOW = new Date();
 export const THIS_Y = NOW.getFullYear();
 export const THIS_M = ym(THIS_Y, NOW.getMonth() + 1);
@@ -48,13 +34,6 @@ const TODAY_KEY = `${THIS_M}-${String(NOW.getDate()).padStart(2, '0')}`;
 export const isOpenPeriod = (key?: string | number): boolean => {
   const k = String(key ?? '');
   return k === String(THIS_Y) || k === THIS_M || k === TODAY_KEY;
-};
-
-export const prevM = (mo?: string): string => {
-  if (!mo || typeof mo !== 'string') return '';
-  const [y, m] = mo.split('-').map(Number);
-  if (!y || !m) return '';
-  return m === 1 ? ym(y - 1, 12) : ym(y, m - 1);
 };
 
 export const mLabel = (mo?: string): string => {
@@ -88,15 +67,6 @@ export function rowsByPeriod<T extends { month: string }>(rows: T[]): (key: stri
 
 /** 비중 표기 — 정수면 그대로, 아니면 소수 첫째 자리까지 ('12%', '12.5%') */
 export const pctLabel = (v: number): string => `${Number.isInteger(v) ? v : v.toFixed(1)}%`;
-
-export const niceMax = (v: number): number => {
-  if (v <= 0) return 1;
-  const p = 10 ** Math.floor(Math.log10(v));
-  return Math.ceil(v / p) * p;
-};
-
-export const axisC = (v: number): string =>
-  v >= 1000 ? +(v / 1000).toFixed(1) + 'k' : String(Math.round(v));
 
 export interface PctInfo {
   cls: 'flat' | 'up' | 'down';

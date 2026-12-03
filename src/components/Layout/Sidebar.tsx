@@ -16,6 +16,8 @@ interface SidebarProps {
   /** 매체별 마지막 수집 시각 — 수집 배지에 마우스를 올리면 툴팁으로 보여 준다 */
   sources?: DashboardData['sources'];
   isSyncing: boolean;
+  /** 화면 데이터는 있는데 마지막 동기화가 실패함 — 배지를 경고색으로 바꾸고 다시 받기 버튼을 둔다 */
+  syncFailed?: boolean;
   onNavigate: (view: ViewId) => void;
   onReload: () => void;
   /** 보고 있는 사이트 (아이티켓 / 온코어) */
@@ -101,6 +103,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   updated,
   sources,
   isSyncing,
+  syncFailed,
   onNavigate,
   onReload,
   site,
@@ -113,6 +116,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // 설정 · 연동 — 등급에 있는 화면만 (권한 표는 lib/permissions)
   const adminItems = ADMIN_NAV_ITEMS.filter((item) => isPermissionView(item.id) && can(VIEW_PERMISSION[item.id]));
   const live = status === 'live';
+  // 데이터는 있지만 마지막 동기화가 실패 — 받아 둔 시각의 데이터를 그대로 보여 주되, 최신이 아님을 알린다
+  const stale = live && !!syncFailed;
   const navButton = (item: NavItem) => (
     <ItsNavItem
       key={item.id}
@@ -169,11 +174,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
         // 마케팅팀 · 배포 날짜 기준 릴리즈 (같은 날 여러 번이면 -2, -3 …)
         <>
           {!preview && (
-            <span className={`upd${live ? ' live' : ''}`} data-tip={updTip} data-tip-desc={updTip ? '' : undefined} data-tip-pos="top">
+            <span className={`upd${live && !stale ? ' live' : ''}`} data-tip={updTip} data-tip-desc={updTip ? '' : undefined} data-tip-pos="top">
               {live ? (
                 <span className="upd-body">
                   <span>{updated || '취합본'} 수집</span>
-                  {isSyncing && <span className="sync-pulse">동기화 중...</span>}
+                  {isSyncing ? (
+                    <span className="sync-pulse">동기화 중...</span>
+                  ) : (
+                    stale && (
+                      <>
+                        <span>최신 동기화 실패 · 이전 데이터 표시 중</span>
+                        <Button variant="link" className="btn-reload" id="btn-reload" data-btn="reload" onClick={onReload}>
+                          다시 받기
+                        </Button>
+                      </>
+                    )
+                  )}
                 </span>
               ) : (
                 <span className="upd-body">

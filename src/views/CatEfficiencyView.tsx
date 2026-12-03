@@ -36,11 +36,15 @@ import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
 import { cmpLabelOf, compareMonthsOf, dotYm, inMonths, monthsUpTo, periodStartsOf, yearRangeLabel } from '../utils/allPeriod';
 import { useQuoteStats } from '../hooks/useQuoteStats';
+import { adQuoteFirstMonth, isAdQuoteSource } from '../utils/quoteOrigin';
 import { InsightPanel } from '../components/common/InsightPanel';
 import { isClosedAiPeriod } from '../utils/aiFacts';
-import { categoryInsights, groupCat1, INSIGHT_FOOT_CAT } from '../utils/insights';
+import { categoryInsights, groupCat1, INSIGHT_FOOT_CAT, MIN_QUOTES_FOR_SCALE } from '../utils/insights';
+import { categoryKeyScope } from '../utils/search';
 
 interface CatEfficiencyViewProps {
+  /** 이름(카테고리·키워드·캠페인)을 누르면 그 이름으로 검색 결과를 연다 — App 의 searchFromName */
+  onSearchName?: (query: string) => void;
   data: DashboardData;
   categoryMap: CategoryMap;
   status: SyncStatus;
@@ -93,6 +97,7 @@ const catEffDescription = (site?: SiteId) =>
 
 export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
   data,
+  onSearchName,
   categoryMap,
   status,
   selectedMonth,
@@ -186,14 +191,33 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
     ? sumBy(catKeys, (k) => qOf(k))
     : sumBy(curQuotes, (r) => r.count);
 
+  // 광고 유입 견적 — 유입 경로가 네이버(광고)·구글(광고)인 견적만, 유입 경로를 처음 기록한 달부터.
+  // 그 전 달은 광고 유입이 0 으로 보여 광고비만 남으므로 분자(광고비)도 기록한 달만 센다
+  const adFrom = adQuoteFirstMonth(quoteRows);
+  const adMonths = adFrom ? curMonths.filter((mo) => mo >= adFrom) : [];
+  const adInputs = adMonths.map((mo) => ({
+    rows: (quotesByMonth.get(mo) || []).filter((r) => isAdQuoteSource(r.source)),
+    spend: catSum(categoryMap, spendByMonth.get(mo) || [], (r) => r.cost),
+  }));
+  const adQOf = memoByKey((c: string) => sumBy(adInputs, (m) => quoteCountFor(m.rows, c, m.spend)));
+  const adCostOf = (c: string) => sumBy(adInputs, (m) => m.spend[c] || 0);
+  const totAdQuotes = isFiltered ? sumBy(catKeys, adQOf) : sumBy(adInputs.flatMap((m) => m.rows), (r) => r.count);
+  const totAdCost = isFiltered ? sumBy(catKeys, adCostOf) : sumBy(adInputs, (m) => sumBy(Object.values(m.spend), (v) => v));
+
   const catData = catKeys.map((k) => {
     const cost = catSpendCur[k] || 0;
     const prevCost = catSpendPrev[k] || 0;
     const quotes = qOf(k);
     const clk = catClk[k] || 0;
     const conv = catConv[k] || 0;
-    const cpa = quotes > 0 ? cost / quotes : null;
+    // 광고비가 없으면 CPA 를 내지 않는다 — 0원은 공짜 전환처럼 읽히고 CPA 오름차순 맨 위로 온다 (매체 광고비 화면과 같은 기준)
+    const cpa = cost > 0 && quotes > 0 ? cost / quotes : null;
+    const adQuotes = adQOf(k);
+    const adCost = adCostOf(k);
     return {
+      adQuotes,
+      adCost,
+      adCpa: adCost > 0 && adQuotes > 0 ? adCost / adQuotes : null,
       k,
       cost,
       prevCost,
@@ -225,10 +249,10 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
         return aggQ > 0 ? [{ k: catFilter.cat1, cpa: aggC / aggQ, quotes: aggQ }] : [];
       })()
     : cpaRank;
-  // 1차 필터 활성 시에는 집계 항목 자체가 KPI이므로 '기타' 제외를 적용하지 않는다
-  const bestCpaCat = catFilter.cat1
-    ? bestCpaPool[0]
-    : bestCpaPool.find((c) => c.k.split(' > ').pop() !== '기타');
+  // 1차 필터 활성 시에는 집계 항목 자체가 KPI이므로 '기타' 제외를 적용하지 않는다.
+  // 견적 1~2건은 우연일 수 있어 자동 인사이트와 같은 최소 건수(MIN_QUOTES_FOR_SCALE) 이상인 항목을 먼저 고르고, 없으면 전체에서 고른다
+  const bestCpaOf = (pool: typeof bestCpaPool) => (catFilter.cat1 ? pool[0] : pool.find((c) => c.k.split(' > ').pop() !== '기타'));
+  const bestCpaCat = bestCpaOf(bestCpaPool.filter((c) => c.quotes >= MIN_QUOTES_FOR_SCALE)) || bestCpaOf(bestCpaPool);
   const avgCpa = totQuotes > 0 ? totSpend / totQuotes : 0;
 
   // KPI 비교 기준: 월 선택은 전월, 연도 전체는 전년 동기. 전체 기간은 비교하지 않는다
@@ -238,7 +262,7 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
     spend: catSum(categoryMap, spendByMonth.get(mo) || [], (r) => r.cost),
   }));
   const qPrevOf = memoByKey((c: string) => sumBy(prevInputs, (m) => quoteCountFor(m.rows, c, m.spend)));
-  const cpaOf = (cost: number, quotes: number) => (quotes > 0 ? cost / quotes : null);
+  const cpaOf = (cost: number, quotes: number) => (cost > 0 && quotes > 0 ? cost / quotes : null);
   // 최고 효율은 1차 합산일 수 있어 그 아래 2차까지 더해 같은 기준으로 비교한다
   const bestPrevKeys = bestCpaCat ? allCatKeys.filter((k) => k === bestCpaCat.k || k.startsWith(`${bestCpaCat.k} > `)) : [];
   const bestPrevCpa = cpaOf(sumBy(bestPrevKeys, (k) => catSpendPrev[k] || 0), sumBy(bestPrevKeys, qPrevOf));
@@ -316,7 +340,7 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
           prev={bestPrevCpa}
           cmpLabel={cmpLabel}
           sub={noCompareSub}
-          detail={bestCpaCat ? <KpiDetailItems items={[['건당', `${fmt(bestCpaCat.cpa)}원`], ['견적', `${fmt(bestCpaCat.quotes)}건`]]} /> : <KpiDetailItems items={[['건당', '0원'], ['견적', '0건']]} />}
+          detail={bestCpaCat ? <KpiDetailItems items={[['건당', `${fmt(bestCpaCat.cpa)}원`], ['견적', `${fmt(bestCpaCat.quotes)}건`]]} /> : <KpiDetailItems items={[['건당', '–'], ['견적', '0건']]} />}
         />
         <KpiCard
           label={`${periodLabel} 전체 평균 CPA`}
@@ -338,6 +362,8 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
         items={categoryInsights(catFilter.cat1 ? catData.filter((c) => c.k.includes(' > ')) : groupCat1(catData))}
         basis={catFilter.cat1 ? `${periodLabel} · ${catFilter.cat1}` : periodLabel}
         foot={INSIGHT_FOOT_CAT}
+        onSelectCategory={onSearchName && ((k: string) => onSearchName(categoryKeyScope(k)))}
+        onSelectKeyword={onSearchName}
       />
 
       <div className="grid">
@@ -356,6 +382,7 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
             totalCur={sumBy(fullList, (c) => c.cur)}
             totalPrev={sumBy(fullList, (c) => c.prev)}
             prevLabel={yearTotal || period || compare ? prevLabel : undefined}
+            onSelect={onSearchName && ((k) => onSearchName(categoryKeyScope(k)))}
           />
           <CompareLegend
             unit="만원"
@@ -379,6 +406,9 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
         totConv={totConv}
         totQuotes={totQuotes}
         avgCpa={avgCpa}
+        totAdQuotes={adFrom ? totAdQuotes : undefined}
+        totAdCost={totAdCost}
+        adFrom={adFrom}
       />
       <SecSrc sources={CAT_EFF_SOURCES} />
     </View>

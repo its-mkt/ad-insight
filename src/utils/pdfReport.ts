@@ -70,6 +70,14 @@ async function fontBase64(file: string): Promise<string> {
   return btoa(bin);
 }
 
+/** 보통·굵게 글꼴 — 한 번 받은 값을 이 창이 살아 있는 동안 다시 쓴다 (실패하면 다음에 다시 받는다) */
+let fontsP: Promise<[string, string]> | null = null;
+const loadFonts = (): Promise<[string, string]> =>
+  (fontsP ??= Promise.all([fontBase64('Pretendard-Regular.ttf'), fontBase64('Pretendard-Bold.ttf')]).catch((e) => {
+    fontsP = null;
+    throw e;
+  }));
+
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const cellText = (v: unknown): string => (v == null ? '' : isNum(v) ? (Number.isInteger(v) ? v : Math.round(v * 100) / 100).toLocaleString('ko-KR') : String(v));
 
@@ -116,12 +124,7 @@ export function compactRows(section: PdfSection): { head: string[]; body: XlsxSh
 
 /** 보고서를 PDF 로 만들어 내려받는다 — A4 가로 */
 export async function downloadPdfReport(report: PdfReport): Promise<void> {
-  const [{ jsPDF }, { autoTable }, regular, bold] = await Promise.all([
-    import('jspdf'),
-    import('jspdf-autotable'),
-    fontBase64('Pretendard-Regular.ttf'),
-    fontBase64('Pretendard-Bold.ttf'),
-  ]);
+  const [{ jsPDF }, { autoTable }, [regular, bold]] = await Promise.all([import('jspdf'), import('jspdf-autotable'), loadFonts()]);
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   doc.addFileToVFS('Pretendard-Regular.ttf', regular);
   doc.addFont('Pretendard-Regular.ttf', FONT, 'normal');

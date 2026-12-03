@@ -4,8 +4,9 @@ import type { PageAnalysisResult } from '../types/analytics';
 import { fmt, pct } from '../utils/format';
 import { ProgressBar } from './ProgressBar';
 import { Card } from './Card';
-import { TableFoot } from './TableFoot';
+import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
+import { NumTd } from '../../components/common/TableRows';
 
 interface DetailCardProps {
   /** id 접미사 (cardPage{name} / headingPage{name}) */
@@ -89,8 +90,8 @@ export function PageAnalysisDetails({
                       )}
                       <ProgressBar value={x.screenPageViews} max={mmx} />
                     </td>
-                    <td className="num">{fmt(x.screenPageViews)}</td>
-                    <td className="num">{fmt(x.activeUsers)}</td>
+                    <NumTd className="num">{fmt(x.screenPageViews)}</NumTd>
+                    <NumTd className="num">{fmt(x.activeUsers)}</NumTd>
                   </tr>
                 );
               })}
@@ -116,8 +117,8 @@ export function PageAnalysisDetails({
                     </span>
                     <ProgressBar value={x.sessions} max={smax} />
                   </td>
-                  <td className="num">{fmt(x.sessions)}</td>
-                  <td className="num">{fmt(x.screenPageViews)}</td>
+                  <NumTd className="num">{fmt(x.sessions)}</NumTd>
+                  <NumTd className="num">{fmt(x.screenPageViews)}</NumTd>
                 </tr>
               ))}
             </tbody>
@@ -152,17 +153,19 @@ export function PageAnalysisDetails({
                 return (
                   <tr key={d.id}>
                     <td>{d.name}</td>
-                    <td className="num">{fmt(s)}</td>
-                    <td className="num rate">{pct(s, en.sessions)}</td>
-                    <td className="hide-mobile muted">{meds || '―'}</td>
+                    <NumTd className="num">{fmt(s)}</NumTd>
+                    <NumTd className="num rate">{pct(s, en.sessions)}</NumTd>
+                    <td className="hide-mobile its-muted">{meds || '―'}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-          <TableFoot unit="단위: 세션·%">
-            첫 랜딩 방문({fmt(en.sessions)}회) 기준 전환 도달 세션 및 전환율 (GA4)
-          </TableFoot>
+          <TableFootnote unit="세션·%">
+            <span>
+              첫 랜딩 방문({fmt(en.sessions)}회) 기준 전환 도달 세션 및 전환율 (GA4)
+            </span>
+          </TableFootnote>
         </DetailCard>
 
         <DetailCard name="Devices" cls="devices" title="기기" isEmpty={devices.length === 0}>
@@ -178,8 +181,8 @@ export function PageAnalysisDetails({
               {devices.map((x) => (
                 <tr key={x.deviceCategory}>
                   <td>{x.deviceCategory}</td>
-                  <td className="num">{fmt(x.activeUsers)}</td>
-                  <td className="num">{fmt(x.screenPageViews)}</td>
+                  <NumTd className="num">{fmt(x.activeUsers)}</NumTd>
+                  <NumTd className="num">{fmt(x.screenPageViews)}</NumTd>
                 </tr>
               ))}
             </tbody>
@@ -205,8 +208,8 @@ export function PageAnalysisDetails({
                       {x.pagePathPlusQueryString}
                     </span>
                   </td>
-                  <td className="num">{fmt(x.screenPageViews)}</td>
-                  <td className="num">{fmt(x.activeUsers)}</td>
+                  <NumTd className="num">{fmt(x.screenPageViews)}</NumTd>
+                  <NumTd className="num">{fmt(x.activeUsers)}</NumTd>
                 </tr>
               ))}
             </tbody>
@@ -230,7 +233,7 @@ export function PageAnalysisDetails({
               {events.map((x) => (
                 <tr key={x.eventName}>
                   <td>{x.eventName}</td>
-                  <td className="num">{fmt(x.eventCount)}</td>
+                  <NumTd className="num">{fmt(x.eventCount)}</NumTd>
                 </tr>
               ))}
             </tbody>

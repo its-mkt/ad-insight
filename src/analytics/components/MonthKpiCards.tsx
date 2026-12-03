@@ -1,4 +1,4 @@
-import type { MonthData, SiteId, ViewTab } from '../types/analytics';
+import type { MonthData, SiteId, SiteVisitors, SiteVisitorsMonth, ViewTab } from '../types/analytics';
 import { dur, fmt, pct } from '../utils/format';
 import { metricOf } from '../utils/metrics';
 import { analyticsHref } from '../../utils/route';
@@ -15,18 +15,26 @@ interface MonthKpiCardsProps {
   onOpenTab: (tab: ViewTab) => void;
   /** 비교 문구 — 진행 중인 달은 '전월 동기간'(prevMonthData 도 전월 같은 날짜까지), 아니면 '전월' */
   cmpLabel?: string;
+  /** 다른 쇼핑몰(zbyhp·cadkorea) 방문자 — 그 달 값이 있으면 방문자·재방문자 카드에 사이트별 줄을 붙인다 (아이티켓 화면만) */
+  siteVisitors?: SiteVisitors | null;
 }
 
-/** GA4 를 받는 사이트 주소 — 카드 설명에 기준을 적는다 (zbyhp·cadkorea 는 GA4 미연결, 2026-12-02 확인) */
+/** GA4 를 받는 사이트 주소 — 카드 설명에 기준을 적는다 */
 const GA4_HOST: Record<SiteId, string> = { itket: 'itket.com', oncore: 'on-core.co.kr' };
+/** 사이트별 줄에 붙는 다른 쇼핑몰 — GA4 는 2026-12-02 부터 측정 (그 전 달은 줄을 두지 않는다) */
+const EXTRA_SITES = ['zbyhp', 'cadkorea'] as const;
 
 /** 재방문자 — 일별 방문자 합에서 신규 방문자를 뺀 값 (방문자 카드와 같은 일별 합 기준) */
 const revisitOf = (m: MonthData): number => Math.max(0, metricOf(m, 'activeUsers') - metricOf(m, 'newUsers'));
+/** 다른 쇼핑몰도 같은 기준 — 일별 방문자 합 · 일별 합 − 신규 */
+const extraVisitorsOf = (v: SiteVisitorsMonth) => v.daily.reduce((a, r) => a + (r.activeUsers || 0), 0);
+const extraRevisitOf = (v: SiteVisitorsMonth) => Math.max(0, extraVisitorsOf(v) - v.daily.reduce((a, r) => a + (r.newUsers || 0), 0));
 
 /**
  * 월 화면 KPI 4장 — 방문자 · 재방문자 · 세션 · 페이지뷰 (2026-12-02 사용자 요청: 견적 요청 KPI 는 종합 요약과 겹쳐 빼고 방문자를 신규·재방문으로 나눔).
  *   견적·가입·주문 건수는 전환 분석 탭에서 본다. 증감은 하나만 — 마감된 달은 전월 전체, 진행 중인 달은 전월 동기간(MonthView 가 전월을 같은 날짜까지 잘라 넘긴다).
- *   사이트별(itket·zbyhp·cadkorea) 아래 줄은 두 사이트 GA4 가 연결되면 붙인다.
+ *   방문자·재방문자 카드의 아래 줄은 사이트별(itket | zbyhp | cadkorea) 값 — 그 달 값이 없으면(온코어·11월 이전) 신규·순 방문자 / 재방문 비율 (2026-12-03 사용자 요청: 두 줄은 과함).
+ *   큰 값·증감은 itket 그대로 (zbyhp·cadkorea 는 12-02 부터라 전월과 비교할 수 없다).
  */
 export function MonthKpiCards({
   site,
@@ -35,6 +43,7 @@ export function MonthKpiCards({
   suspExcess,
   onOpenTab,
   cmpLabel = '전월',
+  siteVisitors,
 }: MonthKpiCardsProps) {
   const name = (label: string) => `${+m.month.slice(5)}월 ${label}${m.partial ? ' (진행 중)' : ''}`;
   const link = (tab: ViewTab) => ({
@@ -42,7 +51,12 @@ export function MonthKpiCards({
     title: `${VIEW_TITLES[tab]}에서 자세히 보기`,
     onOpen: () => onOpenTab(tab),
   });
-  const basis = `${GA4_HOST[site]} GA4 기준${site === 'itket' ? ' (zbyhp·cadkorea 는 GA4 미연결)' : ''}`;
+  // 그 달 값을 받은 다른 쇼핑몰 (아이티켓 화면만)
+  const extras = site === 'itket' ? EXTRA_SITES.flatMap((s) => (siteVisitors?.[s]?.[m.month] ? [[s, siteVisitors[s][m.month]] as const] : [])) : [];
+  const basis = `${GA4_HOST[site]} GA4 기준${extras.length ? ' · 사이트별 줄의 zbyhp·cadkorea 는 각 쇼핑몰 GA4 (2026-12-02 부터 측정)' : ''}`;
+  /** 사이트별 줄 — itket 값과 다른 쇼핑몰 값 (받은 사이트가 없으면 undefined → 원래 보조 줄) */
+  const siteLine = (itket: number, of: (v: SiteVisitorsMonth) => number): KpiItem['detail'] =>
+    extras.length ? [['itket', `${fmt(itket)}명`], ...extras.map(([s, v]): [string, string] => [s, `${fmt(of(v))}명`])] : undefined;
 
   // 방문자당 체류시간 — 진행 중인 달은 일별 합산 기준 (전월 비교 없이 아래 줄 값으로만 쓴다)
   const daySum = (k: 'userEngagementDuration' | 'activeUsers') => m.daily.reduce((a, r) => a + (r[k] || 0), 0);
@@ -58,7 +72,7 @@ export function MonthKpiCards({
 
   const items: KpiItem[] = [];
 
-  // 1. 방문자 — 아래 줄: 신규 · 순 방문자
+  // 1. 방문자 — 아래 줄: 사이트별 값 (없으면 신규 · 순 방문자)
   items.push({
     label: name('방문자'),
     value: visitors,
@@ -66,7 +80,7 @@ export function MonthKpiCards({
     cur: visitors,
     prev: prev ? metricOf(prev, 'activeUsers') : null,
     cmpLabel,
-    detail: [
+    detail: siteLine(visitors, extraVisitorsOf) ?? [
       ['신규', `${fmt(newUsers)}명`],
       ['순 방문자', `${fmt(m.total.activeUsers)}명`],
     ],
@@ -74,7 +88,7 @@ export function MonthKpiCards({
     link: link('conversion'),
   });
 
-  // 2. 재방문자 — 아래 줄: 재방문 비율
+  // 2. 재방문자 — 아래 줄: 사이트별 값 (없으면 재방문 비율)
   items.push({
     label: name('재방문자'),
     value: revisit,
@@ -82,7 +96,7 @@ export function MonthKpiCards({
     cur: revisit,
     prev: prev ? revisitOf(prev) : null,
     cmpLabel,
-    detail: [['재방문 비율', pct(revisit, visitors)]],
+    detail: siteLine(revisit, extraRevisitOf) ?? [['재방문 비율', pct(revisit, visitors)]],
     title: `일별 방문자 합 − 신규 방문자 · ${basis}`,
     link: link('conversion'),
   });

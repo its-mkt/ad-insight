@@ -4,6 +4,7 @@ import { Button as ItsButton } from '@its-mkt/its-ui';
 import { useLivePolling } from '../hooks/useLivePolling';
 import { agoText, computeOdometer, fmt } from '../utils/format';
 import { LivePanelSkeleton } from './LivePanelSkeleton';
+import { Muted } from '../../components/common/Muted';
 
 interface LivePanelProps {
   liveUrl: string;
@@ -201,7 +202,7 @@ export function LivePanel({ liveUrl }: LivePanelProps) {
               ))
             ) : (
               <li>
-                <span className="muted">지금 보는 페이지 없음</span>
+                <Muted>지금 보는 페이지 없음</Muted>
               </li>
             )}
           </ul>

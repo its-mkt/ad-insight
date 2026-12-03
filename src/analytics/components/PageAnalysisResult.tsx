@@ -10,7 +10,7 @@ import { Card } from './Card';
 import { CardHeader } from './CardHeader';
 import { EmptyState } from './EmptyState';
 import { KpiCardsGrid } from './KpiCardsGrid';
-import { Note } from './Note';
+import { Notice } from '../../components/common/Notice';
 import { PageAnalysisDetails } from './PageAnalysisDetails';
 
 interface PageAnalysisResultProps {
@@ -83,18 +83,19 @@ export function PageAnalysisResult({
   const body = (
     <>
       {ratio > SUSP_RATIO && views > SUSP_MIN_PV && (
-        <Note warning>
+        <Notice tone="warn">
           방문자 1명당 조회수가 {ratio.toFixed(1)}배입니다. 내부 새로고침·자동 접속일 수 있습니다
           {isDrawer ? '.' : '(회사 IP 제외 설정 전 데이터에는 직원 접속이 섞여 있습니다).'}
-        </Note>
+        </Notice>
       )}
       {r.rangeUnsupported && (
-        <Note>
+        <Notice tone="warn">
           수집기(Apps Script)가 아직 일·기간 조회를 지원하지 않아 {rMonth} 전체로 표시합니다. 수집기를 새 버전으로 배포하면 고른 기간으로 보입니다.
-        </Note>
+        </Notice>
       )}
+      {r.rangeAdjusted && <Notice tone="warn">고른 기간이 수집 범위(수집 시작~오늘)를 벗어나 {periodText} 로 맞춰 표시합니다.</Notice>}
       {!isDrawer && (r.errors || []).length > 0 && (
-        <Note>일부 항목을 가져오지 못했습니다: {(r.errors || []).join(' / ')}</Note>
+        <Notice tone="warn">일부 항목을 가져오지 못했습니다: {(r.errors || []).join(' / ')}</Notice>
       )}
 
       <KpiCardsGrid

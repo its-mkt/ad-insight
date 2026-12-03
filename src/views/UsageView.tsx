@@ -15,6 +15,7 @@ import { Th } from '../components/common/Th';
 import { View } from '../components/common/View';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { loadUsageStats, USAGE_TRACKING_ON, type UsageByAccount, type UsageDay, type UsageStats } from '../lib/usage';
+import { UsageOnlineCard } from '../components/usage/UsageOnlineCard';
 import { useGwMembers } from '../hooks/useGwMembers';
 import { ROLE_LABEL, ROLE_TIP, gwRoleLabel } from '../lib/permissions';
 import { useMembers } from '../hooks/useMembers';
@@ -507,6 +508,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
         ※ 방문은 기기당 하루 1회 · 체류시간은 5분 무조작 제외{since && ` · ${since.replace(/-/g, '.')}부터 수집`}
         {!USAGE_TRACKING_ON && ' · 개발 환경은 기록 안 함'}
       </ViewNote>
+      <UsageOnlineCard accountInfo={accountInfo} />
       <div className="usage-tools">
         <SegmentedControl<number>
           id="seg-usage-recent"

@@ -1,22 +1,19 @@
-import type { DashboardPayload } from '../types/analytics';
+import type { DashboardPayload, GodomallQuotes } from '../types/analytics';
 import type { XlsxSheet } from '../../utils/xlsx';
+import { ymLabel as mo } from '../../utils/allPeriod';
 import { metricOf, okM } from './metrics';
-
-/** 화면별 통계(GA4) 시트 키 */
-export type GaSheetKey = 'gaKpi' | 'gaDaily' | 'gaConv' | 'gaPages' | 'gaGoods';
 
 export interface GaSheetOptions {
   /** 내보낼 달 ('YYYY-MM', 오래된 순) */
   months: string[];
   sheets: string[];
   /** 견적 실접수 — 달별·날짜별 건수 (아이티켓은 광고 인사이트와 같은 합산값). 없으면 수집기 웹앱의 견적문의 값 */
-  quotes?: { monthly: Record<string, number>; daily: Record<string, number> } | null;
+  quotes?: Pick<GodomallQuotes, 'monthly' | 'daily'> | null;
   /** 진행 중인 달을 어디까지 셌는지 (뷰어는 어제) — 그 뒤 날짜는 빼고, 달 합계로만 받는 값(유입·페이지·상품)은 그 달을 뺀다 */
   cutoffDay?: string;
 }
 
 const avgSec = (dur: number, users: number) => (users ? Math.round(dur / users) : 0);
-const mo = (k: string) => `${k.slice(0, 4)}년 ${+k.slice(5)}월`;
 
 /**
  * 화면별 통계(GA4·고도몰) 시트 — 달마다 수집기 웹앱이 준 값 그대로 (추정으로 채우지 않는다).
@@ -25,8 +22,10 @@ const mo = (k: string) => `${k.slice(0, 4)}년 ${+k.slice(5)}월`;
 export function buildGaSheets(data: DashboardPayload, { months, sheets, quotes, cutoffDay }: GaSheetOptions): XlsxSheet[] {
   const out: XlsxSheet[] = [];
   const cutM = cutoffDay?.slice(0, 7);
-  const quoteMonth = (k: string) => quotes?.monthly[k] ?? data.godoQuotes?.monthly?.[k];
-  const quoteDay = (d: string) => quotes?.daily[d] ?? data.godoQuotes?.daily?.[d] ?? 0;
+  // 합산 견적(quotes)이 있으면 그것만 쓴다 — 빈 날·달을 수집기 견적문의 시트(아이티켓 단독)로 채우면 한 열에 두 기준이 섞인다
+  const quoteFrom = quotes ? Object.keys(quotes.monthly).sort()[0] ?? '' : '';
+  const quoteMonth = (k: string) => (quotes ? quotes.monthly[k] ?? (quoteFrom && k >= quoteFrom ? 0 : '') : data.godoQuotes?.monthly?.[k]);
+  const quoteDay = (d: string) => (quotes ? quotes.daily?.[d] ?? 0 : data.godoQuotes?.daily?.[d] ?? 0);
   const signMonth = (k: string) => data.godoSignups?.monthly?.[k];
   const got = months.filter((k) => okM(data.months, k));
   /** 달 합계로만 받는 값을 쓸 수 있는 달 — 뷰어는 진행 중인 달(오늘 값이 섞임)을 뺀다 */

@@ -245,6 +245,26 @@ p.small {
   }
 }
 
+// 매체 광고비 — 매체별 광고 유입 견적 (실제 접수 견적 기준 견적당 광고비)
+.ad-quote-cpa-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 36rem;
+
+  .col-aq-amount {
+    width: var(--col-amount);
+  }
+  .col-aq-count {
+    width: var(--col-count);
+  }
+  .col-aq-unit {
+    width: var(--col-unit-price);
+  }
+  .col-aq-rate {
+    width: var(--col-rate);
+  }
+}
+
 // 매체 광고비 — 네이버·구글 매체별 광고 성과 표
 .media-stats-table {
   table-layout: fixed;
@@ -423,6 +443,11 @@ tr.kw-cat-child {
   table-layout: fixed;
   width: 100%;
   min-width: 55rem;
+
+  // 광고 유입 견적·CPA 칸이 붙은 표
+  &.with-ad {
+    min-width: 68rem;
+  }
 
   // 카테고리 칸은 남는 폭을 모두 쓴다. 숫자 칸은 공통 열 너비(_variables --col-*)
   .col-eff-cost {
@@ -2322,6 +2347,17 @@ td > .its-empty {
   }
   .col-us-date {
     width: var(--col-date);
+  }
+}
+
+// 지금 보는 중 — 계정별 표와 같은 칸에 부서도 너비를 줘서, 남는 폭이 부서 한 칸에 몰리지 않고 모든 칸에 고르게 나뉜다.
+// 아이디는 그룹웨어 아이디만 나오므로 이메일 폭(13rem)이 필요 없다 (계정별 표 규칙보다 앞에 있어 클래스를 하나 더 붙여 이긴다)
+.usage-table.usage-accounts.usage-online {
+  .col-us-id {
+    width: 8rem;
+  }
+  .col-us-team {
+    width: 12rem;
   }
 }
 

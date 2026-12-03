@@ -14,7 +14,7 @@ import {
   isOpenPeriod,
 } from '../utils/format';
 import { EXTERNAL_LINKS, SOURCE_LINKS } from '../utils/constants';
-import { cmpCaptionOf, daysOfMonth, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
+import { cmpCaptionOf, daysOfMonth, lastDataDay, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
 import { View } from '../components/common/View';
 import { PendingTag } from '../components/common/Muted';
 import { ViewNote } from '../components/common/Note';
@@ -25,6 +25,9 @@ import { ChartTableToggle, SegmentedControl } from '../components/common/Segment
 import { useChartTableMode } from '../hooks/useChartTableMode';
 import { SpendDetailTable } from '../components/ads/SpendDetailTable';
 import { MediaCompareTable, MediaStatsTabs } from '../components/ads/MediaStatsTable';
+import { AdQuoteCpaTable } from '../components/ads/AdQuoteCpaTable';
+import { useQuoteStats } from '../hooks/useQuoteStats';
+import { adQuoteFirstMonth } from '../utils/quoteOrigin';
 import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
 import { dotYm, monthsUpTo, periodStartsOf, sameMonthsLastYear, uncollectedMedia, yearRangeLabel, ymLabel } from '../utils/allPeriod';
@@ -32,8 +35,11 @@ import { InsightPanel } from '../components/common/InsightPanel';
 import { isClosedAiPeriod } from '../utils/aiFacts';
 import { mediaInsights, INSIGHT_FOOT_MEDIA } from '../utils/insights';
 import { spendSeriesOf } from '../utils/chartSeries';
+import { categoryKeyScope } from '../utils/search';
 
 interface AdsViewProps {
+  /** 이름(카테고리·키워드·캠페인)을 누르면 그 이름으로 검색 결과를 연다 — App 의 searchFromName */
+  onSearchName?: (query: string) => void;
   data: DashboardData;
   status: SyncStatus;
   selectedMonth?: string;
@@ -59,9 +65,11 @@ const ADS_SOURCES: SourceLinkItem[] = [
   SOURCE_LINKS.masterSheet,
 ];
 
-export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare }) => {
+export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, onSearchName }) => {
   const [mode, setMode] = useChartTableMode();
   const [chartSet, setChartSet] = useState<'media' | 'compare'>('media');
+  // 매체별 광고 유입 견적 표가 쓰는 견적 통계 (다른 사이트·전화 합산) — 훅이라 아래 조기 return 보다 먼저
+  const quoteStats = useQuoteStats(data);
   const years = [...new Set(data.spend.map((r) => Number(r.month.slice(0, 4))))].sort(
     (a, b) => b - a
   );
@@ -175,6 +183,8 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
     return c ? costIn(list) / c : 0;
   };
   const spendMonths = yearMonths.filter((mo) => tot(mo) > 0).length;
+  // 전년 동기 월평균 — 같은 달들 중 집행한 달 수로 나눈다 (월평균 카드의 비교 값)
+  const lastYrSpendMonths = lastYrMonths.filter((mo) => tot(mo) > 0).length;
   // 연도 합계·전체 기간 카드 하단 — 달 또는 연도 목록의 합계로 만든다
   const convIn = (list: string[]) => sumBy(list, (mo) => sumBy(at(mo), (r) => r.conv));
   const mediaDetailOf = (list: string[]) => {
@@ -191,17 +201,24 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
   const curNaverCost  = sumBy(at(curM).filter((r) => r.media === 'Naver'),  (r) => r.cost);
   const curMetaCost   = sumBy(at(curM).filter((r) => r.media === 'Meta'),   (r) => r.cost);
   const mdfRatioPct   = tot(curM) > 0 ? ((mdfCost(curM) / tot(curM)) * 100).toFixed(1) : null;
-  // 일평균: 진행 중인 달은 오늘까지의 날짜 수로 나눠, 다 끝난 전월과 같은 기준으로 비교한다
-  const elapsedDays = (mo: string) => (mo === THIS_M ? new Date().getDate() : daysOfMonth(mo));
+  // 일평균: 진행 중인 달은 자료가 있는 마지막 날까지의 날짜 수로 나눈다 — 뷰어는 어제까지만 받으므로 오늘 날짜로 나누면 하루치만큼 낮게 나온다.
+  // 전월 동기간 비교(compare.prevDays)도 같은 마지막 날을 기준으로 잡는다 (App 의 mtdTo). 자료가 없으면 오늘 날짜
+  const thisMonthDays = +(lastDataDay(data.spendDaily, data.quotesRaw, THIS_M).slice(8, 10) || new Date().getDate());
+  const elapsedDays = (mo: string) => (mo === THIS_M ? thisMonthDays : daysOfMonth(mo));
   const dailySpend = (mo: string) => tot(mo) / (period ? (mo === pv ? period.prevDays : period.days) : compare && mo === pv ? compare.prevDays : elapsedDays(mo));
-  // 수동 입력 MDF 는 달 전체 금액이라, 같은 날짜 비교에서는 일수 비율만큼만 쓴다
-  const pvMdf = mdfCost(pv);
+  // 수동 입력 MDF 는 달 전체 금액이다. 이번 달도 수동 입력이면 달 전체끼리 비교하고,
+  // 이번 달이 API 값(1일~마지막 자료 날짜)이면 전월 수동 금액은 전월 동기간 일수 비율만큼만 쓴다
+  const pvMdf = compare && !period && !man(curM, 'MDF') && man(pv, 'MDF') ? (man(pv, 'MDF') * compare.prevDays) / daysOfMonth(pv) : mdfCost(pv);
   const missing = uncollectedMedia(data.spend, [curM]).map((m): [string, string] => [m, '미수집']);
   // 매체별 성과 표 — 위 KPI 와 같은 기간 (전체 / 연도 합계 / 선택한 달·일 기간)
   const statsRows = allPeriod ? data.spend : data.spend.filter((r) => (yearTotal ? yearMonths : [curM]).includes(r.month));
   // 증감 비교 기간 — KPI 카드와 같다 (연도 합계는 전년 동기, 달·일 기간은 전월·직전 같은 일수). 전체 기간은 비교하지 않는다
   const statsPrev = allPeriod ? null : data.spend.filter((r) => (yearTotal ? lastYrMonths : [pv]).includes(r.month));
   const statsCmp = yearTotal ? '전년 동기' : cmp;
+  // 매체별 광고 유입 견적 — 위 표와 같은 기간의 견적 (다른 사이트·전화 합산). 광고 유입 경로가 처음 기록된 달부터
+  const adQuoteFrom = adQuoteFirstMonth(quoteStats.quotes);
+  const statsQuotes = allPeriod ? quoteStats.quotes : quoteStats.quotes.filter((r) => (yearTotal ? yearMonths : [curM]).includes(r.month));
+  const statsPrevQuotes = allPeriod ? null : quoteStats.quotes.filter((r) => (yearTotal ? lastYrMonths : [pv]).includes(r.month));
   const statsLabel = allPeriod ? '전체 기간' : yearTotal ? yearLabel : period ? period.label : ymLabel(curM);
 
   return (
@@ -257,7 +274,9 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
             <KpiCard
               label="월평균 광고비"
               value={`${fmt(spendMonths ? Math.round(costIn(yearMonths) / spendMonths) : 0)}원`}
-              sub={`${fmt(spendMonths)}개월 기준`}
+              cur={spendMonths ? costIn(yearMonths) / spendMonths : null}
+              prev={lastYrSpendMonths ? costIn(lastYrMonths) / lastYrSpendMonths : null}
+              cmpLabel="전년 동기"
               detail={monthAvgDetail(yearMonths, spendMonths)}
             />
             <KpiCard
@@ -355,6 +374,8 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
         items={mediaInsights(statsRows, statsPrev, allPeriod ? undefined : statsCmp)}
         basis={statsLabel}
         foot={INSIGHT_FOOT_MEDIA}
+        onSelectCategory={onSearchName && ((k: string) => onSearchName(categoryKeyScope(k)))}
+        onSelectKeyword={onSearchName}
       />
 
       <ChartTableToggle value={mode} onChange={setMode} />
@@ -395,6 +416,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
         />
       )}
       <MediaCompareTable rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />
+      <AdQuoteCpaTable spend={statsRows} quotes={statsQuotes} prevSpend={statsPrev} prevQuotes={statsPrevQuotes} cmpLabel={statsCmp} periodLabel={statsLabel} trackedFrom={adQuoteFrom} />
       <MediaStatsTabs rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />
       <SecSrc sources={ADS_SOURCES} />
     </View>

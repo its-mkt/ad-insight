@@ -169,6 +169,12 @@ export function categoryOfQuery(query: string): string | null {
 export const formatCategoryScope = (cat1: string, cat2?: string): string =>
   `${CATEGORY_PREFIX} ${formatScope([cat1, cat2])}`;
 
+/** 카테고리 키('1차' 또는 '1차 > 2차', 분류표·막대 목록의 키) → 카테고리 단계 검색어. 키의 ' > ' 를 검색 구분자로 바꿔 2차까지 찾게 한다 */
+export const categoryKeyScope = (key: string): string => {
+  const { cat1, cat2 } = parseCatParts(key);
+  return formatCategoryScope(cat1, cat2 || undefined);
+};
+
 /** 유입 매체 단계 검색어 — "유입 매체: 구글(광고)". 종합 요약의 유입 매체 표 이름을 눌렀을 때 쓴다 */
 export const formatSourceScope = (source: string): string => `${SOURCE_PREFIX} ${source}`;
 

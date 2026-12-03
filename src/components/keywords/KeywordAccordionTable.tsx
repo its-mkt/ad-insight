@@ -169,13 +169,9 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
     setVisibleCount(10);
   }
 
-  // slice 가 렌더마다 새 배열을 만들면 아래 정렬 메모가 매번 다시 돌므로 함께 메모한다
-  const displayGroups = useMemo(
-    () => (selectedCamp ? selectedCamp.groups : topGroups.slice(0, visibleCount)),
-    [selectedCamp, topGroups, visibleCount]
-  );
-  const sortedDisplayGroups = useMemo(() => {
-    const list = [...displayGroups];
+  // '전체' 탭은 모든 광고그룹을 먼저 정렬한 뒤 더보기 개수만큼 자른다 — 먼저 자르면 광고비 상위 10개 안에서만 순서가 바뀐다
+  const sortedGroups = useMemo(() => {
+    const list = [...(selectedCamp ? selectedCamp.groups : topGroups)];
     const groupName = (g: KeywordGroup) => (selectedCamp ? g.adgroup : `${g.campaign} › ${g.adgroup}`);
     list.sort((a, b) => {
       if (sortKey === 'name') {
@@ -189,7 +185,11 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
       return b.cost - a.cost;
     });
     return list;
-  }, [displayGroups, sortKey, sortOrder, selectedCamp]);
+  }, [selectedCamp, topGroups, sortKey, sortOrder]);
+  const sortedDisplayGroups = useMemo(
+    () => (selectedCamp ? sortedGroups : sortedGroups.slice(0, visibleCount)),
+    [selectedCamp, sortedGroups, visibleCount]
+  );
   // 합계: 화면에 펼쳐 둔 그룹만이 아니라 이 탭의 모든 광고그룹 (그룹 더보기로 보게 될 것까지 포함)
   const totalGroups = selectedCamp ? selectedCamp.groups : topGroups;
   const kwTotal = totalGroups.reduce(

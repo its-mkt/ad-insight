@@ -8,11 +8,14 @@ import type {
   NamesMap,
   ShopTabKey,
   SiteId,
+  SiteVisitors,
   ViewTab,
 } from '../types/analytics';
 import { k2v, lastCollectedDay, lateStartDay, METRICS, okCmp, prevKey, samePeriodOf, suspOf, tracksEstimate } from '../utils/metrics';
 import { CardChartTableTabs } from '../../components/common/SegmentedControl';
 import { useChartTableMode } from '../../hooks/useChartTableMode';
+import { InsightPanel } from '../../components/common/InsightPanel';
+import { gaInsights, INSIGHT_FOOT_GA } from '../../utils/insights';
 import { DailyChart } from './BarChart';
 import { DailyTable } from './DailyTable';
 import { Card } from './Card';
@@ -20,7 +23,7 @@ import { ConversionSection } from './ConversionSection';
 import { MonthViewSkeleton } from './DashboardSkeleton';
 import { InternalFilterNote } from './InternalFilterNote';
 import { MonthKpiCards } from './MonthKpiCards';
-import { Note } from './Note';
+import { Notice } from '../../components/common/Notice';
 import { PopularPagesCard } from './PopularPagesCard';
 import { SegmentedControl } from './SegmentedControl';
 import { ShopCard } from './ShopCard';
@@ -46,6 +49,8 @@ interface MonthViewProps {
   godoSignups?: GodomallSignups | null;
   godoQuotes?: GodomallQuotes | null;
   godoQuotesLoading?: boolean;
+  /** 다른 쇼핑몰(zbyhp·cadkorea) 방문자 — KPI 카드의 사이트별 줄 */
+  siteVisitors?: SiteVisitors | null;
   currentTab: 'overview' | 'conversion' | 'content';
   chartMetric: MetricKey;
   shopTab: ShopTabKey;
@@ -68,6 +73,7 @@ export function MonthView({
   godoSignups,
   godoQuotes,
   godoQuotesLoading,
+  siteVisitors,
   currentTab,
   chartMetric,
   shopTab,
@@ -103,7 +109,7 @@ export function MonthView({
       <InternalFilterNote internal={internal} monthKey={monthKey} />
 
       {(startDay > 0 || prevStartDay > 0) && (
-        <Note className="flex-note">
+        <Notice tone="warn" className="flex-note">
           <Tag tone="warn">수집 시작</Tag>
           <span>
             {startDay > 0 ? (
@@ -116,7 +122,7 @@ export function MonthView({
               </>
             )}
           </span>
-        </Note>
+        </Notice>
       )}
 
       {/* 1. 종합 요약 (overview): KPI 요약 카드 + 일별 추이 차트 + 분석 각주 */}
@@ -129,6 +135,17 @@ export function MonthView({
             cmpLabel={cmpLabel}
             suspExcess={sp.excess}
             onOpenTab={onOpenTab}
+            siteVisitors={siteVisitors}
+          />
+
+          {/* KPI 아래 자동 인사이트 — 다른 화면과 같은 흐름 (KPI → 인사이트 → 추이) */}
+          <InsightPanel
+            name="analytics"
+            aiPage="화면별 통계 (GA4 방문)"
+            aiClosed={!m.partial}
+            items={gaInsights(m, prev, cmpLabel)}
+            basis={`${monthKey.slice(0, 4)}년 ${+monthKey.slice(5)}월${m.partial ? ' (진행 중)' : ''} · ${prev ? `${cmpLabel} 대비` : '비교 없음'}`}
+            foot={INSIGHT_FOOT_GA}
           />
 
           <Card

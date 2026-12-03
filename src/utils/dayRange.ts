@@ -1,21 +1,10 @@
-import { ym } from './format';
+import { ym, addDays, rangeDays, rangeLabel, type DayRange } from '@its-mkt/its-ui';
 
-/** 일·기간 선택 — 모두 YYYY-MM-DD. 하루만 고르면 from === to */
-export interface DayRange {
-  from: string;
-  to: string;
-}
+// 날짜 키 변환·이동·표시 글자·일수는 its-ui 것을 그대로 쓴다.
+// 이 파일에는 its-ui 가 내보내지 않는 것(달 마지막 날·날짜 목록 등)과 비교 기간 계산(서비스 규칙)만 둔다
+export { toDayKey, fromDayKey, addDays, dayLabel, rangeLabel, rangeDays, type DayRange } from '@its-mkt/its-ui';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-
-/** Date → 'YYYY-MM-DD' (로컬 날짜 기준) */
-export const toDayKey = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-/** 'YYYY-MM-DD' → Date (로컬 자정) */
-export const fromDayKey = (key: string): Date => {
-  const [y, m, d] = key.split('-').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1);
-};
 
 /** 그 달의 날짜 수 ('2026-11' → 30) */
 export const daysOfMonth = (month: string): number => new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate();
@@ -25,13 +14,6 @@ export const lastDayOf = (month: string): string => `${month}-${pad(daysOfMonth(
 
 /** 'YYYY-MM-DD' → 'YYYY-MM' */
 export const monthOfDay = (day: string): string => day.slice(0, 7);
-
-/** 'YYYY-MM-DD' 에서 n 일 뒤 (음수면 앞) */
-export const addDays = (key: string, n: number): string => {
-  const d = fromDayKey(key);
-  d.setDate(d.getDate() + n);
-  return toDayKey(d);
-};
 
 /** from~to 의 날짜 목록 */
 export const daysBetween = (from: string, to: string): string[] => {
@@ -72,22 +54,8 @@ export const inDayRange = (day: string, r: DayRange): boolean => {
   return !!d && d >= r.from && d <= r.to;
 };
 
+/** 요일 이름 (일~토) — its-ui 는 내보내지 않아 여기 둔다 */
 export const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
-
-/** '2026-11-05' → '2026.11.05 (목)' */
-export const dayLabel = (day: string): string => `${day.replace(/-/g, '.')} (${WEEKDAY_LABELS[fromDayKey(day).getDay()]})`;
-
-/** 범위 표시 글자 — 하루면 '2026.11.05', 기간이면 '2026.11.01 ~ 11.05' (해가 다르면 끝에도 연도) */
-export const rangeLabel = (r: DayRange): string => {
-  if (r.from === r.to) return r.from.replace(/-/g, '.');
-  const sameYear = r.from.slice(0, 4) === r.to.slice(0, 4);
-  const end = sameYear ? r.to.slice(5).replace('-', '.') : r.to.replace(/-/g, '.');
-  return `${r.from.replace(/-/g, '.')} ~ ${end}`;
-};
-
-/** 일수 (양 끝 포함) */
-export const rangeDays = (r: DayRange): number =>
-  Math.round((fromDayKey(r.to).getTime() - fromDayKey(r.from).getTime()) / 86400000) + 1;
 
 /**
  * 전월 같은 날짜 구간 — 11.10~11.16 을 고르면 10.10~10.16 (일·기간 보기의 비교 기준, 2026-11-16 사용자 요청).
@@ -149,4 +117,19 @@ export interface MonthToDateCompare {
 export const monthToDateCompareOf = (to: string): MonthToDateCompare => {
   const prevRange = sameRangeLastMonth({ from: `${to.slice(0, 7)}-01`, to });
   return { cmpLabel: '전월 동기간', prevRange, prevDays: rangeDays(prevRange) };
+};
+
+/**
+ * 자료가 있는 마지막 날 — 일별 광고비·견적 원본 중 늦은 날 (진행 중인 달 전월 동기간 비교의 기준일, App·화면별 통계 공용).
+ * month 를 주면 그 달 안의 날짜만 본다. 없으면 빈 문자열
+ */
+export const lastDataDay = (spendDaily: { date?: string }[], quotesRaw: { date?: string }[], month = ''): string => {
+  let to = '';
+  const take = (d?: string) => {
+    const day = (d || '').slice(0, 10);
+    if (day.startsWith(month) && day > to) to = day;
+  };
+  spendDaily.forEach((r) => take(r.date));
+  quotesRaw.forEach((r) => take(r.date));
+  return to;
 };

@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { agoText, sourceDelays, type SourceDelay } from '../utils/freshness';
 import type { CategoryMap, DashboardData, SyncStatus } from '../types/dashboard';
 import { DEFAULT_URL, getCfg } from '../lib/webApp';
 import { fmt, sumBy } from '../utils/format';
@@ -41,6 +42,12 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
   const mdfManualRows = data.manual.filter((r) => r.item === 'MDF');
   const metaRows = data.manual.filter((r) => r.item === 'META');
   const totalQuotesCount = data.quotesRaw.length || sumBy(data.quotes, (r) => r.count);
+  // 행이 있어도 매시간 수집이 몇 시간째 멈췄으면 '정상 연동' 대신 지연으로 보여 준다 (예전에는 과거 행만 있어도 정상으로 보였다)
+  const delays = sourceDelays(data.sources);
+  const withDelay = (key: SourceDelay['key'], label: string, cls: 'ok' | 'chk' | 'man') => {
+    const d = cls === 'ok' ? delays.find((x) => x.key === key) : undefined;
+    return d ? { statusLabel: `수집 지연 (${agoText(d.hours)})`, statusCls: 'chk' as const } : { statusLabel: label, statusCls: cls };
+  };
 
   const sourceRows: {
     media: string;
@@ -59,8 +66,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
       desc: '비용·노출·클릭·전환, 키워드 입찰가, 확장소재',
       method: '검색광고 API → 시트 1시간 자동 적재',
       liveSummary: `월별 ${fmt(naverSaRows.length)}행 · 키워드 ${fmt(naverKws.length)}개 · 소재 ${fmt(data.ads.filter((a) => a.media === 'Naver').length)}개`,
-      statusLabel: naverSaRows.length > 0 ? '정상 연동' : '수집 대기',
-      statusCls: naverSaRows.length > 0 ? 'ok' : 'chk',
+      ...withDelay('naver', naverSaRows.length > 0 ? '정상 연동' : '수집 대기', naverSaRows.length > 0 ? 'ok' : 'chk'),
     },
     {
       media: '견적',
@@ -69,8 +75,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
       desc: '견적 일시·카테고리·유입 매체',
       method: '쇼핑몰(고도몰5) 견적 접수 즉시 웹훅·시트 자동 적재',
       liveSummary: `원장 ${fmt(totalQuotesCount)}건 · 월별 요약 ${fmt(data.quotes.length)}행`,
-      statusLabel: totalQuotesCount > 0 ? '정상 연동' : '수집 대기',
-      statusCls: totalQuotesCount > 0 ? 'ok' : 'chk',
+      ...withDelay('quote', totalQuotesCount > 0 ? '정상 연동' : '수집 대기', totalQuotesCount > 0 ? 'ok' : 'chk'),
     },
     {
       media: 'Naver',
@@ -102,8 +107,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
         googleRows.length > 0
           ? `월별 ${fmt(googleRows.length)}행 · 키워드 ${fmt(googleKws.length)}개`
           : '시트 g_* 탭 0행 (Google Ads 콘솔에서 스크립트 최초 실행 필요)',
-      statusLabel: googleRows.length > 0 ? '정상 연동' : '스크립트 대기',
-      statusCls: googleRows.length > 0 ? 'ok' : 'chk',
+      ...withDelay('google', googleRows.length > 0 ? '정상 연동' : '스크립트 대기', googleRows.length > 0 ? 'ok' : 'chk'),
     },
     {
       media: 'Naver',

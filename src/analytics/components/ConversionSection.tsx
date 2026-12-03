@@ -9,14 +9,16 @@ import type {
 } from '../types/analytics';
 import { fmt, pct } from '../utils/format';
 import { CONV_BY, godoCount } from '../utils/metrics';
-import { quotePrevOf } from '../utils/siteQuotes';
+import { quotePrevOf, quoteSourceText, SITE_QUOTES_SOURCE } from '../utils/siteQuotes';
 import { CardHeader } from './CardHeader';
 import { Card } from './Card';
 import { KpiCardsGrid } from './KpiCardsGrid';
 import { ProgressBar } from './ProgressBar';
 import { SegmentedControl } from './SegmentedControl';
-import { TableFoot } from './TableFoot';
+import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
+import { NumTd } from '../../components/common/TableRows';
+import { Muted } from '../../components/common/Muted';
 
 interface ConversionSectionProps {
   monthData: MonthData;
@@ -178,7 +180,7 @@ export function ConversionSection({
       const [camp, md] = r.k.split(' | ');
       return (
         <>
-          {camp} <span className="muted">· {md || ''}</span>
+          {camp} <Muted>· {md || ''}</Muted>
         </>
       );
     }
@@ -187,7 +189,7 @@ export function ConversionSection({
         (names && names.goods && names.goods[r.k]) || `상품 #${r.k}`;
       return (
         <>
-          {gName} <span className="muted">#{r.k}</span>
+          {gName} <Muted>#{r.k}</Muted>
         </>
       );
     }
@@ -256,7 +258,7 @@ export function ConversionSection({
             cmpLabel: estCmp?.cmpLabel ?? cmpLabel,
             detail,
             title: `${actualCount != null
-              ? (isEstimate ? '아이티켓·zbyhp·cadkorea·전화문의 합산 (종합 요약과 같은 값)' : '고도몰 회원 DB 가입일 기준')
+              ? (isEstimate ? (godoQuotes?.source === SITE_QUOTES_SOURCE ? `${SITE_QUOTES_SOURCE} (종합 요약과 같은 값)` : quoteSourceText(godoQuotes)) :'고도몰 회원 DB 가입일 기준')
               : 'GA4 완료화면을 본 세션 기준'} · 전환율은 GA4 완료화면을 본 세션 ÷ 전체 세션`,
           };
         })}
@@ -265,7 +267,7 @@ export function ConversionSection({
       {/* 실데이터(시트·회원 DB) 안내 — 아이티켓만 연동돼 있어 온코어에서는 두지 않는다 */}
       {(godoQuotes || godoSignups) && (
       <p className="conv-note">
-        견적 요청은 종합 요약과 같은 아이티켓·zbyhp·cadkorea·전화문의 합산 건수, 회원가입은 고도몰 회원 DB(가입일) 기준입니다.
+        견적 요청은 {godoQuotes?.source === SITE_QUOTES_SOURCE ? `종합 요약과 같은 ${SITE_QUOTES_SOURCE} 건수` : `${quoteSourceText(godoQuotes)} 건수`}, 회원가입은 고도몰 회원 DB(가입일) 기준입니다.
         아래 유입 경로별 표와 "GA4 완료"·전환율은 GA4 를 수집하는 itket.com 만의 완료화면 세션입니다 (zbyhp·cadkorea·전화문의는 GA4 수집 없음).
       </p>
       )}
@@ -332,38 +334,38 @@ export function ConversionSection({
                       </span>
                       <ProgressBar value={barVal} max={mx} />
                     </td>
-                    <td className="num td-stat th-traffic">{fmt(r.n)}</td>
+                    <NumTd className="num td-stat th-traffic">{fmt(r.n)}</NumTd>
                     {isSourceBased && (
-                      <td className="num hide-mobile td-stat th-traffic">
+                      <NumTd className="num hide-mobile td-stat th-traffic">
                         {r.u != null ? fmt(r.u) : '-'}
-                      </td>
+                      </NumTd>
                     )}
                     {defs.map((d) => {
                       const val = r.convs[d.id] || 0;
                       return (
-                        <td key={d.id} className="num td-stat th-conv">
+                        <NumTd key={d.id} className="num td-stat th-conv">
                           {val > 0 ? (
                             <span className="conv-num active">{fmt(val)}</span>
                           ) : (
                             <span className="conv-num zero">0</span>
                           )}
-                        </td>
+                        </NumTd>
                       );
                     })}
-                    <td className="num td-stat th-conv-total">
+                    <NumTd className="num td-stat th-conv-total">
                       {r.totalConv > 0 ? (
                         <span className="conv-total-pill">{fmt(r.totalConv)}</span>
                       ) : (
                         <span className="conv-num zero">0</span>
                       )}
-                    </td>
-                    <td className="num td-stat th-rate rate">
+                    </NumTd>
+                    <NumTd className="num td-stat th-rate rate">
                       {r.totalConv > 0 ? (
                         <span className="rate-badge">{pct(r.totalConv, r.n)}</span>
                       ) : (
                         <span className="rate-zero">0.0%</span>
                       )}
-                    </td>
+                    </NumTd>
                   </tr>
                 );
               })}
@@ -371,11 +373,13 @@ export function ConversionSection({
           </table>
         </TableWrap>
 
-        <TableFoot unit="단위: 세션·%">
-          <b>전환</b> 목표 화면 도달 세션(견적·가입·주문) ·{' '}
-          <b>전환율</b> 전환 세션 ÷ 전체 세션 · <b>랜딩·상품</b> 첫 진입 기준
-          {clickable ? ' · 행 클릭 시 상세 분석 이동' : ''}
-        </TableFoot>
+        <TableFootnote unit="세션·%">
+          <span>
+            <b>전환</b> 목표 화면 도달 세션(견적·가입·주문) ·{' '}
+            <b>전환율</b> 전환 세션 ÷ 전체 세션 · <b>랜딩·상품</b> 첫 진입 기준
+            {clickable ? ' · 행 클릭 시 상세 분석 이동' : ''}
+          </span>
+        </TableFootnote>
       </Card>
     </>
   );

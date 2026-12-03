@@ -25,7 +25,7 @@ export interface ExportSheetItem {
   key: string;
   name: string;
   desc: string;
-  /** 나뉘는 단위 (예: '합계', '키워드', '일별') — 표의 나눔 열. 공통 앞부분('월 × ')이 있으면 합친 줄에서 한 번만 보인다 */
+  /** 나뉘는 단위 (예: '합계', '키워드', '일별') — 표의 나눔 열, 합친 줄에서는 단위 단추 글자 */
   unit?: string;
   /** 묶음 — 묶음이 바뀌는 줄 위에 구분선을 긋는다 (목록 순서대로) */
   group?: string;
@@ -51,13 +51,6 @@ const rowsOf = (sheets: ExportSheetItem[]): SheetRow[] =>
     return rows;
   }, []);
 
-/** 단추 단위의 공통 앞부분 — '월 × 매체'·'월 × 키워드' → ['월 ×', ['매체', '키워드']] */
-const splitUnits = (units: string[]): [string, string[]] => {
-  const head = units.map((u) => u.split(' × ')[0]);
-  const same = units.every((u) => u.includes(' × ')) && head.every((h) => h === head[0]);
-  return same ? [`${head[0]} ×`, units.map((u) => u.slice(head[0].length + 3))] : ['', units];
-};
-
 interface ExportDialogProps {
   /** 창 열림 */
   open: boolean;
@@ -77,21 +70,19 @@ interface ExportDialogProps {
   onExportPdf?: (period: string, sheets: string[]) => Promise<void>;
   /** 창 아래 설명 (기본: 원하는 기간과 데이터 항목을 …) */
   description?: string;
-  /** 바탕에 붙일 클래스 (화면별 통계는 analytics-layer) */
-  backdropClassName?: string;
 }
 
 /**
  * 엑셀 내보내기 창 — 기간 방식 고르기 + 시트 체크 + 내려받기. 시트를 만드는 일은 onExport 가 한다 (공용은 표현만).
  * 광고 인사이트 헤더 내보내기(Layout/AdExportDialog)가 쓴다 — 화면별 통계 시트도 이 창에서 함께 받는다.
  */
-export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets, periodLabelOf, onExport, onExportPdf, description, backdropClassName }: ExportDialogProps) {
+export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets, periodLabelOf, onExport, onExportPdf, description }: ExportDialogProps) {
   const initialChecked = () => Object.fromEntries(sheets.map((s) => [s.key, !defaultSheets || defaultSheets.includes(s.key)]));
   const [mode, setMode] = useState(periodModes[0]?.value || '');
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState<Record<string, boolean>>(initialChecked);
-  const [exporting, setExporting] = useState(false);
-  const [pdfExporting, setPdfExporting] = useState(false);
+  /** 만드는 중인 파일 — 하나라도 만드는 동안은 두 버튼 모두 막는다 */
+  const [busy, setBusy] = useState<'xlsx' | 'pdf' | null>(null);
 
   // 열 때마다 처음 상태로 (지금 보는 기간·지금 화면의 시트)
   useEffect(() => {
@@ -117,30 +108,19 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
   };
   const rows = rowsOf(sheets);
 
-  const download = async () => {
+  const run = async (kind: 'xlsx' | 'pdf', fn: (period: string, sheets: string[]) => Promise<void>) => {
     try {
-      setExporting(true);
-      await onExport(periodKey, selected);
+      setBusy(kind);
+      await fn(periodKey, selected);
     } finally {
-      setExporting(false);
+      setBusy(null);
       onClose();
     }
   };
-  const downloadPdf = async () => {
-    if (!onExportPdf) return;
-    try {
-      setPdfExporting(true);
-      await onExportPdf(periodKey, selected);
-    } finally {
-      setPdfExporting(false);
-      onClose();
-    }
-  };
-  const busy = exporting || pdfExporting;
 
   return (
     // its-ui Modal — 바탕·Esc·닫기 버튼으로 닫고, 열려 있는 동안 포커스를 창 안에 가둔다
-    <Modal open={open} onClose={onClose} labelledBy="exportModalTitle" className="export-modal" backdropClassName={backdropClassName}>
+    <Modal open={open} onClose={onClose} labelledBy="exportModalTitle" className="export-modal">
       <div className="modal-header">
         <div className="modal-title-wrap">
           <div className="modal-icon">
@@ -206,7 +186,6 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
                 {rows.map(({ key, name, desc, group, items }, i) => {
                   const keys = items.map((it) => it.key);
                   const on = keys.filter((k) => checked[k]).length;
-                  const [prefix, labels] = splitUnits(items.map((it) => it.unit || ''));
                   return (
                     <tr
                       key={key}
@@ -231,8 +210,7 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
                           items[0].unit || '–'
                         ) : (
                           <span className="unit-picks">
-                            {prefix && <span className="unit-prefix">{prefix}</span>}
-                            {items.map((it, j) => (
+                            {items.map((it) => (
                               <Button
                                 key={it.key}
                                 size="xs"
@@ -245,7 +223,7 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
                                   toggle(it.key);
                                 }}
                               >
-                                {labels[j]}
+                                {it.unit}
                               </Button>
                             ))}
                           </span>
@@ -270,12 +248,12 @@ export function ExportDialog({ open, onClose, periodModes, sheets, defaultSheets
             취소
           </Button>
           {onExportPdf && (
-            <Button className="btn-modal-pdf" disabled={selected.length === 0 || busy} onClick={downloadPdf} icon={FileText}>
-              {pdfExporting ? 'PDF 만드는 중...' : 'PDF 보고서 (.pdf)'}
+            <Button className="btn-modal-pdf" disabled={selected.length === 0 || !!busy} onClick={() => run('pdf', onExportPdf)} icon={FileText}>
+              {busy === 'pdf' ? 'PDF 만드는 중...' : 'PDF 보고서 (.pdf)'}
             </Button>
           )}
-          <Button variant="primary" className="btn-modal-download" disabled={selected.length === 0 || (onExportPdf ? busy : exporting)} onClick={download} icon={Download}>
-            {exporting ? '다운로드 생성 중...' : '엑셀 다운로드 (.xlsx)'}
+          <Button variant="primary" className="btn-modal-download" disabled={selected.length === 0 || !!busy} onClick={() => run('xlsx', onExport)} icon={Download}>
+            {busy === 'xlsx' ? '다운로드 생성 중...' : '엑셀 다운로드 (.xlsx)'}
           </Button>
         </div>
       </div>

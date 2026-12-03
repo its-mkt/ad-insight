@@ -42,6 +42,10 @@ export function useDashboardData(site: SiteId = 'itket') {
   const [data, setData] = useState<DashboardData>(() => (preview ? fromSiteApi(previewPayload(), site) : emptyData()));
   const [status, setStatus] = useState<SyncStatus>(preview ? 'live' : 'init');
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  // 화면 데이터가 있는 채로 마지막 동기화가 실패했는지 — status 는 'live' 로 두고(데이터는 그대로 보여 줌) 사이드바에서 실패를 알린다
+  const [syncFailed, setSyncFailed] = useState(false);
+  // 마지막으로 요청을 보낸 시각 — 숨겨 둔 탭은 15분 갱신을 건너뛰고, 다시 볼 때 오래됐으면 바로 받는다
+  const lastLoadAt = useRef(0);
   // 실데이터가 먼저 도착하면 늦게 읽힌 캐시로 덮어쓰지 않는다
   const liveLoaded = useRef(false);
   // 요청 중에 사이트를 바꾸면 늦게 도착한 이전 사이트 응답은 버린다
@@ -81,6 +85,7 @@ export function useDashboardData(site: SiteId = 'itket') {
     }
     const id = ++reqId.current;
     const isStale = () => siteRef.current !== site || id !== reqId.current;
+    lastLoadAt.current = Date.now();
     setIsSyncing(true);
 
     try {
@@ -102,11 +107,13 @@ export function useDashboardData(site: SiteId = 'itket') {
       liveLoaded.current = true;
       setData(fromSiteApi(j, site));
       setStatus('live');
+      setSyncFailed(false);
       writeCachedPayload(j, site, uid);
     } catch (e) {
       if (isStale()) return;
       console.error('[ad-insight] 실데이터 동기화 오류 (화면 데이터 유지):', e);
       setStatus((prev) => (prev === 'live' ? 'live' : 'error'));
+      setSyncFailed(true);
       await tryLoadStaticFallback();
     } finally {
       // 뒤에 보낸 요청이 아직 받는 중이면 동기화 표시를 끄지 않는다
@@ -141,6 +148,7 @@ export function useDashboardData(site: SiteId = 'itket') {
     // 사이트가 바뀌면 이전 사이트 데이터를 지우고 처음부터 받는다.
     // 판매·기기 전역 저장소도 이 사이트 기준으로 비운다 — 온코어 응답이 오기 전에 아이티켓 판매 초기값(3건·전월 7건 등)이 온코어 화면에 보이지 않게
     liveLoaded.current = false;
+    setSyncFailed(false);
     fromSiteApi({}, site);
     setData(emptyData());
     setStatus('init');
@@ -157,8 +165,19 @@ export function useDashboardData(site: SiteId = 'itket') {
       }
     });
 
-    const timer = setInterval(load, 15 * 60 * 1000);
-    return () => clearInterval(timer);
+    // 15분마다 다시 받되, 숨겨 둔 탭에서는 건너뛴다 (웹앱 UrlFetch 한도를 실행 계정끼리 함께 쓴다). 탭으로 돌아왔을 때 15분이 지났으면 바로 받는다
+    const REFRESH_MS = 15 * 60 * 1000;
+    const timer = setInterval(() => {
+      if (document.visibilityState !== 'hidden') load();
+    }, REFRESH_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastLoadAt.current >= REFRESH_MS) load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [site, uid, preview, load, tryLoadStaticFallback]);
 
   // 로그인·로그아웃하면 그 권한에 맞는 데이터로 다시 받는다 (토큰 갱신처럼 계정이 그대로면 받지 않는다)
@@ -205,5 +224,5 @@ export function useDashboardData(site: SiteId = 'itket') {
     setData((prev) => ({ ...prev, quotesSites }));
   }, []);
 
-  return { data, categoryMap, status, isSyncing, load, updateQuotesRaw, updateQuotesSites };
+  return { data, categoryMap, status, isSyncing, syncFailed, load, updateQuotesRaw, updateQuotesSites };
 }

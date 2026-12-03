@@ -175,6 +175,18 @@ export interface MetaInfo {
 /** 보고 있는 사이트 — 아이티켓(itket.com) / 온코어(on-core.co.kr) */
 export type SiteId = 'itket' | 'oncore';
 
+/** zbyhp·cadkorea 한 달 방문자 — 수집기(collectSiteVisitors_)가 GA4 에서 받은 값 그대로 (2026-12-02 측정 시작) */
+export interface SiteVisitorsMonth {
+  month: string;
+  partial?: boolean;
+  updated?: string;
+  /** 그 달 순 방문자(월 중복제거)·신규 방문자 */
+  total: { activeUsers: number; newUsers: number };
+  daily: Array<{ date: string; activeUsers: number; newUsers: number }>;
+}
+/** 사이트(zbyhp·cadkorea) → 달 → 방문자 */
+export type SiteVisitors = Record<string, Record<string, SiteVisitorsMonth>>;
+
 export interface DashboardPayload {
   /** 빌드가 넣는 사이트 구분 (예전 빌드에는 없음 = 아이티켓) */
   site?: SiteId;
@@ -185,6 +197,8 @@ export interface DashboardPayload {
   /** 화면이 쓰는 회원가입 바닥값 — 빌드 저장본(수집 때마다 달별 최댓값)과 관리자 통계 중 큰 값. 실시간 DB 값이 휴면 분리로 줄어도 이 아래로 내려가지 않는다 */
   godoSignupsFloor?: GodomallSignups | null;
   godoQuotes: GodomallQuotes | null;
+  /** 아이티켓 화면의 다른 쇼핑몰(zbyhp·cadkorea) 방문자 — 방문자·재방문자 카드의 사이트별 줄 (수집기 웹앱 siteVisitors, 없으면 줄을 두지 않음) */
+  siteVisitors?: SiteVisitors | null;
   title: string;
   siteUrl: string;
   internal: InternalFilterConfig;
@@ -263,6 +277,8 @@ export interface PageAnalysisResult {
   to?: string;
   /** 일·기간을 골랐지만 수집기가 아직 기간 조회를 몰라 월 전체로 답했다 (화면이 붙인다) */
   rangeUnsupported?: boolean;
+  /** 수집기가 고른 기간을 수집 범위(수집 시작~오늘)에 맞춰 줄여 답했다 — 실제 기간은 from·to (화면이 붙인다) */
+  rangeAdjusted?: boolean;
   partial?: boolean;
   at?: string;
   offline?: boolean;
@@ -278,7 +294,14 @@ export interface PageAnalysisResult {
   monthly?: PageAnalysisMonthlyRow[];
   /** 전월 동기간 비교 값 (화면이 전월 조회로 채운다, hooks/usePageAnalysis)
    *  — 진행 중인 달: 전월 1일~같은 날짜의 조회수·일별 방문자 합 / 일·기간: 전월 같은 날짜 구간의 조회수·방문자 */
-  prevSame?: { screenPageViews: number; activeUsers: number | null };
+  prevSame?: {
+    screenPageViews: number;
+    activeUsers: number | null;
+    /** 비교 기간에 이 페이지로 처음 들어온 세션 — 일·기간·마감된 달만 (진행 중인 달은 같은 날짜까지 자를 수 없어 없음) */
+    entrySessions?: number | null;
+    /** 비교 기간의 방문자당 체류(초) — 일·기간·마감된 달만 */
+    engagePerUser?: number | null;
+  };
   sources?: PageAnalysisSourceRow[];
   devices?: PageAnalysisDeviceRow[];
   urls?: PageAnalysisUrlRow[];

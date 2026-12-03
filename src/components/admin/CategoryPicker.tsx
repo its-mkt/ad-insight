@@ -18,24 +18,27 @@ interface CategoryTraceProps {
   quote: QuoteRawRow;
   /** 저장 전 변경의 원래 카테고리 — 있으면 저장 시각 대신 이 값을 보여 준다 */
   original?: string;
+  /** 저장한 사람 기록(아이디·이메일)을 직원 이름으로 바꾸는 함수 — 없으면 이름을 붙이지 않는다 (useStaffName) */
+  nameOf?: (by: string | undefined) => string;
 }
 
 /**
- * 카테고리 칸 아래 흔적 한 줄 — 저장 전 변경이면 원래 값, 저장된 수동 지정이면 저장 시각.
+ * 카테고리 칸 아래 흔적 한 줄 — 저장 전 변경이면 원래 값, 저장된 수동 지정이면 저장 시각 · 저장한 직원 이름.
  * 마우스를 올리면 자동 분류 결과와 저장한 관리자를 보여 준다.
  */
-export const CategoryTrace: React.FC<CategoryTraceProps> = ({ quote, original }) => {
+export const CategoryTrace: React.FC<CategoryTraceProps> = ({ quote, original, nameOf }) => {
   if (original !== undefined) {
     return <span className="qr-cat-trace pending">저장 전 · 이전: {original || '없음'}</span>;
   }
   const m = quote.manual;
   if (!m) return null;
-  const tip = [`자동 분류: ${quote.autoCategory || '–'}`, `수동 지정: ${m.category}`, m.by && `저장: ${m.by}`, m.at && `시각: ${m.at}`]
+  const who = nameOf?.(m.by);
+  const tip = [`자동 분류: ${quote.autoCategory || '–'}`, `수동 지정: ${m.category}`, m.by && `저장: ${who && who !== m.by ? `${who} (${m.by})` : m.by}`, m.at && `시각: ${m.at}`]
     .filter(Boolean)
     .join('\n');
   return (
     <span className="qr-cat-trace" title={tip}>
-      수동 지정{m.at ? ` · ${shortAt(m.at)}` : ''}
+      수동 지정{m.at ? ` · ${shortAt(m.at)}` : ''}{who ? ` · ${who}` : ''}
     </span>
   );
 };

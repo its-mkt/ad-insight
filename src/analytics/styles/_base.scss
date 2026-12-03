@@ -1,6 +1,4 @@
-.muted {
-  color: var(--sub);
-}
+// 흐린 보조 글자는 공용 Muted(its-ui .its-muted) 를 쓴다
 
 .warn-text {
   color: var(--warn);
@@ -23,39 +21,6 @@
 
   &.section-gap {
     margin-top: 0.75rem;
-  }
-}
-
-.tbl-foot {
-  color: var(--sub);
-  font-size: 0.75rem;
-  line-height: 1.6;
-  margin: 0.625rem 0 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-
-  .foot-left,
-  .foot-desc {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    flex-wrap: wrap;
-  }
-
-  .foot-right,
-  .foot-unit {
-    margin-left: auto;
-    color: var(--ink2);
-    font-weight: 500;
-    white-space: nowrap;
-  }
-
-  b {
-    color: var(--ink2);
-    font-weight: 500;
   }
 }
 

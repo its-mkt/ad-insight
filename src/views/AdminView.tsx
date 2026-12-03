@@ -149,7 +149,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
         access_token: await currentAccessToken(),
         action: 'saveManualCategories',
         overrides,
-        by: user?.email || user?.name || '',
+        by: user?.name || user?.email || '', // 흔적 줄에 보일 이름 (예전 기록의 아이디·이메일은 화면에서 이름으로 바꿔 보여 준다)
       });
       if (json.success) {
         // recalculated 가 없으면 아직 이전 버전 웹앱이다 — 정기 수집 때 반영된다

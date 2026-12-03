@@ -151,11 +151,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // cafe24 빌드 — 앱 로그인 없이 그룹웨어 로그인으로 연다. 그룹웨어에 로그인하지 않았으면 그룹웨어 로그인 화면으로 보낸다
     // 관리자는 화면 안의 관리자 로그인(기존 계정)으로 들어오면 그 계정 등급으로 본다
     if (GW_AUTH) {
-      const applyGroupware = () =>
+      // redirect: 처음 열 때만 그룹웨어 로그인으로 보낸다. 관리자에서 그룹웨어 계정으로 전환할 때는 이 화면에 머문다 (2026-12-03 사용자 결정)
+      const applyGroupware = (redirect = true) =>
         gwSession()
           .then((s) => {
             // 로컬 개발 서버는 그룹웨어가 없으니 그룹웨어 로그인으로 보내지 않고 관리자 로그인 화면에 둔다
-            if (!s) return GW_LIVE ? goGroupwareLogin() : setSessionLoading(false);
+            if (!s) return GW_LIVE && redirect ? goGroupwareLogin() : setSessionLoading(false);
             setUser({ id: `gw:${s.id}`, email: s.id, name: s.name });
             setSessionLoading(false);
           })
@@ -168,12 +169,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(toAuthUser(session.user));
           setSessionLoading(false);
         })
-        .catch(applyGroupware);
+        .catch(() => applyGroupware());
       const {
         data: { subscription },
       } = supabase.auth.onAuthStateChange((event, session) => {
         if (session?.user) setUser(toAuthUser(session.user));
-        else if (event === 'SIGNED_OUT') void applyGroupware();
+        else if (event === 'SIGNED_OUT') void applyGroupware(false);
       });
       window.addEventListener(ACCESS_CHANGED_EVENT, refreshRole);
       return () => {
@@ -413,6 +414,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     setSignupInProgress(false);
     removeKey(DEV_ADMIN_KEY);
+    // cafe24 빌드의 '그룹웨어 계정으로 전환' — 관리자만 로그아웃하고 이 화면에서 그룹웨어 계정(직원 등급)으로 바로 이어 본다.
+    // 그룹웨어 세션을 먼저 받아 두어 비로그인 화면을 거치지 않는다. 세션이 없으면(로컬 개발 서버 등) 이 화면의 로그인 안내에 머문다
+    if (GW_AUTH) {
+      const gw = await gwSession().catch(() => null);
+      await supabase.auth.signOut();
+      setUser(gw ? { id: `gw:${gw.id}`, email: gw.id, name: gw.name } : null);
+      return;
+    }
     // 기억한 권한(12시간)과 저장한 응답은 남긴다 — 같은 계정이 다시 로그인하면 권한 확인·데이터를 기다리지 않고 바로 연다 (2026-11-19 사용자 결정: 공용 PC 없음).
     // 둘 다 계정별이라 다른 계정이 로그인하면 쓰지 않고, 웹앱이 뒤에서 다시 확인해 권한이 없으면 잠그고 지운다
     await supabase.auth.signOut();

@@ -1,6 +1,9 @@
 import type { CategoryMap, KeywordRow, QuoteRow, SpendRow } from '../types/dashboard';
 import { cat1Of, catSum, fmt, fmtWon, quoteCountFor, sumBy, LEGACY_ONLY_CATS } from './format';
 import { inMonths } from './allPeriod';
+import type { MonthData } from '../analytics/types/analytics';
+import { metricOf } from '../analytics/utils/metrics';
+import { formatSourceScope } from './search';
 
 /**
  * 종합 요약 KPI 아래 '자동 인사이트' — 수집된 실제 값만으로 규칙에 따라 요약·추천 문장을 만든다.
@@ -18,6 +21,8 @@ export interface Insight {
   target?: string;
   /** 대상이 카테고리면 1차 이름 — 검색 단계 검색어를 만들 때 쓴다 */
   category?: string;
+  /** 누를 때 쓸 검색어 — 없으면 category(카테고리 단계) 또는 target 그대로. false 면 누를 수 없다 (매체 이름처럼 검색해도 쓸모없는 대상) */
+  search?: string | false;
   /** 본문 */
   text: string;
 }
@@ -34,8 +39,8 @@ export interface InsightTotals {
   cmpLabel?: string;
 }
 
-/** 확대 추천: 견적이 이 건수 이상인 카테고리만 (한두 건은 우연일 수 있다) */
-const MIN_QUOTES_FOR_SCALE = 3;
+/** 확대 추천·최고 효율 KPI: 견적이 이 건수 이상인 카테고리만 (한두 건은 우연일 수 있다) */
+export const MIN_QUOTES_FOR_SCALE = 3;
 /** 확대 추천: 평균 CPA 의 이 배수 이하 */
 const SCALE_CPA_RATIO = 0.8;
 /** 축소 검토: 평균 CPA 의 이 배수 이상 */
@@ -279,6 +284,7 @@ export function mediaInsights(cur: SpendRow[], prev: SpendRow[] | null, cmpLabel
         tone: 'good',
         head: '매체 비교',
         target: mediaName(best.m),
+        search: false,
         text: `전환당 ${fmt(best.cpa)}원(${mediaName(worst.m)}보다 ${Math.round((1 - best.cpa / worst.cpa) * 100)}% 낮음) — ${mediaName(best.m)} 비중을 늘려 볼 만합니다.`,
       });
     }
@@ -296,6 +302,7 @@ export function mediaInsights(cur: SpendRow[], prev: SpendRow[] | null, cmpLabel
           tone: 'bad',
           head: '효율 하락',
           target: mediaName(m),
+          search: false,
           text: `광고비 ${costP.toFixed(0)}% 증가 · 전환 ${fmt(p.conv)}건 → ${fmt(v.conv)}건 (${cmpLabel} 대비) — 늘어난 예산의 쓰임을 확인해 보세요.`,
         });
       }
@@ -376,6 +383,7 @@ export function quoteInsights(cur: QuoteRow[], prev: QuoteRow[], cmpLabel: strin
         tone: 'info',
         head: '유입 경로',
         target: x.k,
+        search: formatSourceScope(x.k),
         text: `${cmpLabel} ${fmt(x.prev)}건 → ${fmt(x.cur)}건으로 ${x.cur > x.prev ? '늘었습니다' : '줄었습니다'}.`,
       })
     );
@@ -423,3 +431,70 @@ export const INSIGHT_FOOT_SEARCH = '※ 검색어와 일치한 광고그룹·키
 /** 견적 원장 행(1건씩)을 집계 행으로 — quoteInsights 에 넘길 때 쓴다 */
 export const quoteRowsOfRaw = (rows: { date: string; category: string; source: string }[]): QuoteRow[] =>
   rows.map((r) => ({ month: (r.date || '').slice(0, 7), category: r.category || '', source: r.source || '', count: 1 }));
+
+/** 방문 증감을 알릴 최소 변화율 (%) */
+const GA_VISIT_PCT = 10;
+/** 참여율 변화를 알릴 최소 차이 (%p) */
+const GA_ENGAGE_PP = 5;
+/** 유입 경로 증감을 알릴 최소 세션 차이·변화율 */
+const GA_SRC_MIN_DIFF = 30;
+const GA_SRC_MIN_RATIO = 0.3;
+
+/**
+ * 화면별 통계(GA4) 한 달의 자동 인사이트 — KPI 카드와 같은 값(metricOf)·같은 비교 기준(prev, cmpLabel)을 넘긴다.
+ * 유입 경로는 달 합계뿐이라 진행 중인 달(전월 동기간 비교)에는 비교하지 않는다.
+ */
+export function gaInsights(m: MonthData, prev: MonthData | undefined, cmpLabel: string): Insight[] {
+  const out: Insight[] = [];
+  const visitors = metricOf(m, 'activeUsers');
+  const sessions = metricOf(m, 'sessions');
+  const views = metricOf(m, 'screenPageViews');
+  const pv = prev ? metricOf(prev, 'activeUsers') : null;
+  const vp = pv ? pctChange(visitors, pv) : null;
+
+  out.push({
+    tone: 'summary',
+    head: '요약',
+    text: `방문자 ${fmt(visitors)}명 · 세션 ${fmt(sessions)}회 · 페이지뷰 ${fmt(views)}회${vp != null ? ` — ${cmpLabel} 대비 방문자 ${signedPct(vp)}` : ''}`,
+  });
+  if (!prev) {
+    out.push({ tone: 'info', head: '비교 없음', text: '비교할 전월 GA4 자료가 없어 증감은 보여 주지 않습니다.' });
+    return out;
+  }
+
+  if (vp != null && Math.abs(vp) >= GA_VISIT_PCT) {
+    out.push({
+      tone: vp > 0 ? 'good' : 'bad',
+      head: vp > 0 ? '방문 증가' : '방문 감소',
+      text: `${cmpLabel} ${fmt(pv!)}명 → ${fmt(visitors)}명 (${signedPct(vp)})`,
+    });
+  }
+
+  const rate = (t: MonthData['total']) => (t.sessions ? (t.engagedSessions || 0) / t.sessions : null);
+  const er = rate(m.total);
+  const pr = rate(prev.total);
+  if (!m.partial && er != null && pr != null && Math.abs(er - pr) * 100 >= GA_ENGAGE_PP) {
+    out.push({
+      tone: er > pr ? 'good' : 'bad',
+      head: er > pr ? '참여율 상승' : '참여율 하락',
+      text: `${cmpLabel} ${(pr * 100).toFixed(1)}% → ${(er * 100).toFixed(1)}% — 10초 넘게 머물렀거나 2페이지 이상 봤거나 전환한 세션의 비율`,
+    });
+  }
+
+  if (!m.partial && m.sources?.length && prev.sources?.length) {
+    const p = new Map(prev.sources.map((r) => [r.sessionSourceMedium, r.sessions]));
+    const changes = m.sources
+      .map((r) => ({ k: r.sessionSourceMedium, cur: r.sessions, prev: p.get(r.sessionSourceMedium) || 0 }))
+      .filter((x) => x.k && !/^\((not set|data not available)\)$/.test(x.k) &&Math.abs(x.cur - x.prev) >= GA_SRC_MIN_DIFF && (x.prev === 0 || Math.abs(x.cur - x.prev) / x.prev >= GA_SRC_MIN_RATIO));
+    const push = (list: typeof changes, up: boolean) =>
+      list
+        .sort((a, b) => (up ? b.cur - b.prev - (a.cur - a.prev) : a.cur - a.prev - (b.cur - b.prev)))
+        .slice(0, MAX_PER_GROUP)
+        .forEach((x) => out.push({ tone: up ? 'good' : 'bad', head: up ? '유입 증가' : '유입 감소', target: x.k, text: `세션 ${cmpLabel} ${fmt(x.prev)}회 → ${fmt(x.cur)}회` }));
+    push(changes.filter((x) => x.cur > x.prev), true);
+    push(changes.filter((x) => x.cur < x.prev), false);
+  }
+  return out;
+}
+
+export const INSIGHT_FOOT_GA = '※ GA4 기준 (zbyhp·cadkorea·전화문의는 GA4 수집 없음). 방문은 10% 이상, 유입 경로는 세션 30회·30% 이상 달라진 것만 보여 주며, 진행 중인 달은 유입 경로를 비교하지 않습니다.';

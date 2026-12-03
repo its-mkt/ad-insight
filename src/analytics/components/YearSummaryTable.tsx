@@ -5,13 +5,15 @@ import type {
   MetricKey,
   MonthData,
 } from '../types/analytics';
-import { NumTd, TotalRow } from '@its-mkt/its-ui';
+import { NumTd, TotalRow } from '../../components/common/TableRows';
 import { fmt } from '../utils/format';
+import { quoteSourceText } from '../utils/siteQuotes';
 import { isGap, metricOf, okM, tracksEstimate } from '../utils/metrics';
 import { CardHeader } from './CardHeader';
 import { Card } from './Card';
-import { TableFoot } from './TableFoot';
+import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
+import { Muted } from '../../components/common/Muted';
 
 interface YearSummaryTableProps {
   year: string;
@@ -102,53 +104,53 @@ export function YearSummaryTable({
                 >
                   <td>
                     {i + 1}월
-                    {m && m.partial && <span className="muted"> (진행 중)</span>}
+                    {m && m.partial && <Muted> (진행 중)</Muted>}
                   </td>
                   {gap ? (
                     <>
                       <td
-                        className="td-notice muted"
+                        className="td-notice its-muted"
                         colSpan={4}
                         title="해당 기간은 방문 데이터가 집계되지 않은 기간입니다 (회원가입·견적 실적은 정상 집계)"
                       >
                         방문 데이터 미집계 기간
                       </td>
-                      <td
+                      <NumTd
                         className="num"
                         title="고도몰 회원가입 실건수 (회원 DB · 관리자 통계 중 큰 값)"
                       >
                         {godoVal}
-                      </td>
+                      </NumTd>
                       {showEst && (
-                        <td
+                        <NumTd
                           className="num"
-                          title="견적 건수 — 아이티켓·zbyhp·cadkorea·전화문의 합산"
+                          title={`견적 건수 — ${quoteSourceText(godoQuotes)}`}
                         >
                           {godoEstVal}
-                        </td>
+                        </NumTd>
                       )}
                     </>
                   ) : m ? (
                     <>
                       {TABLE_METRICS.map((key) =>
                         key === 'signups' && godoSignups && godoSignups.monthly[k] != null ? (
-                          <td key={key} className="num" title="고도몰 회원가입 실건수">
+                          <NumTd key={key} className="num" title="고도몰 회원가입 실건수">
                             {godoVal}
-                          </td>
+                          </NumTd>
                         ) : (
-                          <td key={key} className="num">
+                          <NumTd key={key} className="num">
                             {fmt(metricOf(m, key))}
-                          </td>
+                          </NumTd>
                         ),
                       )}
                       {showEst && (
-                        <td className="num" title="견적 건수 — 아이티켓·zbyhp·cadkorea·전화문의 합산">
+                        <NumTd className="num" title={`견적 건수 — ${quoteSourceText(godoQuotes)}`}>
                           {godoEstVal}
-                        </td>
+                        </NumTd>
                       )}
                     </>
                   ) : (
-                    <td className="td-notice muted" colSpan={showEst ? 6 : 5}>
+                    <td className="td-notice its-muted" colSpan={showEst ? 6 : 5}>
                       ―
                     </td>
                   )}
@@ -178,9 +180,11 @@ export function YearSummaryTable({
           </tfoot>
         </table>
       </TableWrap>
-      <TableFoot unit="단위: 명·회·건">
-        <b>방문자</b> 일별 합산 · <b>세션·PV·신규</b> GA4 기준 · {showEst ? <><b>회원가입</b> (*고도몰 회원 DB) · <b>견적요청</b> (*아이티켓·zbyhp·cadkorea·전화문의 합산)</> : <><b>회원가입</b> 가입 완료 화면 기준</>}
-      </TableFoot>
+      <TableFootnote unit="명·회·건">
+        <span>
+          <b>방문자</b> 일별 합산 · <b>세션·PV·신규</b> GA4 기준 · {showEst ? <><b>회원가입</b> (*고도몰 회원 DB) · <b>견적요청</b> (*{quoteSourceText(godoQuotes)})</> : <><b>회원가입</b> 가입 완료 화면 기준</>}
+        </span>
+      </TableFootnote>
     </Card>
   );
 }

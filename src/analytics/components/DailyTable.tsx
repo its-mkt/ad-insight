@@ -1,11 +1,10 @@
-import { NumTd, TotalRow } from '@its-mkt/its-ui';
 import { Muted } from '../../components/common/Muted';
 import { TableFootnote } from '../../components/common/TableFootnote';
+import { NumTd, TotalRow } from '../../components/common/TableRows';
 import { Th } from '../../components/common/Th';
+import { WEEKDAY_LABELS as WD } from '../../utils/dayRange';
 import { fmt } from '../utils/format';
 import { EmptyState } from './EmptyState';
-
-const WD = ['일', '월', '화', '수', '목', '금', '토'];
 
 export interface DailyTableColumn {
   /** 열 키 (React key) */
