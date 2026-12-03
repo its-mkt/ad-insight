@@ -3,6 +3,7 @@ import { cat1Of, catSum, fmt, fmtWon, quoteCountFor, sumBy, LEGACY_ONLY_CATS } f
 import { inMonths } from './allPeriod';
 import type { MonthData } from '../analytics/types/analytics';
 import { metricOf } from '../analytics/utils/metrics';
+import { formatSourceScope } from './search';
 
 /**
  * 종합 요약 KPI 아래 '자동 인사이트' — 수집된 실제 값만으로 규칙에 따라 요약·추천 문장을 만든다.
@@ -20,6 +21,8 @@ export interface Insight {
   target?: string;
   /** 대상이 카테고리면 1차 이름 — 검색 단계 검색어를 만들 때 쓴다 */
   category?: string;
+  /** 누를 때 쓸 검색어 — 없으면 category(카테고리 단계) 또는 target 그대로. false 면 누를 수 없다 (매체 이름처럼 검색해도 쓸모없는 대상) */
+  search?: string | false;
   /** 본문 */
   text: string;
 }
@@ -281,6 +284,7 @@ export function mediaInsights(cur: SpendRow[], prev: SpendRow[] | null, cmpLabel
         tone: 'good',
         head: '매체 비교',
         target: mediaName(best.m),
+        search: false,
         text: `전환당 ${fmt(best.cpa)}원(${mediaName(worst.m)}보다 ${Math.round((1 - best.cpa / worst.cpa) * 100)}% 낮음) — ${mediaName(best.m)} 비중을 늘려 볼 만합니다.`,
       });
     }
@@ -298,6 +302,7 @@ export function mediaInsights(cur: SpendRow[], prev: SpendRow[] | null, cmpLabel
           tone: 'bad',
           head: '효율 하락',
           target: mediaName(m),
+          search: false,
           text: `광고비 ${costP.toFixed(0)}% 증가 · 전환 ${fmt(p.conv)}건 → ${fmt(v.conv)}건 (${cmpLabel} 대비) — 늘어난 예산의 쓰임을 확인해 보세요.`,
         });
       }
@@ -378,6 +383,7 @@ export function quoteInsights(cur: QuoteRow[], prev: QuoteRow[], cmpLabel: strin
         tone: 'info',
         head: '유입 경로',
         target: x.k,
+        search: formatSourceScope(x.k),
         text: `${cmpLabel} ${fmt(x.prev)}건 → ${fmt(x.cur)}건으로 ${x.cur > x.prev ? '늘었습니다' : '줄었습니다'}.`,
       })
     );

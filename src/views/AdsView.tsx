@@ -32,8 +32,11 @@ import { InsightPanel } from '../components/common/InsightPanel';
 import { isClosedAiPeriod } from '../utils/aiFacts';
 import { mediaInsights, INSIGHT_FOOT_MEDIA } from '../utils/insights';
 import { spendSeriesOf } from '../utils/chartSeries';
+import { categoryKeyScope } from '../utils/search';
 
 interface AdsViewProps {
+  /** 이름(카테고리·키워드·캠페인)을 누르면 그 이름으로 검색 결과를 연다 — App 의 searchFromName */
+  onSearchName?: (query: string) => void;
   data: DashboardData;
   status: SyncStatus;
   selectedMonth?: string;
@@ -59,7 +62,7 @@ const ADS_SOURCES: SourceLinkItem[] = [
   SOURCE_LINKS.masterSheet,
 ];
 
-export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare }) => {
+export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, onSearchName }) => {
   const [mode, setMode] = useChartTableMode();
   const [chartSet, setChartSet] = useState<'media' | 'compare'>('media');
   const years = [...new Set(data.spend.map((r) => Number(r.month.slice(0, 4))))].sort(
@@ -358,6 +361,8 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
         items={mediaInsights(statsRows, statsPrev, allPeriod ? undefined : statsCmp)}
         basis={statsLabel}
         foot={INSIGHT_FOOT_MEDIA}
+        onSelectCategory={onSearchName && ((k: string) => onSearchName(categoryKeyScope(k)))}
+        onSelectKeyword={onSearchName}
       />
 
       <ChartTableToggle value={mode} onChange={setMode} />

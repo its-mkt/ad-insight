@@ -556,7 +556,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'ads' && (
-                <AdsView monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
+                <AdsView onSearchName={searchFromName} monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}
                   status={status}
                   selectedMonth={viewMonth}
@@ -565,7 +565,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'cat-efficiency' && (
-                <CatEfficiencyView period={period} compare={mtdCompare}
+                <CatEfficiencyView onSearchName={searchFromName} period={period} compare={mtdCompare}
                   data={viewData}
                   categoryMap={categoryMap}
                   status={status}
@@ -575,7 +575,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'keywords' && (
-                <KeywordsView period={period} compare={mtdCompare}
+                <KeywordsView onSearchName={searchFromName} period={period} compare={mtdCompare}
                   data={viewData}
                   categoryMap={categoryMap}
                   status={status}
@@ -586,7 +586,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'quotes' && (
-                <QuotesView monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
+                <QuotesView onSearchName={searchFromName} monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}
                   status={status}
                   isSyncing={isSyncing}

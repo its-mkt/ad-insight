@@ -33,7 +33,7 @@ import { useChartTableMode } from '../hooks/useChartTableMode';
 import { TrendTable } from '../components/quotes/TrendTable';
 import { CategoryBarChart } from '../components/charts/CategoryBarChart';
 import { SourceBarChart } from '../components/charts/SourceBarChart';
-import { formatCategoryScope, formatSourceScope } from '../utils/search';
+import { categoryKeyScope, formatSourceScope } from '../utils/search';
 import { LIST_LIMIT, ShowMoreButton } from '../components/common/MoreButton';
 import { Card } from '../components/common/Card';
 import { cmpLabelOf, dotYm, firstMonth, inMonths, monthsUpTo, periodStartsOf, sameMonthsLastYear, yearRangeLabel, yearsOf } from '../utils/allPeriod';
@@ -436,7 +436,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         items={insights}
         basis={insightBasis}
         foot={INSIGHT_FOOT_CAT_KW}
-        onSelectCategory={onSearchName && ((k: string) => onSearchName(formatCategoryScope(k)))}
+        onSelectCategory={onSearchName && ((k: string) => onSearchName(categoryKeyScope(k)))}
         onSelectKeyword={onSearchName}
       />
 
@@ -502,7 +502,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             totalPrev={sumBy(fullList, (c) => c.prev)}
             prevLabel={yearTotal ? '전년 동기' : period || compare ? cmp : undefined}
             emptyMessage="취합된 카테고리 데이터가 없습니다."
-            onSelect={onSearchName && ((k) => onSearchName(formatCategoryScope(k)))}
+            onSelect={onSearchName && ((k) => onSearchName(categoryKeyScope(k)))}
           />
           <CompareLegend
             id="lgOverviewCat"

@@ -17,6 +17,7 @@ import { useQuoteStats } from '../hooks/useQuoteStats';
 import { InsightPanel } from '../components/common/InsightPanel';
 import { isClosedAiPeriod } from '../utils/aiFacts';
 import { quoteInsights, INSIGHT_FOOT_QUOTE } from '../utils/insights';
+import { categoryKeyScope } from '../utils/search';
 import { quoteDetailsPending } from '../utils/quoteStats';
 import { cmpCaptionOf, inDayRange, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
 import { QuoteListTable } from '../components/quotes/QuoteListTable';
@@ -40,6 +41,8 @@ import { quoteSeriesOf } from '../utils/chartSeries';
 import { cpaInMonths, cpaSince } from '../utils/cpa';
 
 interface QuotesViewProps {
+  /** 이름(카테고리·키워드·캠페인)을 누르면 그 이름으로 검색 결과를 연다 — App 의 searchFromName */
+  onSearchName?: (query: string) => void;
   data: DashboardData;
   status: SyncStatus;
   /** 실데이터를 받는 중 */
@@ -78,7 +81,7 @@ const ORIGIN_COLORS: Record<string, string> = {
   톡플러스: '--c-ka',
 };
 
-export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing = false, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare }) => {
+export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing = false, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, onSearchName }) => {
   // 건수·CPA 모두 아이티켓에 다른 사이트(zbyhp·cadkorea)·전화문의를 더해 센다 (2026-11-06 사용자 결정)
   const { quotes, quotesRaw } = useQuoteStats(data);
   const { quotes: trendQuotes, quotesRaw: trendRaw } = useQuoteStats(monthly ?? data);
@@ -395,6 +398,8 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
           )}
           basis={kpiLabel}
           foot={INSIGHT_FOOT_QUOTE}
+          onSelectCategory={onSearchName && ((k: string) => onSearchName(categoryKeyScope(k)))}
+          onSelectKeyword={onSearchName}
         />
       )}
 

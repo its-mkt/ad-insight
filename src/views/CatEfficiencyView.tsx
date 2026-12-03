@@ -39,8 +39,11 @@ import { useQuoteStats } from '../hooks/useQuoteStats';
 import { InsightPanel } from '../components/common/InsightPanel';
 import { isClosedAiPeriod } from '../utils/aiFacts';
 import { categoryInsights, groupCat1, INSIGHT_FOOT_CAT, MIN_QUOTES_FOR_SCALE } from '../utils/insights';
+import { categoryKeyScope } from '../utils/search';
 
 interface CatEfficiencyViewProps {
+  /** 이름(카테고리·키워드·캠페인)을 누르면 그 이름으로 검색 결과를 연다 — App 의 searchFromName */
+  onSearchName?: (query: string) => void;
   data: DashboardData;
   categoryMap: CategoryMap;
   status: SyncStatus;
@@ -93,6 +96,7 @@ const catEffDescription = (site?: SiteId) =>
 
 export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
   data,
+  onSearchName,
   categoryMap,
   status,
   selectedMonth,
@@ -339,6 +343,8 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
         items={categoryInsights(catFilter.cat1 ? catData.filter((c) => c.k.includes(' > ')) : groupCat1(catData))}
         basis={catFilter.cat1 ? `${periodLabel} · ${catFilter.cat1}` : periodLabel}
         foot={INSIGHT_FOOT_CAT}
+        onSelectCategory={onSearchName && ((k: string) => onSearchName(categoryKeyScope(k)))}
+        onSelectKeyword={onSearchName}
       />
 
       <div className="grid">
@@ -357,6 +363,7 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
             totalCur={sumBy(fullList, (c) => c.cur)}
             totalPrev={sumBy(fullList, (c) => c.prev)}
             prevLabel={yearTotal || period || compare ? prevLabel : undefined}
+            onSelect={onSearchName && ((k) => onSearchName(categoryKeyScope(k)))}
           />
           <CompareLegend
             unit="만원"

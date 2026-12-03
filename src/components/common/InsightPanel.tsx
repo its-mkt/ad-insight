@@ -107,9 +107,16 @@ export const InsightPanel: React.FC<InsightPanelProps> = ({ name, items, basis, 
   const detailCount = Math.min(view.result?.actions.length ?? 0, MAX_DETAILS) + details.length;
   const targetOf = (it: Insight) => {
     if (!it.target) return undefined;
-    const onSelect = it.category
-      ? onSelectCategory && (() => onSelectCategory(it.category!))
-      : onSelectKeyword && (() => onSelectKeyword(it.target!));
+    // search 가 있으면 그 검색어로, false 면 누를 수 없게, 없으면 카테고리 단계 또는 대상 이름으로 검색한다
+    const query = it.search;
+    const onSelect =
+      query === false
+        ? undefined
+        : query
+          ? onSelectKeyword && (() => onSelectKeyword(query))
+          : it.category
+            ? onSelectCategory && (() => onSelectCategory(it.category!))
+            : onSelectKeyword && (() => onSelectKeyword(it.target!));
     return onSelect ? (
       <button type="button" className="ins-target" onClick={onSelect}>
         {it.target}
