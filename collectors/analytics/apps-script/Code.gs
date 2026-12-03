@@ -308,6 +308,7 @@ function collectRecent() {
     store.quota = LAST_QUOTA_ && { at: new Date().toISOString(), q: LAST_QUOTA_ };
     save_(store);
     writeSheet_(store);
+    refreshSiteVisitors_([cur]);   // zbyhp·cadkorea 방문자 (실패해도 로그만)
   } finally { lock.releaseLock(); }
 }
 
@@ -334,6 +335,7 @@ function collectAll() {
     if (!errors.length) store.updated = new Date().toISOString();
     save_(store);
     writeSheet_(store);
+    refreshSiteVisitors_([prev, cur]);   // zbyhp·cadkorea 방문자 — 전월 마감값도 다시 받는다
     if (errors.length) throw new Error(errors.join('\n'));   // 실행 기록에 실패로 남김
   } finally { lock.releaseLock(); }
 }
@@ -635,7 +637,7 @@ function signupsData_() {
 /** 웹앱: ?mode=live | ?mode=cur | ?mode=page&q=..&month=..(&from=..&to=..) | (기본) 전체.
  *  &site=oncore 를 붙이면 같은 모드를 온코어 GA4 로 답한다 (analytics 대시보드의 온코어 화면). 견적·회원가입 실데이터는 아이티켓만 있다.
  *  ?mode=oncore 는 ad-insight 용 가벼운 온코어 월별 값 (기기·주문 완료만) — 예전 응답 형식 그대로.
- *  기본·cur 응답에는 이름표(names, updateNames 가 만든 값)도 붙는다 (2026-12-02, ad-insight 화면별 통계). */
+ *  기본·cur 응답에는 이름표(names, updateNames 가 만든 값)와 zbyhp·cadkorea 방문자(siteVisitors)도 붙는다 (2026-12-02·03, ad-insight 화면별 통계). */
 function doGet(e) {
   const p = (e && e.parameter) || {};
   const mode = p.mode;
@@ -650,13 +652,14 @@ function doGet(e) {
       const store = load_(), cur = todayKst_().slice(0, 7), prev = addMonth_(cur, -1);
       const months = {};
       [cur, prev].forEach((m) => { if (store.months[m]) months[m] = store.months[m]; });
-      body = { updated: store.updated, months: months, quota: store.quota || null, godoQuotes: quotesData_(), godoSignups: signupsData_(), names: namesOf_('itket') };
+      body = { updated: store.updated, months: months, quota: store.quota || null, godoQuotes: quotesData_(), godoSignups: signupsData_(), names: namesOf_('itket'), siteVisitors: loadSiteVisitors_([cur, prev]) };
     } else {
       const store = load_();
       body = JSON.parse(JSON.stringify(store)); // shallow copy
       body.godoQuotes = quotesData_();
       body.godoSignups = signupsData_();
       body.names = namesOf_('itket');
+      body.siteVisitors = loadSiteVisitors_();   // zbyhp·cadkorea 방문자 (화면별 통계 방문자 카드의 사이트별 줄)
     }
   } catch (err) { body = { error: String(err && err.message || err) }; }
   return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
@@ -828,6 +831,85 @@ function collectOncore() {
 function setupOncoreTrigger() {
   ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === 'collectOncore').forEach((t) => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('collectOncore').timeBased().everyHours(3).create();
+}
+
+/* ── zbyhp · cadkorea 방문자 (화면별 통계 방문자·재방문자 카드의 사이트별 줄) ──
+ * 2026-12-02 두 쇼핑몰에 GA4 를 새로 달았다 (itsmkt1307 GA4 계정, 측정 ID zbyhp G-87Y0N20L33 · cadkorea G-C21BPNHNK7).
+ * 방문자 수만 쓰므로 일별 방문자·신규 방문자와 그 달 순 방문자만 가볍게 받는다 (조회 2번/사이트·달).
+ * 아이티켓 수집(collectRecent 30분 · collectAll 3시간) 끝에 함께 돌고, 실패해도 아이티켓 수집에는 영향이 없다 (로그만 남김).
+ * 저장은 스크립트 속성 'SV_YYYY-MM' (달마다 한 칸, 두 사이트 합쳐 약 2KB). 웹앱 기본·cur 응답의 siteVisitors 로 내려간다.
+ * 처음 한 번: 에디터에서 collectSiteVisitors 실행 — 실행 계정이 두 GA4 속성을 읽을 수 있는지 로그로 확인한다.
+ */
+const SITE_VISITORS = {
+  zbyhp: { PROPERTY_ID: '566698780', START_MONTH: '2026-12' },      // 웹 스트림 https://www.zbyhp.co.kr
+  cadkorea: { PROPERTY_ID: '566715633', START_MONTH: '2026-12' },   // 웹 스트림 https://www.cadkorea.co.kr
+};
+const SV_PREFIX = 'SV_';
+
+/** 한 사이트·한 달 — 일별 방문자·신규 방문자와 그 달 순 방문자 (실제 수집값 그대로) */
+function siteVisitorsMonth_(cfg, m, today) {
+  const prevSite = SITE_;
+  SITE_ = cfg;   // q_ 가 이 속성으로 조회한다
+  try {
+    const range = { startDate: m + '-01', endDate: m === today.slice(0, 7) ? today : lastDay_(m) };
+    const daily = q_(['date'], ['activeUsers', 'newUsers'], range, { orderBys: [{ dimension: { dimensionName: 'date' } }] })
+      .map((r) => ({ date: ymd_(r.date), activeUsers: r.activeUsers, newUsers: r.newUsers }));
+    const t = q_([], ['activeUsers', 'newUsers'], range)[0] || {};
+    return { month: m, partial: m === today.slice(0, 7), updated: new Date().toISOString(), total: { activeUsers: t.activeUsers || 0, newUsers: t.newUsers || 0 }, daily: daily };
+  } finally { SITE_ = prevSite; }
+}
+
+/** 고른 달을 다시 받아 저장한다. 실패한 사이트는 예전 값을 그대로 둔다. 돌려주는 값: 오류 목록 */
+function collectSiteVisitors_(months) {
+  const props = PropertiesService.getScriptProperties(), today = todayKst_(), errors = [];
+  months.forEach((m) => {
+    const key = SV_PREFIX + m;
+    const saved = JSON.parse(props.getProperty(key) || '{}');
+    let changed = false;
+    Object.keys(SITE_VISITORS).forEach((site) => {
+      const cfg = SITE_VISITORS[site];
+      if (m < cfg.START_MONTH) return;
+      try { saved[site] = siteVisitorsMonth_(cfg, m, today); changed = true; }
+      catch (e) { errors.push(site + ' ' + m + ': ' + String((e && e.message) || e)); }
+    });
+    if (changed) props.setProperty(key, JSON.stringify(saved));
+  });
+  return errors;
+}
+
+/** 저장해 둔 값 → { zbyhp: { 'YYYY-MM': {...} }, cadkorea: {...} }. months 를 주면 그 달만 */
+function loadSiteVisitors_(months) {
+  const all = PropertiesService.getScriptProperties().getProperties(), out = {};
+  Object.keys(all).forEach((k) => {
+    if (k.indexOf(SV_PREFIX) !== 0) return;
+    const m = k.slice(SV_PREFIX.length);
+    if (months && months.indexOf(m) < 0) return;
+    const v = JSON.parse(all[k]);
+    Object.keys(v).forEach((site) => {
+      if (!out[site]) out[site] = {};
+      out[site][m] = v[site];
+    });
+  });
+  return out;
+}
+
+/** 아이티켓 수집 끝에 부른다 — 실패해도 아이티켓 수집은 그대로 끝나게 로그만 남긴다 */
+function refreshSiteVisitors_(months) {
+  try {
+    const errors = collectSiteVisitors_(months);
+    if (errors.length) Logger.log('siteVisitors 오류: ' + errors.join(' / '));
+  } catch (e) { Logger.log('siteVisitors 오류: ' + String((e && e.message) || e)); }
+}
+
+/** 에디터에서 직접 실행: 당월·전월을 받고 결과를 로그로 보여 준다 (처음 연결 확인용) */
+function collectSiteVisitors() {
+  const cur = todayKst_().slice(0, 7);
+  const errors = collectSiteVisitors_([addMonth_(cur, -1), cur]);
+  const got = loadSiteVisitors_([cur]);
+  Logger.log(Object.keys(SITE_VISITORS).map((s) => {
+    const x = got[s] && got[s][cur];
+    return s + ' ' + cur + ': ' + (x ? '일별 방문자 합 ' + x.daily.reduce((a, r) => a + r.activeUsers, 0) + '명 · 순 방문자 ' + x.total.activeUsers + '명 (' + x.daily.length + '일)' : '없음');
+  }).join('\n') + (errors.length ? '\n오류: ' + errors.join('\n') : ''));
 }
 
 /* ── 이름표: 상품번호·카테고리 코드·게시판 ID → 이름 ─────────────────────────────

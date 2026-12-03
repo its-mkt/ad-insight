@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { DashboardPayload, GodomallQuotes, GodomallSignups, MonthData, NamesMap, SiteId } from '../types/analytics';
+import type { DashboardPayload, GodomallQuotes, GodomallSignups, MonthData, NamesMap, SiteId, SiteVisitors } from '../types/analytics';
 import { analyticsWebappUrl, ANALYTICS_SITES } from '../config';
 import { mergeSignups } from '../utils/metrics';
 import { wrongSite } from '../utils/site';
@@ -47,6 +47,15 @@ interface WebappStore {
   godoSignups?: GodomallSignups | null;
   /** 수집기가 쇼핑몰에서 읽어 둔 이름표 (웹앱이 이름표를 주기 시작한 뒤부터, collectors/analytics/apps-script updateNames) */
   names?: NamesMap | null;
+  /** zbyhp·cadkorea 방문자 (2026-12-03 부터 웹앱이 줌) */
+  siteVisitors?: SiteVisitors | null;
+}
+
+/** 5분마다 받는 당월·전월 방문자를 받아 둔 값 위에 덮는다 (사이트·달 단위) */
+function mergeSiteVisitors(prev: SiteVisitors | null | undefined, fresh: SiteVisitors): SiteVisitors {
+  const out: SiteVisitors = { ...(prev || {}) };
+  for (const [site, months] of Object.entries(fresh)) out[site] = { ...(out[site] || {}), ...months };
+  return out;
 }
 
 /**
@@ -73,6 +82,7 @@ export async function loadSitePayload(site: SiteId): Promise<{ data?: DashboardP
         months,
         meta: { updated: store.updated || null, failed: (store.errors || []).length },
         godoQuotes: site === 'itket' ? store.godoQuotes ?? null : null,
+        siteVisitors: site === 'itket' ? store.siteVisitors ?? null : null,
         godoSignups: site === 'itket' ? signups : null,
         godoSignupsFloor: site === 'itket' ? signups : null,
       },
@@ -102,6 +112,7 @@ export function useDashboardData(initial: DashboardPayload) {
         updated?: string;
         godoQuotes?: GodomallQuotes | null;
         godoSignups?: GodomallSignups | null;
+        siteVisitors?: SiteVisitors | null;
       }>(data.liveUrl, 'mode=cur');
       if (!payload.months || wrongSite(data.liveUrl, payload)) {
         return;
@@ -128,6 +139,10 @@ export function useDashboardData(initial: DashboardPayload) {
         // 가입 실데이터(고도몰 DB 일별) — 조회 실패(null)면 빌드 스냅샷(월 합계)을 그대로 둔다
         const nextGodoSignups = payload.godoSignups ? mergeSignups(payload.godoSignups, prev.godoSignupsFloor) : prev.godoSignups;
         if (nextGodoSignups !== prev.godoSignups) changed = true;
+        // 다른 쇼핑몰 방문자 — 아이티켓 화면만, 새 값이 있으면 달 단위로 덮는다
+        const nextSiteVisitors =
+          prev.site !== 'oncore' && payload.siteVisitors ? mergeSiteVisitors(prev.siteVisitors, payload.siteVisitors) : prev.siteVisitors;
+        if (nextSiteVisitors !== prev.siteVisitors) changed = true;
         if (!changed) return prev;
         return {
           ...prev,
@@ -135,6 +150,7 @@ export function useDashboardData(initial: DashboardPayload) {
           meta: { ...prev.meta, updated: nextUpdated },
           godoQuotes: nextGodoQuotes,
           godoSignups: nextGodoSignups,
+          siteVisitors: nextSiteVisitors,
         };
       });
     } catch {

@@ -236,6 +236,7 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
         godoSignups={data.godoSignups}
         godoQuotes={data.godoQuotes}
         godoQuotesLoading={godoQuotesLoading}
+        siteVisitors={data.siteVisitors}
         currentTab={route.tab as 'overview' | 'conversion' | 'content'}
         chartMetric={chartMetric}
         shopTab={shopTab}
