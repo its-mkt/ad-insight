@@ -14,6 +14,8 @@ import { loadUsageStats, USAGE_TRACKING_ON, type UsageByAccount, type UsageDay, 
 import { UsageOnlineCard } from '../components/usage/UsageOnlineCard';
 import { useGwMembers } from '../hooks/useGwMembers';
 import { ROLE_LABEL, ROLE_TIP, gwRoleLabel } from '../lib/permissions';
+import { useSort } from '../hooks/useSort';
+import { SortableTh } from '../components/common/SortableTh';
 import { useMembers } from '../hooks/useMembers';
 import { GW_LIVE } from '../lib/gwAuth';
 import { daysBetween, toDayKey, type DayRange } from '../utils/dayRange';
@@ -57,10 +59,24 @@ interface UsageViewProps {
 }
 
 /** 직원 이용 현황 — 방문(기기당 하루 1회)·페이지뷰·체류시간. 로그인한 관리자만 보고, 기간은 상단 기간 선택을 따른다 */
+/** 계정별 표에서 누를 수 있는 정렬 칸 */
+type AccountSortKey = 'role' | 'days' | 'pageviews' | 'seconds' | 'lastAt';
+/** 등급 정렬 순위 — 높을수록 위 (내림차순 기준). 승인 전·해제·차단·퇴사·빈 값은 맨 아래 */
+const ROLE_RANK: Record<string, number> = { [ROLE_LABEL.admin!]: 4, [ROLE_LABEL.manager!]: 3, [ROLE_LABEL.full!]: 2, [ROLE_LABEL.member!]: 1 };
+const ACCOUNT_SORT_LABEL: Record<AccountSortKey, [string, string]> = {
+  role: ['등급 높은 순', '등급 낮은 순'],
+  days: ['이용한 날 많은 순', '이용한 날 적은 순'],
+  pageviews: ['페이지뷰 많은 순', '페이지뷰 적은 순'],
+  seconds: ['체류시간 긴 순', '체류시간 짧은 순'],
+  lastAt: ['최근 접속 순', '오래된 접속 순'],
+};
+
 export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod = false, yearTotal = false, dayRange = null }) => {
   const [loaded, setLoaded] = useState<Loaded>(null);
   const [openCats, setOpenCats] = useState<Set<string>>(new Set());
   const [openAccounts, setOpenAccounts] = useState<Set<string>>(new Set());
+  // 계정별 표 정렬 — 처음은 등급 순(소유·관리·전체·일반 → 그 밖), 같은 등급은 페이지뷰 많은 순
+  const accountSort = useSort<AccountSortKey>('role');
   const [openTeams, setOpenTeams] = useState<Set<string>>(new Set());
   // 처음에는 계정별 — 누가 쓰는지가 가장 먼저 궁금하다 (2026-11-19 사용자 결정). 계정별 기록이 없으면 첫 탭(화면별)
   const [tab, setTab] = useState<UsageTab>('accounts');
@@ -218,10 +234,24 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
         ].sort((x, y) => y.pageviews - x.pageviews || y.seconds - x.seconds)
       : [];
 
+    // 계정별 표 — 머리글을 눌러 정렬한다. 같은 값이면 페이지뷰 많은 순
+    const accountRank = (x: { a: UsageByAccount; info: AccountInfo }): number | string => {
+      const k = accountSort.sortKey;
+      return k === 'role' ? ROLE_RANK[x.info.role] ?? 0 : k === 'lastAt' ? x.a.lastAt || '' : x.a[k];
+    };
+    const sortedAccounts = (Array.isArray(cur.accounts) ? cur.accounts : [])
+      .map((acc) => ({ a: acc, info: accountInfo(acc) }))
+      .sort((x, y) => {
+        const vx = accountRank(x);
+        const vy = accountRank(y);
+        const diff = vx < vy ? -1 : vx > vy ? 1 : 0;
+        return (accountSort.sortOrder === 'desc' ? -diff : diff) || y.a.pageviews - x.a.pageviews || y.a.seconds - x.a.seconds;
+      });
+
     // 표는 탭으로 나눠 하나씩 보여 준다 — 계정별(맨 앞)·부서별은 기록 함수가 있을 때만
     const tabs: { id: UsageTab; label: string; count?: number; sort: string }[] = [
       ...(cur.accounts !== null
-        ? [{ id: 'accounts' as const, label: '계정별', count: Array.isArray(cur.accounts) ? cur.accounts.length : undefined, sort: '페이지뷰 많은 순' }]
+        ? [{ id: 'accounts' as const, label: '계정별', count: Array.isArray(cur.accounts) ? cur.accounts.length : undefined, sort: ACCOUNT_SORT_LABEL[accountSort.sortKey][accountSort.sortOrder === 'desc' ? 0 : 1] }]
         : []),
       ...(Array.isArray(cur.accounts) ? [{ id: 'teams' as const, label: '부서별', count: teams.length, sort: '페이지뷰 많은 순' }] : []),
       { id: 'views', label: '화면별', count: cur.views.length, sort: '페이지뷰 많은 순' },
@@ -338,17 +368,16 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <Th tip="아이디|그룹웨어 로그인은 그룹웨어 아이디, 관리자 로그인은 이메일">아이디</Th>
                       <Th>회사</Th>
                       <Th>부서</Th>
-                      <Th tip={`등급|지금 계정 관리에 정해진 등급 — ${ROLE_TIP}`}>등급</Th>
-                      <Th className="its-num" tip="이용한 날|그 계정으로 로그인해 화면을 연 날 수 (펼친 줄은 그 화면을 연 날 수)">이용한 날</Th>
-                      <Th className="its-num">페이지뷰</Th>
-                      <Th className="its-num">총 체류시간</Th>
-                      <Th className="its-num" tip="마지막 접속|그 계정의 마지막 기록 시각 (한국 시간)">마지막 접속</Th>
+                      <SortableTh sortKey="role" activeKey={accountSort.sortKey} order={accountSort.sortOrder} onSort={accountSort.toggleSort} tip={`등급|지금 계정 관리에 정해진 등급 — ${ROLE_TIP}`}>등급</SortableTh>
+                      <SortableTh sortKey="days" activeKey={accountSort.sortKey} order={accountSort.sortOrder} onSort={accountSort.toggleSort} className="its-num" tip="이용한 날|그 계정으로 로그인해 화면을 연 날 수 (펼친 줄은 그 화면을 연 날 수)">이용한 날</SortableTh>
+                      <SortableTh sortKey="pageviews" activeKey={accountSort.sortKey} order={accountSort.sortOrder} onSort={accountSort.toggleSort} className="its-num">페이지뷰</SortableTh>
+                      <SortableTh sortKey="seconds" activeKey={accountSort.sortKey} order={accountSort.sortOrder} onSort={accountSort.toggleSort} className="its-num">총 체류시간</SortableTh>
+                      <SortableTh sortKey="lastAt" activeKey={accountSort.sortKey} order={accountSort.sortOrder} onSort={accountSort.toggleSort} className="its-num" tip="마지막 접속|그 계정의 마지막 기록 시각 (한국 시간)">마지막 접속</SortableTh>
                     </tr>
                   </thead>
                   <tbody>
-                    {cur.accounts.map((a) => {
+                    {sortedAccounts.map(({ a, info }) => {
                       const isOpen = openAccounts.has(a.userId);
-                      const info = accountInfo(a);
                       return (
                         <React.Fragment key={a.userId}>
                           <TreeParentRow
