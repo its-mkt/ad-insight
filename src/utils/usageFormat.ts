@@ -21,17 +21,30 @@ export const dayWithWeekday = (key: string) => `${key.slice(2).replace(/-/g, '.'
 /** '2026-11' · '2026-11-05' → '2026.11' */
 export const monthText = (key: string) => key.slice(0, 7).replace('-', '.');
 
-/** ISO 시각 → "11.19 14:32" (한국 시간) */
-export const lastAtText = (iso: string) => {
+const pad2 = (n: number) => String(n).padStart(2, '0');
+/** 한국 시간 날짜 "2026-12-03" */
+const kstYmd = (ms: number) => new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 10);
+/** ISO 시각 → 한국 시간 날짜("2026-12-03")·월일("12.03")·시각("11:01"), 잘못된 값이면 null */
+const kstParts = (iso: string) => {
   const d = new Date(iso);
-  if (!iso || Number.isNaN(d.getTime())) return '–';
+  if (!iso || Number.isNaN(d.getTime())) return null;
   const k = new Date(d.getTime() + 9 * 3600 * 1000);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(k.getUTCMonth() + 1)}.${p(k.getUTCDate())} ${p(k.getUTCHours())}:${p(k.getUTCMinutes())}`;
+  return {
+    ymd: kstYmd(d.getTime()),
+    day: `${pad2(k.getUTCMonth() + 1)}.${pad2(k.getUTCDate())}`,
+    clock: `${pad2(k.getUTCHours())}:${pad2(k.getUTCMinutes())}`,
+  };
+};
+
+/** ISO 시각 → 오늘이면 "오늘 14:32", 어제 이전은 "11.19 14:32" (한국 시간 날짜 기준, 2026-12-03 사용자 요청) */
+export const lastAtText = (iso: string, now: number = Date.now()) => {
+  const t = kstParts(iso);
+  if (!t) return '–';
+  return `${t.ymd === kstYmd(now) ? '오늘' : t.day} ${t.clock}`;
 };
 
 /** ISO 시각 → "09:12" (한국 시간, 오늘 시각처럼 날짜가 뻔할 때) */
-export const clockText = (iso: string) => (iso ? lastAtText(iso).slice(6) : '–');
+export const clockText = (iso: string) => kstParts(iso)?.clock ?? '–';
 
 /** ISO 시각 → "방금" · "2분 전" (now 기준) */
 export const agoText = (iso: string, now: number) => {
