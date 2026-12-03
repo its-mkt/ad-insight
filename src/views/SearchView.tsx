@@ -247,7 +247,8 @@ export const SearchView: React.FC<SearchViewProps> = ({
           />
           {hitMonths.length > 0 && onSelectMonth && (
             <div className="search-hit-months" id="search-hit-months">
-              {hitMonths.slice(0, HIT_MONTH_LIMIT).map((m) => (
+              {/* 최근 6개월을 골라 오래된 달부터 왼쪽에 둔다 */}
+              {hitMonths.slice(0, HIT_MONTH_LIMIT).reverse().map((m) => (
                 <Button key={m.month} size="sm" className="btn-search-month" data-btn="search-month" onClick={() => onSelectMonth(m.month)}>
                   {ymLabel(m.month)}
                   <Muted small>
@@ -261,7 +262,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
           )}
           {!allPeriod && hitMonths.length > 0 && (
             <div className="search-actions">
-              <Button size="sm" className="btn-search-all" id="btn-search-all" data-btn="search-all" onClick={onSelectAllPeriod}>
+              <Button size="sm" variant="primary" className="btn-search-all" id="btn-search-all" data-btn="search-all" onClick={onSelectAllPeriod}>
                 전체 기간에서 찾기
               </Button>
             </div>
