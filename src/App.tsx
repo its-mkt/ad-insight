@@ -8,6 +8,8 @@ import { Sidebar } from './components/Layout/Sidebar';
 import { Header } from './components/Layout/Header';
 import { AppShell, TipHost, useSearchHotkey } from '@its-mkt/its-ui';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { Notice } from './components/common/Notice';
+import { agoText, sourceDelays } from './utils/freshness';
 import { PeriodNav } from './components/common/PeriodNav';
 import { lastMonthOfYear, TOTAL_PERIOD_VIEWS } from './utils/allPeriod';
 
@@ -252,6 +254,9 @@ export const App: React.FC = () => {
   const guestCutDay = guest ? guestLastDay() : undefined;
   // 헤더 엑셀 내보내기 — 대시보드 화면에서만 (설정·운영 화면과 로그인 전 미리보기는 두지 않는다). 집계 숫자뿐이라 열람 등급이면 모두 받는다
   const canExport = canView && !preview && hasData && EXPORT_VIEWS.includes(currentView);
+  // 수집 지연 — 매시간 수집이 몇 시간째 멈춘 매체를 대시보드·데이터 연결 화면 위에 알린다 (화면별 통계는 GA4 라 이 수집과 무관해 뺀다)
+  const syncDelays =
+    canView && !preview && status === 'live' && ((EXPORT_VIEWS.includes(currentView) && currentView !== 'analytics') || currentView === 'data') ? sourceDelays(data.sources) : [];
   const guestUntil = guest ? prevM(THIS_M) : undefined;
   const monthlyOnlyView = currentView === 'keywords' || currentView === 'purchases' || currentView === 'devices';
   // 연도 합계는 지난달이 같은 해일 때만 지난달까지로 줄여 보여 준다 (1월이면 1월 1일~어제)
@@ -510,6 +515,11 @@ export const App: React.FC = () => {
       >
         {/* 화면 하나에서 예외가 나도 메뉴·기간 바는 살려 두고 그 자리만 안내로 바꾼다 (메뉴·사이트를 옮기면 다시 그림) */}
         <ErrorBoundary resetKey={`${site}/${currentView}`}>
+              {syncDelays.length > 0 && (
+                <Notice tone="warn" className="sync-delay-notice">
+                  <b>수집 지연</b> · {syncDelays.map((d) => `${d.label} 마지막 수집 ${d.at} (${agoText(d.hours)})`).join(' · ')} — 그 뒤 값은 아직 반영되지 않았습니다.
+                </Notice>
+              )}
               {oncorePending && <OncoreView status={status} />}
               {isLoading && !oncorePending && (
                 <SkeletonView
