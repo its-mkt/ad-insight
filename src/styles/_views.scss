@@ -2363,7 +2363,7 @@ td > .its-empty {
 
 // 계정별 이용 — 담당자·아이디·회사·부서·등급 칸. 부서는 남는 폭을 쓰고(그룹웨어 부서명이 길다), 글자가 넘치면 말줄임 (마우스를 올리면 전체)
 .usage-table.usage-accounts {
-  min-width: 70rem;
+  min-width: 73rem;
 
   .col-us-name {
     width: 8rem;
@@ -2375,8 +2375,9 @@ td > .its-empty {
   .col-us-company {
     width: 10rem;
   }
+  // 가장 긴 등급 표기 '퇴사·명단 없음' 이 말줄임 없이 들어가는 폭
   .col-us-role {
-    width: 5rem;
+    width: 8rem;
   }
   tr:not(.kw-cat-child) > td:nth-child(-n + 5) {
     overflow: hidden;

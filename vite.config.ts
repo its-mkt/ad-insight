@@ -159,7 +159,8 @@ function gwHttpGet($url) {
   $r = @file_get_contents($url);
   return is_string($r) ? $r : '';
 }
-// 그룹웨어 직원 명단 — 계정 관리 화면용. 요청한 토큰(그룹웨어 열람 토큰 또는 관리자 로그인)의 등급을 웹앱에 물어 최고 관리자·관리자일 때만 준다
+// 그룹웨어 직원 명단 — 계정 관리·이용 현황용. 요청한 토큰(그룹웨어 열람 토큰 또는 관리자 로그인)의 등급을 웹앱에 물어 소유·관리·전체일 때만 준다
+// (등급별 권한은 화면 src/lib/permissions.ts · 웹앱 ROLE_PERMS_ 의 'members' 와 같게 — 2026-12-03 전체 추가: 빠져 있어 전체 등급은 명단을 못 받아 모두 '퇴사·명단 없음' 으로 보였다)
 if (isset($_GET['members'])) {
   $auth = isset($_SERVER['HTTP_AUTHORIZATION']) ? (string) $_SERVER['HTTP_AUTHORIZATION'] : '';
   if ($auth === '' && isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) $auth = (string) $_SERVER['REDIRECT_HTTP_AUTHORIZATION'];
@@ -167,7 +168,7 @@ if (isset($_GET['members'])) {
   $token = trim(preg_replace('/^Bearer +/i', '', $auth));
   $who = $token === '' ? null : json_decode(gwHttpGet(GW_WHOAMI_URL . '?whoami=1&access_token=' . rawurlencode($token)), true);
   $role = is_array($who) && isset($who['role']) ? $who['role'] : '';
-  if ($role !== 'admin' && $role !== 'manager') {
+  if ($role !== 'admin' && $role !== 'manager' && $role !== 'full') {
     header('HTTP/1.1 403 Forbidden');
     echo json_encode(array('error' => $who === null ? 'whoami_failed' : 'forbidden'));
     exit;
