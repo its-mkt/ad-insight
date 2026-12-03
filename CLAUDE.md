@@ -61,7 +61,7 @@
 | 표 펼침 줄 앞 화살표(›) | `AccordionChevron` (`open`, `variant`, `placeholder`) — `ChevronRight` 를 직접 쓰지 않는다 |
 | 월별 표 한 줄 / 월 머리글 | `MonthRow`, `MonthHeadCells` |
 | 빈 상태 | `EmptyState` (`message`, `description`) — 표 안 한 줄이면 `EmptyRow` (`colSpan`, `common/TableRows`) |
-| 로딩 자리표시 | `SkelBar`, `SkelRows`, `SkelTable`, `SkeletonView` — 화면 안에서 값을 받는 동안은 KPI 칸 `SkelKpi` · 차트 카드 `SkelChartCard` · 막대 목록 `SkelList` (글자 "…"·"불러오는 중"·"수집 전"으로 대신하지 않는다) |
+| 로딩 자리표시 | `SkelBar`, `SkelRows`, `SkelTable`, `SkeletonView` — 화면 안에서 값을 받는 동안은 KPI 칸 `SkelKpi` · 차트 카드 `SkelChartCard` · 막대 목록 `SkelList` · 표 카드 `SkelTableCard` (`rows`, `title`) (글자 "…"·"불러오는 중"·"수집 전"으로 대신하지 않는다) |
 | 표 줄 끝 설정(톱니) 버튼 + 할 일 메뉴 (승인·해제·삭제 등, 위험 항목은 두 번 눌러 실행) | `ActionMenu` (`items`, `ariaLabel`, `icon`, `align`, 항목 `danger`·`confirmLabel`) — 줄마다 버튼을 늘어놓지 않는다 |
 | 알림 박스 | `Notice` |
 | 화면 하나가 그리다 오류 나도 앱 전체가 흰 화면이 되지 않게 | `ErrorBoundary` (`common/ErrorBoundary`, `resetKey` 가 바뀌면 다시 그림, App 이 화면 영역을 이미 감싸 둠) |

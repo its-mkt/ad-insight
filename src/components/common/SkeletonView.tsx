@@ -29,12 +29,19 @@ const ListCard: React.FC = () => (
   </div>
 );
 
-const TableCard: React.FC<{ rows: number }> = ({ rows }) => (
+/** 표 카드 자리표시 — 카드 안에 제목 막대 + 표 모양 (첫 로딩·화면 안 로딩 공용) */
+export const SkelTableCard: React.FC<{
+  /** 표 줄 수 */
+  rows: number;
+  /** 제목 막대를 그릴지 (기본 true) */
+  title?: boolean;
+}> = ({ rows, title = true }) => (
   <div className="its-card its-skeleton-card">
-    <Bar width="30%" height="1rem" />
+    {title && <Bar width="30%" height="1rem" />}
     <SkelTable rows={rows} />
   </div>
 );
+const TableCard = SkelTableCard;
 
 /** 첫 데이터가 오기 전(캐시 없음) 실제 화면과 같은 틀로 회색 자리표시를 보여 준다 */
 export const SkeletonView: React.FC<SkeletonViewProps> = ({ title, variant = 'dashboard' }) => (

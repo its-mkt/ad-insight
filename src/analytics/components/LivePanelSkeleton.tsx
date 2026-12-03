@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Skeleton } from './Skeleton';
+import { SkelBar } from '../../components/common/SkeletonView';
 
 interface LivePanelSkeletonProps {
   /** 실시간 패널이 접힌 상태인지 — 기본은 접힘. 로딩 전후로 모양·높이가 같도록 그 상태의 틀로 그린다 */
@@ -17,8 +17,8 @@ export function LivePanelSkeleton({ collapsed = false, toggle }: LivePanelSkelet
           <div className="live-collapsed-content">
             <span className="dot off" />
             <span className="live-collapsed-label">실시간 접속</span>
-            <Skeleton className="skel-live-collapsed-val" />
-            <Skeleton className="skel-live-collapsed-sub" />
+            <SkelBar className="skel-live-collapsed-val" />
+            <SkelBar className="skel-live-collapsed-sub" />
           </div>
           {toggle}
         </div>
@@ -31,24 +31,21 @@ export function LivePanelSkeleton({ collapsed = false, toggle }: LivePanelSkelet
       <div className="skel-live">
         <div className="skel-live-summary">
           <div className="skel-live-title-row">
-            <Skeleton className="skel-dot" circle />
-            <Skeleton className="skel-title-text" />
+            <SkelBar className="skel-dot circle" />
+            <SkelBar className="skel-title-text" />
           </div>
-          <Skeleton className="skel-live-count" />
-          <Skeleton className="skel-live-sub" />
-          <Skeleton className="skel-live-bar" />
+          <SkelBar className="skel-live-count" />
+          <SkelBar className="skel-live-sub" />
+          <SkelBar className="skel-live-bar" />
         </div>
 
         <div className="skel-live-pages-wrap">
-          <Skeleton className="skel-pages-title" />
+          <SkelBar className="skel-pages-title" />
           <div className="skel-pages-list">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="skel-page-row">
-                <Skeleton
-                  className="skel-page-name"
-                  style={{ width: `${60 + (i % 3) * 15}%` }}
-                />
-                <Skeleton className="skel-page-count" />
+                <SkelBar className="skel-page-name" width={`${60 + (i % 3) * 15}%`} />
+                <SkelBar className="skel-page-count" />
               </div>
             ))}
           </div>

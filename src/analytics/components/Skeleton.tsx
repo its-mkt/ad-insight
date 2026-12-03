@@ -1,125 +1,25 @@
-import type { CSSProperties } from 'react';
+import { KpiSection } from '../../components/charts/KpiCard';
+import { SkelChartCard, SkelKpi, SkelTableCard } from '../../components/common/SkeletonView';
 
-interface SkeletonProps {
-  width?: string | number;
-  height?: string | number;
-  borderRadius?: string | number;
-  className?: string;
-  style?: CSSProperties;
-  circle?: boolean;
-  pill?: boolean;
-}
+// 화면별 통계 첫 로딩 틀 — 다른 메뉴와 같은 공용 자리표시(its-ui)로 그린다. 막대 하나는 공용 SkelBar
 
-export function Skeleton({
-  width,
-  height,
-  borderRadius,
-  className = '',
-  style = {},
-  circle = false,
-  pill = false,
-}: SkeletonProps) {
-  const customStyle: CSSProperties = {
-    ...style,
-    width: width !== undefined ? width : style.width,
-    height: height !== undefined ? height : style.height,
-    borderRadius:
-      borderRadius !== undefined ? borderRadius : style.borderRadius,
-  };
-
-  const classes = [
-    'its-skeleton', // its-ui 로딩 막대 (반짝임·색은 its-ui, 크기는 className 으로)
-    circle ? 'circle' : '',
-    pill ? 'pill' : '',
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
-
-  return <span className={classes} style={customStyle} aria-hidden="true" />;
-}
-
-// 재사용 가능한 KPI 카드 스켈레톤 그리드
-export function SkeletonKpiCards({ count = 4 }: { count?: number }) {
+/** KPI 카드 자리표시 묶음 — 실제 KPI(KpiSection·KpiCard)와 같은 배치 */
+export function SkeletonKpiCards({ count = 4 }: { /** 카드 수 */ count?: number }) {
   return (
-    <div className="skel-kpis">
-      {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="skel-kpi">
-          <Skeleton className="skel-kpi-label" />
-          <Skeleton className="skel-kpi-val" />
-          <Skeleton className="skel-kpi-sub" />
-        </div>
+    <KpiSection>
+      {Array.from({ length: count }, (_, i) => (
+        <SkelKpi key={i} />
       ))}
-    </div>
+    </KpiSection>
   );
 }
 
-// 재사용 가능한 차트 카드 스켈레톤
-export function SkeletonChartCard({
-  barCount = 28,
-}: {
-  title?: string;
-  barCount?: number;
-}) {
-  // 자연스러운 차트 모양을 위한 임의 높이 패턴
-  const barHeights = [
-    40, 65, 55, 30, 75, 85, 60, 45, 90, 70, 50, 65, 80, 55, 40, 75, 95, 60, 50,
-    85, 70, 45, 60, 80, 65, 50, 75, 60, 40, 70,
-  ];
-
-  return (
-    <div className="skel-chart-card">
-      <div className="skel-chart-head">
-        <Skeleton className="skel-chart-title" />
-        <Skeleton className="skel-chart-seg" />
-      </div>
-      <div className="skel-chart-bars">
-        {Array.from({ length: barCount }).map((_, i) => {
-          const h = barHeights[i % barHeights.length];
-          return (
-            <Skeleton
-              key={i}
-              className="skel-bar-col"
-              style={{ height: `${h}%` }}
-            />
-          );
-        })}
-      </div>
-      <div className="skel-chart-foot">
-        <Skeleton className="skel-chart-foot-item" />
-        <Skeleton className="skel-chart-foot-item" />
-        <Skeleton className="skel-chart-foot-item" />
-      </div>
-    </div>
-  );
+/** 차트 카드 자리표시 (제목 · 그래프 · 범례 자리) */
+export function SkeletonChartCard(_props: { /** 예전 막대 수 (공용 자리표시는 쓰지 않는다) */ barCount?: number; title?: string }) {
+  return <SkelChartCard />;
 }
 
-// 재사용 가능한 테이블 카드 스켈레톤
-export function SkeletonTableCard({
-  rowCount = 5,
-  hasHeader = true,
-}: {
-  rowCount?: number;
-  hasHeader?: boolean;
-}) {
-  return (
-    <div className="skel-table-card">
-      {hasHeader && (
-        <div className="skel-table-head">
-          <Skeleton className="skel-table-title" />
-          <Skeleton width="4rem" height="1.5rem" pill />
-        </div>
-      )}
-      <div className="skel-table-rows">
-        {Array.from({ length: rowCount }).map((_, i) => (
-          <div key={i} className="skel-table-row">
-            <Skeleton className="skel-col-1" />
-            <Skeleton className="skel-col-2" />
-            <Skeleton className="skel-col-3" />
-            <Skeleton className="skel-col-4" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+/** 표 카드 자리표시 — 제목 막대 + 표 줄 */
+export function SkeletonTableCard({ rowCount = 5, hasHeader = true }: { /** 표 줄 수 */ rowCount?: number; /** 제목 막대를 그릴지 */ hasHeader?: boolean }) {
+  return <SkelTableCard rows={rowCount} title={hasHeader} />;
 }
