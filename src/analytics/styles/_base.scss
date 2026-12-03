@@ -79,25 +79,6 @@ svg.lucide {
   flex-shrink: 0;
 }
 
-.chart svg {
-  width: 100%;
-  height: auto;
-  display: block;
-
-  text {
-    fill: var(--sub);
-    font-size: 0.75rem;
-  }
-
-  .grid-line {
-    stroke: var(--line);
-  }
-
-  rect.hit-area:hover {
-    fill: var(--accbg);
-  }
-}
-
 table {
   border-collapse: separate;
   border-spacing: 0;
