@@ -75,6 +75,17 @@
   font-size: 0.875rem;
 }
 
+// 주소 + 복사 버튼 한 줄 (데이터 연결 웹앱 주소) — 긴 주소는 줄바꿈되고 버튼은 오른쪽에 붙는다
+.url-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+
+  .url-code {
+    min-width: 0;
+  }
+}
+
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

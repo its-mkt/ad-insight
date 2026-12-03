@@ -74,6 +74,7 @@
 | 헤더 검색창 | `Layout/SearchDialog` (its-ui `SearchDialog`·`SearchGroup`·`SearchItem`·`SearchItemAction`·`SearchMore`), 단축키는 `useSearchHotkey` |
 | 프로필 사진 동그라미 (사진 없으면 이니셜) | `Avatar` (`src`, `name`, `size` sm·lg·xl, `as`) — 원 모양 스타일은 `mixins.avatar-circle` |
 | 표 하단 출처·단위 | `TableFootnote` |
+| 이름 · 값 두 칸 안내 표 (연결 정보·갱신 주기) | `KeyValueTable` (`items` [이름, 값][], `table.kv`) — 짧은 코드·주소는 its-ui `Code`, 복사는 `CopyButton` |
 | 엑셀 내보내기 창 (기간 방식 + 시트 체크 + 내려받기) | `ExportDialog` (`common/ExportDialog`, `periodModes`·`sheets`·`defaultSheets`·`onExport`) — 광고 인사이트 전체(화면별 통계 GA4 시트 포함)는 헤더 버튼 하나 → `Layout/AdExportDialog` (시트는 `utils/adExport`, GA4 시트는 `analytics/utils/exportExcel` 의 `buildGaSheets`, 화면과 같은 계산·고객 정보 없음, 시트 묶음 구분선은 `group`, 같은 값을 단위만 달리 나눈 시트는 `row` 로 한 줄에 합쳐 단위 단추로 고름) — 화면마다 내보내기 버튼을 따로 두지 않는다. xlsx 파일 쓰기는 `downloadXlsx` (`utils/xlsx`, 라이브러리는 누를 때만 받음). PDF 요약 보고서는 같은 창의 `onExportPdf` → `exportAdPdf` (`utils/adExport`, 엑셀과 같은 시트에서 상위 줄 + KPI·`utils/insights` 문장), PDF 그리기는 `downloadPdfReport` (`utils/pdfReport`, jsPDF·한글 글꼴은 누를 때만 받음) |
 | 드롭다운·월 선택·페이지 | `Dropdown`, `MonthPicker`, `PeriodNav`, `Pagination` |
 | 일 선택·기간 선택 달력 | `DatePicker` (`PeriodNav` 의 `onSelectDayRange` 로 연결) |
