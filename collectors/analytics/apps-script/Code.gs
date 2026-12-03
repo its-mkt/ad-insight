@@ -141,7 +141,11 @@ function landKey_(u) {
   u = String(u);
   const g = /[?&]goodsNo=(\d+)/.exec(u);
   if (g && u.indexOf('goods_view') >= 0) return 'goods:' + g[1];
-  return u.split('?')[0];
+  const base = u.split('?')[0];
+  // 카테고리 상품 목록은 카테고리별로 나눠 센다 (2026-12-03) — 화면이 카테고리 이름표로 '상품 목록 · 카테고리명' 을 보인다
+  const c = /[?&]cateCd=([0-9A-Za-z]+)/.exec(u);
+  if (c && base === '/goods/goods_list.php') return base + '?cateCd=' + c[1];
+  return base;
 }
 
 /** 전환(정의된 화면을 본 세션) 집계: 전체·일별·유입 매체·채널·캠페인·랜딩 페이지·상품. n = 같은 키의 전체 세션(전환율 계산용). */

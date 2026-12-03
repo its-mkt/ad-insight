@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LIST_LIMIT, ShowMoreButton } from '../../components/common/MoreButton';
-import { goodsNoOf, pageLabelOf } from '../utils/pageNames';
+import { goodsNoOf, pageLabelOf, SHOP_PATH, siteHref } from '../utils/pageNames';
+import { SiteLink } from './SiteLink';
 import { WEEKDAY_LABELS as WD } from '../../utils/dayRange';
 import { ga4ChannelLabel, ga4SourceLabel } from '../../utils/ga4Source';
 import type {
@@ -28,6 +29,8 @@ interface ConversionSectionProps {
   convBy: ConvByKey;
   onChangeConvBy: (by: ConvByKey) => void;
   onOpenPage: (query: string) => void;
+  /** 쇼핑몰 주소 (예: https://itket.com) — 줄마다 '새 탭에서 페이지 열기' 아이콘 */
+  siteUrl?: string;
 }
 
 interface IntegratedRow {
@@ -166,6 +169,7 @@ export function ConversionSection({
   convBy,
   onChangeConvBy,
   onOpenPage,
+  siteUrl = '',
 }: ConversionSectionProps) {
   const c = monthData.conv;
   const defs = c?.defs || FALLBACK_DEFS;
@@ -217,18 +221,26 @@ export function ConversionSection({
     // 랜딩 페이지는 페이지 이름 + 흐린 경로 (인기 페이지 표와 같은 이름, utils/pageNames)
     if (convBy === 'byLanding') {
       const l = pageLabelOf(r.k, names);
+      const link = <SiteLink href={siteHref(siteUrl, r.k)} />;
       return l.sub ? (
         <>
-          {l.title} <Muted>· {l.sub}</Muted>
+          {l.title}
+          {link} <Muted>· {l.sub}</Muted>
         </>
-      ) : l.title;
+      ) : (
+        <>
+          {l.title}
+          {link}
+        </>
+      );
     }
     if (convBy === 'byGoods') {
       const gName =
         (names && names.goods && names.goods[r.k]) || `상품 #${r.k}`;
       return (
         <>
-          {gName} <Muted>#{r.k}</Muted>
+          {gName}
+          <SiteLink href={siteHref(siteUrl, SHOP_PATH.goods(r.k))} /> <Muted>#{r.k}</Muted>
         </>
       );
     }

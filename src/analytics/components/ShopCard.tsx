@@ -11,6 +11,8 @@ import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
 import { NumTd } from '../../components/common/TableRows';
 import { DeltaSpan } from '../../components/charts/KpiCard';
+import { SHOP_PATH, siteHref } from '../utils/pageNames';
+import { SiteLink } from './SiteLink';
 
 const SHOP_NOUNS: Record<ShopTabKey, string> = { goods: '상품', categories: '카테고리', boards: '게시판' };
 
@@ -29,6 +31,8 @@ interface ShopCardProps {
   /** 전월 수집본 — 있으면 '전월 대비' 칸을 보인다. 항목별 값은 달 합계라 자를 수 없어 마감된 달만 넘긴다 */
   prevMonth?: MonthData;
   onOpenPage: (query: string) => void;
+  /** 쇼핑몰 주소 (예: https://itket.com) — 줄마다 '새 탭에서 페이지 열기' 아이콘 */
+  siteUrl?: string;
 }
 
 export function ShopCard({
@@ -38,6 +42,7 @@ export function ShopCard({
   actions,
   prevMonth,
   onOpenPage,
+  siteUrl = '',
 }: ShopCardProps) {
   const list = monthData[shopTab];
   const { tot, mx } = useMemo(() => {
@@ -105,6 +110,7 @@ export function ShopCard({
                   <td className="td-name">
                     <span className="cell-text" title={displayName}>
                       {displayName}
+                      <SiteLink href={siteHref(siteUrl, SHOP_PATH[shopTab](r.id))} />
                     </span>
                     <ProgressBar value={r.views} max={mx} />
                   </td>

@@ -158,6 +158,7 @@ export function MonthView({
           convBy={convBy}
           onChangeConvBy={onChangeConvBy}
           onOpenPage={onOpenPage}
+          siteUrl={siteUrl}
         />
         {/* GA4 와 고도몰 통계가 다른 이유 — 예전 GA4 요약 탭에서 옮김 (처음엔 접혀 있다) */}
         <WhyCard />
@@ -187,6 +188,7 @@ export function MonthView({
             onOpenPage={onOpenPage}
             actions={contentSwitch}
             prevPages={prevClosed?.pages}
+            siteUrl={siteUrl}
           />
         ) : (
           <ShopCard
@@ -196,6 +198,7 @@ export function MonthView({
             onOpenPage={onOpenPage}
             actions={contentSwitch}
             prevMonth={prevClosed}
+            siteUrl={siteUrl}
           />
         );
       })()}

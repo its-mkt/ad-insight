@@ -656,6 +656,20 @@ td.td-stat {
   @include mixins.touch-target;
 }
 
+// 표 줄 이름 옆 '새 탭에서 페이지 열기' 아이콘 (SiteLink) — 줄을 누르면 서랍, 이 아이콘은 실제 페이지
+.site-link {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.25rem;
+  color: var(--sub);
+  vertical-align: -1px;
+  &:hover,
+  &:focus-visible {
+    color: var(--acc);
+  }
+  @include mixins.touch-target;
+}
+
 // 코드 마이크로 뱃지
 .code-pill {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;

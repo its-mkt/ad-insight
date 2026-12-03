@@ -76,7 +76,25 @@ export function pageLabelOf(
   const goodsNo = goodsNoOf(path);
   const goodsName = goodsNo ? names?.goods?.[goodsNo] : undefined;
   if (goodsNo && goodsName) return { title: goodsName, sub: path.startsWith('goods:') ? `#${goodsNo}` : path, isGoods: true };
-  const name = PAGE_NAMES[path.split('?')[0]];
+  const base = path.split('?')[0];
+  // 카테고리 상품 목록 — 랜딩 키가 cateCd 를 남긴다 (2026-12-03, 수집기 landKey_). 이름은 카테고리 이름표
+  const cate = base === '/goods/goods_list.php' ? path.match(/[?&]cateCd=([0-9A-Za-z]+)/)?.[1] : undefined;
+  if (cate) return { title: `${PAGE_NAMES[base]} · ${names?.categories?.[cate] || `카테고리 ${cate}`}`, sub: path, isGoods: false };
+  const name = PAGE_NAMES[base];
   if (name) return { title: name, sub: path, isGoods: false };
   return { title: path, sub: null, isGoods: false };
+}
+
+/** 고도몰 인기 항목(상품·카테고리·게시판) 번호 → 쇼핑몰 경로 (수집기 NAME_PATH_ 와 같은 규칙) */
+export const SHOP_PATH = {
+  goods: (id: string) => `/goods/goods_view.php?goodsNo=${id}`,
+  categories: (id: string) => `/goods/goods_list.php?cateCd=${id}`,
+  boards: (id: string) => `/board/list.php?bdId=${id}`,
+} as const;
+
+/** 쇼핑몰에서 열 주소 — 경로가 아닌 값('(not set)' 등)은 null. 랜딩 키 'goods:123' 은 상품 상세 */
+export function siteHref(siteUrl: string, path: string): string | null {
+  const goodsNo = path.startsWith('goods:') ? goodsNoOf(path) : null;
+  const p = goodsNo ? SHOP_PATH.goods(goodsNo) : path;
+  return siteUrl && p.startsWith('/') ? siteUrl.replace(/\/$/, '') + p : null;
 }

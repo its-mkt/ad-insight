@@ -13,7 +13,8 @@ import { NumTd } from '../../components/common/TableRows';
 import { Muted } from '../../components/common/Muted';
 import { DeltaSpan } from '../../components/charts/KpiCard';
 import { pctLabel } from '../../utils/format';
-import { pageLabelOf } from '../utils/pageNames';
+import { pageLabelOf, siteHref } from '../utils/pageNames';
+import { SiteLink } from './SiteLink';
 
 interface SuspResult {
   list: PageRow[];
@@ -26,6 +27,8 @@ interface PopularPagesCardProps {
   susp: SuspResult;
   names?: NamesMap;
   onOpenPage: (query: string) => void;
+  /** 쇼핑몰 주소 (예: https://itket.com) — 줄마다 '새 탭에서 페이지 열기' 아이콘 */
+  siteUrl?: string;
   /** 머리줄 오른쪽 표 고르기 (인기 페이지·상품·카테고리·게시판) */
   actions?: ReactNode;
   /** 전월 인기 페이지 — 있으면 '전월 대비' 칸을 보인다. 페이지별 값은 달 합계라 자를 수 없어 마감된 달만 넘긴다 */
@@ -38,6 +41,7 @@ export function PopularPagesCard({
   susp,
   names,
   onOpenPage,
+  siteUrl = '',
   actions,
   prevPages,
 }: PopularPagesCardProps) {
@@ -96,6 +100,7 @@ export function PopularPagesCard({
                         <span className="goods-tag">상품</span>
                       ) : null}
                       <b className="page-title">{info.title}</b>
+                      <SiteLink href={siteHref(siteUrl, p.pagePath)} />
                       {info.sub && (
                         <Muted className="page-sub"> {info.sub}</Muted>
                       )}
