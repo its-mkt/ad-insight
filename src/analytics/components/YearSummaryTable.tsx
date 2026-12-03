@@ -13,6 +13,7 @@ import { CardHeader } from './CardHeader';
 import { Card } from './Card';
 import { TableFoot } from './TableFoot';
 import { TableWrap } from './TableWrap';
+import { Muted } from '../../components/common/Muted';
 
 interface YearSummaryTableProps {
   year: string;
@@ -103,12 +104,12 @@ export function YearSummaryTable({
                 >
                   <td>
                     {i + 1}월
-                    {m && m.partial && <span className="muted"> (진행 중)</span>}
+                    {m && m.partial && <Muted> (진행 중)</Muted>}
                   </td>
                   {gap ? (
                     <>
                       <td
-                        className="td-notice muted"
+                        className="td-notice its-muted"
                         colSpan={4}
                         title="해당 기간은 방문 데이터가 집계되지 않은 기간입니다 (회원가입·견적 실적은 정상 집계)"
                       >
@@ -149,7 +150,7 @@ export function YearSummaryTable({
                       )}
                     </>
                   ) : (
-                    <td className="td-notice muted" colSpan={showEst ? 6 : 5}>
+                    <td className="td-notice its-muted" colSpan={showEst ? 6 : 5}>
                       ―
                     </td>
                   )}

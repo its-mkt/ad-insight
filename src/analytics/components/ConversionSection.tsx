@@ -18,6 +18,7 @@ import { SegmentedControl } from './SegmentedControl';
 import { TableFoot } from './TableFoot';
 import { TableWrap } from './TableWrap';
 import { NumTd } from '../../components/common/TableRows';
+import { Muted } from '../../components/common/Muted';
 
 interface ConversionSectionProps {
   monthData: MonthData;
@@ -179,7 +180,7 @@ export function ConversionSection({
       const [camp, md] = r.k.split(' | ');
       return (
         <>
-          {camp} <span className="muted">· {md || ''}</span>
+          {camp} <Muted>· {md || ''}</Muted>
         </>
       );
     }
@@ -188,7 +189,7 @@ export function ConversionSection({
         (names && names.goods && names.goods[r.k]) || `상품 #${r.k}`;
       return (
         <>
-          {gName} <span className="muted">#{r.k}</span>
+          {gName} <Muted>#{r.k}</Muted>
         </>
       );
     }

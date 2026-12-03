@@ -155,7 +155,7 @@ export function PageAnalysisDetails({
                     <td>{d.name}</td>
                     <NumTd className="num">{fmt(s)}</NumTd>
                     <NumTd className="num rate">{pct(s, en.sessions)}</NumTd>
-                    <td className="hide-mobile muted">{meds || '―'}</td>
+                    <td className="hide-mobile its-muted">{meds || '―'}</td>
                   </tr>
                 );
               })}

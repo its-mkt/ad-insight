@@ -10,6 +10,7 @@ import { SuspiciousPageNote } from './SuspiciousPageNote';
 import { TableFoot } from './TableFoot';
 import { TableWrap } from './TableWrap';
 import { NumTd } from '../../components/common/TableRows';
+import { Muted } from '../../components/common/Muted';
 
 interface SuspResult {
   list: PageRow[];
@@ -98,7 +99,7 @@ export function PopularPagesCard({
                       ) : null}
                       <b className="page-title">{info.title}</b>
                       {info.sub && (
-                        <span className="muted page-sub"> {info.sub}</span>
+                        <Muted className="page-sub"> {info.sub}</Muted>
                       )}
                     </span>
                     <ProgressBar value={p.screenPageViews} max={pmax} />
