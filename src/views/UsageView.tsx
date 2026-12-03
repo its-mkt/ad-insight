@@ -149,6 +149,25 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   // 지금 보는 중 — 기간 KPI 바로 아래 (KPI 가 화면 맨 위, 2026-12-03 사용자 요청). 기간과 무관한 지금 기준 카드
   const onlineCard = <UsageOnlineCard accountInfo={accountInfo} />;
 
+  // 기준 안내 + 최근 N일 — KPI 바로 아래 (2026-12-03 사용자 요청). KPI 가 없는 오류 화면은 맨 위
+  const since = loaded && 'cur' in loaded ? loaded.cur.since : null;
+  const tools = (
+    <>
+      <ViewNote>
+        ※ 방문은 기기당 하루 1회 · 체류시간은 5분 무조작 제외{since && ` · ${since.replace(/-/g, '.')}부터 수집`}
+        {!USAGE_TRACKING_ON && ' · 개발 환경은 기록 안 함'}
+      </ViewNote>
+      <div className="usage-tools">
+        <SegmentedControl<number>
+          id="seg-usage-recent"
+          options={recentOptions}
+          value={recentOn ?? 0}
+          onChange={(n) => onSelectDayRange({ from: addDays(today, -(n - 1)), to: today })}
+        />
+      </div>
+    </>
+  );
+
   let body: React.ReactNode;
   if (!loaded) {
     body = (
@@ -158,6 +177,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
             <SkelKpi key={l} />
           ))}
         </KpiSection>
+        {tools}
         {onlineCard}
         <Card name="usage-loading">
           <SkelTable rows={6} />
@@ -167,6 +187,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   } else if ('error' in loaded) {
     body = (
       <>
+        {tools}
         {loaded.setupNeeded ? (
           <Notice tone="warn">
             이용 현황 테이블이 아직 없습니다. Supabase SQL Editor에서 <code>supabase/usage.sql</code>을 실행하면 그때부터 기록이 쌓입니다.
@@ -276,6 +297,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
             detail={<KpiDetailItems items={[['총 체류', durationText(seconds)]]} />}
           />
         </KpiSection>
+        {tools}
         {onlineCard}
 
         <ChartTableToggle value={trendMode} onChange={setTrendMode} />
@@ -587,23 +609,10 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
     );
   }
 
-  const since = loaded && 'cur' in loaded ? loaded.cur.since : null;
 
   return (
     <View name="usage" title={TITLE}>
       <ViewHeader title={TITLE} description="직원들이 광고 인사이트를 얼마나 자주, 얼마나 오래 보는지 보여 줍니다." status="live" />
-      <ViewNote>
-        ※ 방문은 기기당 하루 1회 · 체류시간은 5분 무조작 제외{since && ` · ${since.replace(/-/g, '.')}부터 수집`}
-        {!USAGE_TRACKING_ON && ' · 개발 환경은 기록 안 함'}
-      </ViewNote>
-      <div className="usage-tools">
-        <SegmentedControl<number>
-          id="seg-usage-recent"
-          options={recentOptions}
-          value={recentOn ?? 0}
-          onChange={(n) => onSelectDayRange({ from: addDays(today, -(n - 1)), to: today })}
-        />
-      </div>
       {body}
     </View>
   );
