@@ -10,6 +10,7 @@ import { TabBar, TabButton } from '../components/common/TabButton';
 import { Button } from '../components/common/Button';
 import { VIEW_TITLES } from '../utils/constants';
 import { analyticsHref } from '../utils/route';
+import { readPeriodQuery, withPeriodQuery } from '../utils/periodQuery';
 import { ymLabel } from '../utils/allPeriod';
 import { EmptyState } from '../analytics/components/EmptyState';
 import { LivePanel } from '../analytics/components/LivePanel';
@@ -71,7 +72,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMont
 
   /** 탭·검색어를 바꾸고 주소에 남긴다 — 탭을 옮기면 뒤로 가기로 돌아올 수 있게 기록을 남기고, 같은 탭 안의 검색어는 바꿔 쓴다 */
   const go = (next: AnalyticsRoute) => {
-    const path = analyticsHref(site, next);
+    // 기간 매개변수(m·yt·from·to)는 다른 화면과 함께 쓰므로 탭을 바꿔도 남긴다
+    const [base, q = ''] = analyticsHref(site, next).split('?');
+    const path = base + withPeriodQuery(q, readPeriodQuery(window.location.search));
     if (window.location.pathname + window.location.search !== path) {
       if (next.tab !== route.tab) window.history.pushState(null, '', path);
       else window.history.replaceState(null, '', path);

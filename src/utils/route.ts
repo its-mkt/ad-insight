@@ -1,6 +1,7 @@
 import type { SiteId, ViewId } from '../types/dashboard';
 import { VALID_VIEWS } from './constants';
 import { analyticsQuery, parseAnalyticsQuery, type AnalyticsRoute } from '../analytics/utils/route';
+import { readPeriodQuery, withPeriodQuery } from './periodQuery';
 
 export const SITES: SiteId[] = ['itket', 'oncore'];
 
@@ -59,16 +60,22 @@ export function routePath(site: SiteId, view: ViewId, query = ''): string {
 /** 화면별 통계의 탭·검색어 → 앱 주소 (예: '/ad-insight/itket/analytics?tab=conversion') */
 export const analyticsHref = (site: SiteId, route: AnalyticsRoute): string => routePath(site, 'analytics', analyticsQuery(route));
 
-/** 지금 주소가 정식 경로와 다르면(사이트 없는 '/', 예전 해시 '#quotes' 등) 기록을 남기지 않고 정식 경로로 바꾼다. 읽은 경로를 돌려준다 */
+/** 지금 주소가 정식 경로와 다르면(사이트 없는 '/', 예전 해시 '#quotes' 등) 기록을 남기지 않고 정식 경로로 바꾼다. 읽은 경로를 돌려준다.
+ * 기간 매개변수(m·yt·all·from·to, utils/periodQuery)는 남긴다 */
 export function normalizeRoutePath(): Route {
   const route = parseRoute();
-  const path = routePath(route.site, route.view, route.query);
+  const [base, q = ''] = routePath(route.site, route.view, route.query).split('?');
+  const path = base + withPeriodQuery(q, readPeriodQuery(window.location.search));
   if (window.location.pathname + window.location.search + window.location.hash !== path) window.history.replaceState(null, '', path);
   return route;
 }
 
-/** 새로고침 없이 앱 안의 다른 주소로 간다 — App 이 popstate 를 듣고 화면을 바꾼다 */
+/** 새로고침 없이 앱 안의 다른 주소로 간다 — App 이 popstate 를 듣고 화면을 바꾼다.
+ * 기간은 화면 사이에서 함께 쓰므로, 가는 주소에 기간 매개변수가 없으면 지금 기간을 붙인다 (App 이 popstate 에서 주소의 기간을 읽는다) */
 export function navigateTo(path: string): void {
-  window.history.pushState(null, '', path);
+  const [base, q = ''] = path.split('?');
+  const own = readPeriodQuery(q);
+  const keep = own.month || own.year || own.all || own.range ? own : readPeriodQuery(window.location.search);
+  window.history.pushState(null, '', base + withPeriodQuery(q, keep));
   window.dispatchEvent(new PopStateEvent('popstate'));
 }

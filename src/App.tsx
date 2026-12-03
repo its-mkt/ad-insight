@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'rea
 import type { SiteId, ViewId } from './types/dashboard';
 import { VALID_VIEWS, VIEW_TITLES } from './utils/constants';
 import { normalizeRoutePath, parseRoute, routePath, SITES } from './utils/route';
+import { readPeriodQuery, withPeriodQuery } from './utils/periodQuery';
 import { prevM, THIS_M, THIS_Y } from './utils/format';
 import { fetchDailyHist, siteConnected, useDashboardData } from './hooks/useDashboardData';
 import { Sidebar } from './components/Layout/Sidebar';
@@ -156,23 +157,31 @@ export const App: React.FC = () => {
     return yrs.length > 0 ? yrs : [String(THIS_Y)];
   }, [allMonths]);
 
-  const [selectedYear, setSelectedYear] = useState<string>(String(THIS_Y));
-  const [selectedMonth, setSelectedMonth] = useState<string>(THIS_M);
+  // 처음 기간은 주소의 기간 매개변수(m·yt·all·from·to)를 따른다 — 새로고침·공유한 링크도 같은 기간으로 연다 (2026-12-03)
+  const [initialPeriod] = useState(() => readPeriodQuery(window.location.search));
+  const [selectedYear, setSelectedYear] = useState<string>(() => initialPeriod.month?.slice(0, 4) ?? String(THIS_Y));
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => initialPeriod.month ?? THIS_M);
   // 기간 선택의 '전체' — 지원하는 화면에서만 켜지고, 달을 고르면 풀린다. 고른 달은 그대로 남겨 다른 화면에서 쓴다
-  const [allPeriodOn, setAllPeriodOn] = useState(false);
+  const [allPeriodOn, setAllPeriodOn] = useState(() => !!initialPeriod.all);
   // 검색 결과도 전체·연도 합계를 고를 수 있다
   const supportsTotal = TOTAL_PERIOD_VIEWS.includes(currentView) || currentView === 'search';
   // 화면별 통계는 연도 합계(연간 요약)만 쓴다 — 전 기간 합계는 없다
   const supportsYearTotal = supportsTotal || currentView === 'analytics';
   const allPeriod = allPeriodOn && supportsTotal;
   // 월 선택의 '전체' — 선택 연도의 1월~최신 달 합계. 화면에는 그 마지막 달을 기준월로 넘긴다
-  const [yearTotalOn, setYearTotalOn] = useState(false);
+  const [yearTotalOn, setYearTotalOn] = useState(() => !!initialPeriod.year);
   const yearTotal = yearTotalOn && supportsYearTotal && !allPeriod;
   const viewMonth = yearTotal ? lastMonthOfYear(selectedMonth, maxAvailableMonth) : selectedMonth;
   // 기간 선택은 모든 화면·검색 결과가 함께 쓴다 — 검색하거나 메뉴를 옮겨도 고른 기간이 그대로 남는다 (사용자 요청 2026-11-11)
   const isSearchView = currentView === 'search';
   // 일·기간 선택 — 켜져 있으면 월 선택보다 우선한다 (견적은 날짜 그대로, 광고는 걸친 달 전체). 월·연도·전체를 고르면 풀린다
-  const [searchDay, setSearchDay] = useState<DayRange | null>(null);
+  const [searchDay, setSearchDay] = useState<DayRange | null>(() => initialPeriod.range ?? null);
+  // 고른 기간을 주소 끝에 남긴다 (기록은 늘리지 않고 지금 주소만 바꾼다). 메뉴·사이트·검색어가 바뀌어 주소가 새로 써지면 다시 붙인다
+  useEffect(() => {
+    const { pathname, search, hash } = window.location;
+    const next = withPeriodQuery(search, { month: selectedMonth !== THIS_M ? selectedMonth : undefined, year: yearTotalOn, all: allPeriodOn, range: searchDay });
+    if (next !== search) window.history.replaceState(window.history.state, '', pathname + next + hash);
+  }, [selectedMonth, yearTotalOn, allPeriodOn, searchDay, currentView, site, searchQuery]);
   // 이용 현황의 '최근 N일' — 이용 현황 전용이라 다른 메뉴의 기간에는 쓰지 않는다. 이용 현황에서 기간 선택 바를 건드리면 풀린다
   const [usageRecent, setUsageRecent] = useState<DayRange | null>(null);
   const usageRecentOn = currentView === 'usage' ? usageRecent : null;
@@ -327,7 +336,8 @@ export const App: React.FC = () => {
     setCurrentView(target);
     closeDrawer();
     document.title = `${VIEW_TITLES[target]} · ${APP_TITLE}`;
-    window.history.replaceState(null, '', routePath(site, target));
+    // 기록을 남겨 브라우저 뒤로 가기로 이전 메뉴로 돌아갈 수 있게 한다 (사이트 변경·검색과 같게)
+    window.history.pushState(null, '', routePath(site, target));
     window.scrollTo({ top: 0 });
   };
 
@@ -390,6 +400,13 @@ export const App: React.FC = () => {
       setSite(nextSite);
       setCurrentView(view);
       if (view === 'search') setSearchQuery(query);
+      // 기간도 그 주소에 남은 값으로 되돌린다
+      const period = readPeriodQuery(window.location.search);
+      setSelectedMonth(period.month ?? THIS_M);
+      setSelectedYear((period.month ?? THIS_M).slice(0, 4));
+      setYearTotalOn(!!period.year);
+      setAllPeriodOn(!!period.all);
+      setSearchDay(period.range ?? null);
     };
     window.addEventListener('popstate', onRouteChange);
     window.addEventListener('hashchange', onRouteChange);
