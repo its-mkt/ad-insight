@@ -2638,6 +2638,11 @@ td > .its-empty {
     background: color-mix(in srgb, var(--acc) 6%, var(--card));
   }
 
+  // 요약 바로 아래 AI 분석 실패 안내(Notice) — 요약 상자와 붙지 않게 위에 간격, 아래는 카드 안쪽 여백·더보기 간격으로 (2026-12-03 사용자 요청)
+  > .its-notice {
+    margin: 0.75rem 0 0;
+  }
+
   .ins-key-text {
     margin: 0;
     font-size: 0.9375rem;
