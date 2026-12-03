@@ -2345,6 +2345,24 @@ td > .its-empty {
   }
 }
 
+// 지금 보는 중 — 담당자·회사·부서(남는 폭)·보고 있는 화면·마지막 활동
+.usage-table.usage-online {
+  .col-us-name {
+    width: 9rem;
+  }
+  .col-us-company {
+    width: 10rem;
+  }
+  .col-us-view {
+    width: 9rem;
+  }
+  td:nth-child(-n + 3) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 // 계정별 이용 — 담당자·아이디·회사·부서·등급 칸. 부서는 남는 폭을 쓰고(그룹웨어 부서명이 길다), 글자가 넘치면 말줄임 (마우스를 올리면 전체)
 .usage-table.usage-accounts {
   min-width: 70rem;

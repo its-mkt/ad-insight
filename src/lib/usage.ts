@@ -287,6 +287,55 @@ export interface UsageStats {
   accountSince: string | null;
 }
 
+/** 지금 보는 중인 그룹웨어 직원 한 명 (가장 최근 기록 기준) */
+export interface UsageOnline {
+  /** 그룹웨어 아이디 */
+  id: string;
+  name: string;
+  company: string;
+  team: string;
+  position: string;
+  /** 보고 있는 화면 id (가장 최근 기록) */
+  view: string;
+  /** 마지막 기록 시각 (ISO) */
+  lastAt: string;
+}
+
+/** '보는 중' 기준 — 이 시간 안에 기록이 온 직원 (서버 함수·SQL 의 3분과 같음) */
+export const USAGE_ONLINE_MINUTES = 3;
+
+type OnlineRow = { gw_id: string; name: string; company: string; team: string; position: string; view: string; last_at: string };
+
+/**
+ * 지금 보는 중인 직원 — 관리자 로그인(Supabase)은 usage_gw_online, cafe24 의 그룹웨어 운영자는 서버 함수 usage-gw(action online).
+ * 받지 못하면(권한 없음·함수 없음·네트워크) null — 화면은 카드를 숨긴다
+ */
+export async function loadUsageOnline(): Promise<UsageOnline[] | null> {
+  let rows: OnlineRow[] | null = null;
+  const { data: auth } = await supabase.auth.getSession();
+  if (!GW_AUTH || auth.session) {
+    const { data, error } = await supabase.rpc('usage_gw_online', { p_minutes: USAGE_ONLINE_MINUTES });
+    if (error) return null;
+    rows = (data || []) as OnlineRow[];
+  } else {
+    const token = (await gwSession().catch(() => null))?.token || '';
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/usage-gw`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ action: 'online', token }),
+      });
+      if (!res.ok) return null;
+      rows = ((await res.json()) as { online?: OnlineRow[] }).online || [];
+    } catch {
+      return null;
+    }
+  }
+  return rows
+    .map((r) => ({ id: r.gw_id, name: r.name, company: r.company, team: r.team, position: r.position, view: r.view, lastAt: r.last_at }))
+    .sort((a, b) => b.lastAt.localeCompare(a.lastAt));
+}
+
 /** 기간 이용 현황 (로그인 필요). 테이블·함수가 아직 없으면 setupNeeded */
 /**
  * 이용 현황 원자료 — 관리자 로그인(Supabase)은 usage_stats, cafe24 의 그룹웨어 운영자(Supabase 세션 없음)는

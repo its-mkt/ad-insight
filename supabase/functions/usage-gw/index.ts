@@ -103,6 +103,15 @@ Deno.serve(async (req: Request) => {
     if (error) return reply(500, origin);
     return new Response(JSON.stringify(data ?? {}), { status: 200, headers: { ...cors(origin), 'Content-Type': 'application/json' } });
   }
+  // 이용 현황 '지금 보는 중' — 최근 3분 안에 기록이 온 직원 (usage_gw_online_core). 이용 현황과 같은 등급만
+  if (body.action === 'online') {
+    const role = await whoamiRole(String(body.token || ''));
+    if (role === null) return reply(502, origin);
+    if (!USAGE_ROLES.has(role)) return reply(403, origin);
+    const { data, error } = await db.rpc('usage_gw_online_core', { p_minutes: 3 });
+    if (error) return reply(500, origin);
+    return new Response(JSON.stringify({ online: data || [] }), { status: 200, headers: { ...cors(origin), 'Content-Type': 'application/json' } });
+  }
   // 계정 관리 화면 — 그룹웨어 아이디별 마지막 접속. 소유·관리(웹앱 whoami)만 받는다
   if (body.action === 'last') {
     const role = await whoamiRole(String(body.token || ''));

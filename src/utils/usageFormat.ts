@@ -33,5 +33,12 @@ export const lastAtText = (iso: string) => {
   return `${p(k.getUTCMonth() + 1)}.${p(k.getUTCDate())} ${p(k.getUTCHours())}:${p(k.getUTCMinutes())}`;
 };
 
+/** ISO 시각 → "방금" · "2분 전" (now 기준) */
+export const agoText = (iso: string, now: number) => {
+  const sec = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
+  if (!iso || Number.isNaN(sec)) return '–';
+  return sec < 60 ? '방금' : `${Math.floor(sec / 60)}분 전`;
+};
+
 /** 화면 id → 메뉴 이름 (모르는 id 는 그대로) */
 export const viewTitle = (id: string) => VIEW_TITLES[id as ViewId] ?? id;
