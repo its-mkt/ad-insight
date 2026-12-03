@@ -1097,14 +1097,6 @@ tr.its-total-row td {
   }
 }
 
-// 전환 KPI 아래 실데이터 출처 안내
-.conv-note {
-  font-size: 0.75rem;
-  color: var(--sub);
-  margin: -0.25rem 0 0.75rem;
-  line-height: 1.5;
-}
-
 // 5. 일별 추이 그래프/표 전환 (월 화면·페이지 분석) — 제목 줄 오른쪽 도구 묶음 + 일별 표
 .chart-tools {
   display: flex;

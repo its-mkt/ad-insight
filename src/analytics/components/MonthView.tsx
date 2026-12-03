@@ -198,14 +198,8 @@ export function MonthView({
       {currentTab === 'conversion' && (
         <ConversionSection
           monthData={m}
-          prevMonthData={prev}
-          cmpLabel={cmpLabel}
-          cmpDay={cmpDay}
-          prevKey={prevK}
           names={names}
-          godoSignups={godoSignups}
-          godoQuotes={godoQuotes}
-          godoQuotesLoading={godoQuotesLoading}
+          multiSiteNote={!!(godoQuotes || godoSignups)}
           convBy={convBy}
           onChangeConvBy={onChangeConvBy}
           onOpenPage={onOpenPage}
