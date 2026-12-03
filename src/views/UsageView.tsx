@@ -4,7 +4,6 @@ import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
 import { ViewNote } from '../components/common/Note';
 import { Notice } from '../components/common/Notice';
-import { SegmentedControl, type SegmentOption } from '../components/common/SegmentedControl';
 import { SkelKpi, SkelTable } from '../components/common/SkeletonView';
 import { NumTd, TreeChildRow, TreeParentRow, childLabelOf, EmptyRow } from '../components/common/TableRows';
 import { TabBar, TabButton } from '../components/common/TabButton';
@@ -17,7 +16,7 @@ import { useGwMembers } from '../hooks/useGwMembers';
 import { ROLE_LABEL, ROLE_TIP, gwRoleLabel } from '../lib/permissions';
 import { useMembers } from '../hooks/useMembers';
 import { GW_LIVE } from '../lib/gwAuth';
-import { addDays, daysBetween, toDayKey, type DayRange } from '../utils/dayRange';
+import { daysBetween, toDayKey, type DayRange } from '../utils/dayRange';
 import { fmt, sumBy } from '../utils/format';
 import { toggledSet } from '../utils/toggleSet';
 import { dayWithWeekday, durationText, lastAtText, monthText, viewTitle } from '../utils/usageFormat';
@@ -41,9 +40,6 @@ interface AccountInfo {
 /** 이 일수를 넘는 기간은 그래프·표를 월 단위로 묶는다 */
 const DAILY_MAX_DAYS = 62;
 
-/** 빠른 기간 — 누르면 기간 선택 바의 일·기간이 '오늘까지 N일' 로 바뀐다 */
-const RECENT_DAYS = [1, 7, 30, 90] as const;
-
 /** 상세 이용 표 탭 — 화면별 · 계정별 · 카테고리별 · 일별(월별) */
 type UsageTab = 'views' | 'accounts' | 'teams' | 'categories' | 'daily';
 
@@ -58,12 +54,10 @@ interface UsageViewProps {
   yearTotal?: boolean;
   /** 일·기간 선택 (켜져 있으면 월 선택보다 우선) */
   dayRange?: DayRange | null;
-  /** '최근 N일' 을 누르면 이용 현황 전용 기간으로 바꾼다 (다른 메뉴의 기간은 그대로) */
-  onSelectDayRange: (range: DayRange) => void;
 }
 
 /** 직원 이용 현황 — 방문(기기당 하루 1회)·페이지뷰·체류시간. 로그인한 관리자만 보고, 기간은 상단 기간 선택을 따른다 */
-export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod = false, yearTotal = false, dayRange = null, onSelectDayRange }) => {
+export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod = false, yearTotal = false, dayRange = null }) => {
   const [loaded, setLoaded] = useState<Loaded>(null);
   const [openCats, setOpenCats] = useState<Set<string>>(new Set());
   const [openAccounts, setOpenAccounts] = useState<Set<string>>(new Set());
@@ -103,9 +97,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   const today = toDayKey(new Date());
   const { cur: range, prev: prevRange, label, cmpLabel } = usagePeriodOf(selectedMonth, allPeriod, yearTotal, dayRange, today);
   const future = range.from > today;
-  // 지금 기간이 '오늘까지 N일' 이면 그 버튼을 켠다
-  const recentOn = dayRange && dayRange.to === today ? RECENT_DAYS.find((n) => dayRange.from === addDays(today, -(n - 1))) : undefined;
-  const recentOptions: SegmentOption<number>[] = RECENT_DAYS.map((n) => ({ value: n, label: `최근 ${n}일` }));
 
   useEffect(() => {
     let alive = true;
@@ -145,7 +136,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   // 지금 보는 중 — 기간 KPI 바로 아래 (KPI 가 화면 맨 위, 2026-12-03 사용자 요청). 기간과 무관한 지금 기준 카드
   const onlineCard = <UsageOnlineCard accountInfo={accountInfo} />;
 
-  // 기준 안내 + 최근 N일 — KPI 바로 아래 (2026-12-03 사용자 요청). KPI 가 없는 오류 화면은 맨 위
+  // 기준 안내 — KPI 바로 아래 (2026-12-03 사용자 요청, 최근 N일 단추는 위 기간 바와 겹쳐 뺌). KPI 가 없는 오류 화면은 맨 위
   const since = loaded && 'cur' in loaded ? loaded.cur.since : null;
   const tools = (
     <>
@@ -153,14 +144,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
         ※ 방문은 기기당 하루 1회 · 체류시간은 5분 무조작 제외{since && ` · ${since.replace(/-/g, '.')}부터 수집`}
         {!USAGE_TRACKING_ON && ' · 개발 환경은 기록 안 함'}
       </ViewNote>
-      <div className="usage-tools">
-        <SegmentedControl<number>
-          id="seg-usage-recent"
-          options={recentOptions}
-          value={recentOn ?? 0}
-          onChange={(n) => onSelectDayRange({ from: addDays(today, -(n - 1)), to: today })}
-        />
-      </div>
     </>
   );
 

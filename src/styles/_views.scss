@@ -2326,14 +2326,7 @@ td > .its-empty {
   min-width: calc(var(--col-count) + var(--col-rate) + var(--col-amount) + 10rem);
 }
 
-// 이용 현황 — 기간·기기 선택 줄과 화면별·일별 표
-.usage-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  margin-bottom: 1rem;
-}
-
+// 이용 현황 — 화면별·일별 표
 .usage-table {
   table-layout: fixed;
   width: 100%;
