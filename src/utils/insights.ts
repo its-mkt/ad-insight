@@ -479,7 +479,7 @@ export function gaInsights(m: MonthData, prev: MonthData | undefined, cmpLabel: 
     const p = new Map(prev.sources.map((r) => [r.sessionSourceMedium, r.sessions]));
     const changes = m.sources
       .map((r) => ({ k: r.sessionSourceMedium, cur: r.sessions, prev: p.get(r.sessionSourceMedium) || 0 }))
-      .filter((x) => x.k && x.k !== '(not set)' && Math.abs(x.cur - x.prev) >= GA_SRC_MIN_DIFF && (x.prev === 0 || Math.abs(x.cur - x.prev) / x.prev >= GA_SRC_MIN_RATIO));
+      .filter((x) => x.k && !/^\((not set|data not available)\)$/.test(x.k) &&Math.abs(x.cur - x.prev) >= GA_SRC_MIN_DIFF && (x.prev === 0 || Math.abs(x.cur - x.prev) / x.prev >= GA_SRC_MIN_RATIO));
     const push = (list: typeof changes, up: boolean) =>
       list
         .sort((a, b) => (up ? b.cur - b.prev - (a.cur - a.prev) : a.cur - a.prev - (b.cur - b.prev)))
