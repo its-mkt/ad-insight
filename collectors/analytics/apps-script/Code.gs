@@ -982,16 +982,24 @@ function updateNames() {
     const names = all[site] = all[site] || {};
     Object.keys(NAME_PATH_).forEach((k) => (names[k] = names[k] || {}));
     const todo = [], seen = {};
-    Object.keys(store.months || {}).sort().reverse().forEach((m) => {
+    const want = (k, raw) => {
+      const id = raw != null ? String(raw) : '';
+      if (!id || seen[k + ':' + id]) return;
+      if (names[k][id] !== undefined && !NAME_NOT_TITLE_.test(names[k][id])) return;  // 잘못 읽어 둔 공통 창 제목은 다시 읽는다
+      seen[k + ':' + id] = true;
+      todo.push([k, id]);
+    };
+    const months = Object.keys(store.months || {}).sort().reverse();
+    // 조회수 순위 — 화면에 보이는 순위까지
+    months.forEach((m) => {
       Object.keys(NAME_PATH_).forEach((k) => {
-        ((store.months[m] || {})[k] || []).slice(0, NAMES.SHOW[k]).forEach((r) => {
-          const id = r && r.id != null ? String(r.id) : '';
-          if (!id || seen[k + ':' + id]) return;
-          if (names[k][id] !== undefined && !NAME_NOT_TITLE_.test(names[k][id])) return;  // 잘못 읽어 둔 공통 창 제목은 다시 읽는다
-          seen[k + ':' + id] = true;
-          todo.push([k, id]);
-        });
+        ((store.months[m] || {})[k] || []).slice(0, NAMES.SHOW[k]).forEach((r) => want(k, r && r.id));
       });
+    });
+    // 전환 분석 '상품' 표 — 조회수 순위 밖 상품도 나오므로 따로 모은다 (이름이 없으면 화면에 '상품 #번호', 2026-12-03)
+    months.forEach((m) => {
+      const byGoods = (((store.months[m] || {}).conv) || {}).byGoods || {};
+      Object.keys(byGoods).forEach((cid) => (byGoods[cid] || []).forEach((r) => want('goods', r && r.k)));
     });
     const list = todo.slice(0, NAMES.MAX_NEW);
     let ok = 0, fail = 0;
