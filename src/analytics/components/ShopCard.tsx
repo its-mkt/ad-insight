@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { MonthData, NamesMap, ShopTabKey } from '../types/analytics';
 import { fmt } from '../utils/format';
 import { shopItemName } from '../utils/metrics';
@@ -7,16 +7,9 @@ import { Card } from './Card';
 import { EmptyState } from './EmptyState';
 import { ProgressBar } from './ProgressBar';
 import { RankBadge } from './RankBadge';
-import { SegmentedControl } from './SegmentedControl';
 import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
 import { NumTd } from '../../components/common/TableRows';
-
-const SHOP_TABS: Array<[ShopTabKey, string]> = [
-  ['goods', '인기 상품'],
-  ['categories', '인기 카테고리'],
-  ['boards', '인기 게시판'],
-];
 
 const SHOP_LABELS: Record<ShopTabKey, string> = {
   goods: '상품번호',
@@ -28,7 +21,8 @@ interface ShopCardProps {
   monthData: MonthData;
   names: NamesMap;
   shopTab: ShopTabKey;
-  onChangeShopTab: (tab: ShopTabKey) => void;
+  /** 머리줄 오른쪽 표 고르기 (인기 페이지·상품·카테고리·게시판) */
+  actions?: ReactNode;
   onOpenPage: (query: string) => void;
 }
 
@@ -36,21 +30,10 @@ export function ShopCard({
   monthData,
   names,
   shopTab,
-  onChangeShopTab,
+  actions,
   onOpenPage,
 }: ShopCardProps) {
   const list = monthData[shopTab];
-  if (!list) {
-    return (
-      <Card className="card-shop-empty spaced" id="sectionShopEmpty">
-        <h2>고도몰 인기 항목</h2>
-        <EmptyState>
-          이 달은 아직 집계 전입니다. 수집기가 과거 월을 순서대로 채우는 중이면 잠시 후 나타납니다.
-        </EmptyState>
-      </Card>
-    );
-  }
-
   const { tot, mx } = useMemo(() => {
     if (!list) return { tot: 1, mx: 1 };
     const t = list.reduce((a, r) => a + r.views, 0) || 1;
@@ -58,6 +41,17 @@ export function ShopCard({
     return { tot: t, mx: m };
   }, [list]);
   const label = SHOP_LABELS[shopTab];
+
+  if (!list) {
+    return (
+      <Card className="card-shop-empty spaced" id="sectionShopEmpty" labelledBy="headingShopEmpty">
+        <CardHeader id="headingShopEmpty" title="고도몰 인기 항목" actions={actions} />
+        <EmptyState>
+          이 달은 아직 집계 전입니다. 수집기가 과거 월을 순서대로 채우는 중이면 잠시 후 나타납니다.
+        </EmptyState>
+      </Card>
+    );
+  }
 
   return (
     <Card
@@ -69,13 +63,7 @@ export function ShopCard({
         id="headingShop"
         title="고도몰 인기 항목"
         sub="쇼핑몰 URL 기준 조회수"
-        actions={
-          <SegmentedControl
-            items={SHOP_TABS}
-            value={shopTab}
-            onChange={onChangeShopTab}
-          />
-        }
+        actions={actions}
       />
 
       <TableWrap isEmpty={list.length === 0}>

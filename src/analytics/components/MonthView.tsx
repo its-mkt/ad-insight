@@ -6,7 +6,7 @@ import type {
   MetricKey,
   MonthData,
   NamesMap,
-  ShopTabKey,
+  ContentTabKey,
   SiteId,
   SiteVisitors,
   ViewTab,
@@ -32,6 +32,14 @@ import { Tag } from './Tag';
 import { WhyCard } from './WhyCard';
 import { SourceNotice, storeSource, type SourceLinkItem } from './SourceNotice';
 
+/** 페이지·상품 탭의 표 고르기 — 표를 하나씩만 보여 화면을 짧게 */
+const CONTENT_TABS: Array<[ContentTabKey, string]> = [
+  ['pages', '인기 페이지'],
+  ['goods', '인기 상품'],
+  ['categories', '인기 카테고리'],
+  ['boards', '인기 게시판'],
+];
+
 const monthSources = (siteUrl: string): SourceLinkItem[] => [
   { label: 'Google Analytics 4 API', href: 'https://analytics.google.com/' },
   storeSource(siteUrl),
@@ -54,10 +62,10 @@ interface MonthViewProps {
   siteVisitors?: SiteVisitors | null;
   currentTab: 'overview' | 'conversion' | 'content';
   chartMetric: MetricKey;
-  shopTab: ShopTabKey;
+  contentTab: ContentTabKey;
   convBy: ConvByKey;
   onChangeChartMetric: (m: MetricKey) => void;
-  onChangeShopTab: (tab: ShopTabKey) => void;
+  onChangeContentTab: (tab: ContentTabKey) => void;
   onChangeConvBy: (by: ConvByKey) => void;
   onOpenPage: (query: string) => void;
   /** KPI 카드를 누르면 열 화면 */
@@ -77,10 +85,10 @@ export function MonthView({
   siteVisitors,
   currentTab,
   chartMetric,
-  shopTab,
+  contentTab,
   convBy,
   onChangeChartMetric,
-  onChangeShopTab,
+  onChangeContentTab,
   onChangeConvBy,
   onOpenPage,
   onOpenTab,
@@ -210,26 +218,30 @@ export function MonthView({
         />
       )}
 
-      {/* 3. 페이지 · 상품 (content): 인기 페이지 TOP 15 + 고도몰 상품/카테고리/게시판 */}
-      {currentTab === 'content' && (
-        <>
+      {/* 3. 페이지 · 상품 (content): 인기 페이지 TOP 15 또는 고도몰 상품/카테고리/게시판 — 카드 하나에서 골라 본다 */}
+      {currentTab === 'content' && (() => {
+        const contentSwitch = (
+          <SegmentedControl items={CONTENT_TABS} value={contentTab} onChange={onChangeContentTab} ariaLabel="볼 표" />
+        );
+        return contentTab === 'pages' ? (
           <PopularPagesCard
             pages={m.pages}
             totalViews={m.total.screenPageViews}
             susp={sp}
             names={names}
             onOpenPage={onOpenPage}
+            actions={contentSwitch}
           />
-
+        ) : (
           <ShopCard
             monthData={m}
             names={names}
-            shopTab={shopTab}
-            onChangeShopTab={onChangeShopTab}
+            shopTab={contentTab}
             onOpenPage={onOpenPage}
+            actions={contentSwitch}
           />
-        </>
-      )}
+        );
+      })()}
 
       <SourceNotice sources={monthSources(siteUrl)} />
     </>

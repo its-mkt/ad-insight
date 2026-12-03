@@ -24,7 +24,7 @@ import { PageAnalysisSkeleton } from '../analytics/components/PageAnalysisSkelet
 import { baseData, loadSitePayload, useDashboardData } from '../analytics/hooks/useDashboardData';
 import { ANALYTICS_TABS, readAnalyticsRoute, type AnalyticsRoute } from '../analytics/utils/route';
 import { VIEW_DESC, VIEW_TITLES as TAB_TITLES, yearDesc } from '../analytics/utils/views';
-import type { ConvByKey, DashboardPayload, MetricKey, ShopTabKey } from '../analytics/types/analytics';
+import type { ConvByKey, DashboardPayload, MetricKey, ContentTabKey } from '../analytics/types/analytics';
 
 const TITLE = VIEW_TITLES.analytics;
 
@@ -183,7 +183,7 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
   }, [gaData, useAdQuotes, adData, stats]);
   const [chartMetric, setChartMetric] = useState<MetricKey>('activeUsers');
   const [annMetric, setAnnMetric] = useState<MetricKey>('sessions');
-  const [shopTab, setShopTab] = useState<ShopTabKey>('goods');
+  const [contentTab, setContentTab] = useState<ContentTabKey>('pages');
   const [convBy, setConvBy] = useState<ConvByKey>('byMedium');
   // 표의 페이지를 누르면 옆에서 여는 URL 분석 창
   const [drawerQuery, setDrawerQuery] = useState<string | null>(null);
@@ -250,10 +250,10 @@ const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go,
         siteVisitors={data.siteVisitors}
         currentTab={route.tab as 'overview' | 'conversion' | 'content'}
         chartMetric={chartMetric}
-        shopTab={shopTab}
+        contentTab={contentTab}
         convBy={convBy}
         onChangeChartMetric={setChartMetric}
-        onChangeShopTab={setShopTab}
+        onChangeContentTab={setContentTab}
         onChangeConvBy={setConvBy}
         onOpenPage={setDrawerQuery}
         onOpenTab={(t) => go({ tab: t, q: '' })}

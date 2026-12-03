@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import type { NamesMap, PageRow } from '../types/analytics';
 import { dur, fmt } from '../utils/format';
@@ -23,6 +23,8 @@ interface PopularPagesCardProps {
   susp: SuspResult;
   names?: NamesMap;
   onOpenPage: (query: string) => void;
+  /** 머리줄 오른쪽 표 고르기 (인기 페이지·상품·카테고리·게시판) */
+  actions?: ReactNode;
 }
 
 function formatPageLabel(path: string, names?: NamesMap) {
@@ -46,6 +48,7 @@ export function PopularPagesCard({
   susp,
   names,
   onOpenPage,
+  actions,
 }: PopularPagesCardProps) {
   const pmax = useMemo(
     () => Math.max(1, ...pages.map((p) => p.screenPageViews)),
@@ -58,7 +61,7 @@ export function PopularPagesCard({
       id="sectionPopularPages"
       labelledBy="headingPopularPages"
     >
-      <CardHeader id="headingPopularPages" title="인기 페이지" />
+      <CardHeader id="headingPopularPages" title="인기 페이지" actions={actions} />
       <TableWrap isEmpty={pages.length === 0}>
         <table>
           <thead>

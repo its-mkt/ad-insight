@@ -22,18 +22,8 @@ export function MonthViewSkeleton({ tab, hasEstimate }: MonthViewSkeletonProps) 
           <SkeletonTableCard rowCount={4} />
         </>
       )}
-      {tab === 'conversion' && (
-        <>
-          <SkeletonKpiCards count={hasEstimate ? 3 : 2} />
-          <SkeletonTableCard rowCount={8} />
-        </>
-      )}
-      {tab === 'content' && (
-        <>
-          <SkeletonTableCard rowCount={10} />
-          <SkeletonTableCard rowCount={8} />
-        </>
-      )}
+      {tab === 'conversion' && <SkeletonTableCard rowCount={8} />}
+      {tab === 'content' && <SkeletonTableCard rowCount={10} />}
     </div>
   );
 }
