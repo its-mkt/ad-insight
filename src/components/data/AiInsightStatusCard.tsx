@@ -17,12 +17,12 @@ const ago = (iso: string | null): string => {
   return `${Math.floor(min / 1440)}일 전`;
 };
 
-/** PC 가 이 시간 넘게 대기 줄을 확인하지 않았으면 점검 안내 (예약 작업 30분 주기) */
+/** PC·클라우드 모두 이 시간 넘게 대기 줄을 확인하지 않았으면 점검 안내 (PC 30분·클라우드 1시간 주기) */
 const WORKER_STALE_MIN = 90;
 
 /**
  * 데이터 연결 화면 — AI 요약(Claude)을 어떻게 만들고 있는지.
- * 기본은 사무실 PC 의 Claude Code(구독)가 대기 줄을 30분마다 채우는 방식이라 API 크레딧을 쓰지 않는다 (서버 함수 ai-insight, 2026-12-03)
+ * 기본은 사무실 PC(30분마다)와 클라우드 예약 작업(1시간마다)의 Claude Code(구독)가 대기 줄을 채우는 방식이라 API 크레딧을 쓰지 않는다 (서버 함수 ai-insight, 2026-12-03)
  */
 export const AiInsightStatusCard: React.FC = () => {
   const [st, setSt] = useState<AiInsightStatus | null>(null);
@@ -56,7 +56,7 @@ export const AiInsightStatusCard: React.FC = () => {
         st && (
           <>
             {workerStale && st.pending > 0 && (
-              <Notice tone="warn">사무실 PC 가 {ago(st.workerSeenAt)} 이후로 대기 줄을 확인하지 않았습니다. PC 가 켜져 있고 로그인돼 있는지 확인해 주세요.</Notice>
+              <Notice tone="warn">{ago(st.workerSeenAt)} 이후로 대기 줄을 확인한 곳이 없습니다. 사무실 PC 가 켜져 있는지, 클라우드 예약 작업이 켜져 있는지 확인해 주세요.</Notice>
             )}
             <KeyValueTable
               items={[
@@ -64,7 +64,7 @@ export const AiInsightStatusCard: React.FC = () => {
                   '처리 방식',
                   queue ? (
                     <>
-                      사무실 PC 의 Claude Code(구독)가 30분마다 채움 <Muted>— API 크레딧을 쓰지 않음</Muted>
+                      사무실 PC(30분마다)·클라우드 예약 작업(1시간마다)의 Claude Code(구독)가 채움 <Muted>— API 크레딧을 쓰지 않음</Muted>
                     </>
                   ) : (
                     <>
@@ -79,7 +79,7 @@ export const AiInsightStatusCard: React.FC = () => {
                     {st.failed > 0 && <Muted> · 3번 실패해 멈춘 {fmt(st.failed)}건</Muted>}
                   </>,
                 ],
-                ...(queue ? ([['PC 마지막 확인', ago(st.workerSeenAt)]] as [React.ReactNode, React.ReactNode][]) : []),
+                ...(queue ? ([[<>마지막 확인 <Muted>(PC·클라우드)</Muted></>, ago(st.workerSeenAt)]] as [React.ReactNode, React.ReactNode][]) : []),
                 ['마지막 요약 저장', ago(st.lastFilledAt)],
                 [
                   '이번 달 만든 요약',
