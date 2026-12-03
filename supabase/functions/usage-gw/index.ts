@@ -18,8 +18,8 @@ const ALLOWED_ORIGINS = ['https://itketweb.cafe24.com'];
 // 등급별 권한 — 화면 src/lib/permissions.ts · 웹앱 ROLE_PERMS_ 와 함께 고친다 (2026-12-02: 일반·전체·관리·소유)
 /** 이용 현황(계정별 포함)을 받는 등급 — 소유·관리·전체 */
 const USAGE_ROLES = new Set(['admin', 'manager', 'full']);
-/** 계정 관리(마지막 접속)를 받는 등급 — 소유·관리 */
-const MEMBERS_ROLES = new Set(['admin', 'manager']);
+/** 계정 관리(마지막 접속)를 받는 등급 — 소유·관리·전체 (화면·웹앱의 'members' 권한과 같게, 2026-12-03 전체 추가) */
+const MEMBERS_ROLES = new Set(['admin', 'manager', 'full']);
 
 const TOKEN_RE = /^gw\.([a-z0-9_]{2,30})\.(\d{9,11})\.([0-9a-f]{64})$/;
 
@@ -112,7 +112,7 @@ Deno.serve(async (req: Request) => {
     if (error) return reply(500, origin);
     return new Response(JSON.stringify({ online: data || [] }), { status: 200, headers: { ...cors(origin), 'Content-Type': 'application/json' } });
   }
-  // 계정 관리 화면 — 그룹웨어 아이디별 마지막 접속. 소유·관리(웹앱 whoami)만 받는다
+  // 계정 관리 화면 — 그룹웨어 아이디별 마지막 접속. 소유·관리·전체(웹앱 whoami)만 받는다
   if (body.action === 'last') {
     const role = await whoamiRole(String(body.token || ''));
     if (role === null) return reply(502, origin);

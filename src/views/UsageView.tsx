@@ -91,8 +91,9 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
           company: m?.company || a.company,
           team: m?.team || a.team,
           position: m?.position || a.position,
-          // 로컬 개발 서버는 직원 명단 대신 등급·이용 기록으로 채우므로, 없으면 일반
-          role: m ? gwRoleLabel(m.role) : !gw.rows ? '' : GW_LIVE ? '퇴사·명단 없음' : gwRoleLabel('member'),
+          // 로컬 개발 서버는 직원 명단 대신 등급·이용 기록으로 채우므로, 없으면 일반.
+          // 명단을 받지 못했으면(빈 목록) 퇴사인지 알 수 없으니 비워 둔다 ('–')
+          role: m ? gwRoleLabel(m.role) : !gw.rows?.length ? '' : GW_LIVE ? '퇴사·명단 없음' : gwRoleLabel('member'),
         };
       }
       const email = a.email.toLowerCase();
