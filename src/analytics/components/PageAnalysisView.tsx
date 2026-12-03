@@ -8,7 +8,7 @@ import type { MonthData, NamesMap } from '../types/analytics';
 import { fmt } from '../utils/format';
 import { EmptyState } from './EmptyState';
 import { Card } from './Card';
-import { Note } from './Note';
+import { Notice } from '../../components/common/Notice';
 import { PageAnalysisResult } from './PageAnalysisResult';
 import { PageAnalysisSkeleton } from './PageAnalysisSkeleton';
 import { PageSearchCard } from './PageSearchCard';
@@ -108,7 +108,7 @@ export function PageAnalysisView({
     const has = fallbackSeries.some((r) => r.views != null);
     bodyContent = (
       <Card className="card-page-fallback" id="sectionPageFallback">
-        <Note className="mb-sm">{why}</Note>
+        <Notice tone="warn" className="mb-sm">{why}</Notice>
         {has ? (
           <TableWrap>
             <table>

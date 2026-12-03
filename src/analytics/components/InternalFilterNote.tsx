@@ -1,5 +1,5 @@
 import type { InternalFilterConfig } from '../types/analytics';
-import { Note } from './Note';
+import { Notice } from '../../components/common/Notice';
 import { Tag } from './Tag';
 
 interface InternalFilterNoteProps {
@@ -22,7 +22,7 @@ export function InternalFilterNote({
   if (!showInternalNote) return null;
 
   return (
-    <Note className="flex-note">
+    <Notice tone="warn" className="flex-note">
       <Tag tone="warn">내부 IP</Tag>
       <span>
         {st === 'active' && since ? (
@@ -39,6 +39,6 @@ export function InternalFilterNote({
           </>
         )}
       </span>
-    </Note>
+    </Notice>
   );
 }
