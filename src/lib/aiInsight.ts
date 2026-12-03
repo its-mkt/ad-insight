@@ -1,5 +1,6 @@
 import { createContext } from 'react';
 import { supabase } from './supabase';
+import { currentAccessToken } from './access';
 
 /**
  * AI 요약에 필요한 앱 상태 — App 이 넣는다.
@@ -86,7 +87,12 @@ export const AI_ERROR_TEXT: Record<string, string> = {
 
 /** 서버 함수에 묻는다 — 서버가 같은 자리의 답을 이미 저장해 두었으면 Claude 를 부르지 않고 그 답을 돌려준다 (모두 같은 답) */
 export async function requestAiInsight(facts: AiInsightFacts, slot: AiInsightSlot): Promise<AiInsightResult> {
-  const { data, error } = await supabase.functions.invoke<{ result?: AiInsightResult; error?: string }>('ai-insight', { body: { ...slot, facts } });
+  // 로그인 토큰을 직접 싣는다 — cafe24 화면(그룹웨어 로그인)은 Supabase 세션이 없어 기본값(공개 키)이 가서 늘 forbidden 이었다 (2026-12-03)
+  const token = await currentAccessToken();
+  const { data, error } = await supabase.functions.invoke<{ result?: AiInsightResult; error?: string }>('ai-insight', {
+    body: { ...slot, facts },
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  });
   if (error || !data?.result) {
     // 함수가 오류 본문을 돌려주면 그 코드를 쓴다
     let code = data?.error || 'network';
