@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ChartNoAxesCombined, Clock, Layers, Lock, MailCheck, ShieldCheck, ShieldOff } from 'lucide-react';
+import { LiveStatus } from '@its-mkt/its-ui';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../common/Button';
 import { SkeletonView } from '../common/SkeletonView';
@@ -154,10 +155,7 @@ const PendingWatch: React.FC = () => {
   }, [refreshRole]);
   const hm = checkedAt.toTimeString().slice(0, 5);
   return (
-    <p className="gate-pending" role="status">
-      <span className="gate-pending-dot" aria-hidden="true" />
-      승인 여부를 자동으로 확인하고 있습니다 · {hm} 확인
-    </p>
+    <LiveStatus pill>승인 여부를 자동으로 확인하고 있습니다 · {hm} 확인</LiveStatus>
   );
 };
 

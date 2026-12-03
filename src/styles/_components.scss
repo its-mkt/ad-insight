@@ -637,22 +637,6 @@ table.kv th {
   }
 }
 
-.sync-pulse {
-  display: inline-block;
-  animation: syncFade 1.2s infinite ease-in-out;
-  color: var(--ink2);
-}
-
-@keyframes syncFade {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
 .skel-view {
   .skel-desc {
     margin-top: 0.5rem;

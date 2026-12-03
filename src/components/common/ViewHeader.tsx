@@ -1,4 +1,5 @@
 import React from 'react';
+import { Heading } from '@its-mkt/its-ui';
 import { ExtLink } from './ExtLink';
 import type { SyncStatus } from '../../types/dashboard';
 
@@ -19,26 +20,19 @@ export const ViewHeader: React.FC<ViewHeaderProps> = ({ title, highlight, descri
   const live = status === 'live';
   const at = highlight ? title.indexOf(highlight) : -1;
 
+  // 화면 머리말 — its-ui Heading accent (왼쪽 강조 막대 · 설명 · 오른쪽 "데이터 대기 중")
   return (
-    <div className="mod-h">
-      <div>
-        <h2>
-          {at < 0 ? (
-            title
-          ) : (
-            <>
-              {title.slice(0, at)}
-              <span className="h-hl">{highlight}</span>
-              {title.slice(at + highlight!.length)}
-            </>
-          )}
-        </h2>
-        <p>{description}</p>
-      </div>
-      {!live && (
-        <span className="ex" data-src>데이터 대기 중</span>
+    <Heading accent size="2xl" description={description} actions={!live && <span className="ex" data-src>데이터 대기 중</span>}>
+      {at < 0 ? (
+        title
+      ) : (
+        <>
+          {title.slice(0, at)}
+          <span className="h-hl">{highlight}</span>
+          {title.slice(at + highlight!.length)}
+        </>
       )}
-    </div>
+    </Heading>
   );
 };
 
