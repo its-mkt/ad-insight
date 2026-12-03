@@ -48,7 +48,7 @@ const DAILY_MAX_DAYS = 62;
 const RECENT_DAYS = [1, 7, 30, 90] as const;
 
 /** 상세 이용 표 탭 — 화면별 · 계정별 · 카테고리별 · 일별(월별) */
-type UsageTab = 'views' | 'accounts' | 'categories' | 'daily';
+type UsageTab = 'views' | 'accounts' | 'teams' | 'categories' | 'daily';
 
 type Loaded = { cur: UsageStats; prev: UsageStats | null } | { error: string; setupNeeded: boolean } | null;
 
@@ -70,6 +70,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   const [loaded, setLoaded] = useState<Loaded>(null);
   const [openCats, setOpenCats] = useState<Set<string>>(new Set());
   const [openAccounts, setOpenAccounts] = useState<Set<string>>(new Set());
+  const [openTeams, setOpenTeams] = useState<Set<string>>(new Set());
   // 처음에는 계정별 — 누가 쓰는지가 가장 먼저 궁금하다 (2026-11-19 사용자 결정). 계정별 기록이 없으면 첫 탭(화면별)
   const [tab, setTab] = useState<UsageTab>('accounts');
   const [trendMode, setTrendMode] = useChartTableMode();
@@ -208,11 +209,30 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
         ].concat(kinds.unknown > 0 ? [['미수집', `${fmt(kinds.unknown)}대`]] : [])
       : [];
 
-    // 표는 탭으로 나눠 하나씩 보여 준다 — 계정별(맨 앞)은 기록 함수가 있을 때만
+    // 부서별 — 계정별 기록을 회사·부서로 묶는다 (회사가 다르면 같은 부서 이름도 따로). 부서·회사는 계정별 표와 같은 지금 값(accountInfo)
+    const teams = Array.isArray(cur.accounts)
+      ? [
+          ...cur.accounts
+            .reduce((map, a) => {
+              const info = accountInfo(a);
+              const key = `${info.company} · ${info.team}`;
+              const g = map.get(key) ?? { key, team: info.team, company: info.company, pageviews: 0, seconds: 0, lastAt: '', members: [] as { a: UsageByAccount; info: AccountInfo }[] };
+              g.pageviews += a.pageviews;
+              g.seconds += a.seconds;
+              if (a.lastAt > g.lastAt) g.lastAt = a.lastAt;
+              g.members.push({ a, info });
+              return map.set(key, g);
+            }, new Map<string, { key: string; team: string; company: string; pageviews: number; seconds: number; lastAt: string; members: { a: UsageByAccount; info: AccountInfo }[] }>())
+            .values(),
+        ].sort((x, y) => y.pageviews - x.pageviews || y.seconds - x.seconds)
+      : [];
+
+    // 표는 탭으로 나눠 하나씩 보여 준다 — 계정별(맨 앞)·부서별은 기록 함수가 있을 때만
     const tabs: { id: UsageTab; label: string; count?: number; sort: string }[] = [
       ...(cur.accounts !== null
         ? [{ id: 'accounts' as const, label: '계정별', count: Array.isArray(cur.accounts) ? cur.accounts.length : undefined, sort: '페이지뷰 많은 순' }]
         : []),
+      ...(Array.isArray(cur.accounts) ? [{ id: 'teams' as const, label: '부서별', count: teams.length, sort: '페이지뷰 많은 순' }] : []),
       { id: 'views', label: '화면별', count: cur.views.length, sort: '페이지뷰 많은 순' },
       { id: 'categories', label: '카테고리별', count: cur.categoryGroups.length, sort: '많이 고른 순' },
       { id: 'daily', label: monthly ? '월별' : '일별', sort: '최근부터' },
@@ -400,6 +420,63 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   message="이 기간에 로그인해서 이용한 기록이 없습니다."
                   description={cur.accountSince ? `계정별 기록은 ${cur.accountSince.replace(/-/g, '.')}부터 쌓였습니다.` : '계정별 기록은 배포 후부터 쌓입니다.'}
                 />
+              )}
+            </>
+          )}
+          {activeTab === 'teams' && (
+            <>
+              {teams.length ? (
+                <table className="its-table-hover usage-table">
+                  <colgroup>
+                    <col />
+                    <col className="col-us-count" />
+                    <col className="col-us-count" />
+                    <col className="col-us-duration" />
+                    <col className="col-us-date" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <Th tip="부서|그룹웨어 직원 명단의 지금 부서 (회사가 다르면 따로 묶는다)">부서</Th>
+                      <Th className="its-num" tip="이용자|이 기간에 로그인해서 화면을 연 계정 수">이용자</Th>
+                      <Th className="its-num">페이지뷰</Th>
+                      <Th className="its-num">총 체류시간</Th>
+                      <Th className="its-num" tip="마지막 접속|부서 안에서 가장 최근 기록 시각 (한국 시간)">마지막 접속</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {teams.map((g) => {
+                      const isOpen = openTeams.has(g.key);
+                      return (
+                        <React.Fragment key={g.key}>
+                          <TreeParentRow
+                            label={g.team || '부서 없음'}
+                            sub={g.company || undefined}
+                            childCount={g.members.length}
+                            showCount={false}
+                            open={isOpen}
+                            onToggle={() => setOpenTeams((prev) => toggledSet(prev, g.key))}
+                          >
+                            <NumTd value={g.members.length} unit="명" />
+                            <NumTd value={g.pageviews} unit="회" bold />
+                            <NumTd>{durationText(g.seconds)}</NumTd>
+                            <NumTd>{lastAtText(g.lastAt)}</NumTd>
+                          </TreeParentRow>
+                          {isOpen &&
+                            g.members.map(({ a, info }) => (
+                              <TreeChildRow key={a.userId} label={info.position ? `${info.name} ${info.position}` : info.name}>
+                                <NumTd value={null} />
+                                <NumTd value={a.pageviews} unit="회" />
+                                <NumTd>{durationText(a.seconds)}</NumTd>
+                                <NumTd>{lastAtText(a.lastAt)}</NumTd>
+                              </TreeChildRow>
+                            ))}
+                        </React.Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              ) : (
+                <EmptyState message="이 기간에 로그인해서 이용한 기록이 없습니다." />
               )}
             </>
           )}
