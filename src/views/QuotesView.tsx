@@ -172,7 +172,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
         value={top?.[0] || '–'}
         cur={top?.[1] ?? null}
         prev={prevTopCount}
-        cmpLabel={prevRows ? cmp : undefined}
+        cmpLabel={prevRows ? (yearTotal ? '전년 동기' : cmp) : undefined}
         detail={top ? <KpiDetailItems items={items} /> : <KpiDetailItems items={[['최다 접수', '0건']]} />}
       />
     );
@@ -231,14 +231,11 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
     .filter((c) => c !== '기타' && c !== kpiTopCatKey)
     .slice(0, 2)
     .map((k): [string, number] => [k, sumBy(kpiQuotes.filter((r) => cat1Of(r.category) === k), (r) => r.count)]);
-  const kpiCatRunnerUps = kpiCatRunnerUpItems.length ? <KpiDetailItems items={kpiCatRunnerUpItems} /> : <KpiDetailItems items={[['다른 카테고리', '0건']]} />;
-  const pvTopCatCount = !yearTotal && kpiTopCatKey
-    ? sumBy(quotes.filter((r) => r.month === pv && cat1Of(r.category) === kpiTopCatKey), (r) => r.count)
+  // 최다 견적 카테고리의 비교 값 — 달은 전월(동기간), 연간은 전년 같은 달들 (다른 KPI 와 같은 범위, 카드 증감 줄로 그린다)
+  const pvTopCatCount = kpiTopCatKey
+    ? sumBy((yearTotal ? quotes.filter(inMonths(lastYrMonths)) : quotes.filter((r) => r.month === pv)).filter((r) => cat1Of(r.category) === kpiTopCatKey), (r) => r.count)
     : 0;
-  const catDelta = !yearTotal && kpiTopCat ? kpiTopCat.c - pvTopCatCount : null;
-  const catDeltaNode = catDelta !== null && catDelta !== 0
-    ? <span className={`s-delta ${catDelta > 0 ? 'up' : 'down'}`}>{' · '}{catDelta > 0 ? '▲' : '▼'} {fmt(Math.abs(catDelta))}건 {cmp}</span>
-    : null;
+  const kpiTopCatShare = kpiTotal > 0 ? `${(((kpiTopCat?.c || 0) / kpiTotal) * 100).toFixed(1)}%` : '0%';
 
   // KPI CPA: 월 선택 → 당월 / 전월 비교, 연도 전체 → 연간 / 전년 동기 비교
   const curSpendTot = sumBy(data.spend.filter((r) => r.month === curM), (r) => r.cost);
@@ -371,15 +368,16 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
             const mo = r.date?.slice(0, 7) ?? '';
             return yearTotal ? mo.startsWith(yr) && mo <= curM : mo === curM;
           }),
-          yearTotal ? null : quotesRaw.filter((r) => r.date?.slice(0, 7) === pv),
+          // 연간은 전년 같은 달들과 비교한다 (다른 연간 KPI 와 같은 '전년 동기')
+          yearTotal ? quotesRaw.filter((r) => lastYrMonths.includes(r.date?.slice(0, 7) ?? '')) : quotesRaw.filter((r) => r.date?.slice(0, 7) === pv),
         )}
         <KpiCard
           label={`${kpiLabel} 최다 견적 카테고리`}
           value={kpiTopCat?.k || '–'}
           cur={kpiTopCat?.c ?? null}
           prev={pvTopCatCount || null}
-          sub={<>{fmt(kpiTopCat?.c || 0)}건 ({kpiTotal > 0 ? (((kpiTopCat?.c || 0) / kpiTotal) * 100).toFixed(1) : 0}%){catDeltaNode}</>}
-          detail={kpiCatRunnerUps}
+          cmpLabel={yearTotal ? '전년 동기' : cmp}
+          detail={<KpiDetailItems items={[['견적', `${fmt(kpiTopCat?.c || 0)}건 (${kpiTopCatShare})`], ...kpiCatRunnerUpItems]} />}
         />
           </>
         )}

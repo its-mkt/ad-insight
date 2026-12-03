@@ -178,6 +178,8 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
     return c ? costIn(list) / c : 0;
   };
   const spendMonths = yearMonths.filter((mo) => tot(mo) > 0).length;
+  // 전년 동기 월평균 — 같은 달들 중 집행한 달 수로 나눈다 (월평균 카드의 비교 값)
+  const lastYrSpendMonths = lastYrMonths.filter((mo) => tot(mo) > 0).length;
   // 연도 합계·전체 기간 카드 하단 — 달 또는 연도 목록의 합계로 만든다
   const convIn = (list: string[]) => sumBy(list, (mo) => sumBy(at(mo), (r) => r.conv));
   const mediaDetailOf = (list: string[]) => {
@@ -263,7 +265,9 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
             <KpiCard
               label="월평균 광고비"
               value={`${fmt(spendMonths ? Math.round(costIn(yearMonths) / spendMonths) : 0)}원`}
-              sub={`${fmt(spendMonths)}개월 기준`}
+              cur={spendMonths ? costIn(yearMonths) / spendMonths : null}
+              prev={lastYrSpendMonths ? costIn(lastYrMonths) / lastYrSpendMonths : null}
+              cmpLabel="전년 동기"
               detail={monthAvgDetail(yearMonths, spendMonths)}
             />
             <KpiCard

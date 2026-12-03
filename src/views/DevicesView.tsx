@@ -187,6 +187,13 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
   const noOrders = GODOMALL_ORDER_LINES.length === 0 && Object.keys(GODOMALL_ORDERS).length === 0;
   // 고른 달이 모두 수집됐고 결제 주문이 0건이면 '수집 전'이 아니라 0건이다 (월별 건수 기준)
   const noSales = !noOrders && scope.every((m) => GODOMALL_ORDERS[m] === 0);
+  // 비교 기간 판매 건수 — 방문 카드와 같은 비교 기준(cmpLabel). 비교 달 중 하나라도 수집 전이면 비교하지 않는다
+  const prevSaleTotal = (() => {
+    // 월 건수는 있는데 주문 줄을 아직 받지 않은 달이 끼면 0건으로 세지 않는다
+    if (!cmpLabel || !prevScope.length || prevScope.some((m) => typeof GODOMALL_ORDERS[m] !== 'number' || (GODOMALL_ORDERS[m] > 0 && !GODOMALL_ORDER_LINES.some((l) => l.month === m)))) return null;
+    const set = new Set(prevScope);
+    return new Set(GODOMALL_ORDER_LINES.filter((l) => set.has(l.month) && lineInCutoff(l)).map((l) => l.key)).size;
+  })();
 
   // 추이 차트 — 전체 기간은 연도별 합계
   const years = [...new Set(chartMonths.map((m) => m.slice(0, 4)))];
@@ -294,6 +301,9 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
         <KpiCard
           label={<>{periodLabel} 판매 (고도몰){partial && <PendingTag />}</>}
           value={saleCollected || noSales ? `${fmt(saleTotal)}건` : PENDING}
+          cur={saleCollected || noSales ? saleTotal : null}
+          prev={prevSaleTotal}
+          cmpLabel={cmpLabel}
           detail={
             saleCollected ? (
               <KpiDetailItems items={saleRows.slice(0, 4).map((r): [string, string] => [r.label, `${fmt(r.orders)}건`])} />
