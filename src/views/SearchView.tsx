@@ -251,11 +251,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
               {hitMonths.slice(0, HIT_MONTH_LIMIT).reverse().map((m) => (
                 <Button key={m.month} size="sm" className="btn-search-month" data-btn="search-month" onClick={() => onSelectMonth(m.month)}>
                   {ymLabel(m.month)}
-                  <Muted small>
-                    {[m.quotes > 0 && `견적 ${fmt(m.quotes)}건`, Math.round(m.cost) > 0 && `광고비 ${fmtWon(Math.round(m.cost))}`, m.sales > 0 && `판매 ${fmt(m.sales)}건`]
-                      .filter(Boolean)
-                      .join(' · ') || '클릭·전환'}
-                  </Muted>
+                  {/* 광고비는 빼고 견적·판매만 덧붙인다 (2026-12-03 사용자 요청) */}
+                  {(m.quotes > 0 || m.sales > 0) && (
+                    <Muted small>{[m.quotes > 0 && `견적 ${fmt(m.quotes)}건`, m.sales > 0 && `판매 ${fmt(m.sales)}건`].filter(Boolean).join(' · ')}</Muted>
+                  )}
                 </Button>
               ))}
             </div>
