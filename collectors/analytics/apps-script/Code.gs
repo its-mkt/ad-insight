@@ -204,6 +204,18 @@ function ecomStats_(range) {
   return rows.filter((r) => r.itemName && r.itemName !== '(not set)').map((r) => ({ name: r.itemName, viewed: r.itemsViewed, cart: r.itemsAddedToCart, bought: r.itemsPurchased, revenue: r.itemRevenue }));
 }
 
+/** 진행 중인 달의 비교값 — 전월 1일~같은 날짜의 기기별 세션·전환 세션. 기기 값은 달 합계로만 저장돼 화면에서 전월을 같은 날짜로 자를 수 없다 (기기별 통계 KPI 전월 동기간 증감, 2026-12-03) */
+function prevSameDevices_(m, today) {
+  const pm = addMonth_(m, -1), last = lastDay_(pm), to = pm + '-' + today.slice(8, 10);
+  const range = { startDate: pm + '-01', endDate: to > last ? last : to };
+  const byDevice = {};
+  site_().CONVERSIONS.forEach((d) => (byDevice[d.id] = []));
+  q_(['pagePath', 'deviceCategory'], ['sessions'], range, Object.assign({ dimensionFilter: convFilter_() }, bySessions_)).forEach((r) => {
+    const id = convIdOf_(r.pagePath); if (id) byDevice[id].push({ k: r.deviceCategory, s: r.sessions });
+  });
+  return { from: range.startDate, to: range.endDate, devices: q_(['deviceCategory'], ['sessions'], range, bySessions_), conv: { byDevice: byDevice } };
+}
+
 function collectMonth_(m, today, reuse) {
   const range = { startDate: m + '-01', endDate: m === today.slice(0, 7) ? today : lastDay_(m) };
   const top = (metric) => ({ orderBys: [{ metric: { metricName: metric }, desc: true }], limit: site_().TOP_ROWS });
@@ -228,6 +240,7 @@ function collectMonth_(m, today, reuse) {
   }, []);
   const keyBySource = opt_(() => q_(['sessionSourceMedium'], ['sessions', 'keyEvents'], range, { orderBys: [{ metric: { metricName: 'keyEvents' }, desc: true }], limit: 30 }), []);
   const ecom = opt_(() => ecomStats_(range), []);
+  const prevSame = m === today.slice(0, 7) ? opt_(() => prevSameDevices_(m, today), null) : null;
   const t = total[0] || {};
   const pick = (r) => { const o = {}; M.forEach((k) => (o[k] = r[k] || 0)); return o; };
   return {
@@ -241,6 +254,7 @@ function collectMonth_(m, today, reuse) {
     campaigns: campaigns.filter((r) => r.sessionCampaignName && r.sessionCampaignName !== '(not set)' && r.sessionCampaignName !== '(direct)'),
     devices: devices,
     deviceChannels: deviceChannels,               // 기기 × 기본 채널 그룹 유입 (SCHEMA 4 부터)
+    prevSame: prevSame,                           // 진행 중인 달만: 전월 같은 기간의 기기별 세션·전환 (마감된 달은 null)
     signups: sg.rows, signupSource: sg.source,   // 'event' = GA4 sign_up 이벤트, 'join_ok' = 가입 완료 화면(일별 방문자) 기준
     conv: conv,                                   // 전환(정의된 화면 기준) — null 이면 이번 수집에서 실패
     events: events, keyBySource: keyBySource.filter((r) => r.keyEvents > 0), ecom: ecom,   // GA4 이벤트 현황 / GA4 주요 이벤트 기준 전환 / 이커머스 상품 지표
@@ -766,6 +780,7 @@ function oncoreSlim_(store) {
       daily: (x.daily || []).map((r) => ({ date: r.date, sessions: r.sessions })),
       devices: x.devices || [],
       deviceChannels: x.deviceChannels || [],
+      prevSame: x.prevSame || null,
       conv: c ? {
         defs: [{ id: 'order', name: '주문 완료', path: '/order/order_end.php' }],
         byDevice: { order: ks(c.byDevice && c.byDevice.order) },
