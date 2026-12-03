@@ -9,6 +9,10 @@ import { Muted } from '../components/common/Muted';
 import { USAGE_SEARCH_OTHER } from '../utils/search';
 import { NumTd, TreeChildRow, TreeParentRow, childLabelOf, EmptyRow } from '../components/common/TableRows';
 import { TabBar, TabButton } from '../components/common/TabButton';
+import { FilterBar } from '../components/common/FilterBar';
+import { FilterReset } from '../components/common/FilterReset';
+import { TextInput } from '../components/common/TextInput';
+import { Dropdown } from '../components/common/Dropdown';
 import { Th } from '../components/common/Th';
 import { View } from '../components/common/View';
 import { ViewHeader } from '../components/common/ViewHeader';
@@ -91,6 +95,13 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   const [openViews, setOpenViews] = useState<Set<string>>(new Set());
   // 처음에는 계정별 — 누가 쓰는지가 가장 먼저 궁금하다 (2026-11-19 사용자 결정). 계정별 기록이 없으면 첫 탭(화면별)
   const [tab, setTab] = useState<UsageTab>('accounts');
+  // 계정별·부서별 표 필터 — 계정 관리 직원 표와 같은 검색·회사·부서·등급 (2026-12-03 사용자 요청). '' 는 전체
+  const [accQuery, setAccQuery] = useState('');
+  const [accCompany, setAccCompany] = useState('');
+  const [accTeam, setAccTeam] = useState('');
+  const [accRole, setAccRole] = useState('');
+  const accFiltered = !!(accQuery.trim() || accCompany || accTeam || accRole);
+  const resetAccFilters = () => { setAccQuery(''); setAccCompany(''); setAccTeam(''); setAccRole(''); };
   // 계정별 표의 회사·부서·직급·등급 — 그룹웨어 직원 명단(cafe24)과 가입 계정 명단에서 지금 값을 가져온다
   const gw = useGwMembers();
   const members = useMembers();
@@ -227,12 +238,27 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
         ].concat(kinds.unknown > 0 ? [['미수집', `${fmt(kinds.unknown)}대`]] : [])
       : [];
 
+    // 계정별·부서별 표에 쓰는 계정 — 필터를 거친 것만. 필터 선택지는 이 기간 전체 계정에서
+    const accountRows = (Array.isArray(cur.accounts) ? cur.accounts : []).map((acc) => ({ a: acc, info: accountInfo(acc) }));
+    const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'ko'));
+    const companyOpts = uniq(accountRows.map((r) => r.info.company));
+    const teamOpts = uniq(accountRows.filter((r) => !accCompany || r.info.company === accCompany).map((r) => r.info.team));
+    const roleOpts = [...new Set(accountRows.map((r) => r.info.role).filter(Boolean))].sort((x, y) => roleLabelRank(y) - roleLabelRank(x));
+    const accQ = accQuery.trim().toLowerCase();
+    const shownAccounts = accountRows.filter(
+      ({ info }) =>
+        (!accCompany || info.company === accCompany) &&
+        (!accTeam || info.team === accTeam) &&
+        (!accRole || info.role === accRole) &&
+        (!accQ || [info.name, info.id, info.team, info.position].some((v) => v.toLowerCase().includes(accQ)))
+    );
+    const roleCount = (role: string) => accountRows.filter((r) => r.info.role === role).length;
+
     // 부서별 — 계정별 기록을 부서 이름으로 묶는다 (회사가 달라도 같은 부서 이름은 한 줄, 2026-12-03 사용자 요청 — 회사는 보조 글자로 모두). 부서·회사는 계정별 표와 같은 지금 값(accountInfo)
     const teams = Array.isArray(cur.accounts)
       ? [
-          ...cur.accounts
-            .reduce((map, a) => {
-              const info = accountInfo(a);
+          ...shownAccounts
+            .reduce((map, { a, info }) => {
               const key = info.team;
               const g = map.get(key) ?? { key, team: info.team, companies: [] as string[], pageviews: 0, seconds: 0, lastAt: '', members: [] as { a: UsageByAccount; info: AccountInfo }[] };
               g.pageviews += a.pageviews;
@@ -261,7 +287,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
 
     // 표마다 머리글로 고른 정렬 — 같은 값이면 페이지뷰 많은 순
     const sortedAccounts = sortRows(
-      (Array.isArray(cur.accounts) ? cur.accounts : []).map((acc) => ({ a: acc, info: accountInfo(acc) })),
+      shownAccounts,
       ({ a, info }) => {
         const k = accountSort.sortKey;
         return k === 'role' ? roleLabelRank(info.role) : k === 'lastAt' ? a.lastAt : k === 'perDay' ? (a.days ? a.seconds / a.days : null) : a[k];
@@ -293,7 +319,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
     // 표는 탭으로 나눠 하나씩 보여 준다 — 계정별(맨 앞)·부서별은 기록 함수가 있을 때만
     const tabs: { id: UsageTab; label: string; count?: number; sort: string }[] = [
       ...(cur.accounts !== null
-        ? [{ id: 'accounts' as const, label: '계정별', count: Array.isArray(cur.accounts) ? cur.accounts.length : undefined, sort: sortLabelOf(ACCOUNT_SORT, accountSort) }]
+        ? [{ id: 'accounts' as const, label: '계정별', count: Array.isArray(cur.accounts) ? shownAccounts.length : undefined, sort: sortLabelOf(ACCOUNT_SORT, accountSort) }]
         : []),
       ...(Array.isArray(cur.accounts) ? [{ id: 'teams' as const, label: '부서별', count: teams.length, sort: sortLabelOf(TEAM_SORT, teamSort) }] : []),
       { id: 'views', label: '화면별', count: cur.views.length, sort: sortLabelOf(VIEW_SORT, viewSort) },
@@ -349,6 +375,33 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
               <TabButton key={t.id} className="btn-usage-tab" data-btn={`usage-tab-${t.id}`} active={activeTab === t.id} label={t.label} count={t.count} onClick={() => setTab(t.id)} />
             ))}
           </TabBar>
+          {(activeTab === 'accounts' || activeTab === 'teams') && accountRows.length > 0 && (
+            <FilterBar>
+              <TextInput className="filter-bar-search" value={accQuery} onChange={(e) => setAccQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label="계정 검색" />
+              <Dropdown<string>
+                fixedMenu
+                aria-label="회사 필터"
+                value={accCompany}
+                options={[{ value: '', label: '회사 전체' }, ...companyOpts.map((c) => ({ value: c, label: c }))]}
+                onChange={(v) => { setAccCompany(v); setAccTeam(''); }}
+              />
+              <Dropdown<string>
+                fixedMenu
+                aria-label="부서 필터"
+                value={accTeam}
+                options={[{ value: '', label: '부서 전체' }, ...teamOpts.map((t) => ({ value: t, label: t }))]}
+                onChange={setAccTeam}
+              />
+              <Dropdown<string>
+                fixedMenu
+                aria-label="등급 필터"
+                value={accRole}
+                options={[{ value: '', label: '등급 전체' }, ...roleOpts.map((r) => ({ value: r, label: `${r} ${roleCount(r)}` }))]}
+                onChange={setAccRole}
+              />
+              {accFiltered && <FilterReset onClick={resetAccFilters} />}
+            </FilterBar>
+          )}
           {activeTab === 'views' && (
             <>
               {cur.views.length ? (
@@ -413,7 +466,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                 <Notice tone="warn">
                   계정별 기록 함수가 아직 없습니다. Supabase SQL Editor에서 <code>supabase/usage.sql</code>을 다시 실행하면 그때부터 계정별 기록이 쌓입니다.
                 </Notice>
-              ) : cur.accounts.length ? (
+              ) : shownAccounts.length ? (
                 <table className="its-table-hover usage-table usage-accounts">
                   <colgroup>
                     <col className="col-us-name" />
@@ -481,8 +534,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                 </table>
               ) : (
                 <EmptyState
-                  message="이 기간에 로그인해서 이용한 기록이 없습니다."
-                  description={cur.accountSince ? `계정별 기록은 ${cur.accountSince.replace(/-/g, '.')}부터 쌓였습니다.` : '계정별 기록은 배포 후부터 쌓입니다.'}
+                  message={accFiltered ? '조건에 맞는 계정이 없습니다.' : '이 기간에 로그인해서 이용한 기록이 없습니다.'}
+                  description={accFiltered ? undefined : cur.accountSince ? `계정별 기록은 ${cur.accountSince.replace(/-/g, '.')}부터 쌓였습니다.` : '계정별 기록은 배포 후부터 쌓입니다.'}
                 />
               )}
             </>
@@ -544,7 +597,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   </tbody>
                 </table>
               ) : (
-                <EmptyState message="이 기간에 로그인해서 이용한 기록이 없습니다." />
+                <EmptyState message={accFiltered ? '조건에 맞는 부서가 없습니다.' : '이 기간에 로그인해서 이용한 기록이 없습니다.'} />
               )}
             </>
           )}

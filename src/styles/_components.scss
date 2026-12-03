@@ -919,3 +919,18 @@ table.kv th {
     }
   }
 }
+
+// 표 위 필터 한 줄 (FilterBar) — 검색칸 + 회사·부서·등급 드롭다운 + 초기화 (좁으면 다음 줄로)
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  // 높이는 옆 드롭다운과 같게 (견적 원본 필터 바 입력칸과 같은 규칙)
+  .filter-bar-search {
+    flex: 0 1 16rem;
+    min-width: 10rem;
+    @include mixins.filter-input;
+  }
+}
