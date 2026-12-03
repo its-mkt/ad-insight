@@ -1655,6 +1655,21 @@ td > .its-empty {
   padding-top: 0.75rem;
 }
 
+// 결과 없음 — 데이터가 있는 달 단추 (누르면 그 달로 기간을 바꾼다)
+.search-hit-months {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding-top: 0.25rem;
+
+  .btn-search-month .its-muted {
+    margin-left: 0.375rem;
+  }
+}
+
 .search-sub {
   color: var(--sub);
   font-size: 0.875rem;

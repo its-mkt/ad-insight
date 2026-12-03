@@ -636,6 +636,11 @@ export const App: React.FC = () => {
                   isLoggedIn={canView}
                   onLogin={openLogin}
                   onSelectAllPeriod={selectAllPeriod}
+                  onSelectMonth={(m: string) => {
+                    clearPeriodModes();
+                    setSelectedYear(m.slice(0, 4));
+                    setSelectedMonth(m);
+                  }}
                 />
               )}
               {currentView === 'data' && authLoading && <SkeletonView title={VIEW_TITLES.data} variant="table" />}
