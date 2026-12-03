@@ -25,6 +25,8 @@ import { ChartTableToggle, SegmentedControl } from '../components/common/Segment
 import { useChartTableMode } from '../hooks/useChartTableMode';
 import { SpendDetailTable } from '../components/ads/SpendDetailTable';
 import { MediaCompareTable, MediaStatsTabs } from '../components/ads/MediaStatsTable';
+import { AdQuoteCpaTable } from '../components/ads/AdQuoteCpaTable';
+import { useQuoteStats } from '../hooks/useQuoteStats';
 import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
 import { dotYm, monthsUpTo, periodStartsOf, sameMonthsLastYear, uncollectedMedia, yearRangeLabel, ymLabel } from '../utils/allPeriod';
@@ -65,6 +67,8 @@ const ADS_SOURCES: SourceLinkItem[] = [
 export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, onSearchName }) => {
   const [mode, setMode] = useChartTableMode();
   const [chartSet, setChartSet] = useState<'media' | 'compare'>('media');
+  // 매체별 광고 유입 견적 표가 쓰는 견적 통계 (다른 사이트·전화 합산) — 훅이라 아래 조기 return 보다 먼저
+  const quoteStats = useQuoteStats(data);
   const years = [...new Set(data.spend.map((r) => Number(r.month.slice(0, 4))))].sort(
     (a, b) => b - a
   );
@@ -210,6 +214,10 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
   // 증감 비교 기간 — KPI 카드와 같다 (연도 합계는 전년 동기, 달·일 기간은 전월·직전 같은 일수). 전체 기간은 비교하지 않는다
   const statsPrev = allPeriod ? null : data.spend.filter((r) => (yearTotal ? lastYrMonths : [pv]).includes(r.month));
   const statsCmp = yearTotal ? '전년 동기' : cmp;
+  // 매체별 광고 유입 견적 — 위 표와 같은 기간의 견적 (다른 사이트·전화 합산). 광고 유입 경로가 처음 기록된 달부터
+  const adQuoteFrom = quoteStats.quotes.filter((r) => /^(네이버|구글)(광고)/.test(r.source || '')).map((r) => r.month).sort()[0];
+  const statsQuotes = allPeriod ? quoteStats.quotes : quoteStats.quotes.filter((r) => (yearTotal ? yearMonths : [curM]).includes(r.month));
+  const statsPrevQuotes = allPeriod ? null : quoteStats.quotes.filter((r) => (yearTotal ? lastYrMonths : [pv]).includes(r.month));
   const statsLabel = allPeriod ? '전체 기간' : yearTotal ? yearLabel : period ? period.label : ymLabel(curM);
 
   return (
@@ -407,6 +415,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
         />
       )}
       <MediaCompareTable rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />
+      <AdQuoteCpaTable spend={statsRows} quotes={statsQuotes} prevSpend={statsPrev} prevQuotes={statsPrevQuotes} cmpLabel={statsCmp} periodLabel={statsLabel} trackedFrom={adQuoteFrom} />
       <MediaStatsTabs rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />
       <SecSrc sources={ADS_SOURCES} />
     </View>

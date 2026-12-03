@@ -245,6 +245,26 @@ p.small {
   }
 }
 
+// 매체 광고비 — 매체별 광고 유입 견적 (실제 접수 견적 기준 견적당 광고비)
+.ad-quote-cpa-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 36rem;
+
+  .col-aq-amount {
+    width: var(--col-amount);
+  }
+  .col-aq-count {
+    width: var(--col-count);
+  }
+  .col-aq-unit {
+    width: var(--col-unit-price);
+  }
+  .col-aq-rate {
+    width: var(--col-rate);
+  }
+}
+
 // 매체 광고비 — 네이버·구글 매체별 광고 성과 표
 .media-stats-table {
   table-layout: fixed;
