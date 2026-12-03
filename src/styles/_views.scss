@@ -2814,3 +2814,16 @@ td > .its-empty {
     }
   }
 }
+
+// 견적 상세 — 고객 설문 카드 (QuoteSurveyCard)
+#quotes-survey {
+  .survey-date {
+    width: var(--col-date);
+    white-space: nowrap;
+  }
+
+  #tbQuoteSurveyOpinions {
+    table-layout: fixed;
+    margin-top: 0.75rem;
+  }
+}
