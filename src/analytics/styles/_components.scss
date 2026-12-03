@@ -789,13 +789,13 @@ tr.its-total-row td {
     white-space: nowrap;
   }
 
-  // 식별 코드 (상품번호, 카테고리 코드 등 - 중앙 정렬로 알약 뱃지 균형 배치)
+  // 식별 코드 (상품번호, 카테고리 코드 등) — 좌측 정렬: 카테고리 코드는 3자리씩 계층이라 앞자리를 세로로 맞춰 같은 1차끼리 묶여 보이게 (2026-12-03)
   .th-code,
   .td-code {
     width: 8.25rem;
     min-width: 8.25rem;
     max-width: 9rem;
-    text-align: center;
+    text-align: left;
     white-space: nowrap;
     color: var(--sub);
     font-size: 0.75rem;
