@@ -15,9 +15,6 @@ export const durationText = (sec: number) => {
   return `${s}초`;
 };
 
-/** '2026-11-05' → '11/5' (그래프 가로축) */
-export const daySlashLabel = (key: string) => `${+key.slice(5, 7)}/${+key.slice(8, 10)}`;
-
 /** '2026-11-05' → '26.11.05 (목)' */
 export const dayWithWeekday = (key: string) => `${key.slice(2).replace(/-/g, '.')} (${WEEKDAY_LABELS[fromDayKey(key).getDay()]})`;
 
