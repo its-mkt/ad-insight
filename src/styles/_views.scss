@@ -1674,6 +1674,25 @@ td > .its-empty {
   margin: 0 auto;
   padding-top: 0.25rem;
 
+  // 연도 묶음 — "2025년" 이름 뒤에 그 해 달 단추
+  .search-hit-year {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .search-hit-year + .search-hit-year {
+    padding-left: 0.75rem;
+    border-left: 1px solid var(--line);
+  }
+
+  .search-hit-year-label {
+    color: var(--sub);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
   .btn-search-month .its-muted {
     margin-left: 0.375rem;
   }

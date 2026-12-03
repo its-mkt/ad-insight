@@ -247,15 +247,25 @@ export const SearchView: React.FC<SearchViewProps> = ({
           />
           {hitMonths.length > 0 && onSelectMonth && (
             <div className="search-hit-months" id="search-hit-months">
-              {/* 최근 6개월을 골라 오래된 달부터 왼쪽에 둔다 */}
-              {hitMonths.slice(0, HIT_MONTH_LIMIT).reverse().map((m) => (
-                <Button key={m.month} size="sm" className="btn-search-month" data-btn="search-month" onClick={() => onSelectMonth(m.month)}>
-                  {ymLabel(m.month)}
-                  {/* 광고비는 빼고 견적·판매만 덧붙인다 (2026-12-03 사용자 요청) */}
-                  {(m.quotes > 0 || m.sales > 0) && (
-                    <Muted small>{[m.quotes > 0 && `견적 ${fmt(m.quotes)}건`, m.sales > 0 && `판매 ${fmt(m.sales)}건`].filter(Boolean).join(' · ')}</Muted>
-                  )}
-                </Button>
+              {/* 최근 6개월을 골라 오래된 달부터 왼쪽에 두고, 연도마다 묶는다 */}
+              {Object.entries(
+                hitMonths
+                  .slice(0, HIT_MONTH_LIMIT)
+                  .reverse()
+                  .reduce<Record<string, HitMonth[]>>((acc, m) => ((acc[m.month.slice(0, 4)] ||= []).push(m), acc), {})
+              ).map(([year, list]) => (
+                <div key={year} className="search-hit-year" data-year={year}>
+                  <span className="search-hit-year-label">{year}년</span>
+                  {list.map((m) => (
+                    <Button key={m.month} size="sm" className="btn-search-month" data-btn="search-month" onClick={() => onSelectMonth(m.month)}>
+                      {mLabel(m.month)}
+                      {/* 광고비는 빼고 견적·판매만 덧붙인다 (2026-12-03 사용자 요청) */}
+                      {(m.quotes > 0 || m.sales > 0) && (
+                        <Muted small>{[m.quotes > 0 && `견적 ${fmt(m.quotes)}건`, m.sales > 0 && `판매 ${fmt(m.sales)}건`].filter(Boolean).join(' · ')}</Muted>
+                      )}
+                    </Button>
+                  ))}
+                </div>
               ))}
             </div>
           )}
