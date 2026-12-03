@@ -12,7 +12,8 @@ import { ViewHeader } from '../components/common/ViewHeader';
 import { PurchasedGoodsTable } from '../components/quotes/PurchasedGoodsTable';
 import { TrendTable } from '../components/quotes/TrendTable';
 import { useChartTableMode } from '../hooks/useChartTableMode';
-import { GA4_SOURCE_LABELS, ga4OrderSourceSet, loadGa4OrderSources } from '../data/ga4OrderSources';
+import { ga4OrderSourceSet, loadGa4OrderSources } from '../data/ga4OrderSources';
+import { ga4SourceLabel } from '../utils/ga4Source';
 import { GODOMALL_DAILY, GODOMALL_ORDERS, GODOMALL_ORDERS_AS_OF, goodsInMonth, goodsTotalsInRange, salesCutoff, salesInMonths, salesInRange } from '../data/godomallOrders';
 import { daysOfMonth, lastYearDay, sameRangeLastMonth } from '../utils/dayRange';
 import { fmt, isOpenPeriod, mLabel, prevM, sumBy, THIS_M, ym } from '../utils/format';
@@ -158,7 +159,9 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMo
   const sourceCounts = new Map<string, number>();
   measuredMonths.forEach((mo) =>
     Object.entries(ga.sources[mo] ?? {}).forEach(([raw, n]) => {
-      const label = GA4_SOURCE_LABELS[raw] ?? '기타';
+      // 이름을 붙이지 못한 값(원래 값 그대로)은 지금처럼 '기타'로 묶는다
+      const named = ga4SourceLabel(raw);
+      const label = named === raw ? '기타' : named;
       sourceCounts.set(label, (sourceCounts.get(label) ?? 0) + n);
     }),
   );

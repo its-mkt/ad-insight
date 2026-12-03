@@ -7,6 +7,8 @@ import { Card } from './Card';
 import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
 import { NumTd } from '../../components/common/TableRows';
+import { Muted } from '../../components/common/Muted';
+import { ga4SourceLabel } from '../../utils/ga4Source';
 
 interface DetailCardProps {
   /** id 접미사 (cardPage{name} / headingPage{name}) */
@@ -113,7 +115,9 @@ export function PageAnalysisDetails({
                 <tr key={x.sessionSourceMedium}>
                   <td>
                     <span className="cell-text" title={x.sessionSourceMedium}>
-                      {x.sessionSourceMedium}
+                      {/* 화면 이름 + 흐린 원래 값 (전환 분석과 같은 이름) */}
+                      {ga4SourceLabel(x.sessionSourceMedium)}
+                      {ga4SourceLabel(x.sessionSourceMedium) !== x.sessionSourceMedium && <Muted> · {x.sessionSourceMedium}</Muted>}
                     </span>
                     <ProgressBar value={x.sessions} max={smax} />
                   </td>
