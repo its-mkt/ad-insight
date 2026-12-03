@@ -182,15 +182,22 @@ alter table public.usage_category_daily enable row level security;
 
 alter table public.usage_category_daily add column if not exists ip text;  -- 그날 처음 접속 IP
 alter table public.usage_category_daily add column if not exists fp text;  -- 기기 특징 (usage_daily.fp 와 같음)
+-- 고른 사람의 회사·부서 (2026-12-03~, 마지막 값) — 이용 현황 '카테고리별' 을 펼치면 부서별로 나눈다. 그 전 기록은 빈칸
+alter table public.usage_category_daily add column if not exists company text;
+alter table public.usage_category_daily add column if not exists team text;
 
 drop function if exists public.track_category(text, text, text, boolean, int);
+drop function if exists public.track_category(text, text, text, boolean, int, text);
+-- p_company·p_team: 그룹웨어 로그인 화면이 보내는 회사·부서. 관리자 로그인(Supabase 계정)은 가입 정보에서 채우고 보낸 값은 쓰지 않는다
 create or replace function public.track_category(
   p_device text,
   p_view text,
   p_category text,
   p_pick boolean default false,
   p_seconds int default 0,
-  p_fp text default null
+  p_fp text default null,
+  p_company text default null,
+  p_team text default null
 ) returns void
 language plpgsql
 security definer
@@ -200,26 +207,35 @@ declare
   v_date date := (now() at time zone 'Asia/Seoul')::date;
   v_sec int := least(greatest(coalesce(p_seconds, 0), 0), 600);  -- 한 번에 10분까지만
   v_fp text := case when p_fp ~ '^[a-z0-9x.-]{1,64}$' then p_fp end;
+  v_company text := case when char_length(trim(p_company)) between 1 and 40 and p_company !~ '[[:cntrl:]]' then trim(p_company) end;
+  v_team text := case when char_length(trim(p_team)) between 1 and 40 and p_team !~ '[[:cntrl:]]' then trim(p_team) end;
 begin
   if p_device is null or p_device !~ '^[A-Za-z0-9-]{8,64}$' then return; end if;
   if p_view is null or p_view !~ '^[a-z-]{1,32}$' then return; end if;
+  if auth.uid() is not null then
+    select nullif(trim(raw_user_meta_data ->> 'company'), ''), nullif(trim(raw_user_meta_data ->> 'team'), '')
+      into v_company, v_team
+      from auth.users where id = auth.uid();
+  end if;
   if p_category is null or char_length(p_category) not between 1 and 80 or p_category ~ '[[:cntrl:]]' then return; end if;
   if not p_pick and v_sec = 0 then return; end if;
 
-  insert into public.usage_category_daily (visit_date, device_id, view, category, picks, active_seconds, ip, fp, logged_in)
-  values (v_date, p_device, p_view, p_category, case when p_pick then 1 else 0 end, v_sec, public.usage_client_ip(), v_fp, auth.uid() is not null)
+  insert into public.usage_category_daily (visit_date, device_id, view, category, picks, active_seconds, ip, fp, logged_in, company, team)
+  values (v_date, p_device, p_view, p_category, case when p_pick then 1 else 0 end, v_sec, public.usage_client_ip(), v_fp, auth.uid() is not null, v_company, v_team)
   on conflict (visit_date, device_id, view, category) do update set
     picks = public.usage_category_daily.picks + excluded.picks,
     active_seconds = public.usage_category_daily.active_seconds + excluded.active_seconds,
     last_at = now(),
     ip = coalesce(public.usage_category_daily.ip, excluded.ip),
     fp = coalesce(public.usage_category_daily.fp, excluded.fp),
-    logged_in = public.usage_category_daily.logged_in or excluded.logged_in;
+    logged_in = public.usage_category_daily.logged_in or excluded.logged_in,
+    company = coalesce(excluded.company, public.usage_category_daily.company),
+    team = coalesce(excluded.team, public.usage_category_daily.team);
 end;
 $$;
 
-revoke all on function public.track_category(text, text, text, boolean, int, text) from public;
-grant execute on function public.track_category(text, text, text, boolean, int, text) to anon, authenticated;
+revoke all on function public.track_category(text, text, text, boolean, int, text, text, text) from public;
+grant execute on function public.track_category(text, text, text, boolean, int, text, text, text) to anon, authenticated;
 
 -- 2-1. 그룹웨어 계정별 기록 — 서버 함수 usage-gw(관리자 키)만 부른다
 drop function if exists public.track_usage_gw(text, text, text, boolean, int);
@@ -441,6 +457,21 @@ begin
       ) g
     ), '[]'::json),
     'category_since', (select min(visit_date) from public.usage_category_daily),
+    -- 1차 카테고리 × 회사·부서 (2026-12-03~) — 부서를 남기기 전 기록은 회사·부서가 빈칸
+    'category_teams', coalesce((
+      select json_agg(t order by t.picks desc)
+      from (
+        select split_part(category, ' > ', 1) as category,
+               coalesce(company, '') as company,
+               coalesce(team, '') as team,
+               count(distinct visit_date::text || '|' || vkey) as visits,
+               sum(picks) as picks,
+               sum(active_seconds) as seconds
+        from cbase
+        group by 1, 2, 3
+      ) t
+    ), '[]'::json),
+    'category_team_since', (select min(visit_date) from public.usage_category_daily where team is not null),
     -- 검색어별 (2026-12-03) — 검색 횟수, 검색한 기기 수(기간 전체에서 겹치지 않게), 마지막 검색 시각
     'searches', coalesce((
       select json_agg(s order by s.searches desc, s.last_at desc)

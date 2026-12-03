@@ -599,14 +599,18 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   <tbody>
                     {sortedCategories.map((g) => {
                       const children = cur.categories!.filter((c) => c.category === g.category || c.category.startsWith(`${g.category} > `));
-                      const hasChildren = children.some((c) => c.category !== g.category);
+                      const hasSubCats = children.some((c) => c.category !== g.category);
+                      // 펼치면 2차 카테고리 다음에 그 카테고리를 고른 부서 — 부서를 남기기 전 기록은 '부서 기록 전' 한 줄 (이름 있는 부서가 있을 때만)
+                      const teamRows = (cur.categoryTeams || []).filter((t) => t.category === g.category).sort((x, y) => (x.team ? 0 : 1) - (y.team ? 0 : 1) || y.picks - x.picks);
+                      const hasTeams = teamRows.some((t) => t.team);
+                      const hasChildren = hasSubCats || hasTeams;
                       const isOpen = openCats.has(g.category);
                       return (
                         <React.Fragment key={g.category}>
                           <TreeParentRow
                             label={g.category}
                             sub={g.views.map(viewTitle).join(' · ')}
-                            childCount={hasChildren ? children.length : 0}
+                            childCount={hasChildren ? (hasSubCats ? children.length : 0) + (hasTeams ? teamRows.length : 0) : 0}
                             open={isOpen}
                             onToggle={() => setOpenCats((prev) => toggledSet(prev, g.category))}
                           >
@@ -615,7 +619,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                             <NumTd>{durationText(g.seconds)}</NumTd>
                             <NumTd>{g.picks && g.seconds ? durationText(g.seconds / g.picks) : '–'}</NumTd>
                           </TreeParentRow>
-                          {hasChildren &&
+                          {hasSubCats &&
                             isOpen &&
                             children.map((c) => (
                               <TreeChildRow key={c.category} label={c.category === g.category ? '1차 전체' : childLabelOf(c.category, g.category)}>
@@ -623,6 +627,28 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                                 <NumTd value={c.picks} unit="회" />
                                 <NumTd>{durationText(c.seconds)}</NumTd>
                                 <NumTd>{c.picks && c.seconds ? durationText(c.seconds / c.picks) : '–'}</NumTd>
+                              </TreeChildRow>
+                            ))}
+                          {hasTeams &&
+                            isOpen &&
+                            teamRows.map((t) => (
+                              <TreeChildRow
+                                key={`team:${t.company}·${t.team}`}
+                                label={
+                                  t.team ? (
+                                    <>
+                                      <Muted small>부서</Muted> {t.team}
+                                      {t.company && <Muted small> {t.company}</Muted>}
+                                    </>
+                                  ) : (
+                                    <Muted>부서 기록 전</Muted>
+                                  )
+                                }
+                              >
+                                <NumTd value={t.visits} unit="회" />
+                                <NumTd value={t.picks} unit="회" />
+                                <NumTd>{durationText(t.seconds)}</NumTd>
+                                <NumTd>{t.picks && t.seconds ? durationText(t.seconds / t.picks) : '–'}</NumTd>
                               </TreeChildRow>
                             ))}
                         </React.Fragment>

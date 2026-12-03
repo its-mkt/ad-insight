@@ -147,7 +147,9 @@ function send(view: string, pageview: boolean, seconds: number): void {
 /** track_category 호출 — 카테고리를 고른 횟수(pick)와 그 카테고리로 본 시간 */
 function sendCategory(view: string, category: string, pick: boolean, seconds: number): void {
   if (!USAGE_TRACKING_ON) return;
-  postRpc('track_category', { p_device: deviceId(), p_view: view, p_category: category, p_pick: pick, p_seconds: Math.round(seconds), p_fp: deviceFp() });
+  // 그룹웨어 로그인은 받아 둔 세션의 회사·부서를 함께 보낸다 (관리자 로그인은 서버가 가입 정보에서 채운다)
+  const who = GW_AUTH && !accessToken && gw ? { p_company: gw.company || null, p_team: gw.team || null } : {};
+  postRpc('track_category', { p_device: deviceId(), p_view: view, p_category: category, p_pick: pick, p_seconds: Math.round(seconds), p_fp: deviceFp(), ...who });
 }
 
 let currentView = '';
@@ -256,6 +258,17 @@ export interface UsageBySearch {
   lastAt: string;
 }
 
+export interface UsageCategoryTeam {
+  /** 1차 카테고리 */
+  category: string;
+  /** 고른 사람의 회사·부서 — 부서를 남기기 전 기록은 '' */
+  company: string;
+  team: string;
+  visits: number;
+  picks: number;
+  seconds: number;
+}
+
 export interface UsageAccountView {
   view: string;
   /** 그 화면을 연 날 수 */
@@ -290,6 +303,10 @@ export interface UsageStats {
   categories: UsageByCategory[] | null;
   /** 1차 카테고리로 묶은 이용 */
   categoryGroups: UsageByCategory[];
+  /** 1차 카테고리 × 회사·부서 — 옛 SQL 이면 null */
+  categoryTeams: UsageCategoryTeam[] | null;
+  /** 카테고리 기록에 부서를 남기기 시작한 날 */
+  categoryTeamSince: string | null;
   /** 검색어별 — 기록 함수가 아직 없으면(옛 SQL) null */
   searches: UsageBySearch[] | null;
   /** 검색어 기록 시작일 */
@@ -408,6 +425,8 @@ export async function loadUsageStats(
     category_groups?: Partial<UsageByCategory>[];
     category_since?: string | null;
     searches?: Record<string, unknown>[];
+    category_teams?: Record<string, unknown>[];
+    category_team_since?: string | null;
     search_since?: string | null;
     accounts?: Record<string, unknown>[] | null;
     account_since?: string | null;
@@ -433,6 +452,10 @@ export async function loadUsageStats(
       categories: raw.categories ? raw.categories.map(cat) : null,
       categoryGroups: (raw.category_groups || []).map(cat),
       categorySince: raw.category_since ? String(raw.category_since) : null,
+      categoryTeams: raw.category_teams
+        ? raw.category_teams.map((t) => ({ category: String(t.category ?? ''), company: String(t.company ?? ''), team: String(t.team ?? ''), visits: num(t.visits), picks: num(t.picks), seconds: num(t.seconds) }))
+        : null,
+      categoryTeamSince: raw.category_team_since ? String(raw.category_team_since) : null,
       searches: raw.searches ? raw.searches.map((s) => ({ term: String(s.term ?? ''), searches: num(s.searches), devices: num(s.devices), lastAt: String(s.last_at ?? '') })) : null,
       searchSince: raw.search_since ? String(raw.search_since) : null,
       accounts: !('accounts' in raw)
