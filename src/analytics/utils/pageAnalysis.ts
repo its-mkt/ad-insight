@@ -3,6 +3,7 @@ import type { KpiItem } from '../components/KpiCardsGrid';
 import { dur, fmt, pct } from './format';
 import { prevKey } from './metrics';
 import { daysBetween } from '../../utils/dayRange';
+import { PAGE_NAMES } from './pageNames';
 
 /** 결과의 기간 이름 — 일·기간 조회면 '12.1' · '11.10~11.16', 아니면 '12월' (KPI 이름 앞에 붙인다) */
 export function pagePeriodName(result: PageAnalysisResult): string {
@@ -30,8 +31,9 @@ export function resolvePageTitle(
   if (goodsMatch && names?.goods?.[goodsMatch[1]]) {
     title = names.goods[goodsMatch[1]];
     sub = `상품번호 #${goodsMatch[1]} · ${query}`;
-  } else if (query === '/' || query === '/main/index.php') {
-    title = '홈 / 메인';
+  } else if (PAGE_NAMES[query.split('?')[0]]) {
+    // 경로 이름표 (홈·상품 목록·소개 페이지 등, utils/pageNames)
+    title = PAGE_NAMES[query.split('?')[0]];
     sub = query;
   }
 

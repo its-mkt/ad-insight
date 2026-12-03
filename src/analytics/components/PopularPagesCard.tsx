@@ -13,6 +13,7 @@ import { NumTd } from '../../components/common/TableRows';
 import { Muted } from '../../components/common/Muted';
 import { DeltaSpan } from '../../components/charts/KpiCard';
 import { pctLabel } from '../../utils/format';
+import { pageLabelOf } from '../utils/pageNames';
 
 interface SuspResult {
   list: PageRow[];
@@ -29,21 +30,6 @@ interface PopularPagesCardProps {
   actions?: ReactNode;
   /** 전월 인기 페이지 — 있으면 '전월 대비' 칸을 보인다. 페이지별 값은 달 합계라 자를 수 없어 마감된 달만 넘긴다 */
   prevPages?: PageRow[];
-}
-
-function formatPageLabel(path: string, names?: NamesMap) {
-  const goodsMatch = path.match(/[?&]goodsNo=(\d+)/);
-  if (goodsMatch && names?.goods?.[goodsMatch[1]]) {
-    return {
-      title: names.goods[goodsMatch[1]],
-      sub: path,
-      isGoods: true,
-    };
-  }
-  if (path === '/' || path === '/main/index.php') {
-    return { title: '홈 / 메인', sub: path, isGoods: false };
-  }
-  return { title: path, sub: null, isGoods: false };
 }
 
 export function PopularPagesCard({
@@ -88,7 +74,7 @@ export function PopularPagesCard({
           <tbody>
             {pages.slice(0, expanded ? undefined : LIST_LIMIT).map((p) => {
               const isSusp = susp.list.includes(p);
-              const info = formatPageLabel(p.pagePath, names);
+              const info = pageLabelOf(p.pagePath, names);
               return (
                 <tr
                   key={p.pagePath}

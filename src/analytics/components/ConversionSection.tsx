@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LIST_LIMIT, ShowMoreButton } from '../../components/common/MoreButton';
+import { goodsNoOf, pageLabelOf } from '../utils/pageNames';
 import { WEEKDAY_LABELS as WD } from '../../utils/dayRange';
 import { ga4ChannelLabel, ga4SourceLabel } from '../../utils/ga4Source';
 import type {
@@ -213,6 +214,15 @@ export function ConversionSection({
       // 주말은 흐리게 — 예전 일별 표와 같은 읽기 (평일·주말 차이가 크다)
       return w === 0 || w === 6 ? <Muted>{label}</Muted> : label;
     }
+    // 랜딩 페이지는 페이지 이름 + 흐린 경로 (인기 페이지 표와 같은 이름, utils/pageNames)
+    if (convBy === 'byLanding') {
+      const l = pageLabelOf(r.k, names);
+      return l.sub ? (
+        <>
+          {l.title} <Muted>· {l.sub}</Muted>
+        </>
+      ) : l.title;
+    }
     if (convBy === 'byGoods') {
       const gName =
         (names && names.goods && names.goods[r.k]) || `상품 #${r.k}`;
@@ -229,7 +239,7 @@ export function ConversionSection({
     convBy === 'byGoods'
       ? `goodsNo=${r.k}`
       : convBy === 'byLanding'
-        ? r.k
+        ? goodsNoOf(r.k) && r.k.startsWith('goods:') ? `goodsNo=${goodsNoOf(r.k)}` : r.k  // 상품 상세 랜딩 키 'goods:123' 은 상품번호로 조회
         : '';
 
   return (
