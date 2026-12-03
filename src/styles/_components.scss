@@ -862,7 +862,7 @@ table.kv th {
 
       // 묶음(광고·견적·판매 / GA4)이 바뀌는 줄 — 위에 조금 굵은 구분선
       &.is-group-start td {
-        border-top: 2px solid color-mix(in srgb, var(--line2), var(--sub) 30%);
+        /* border-top: 2px solid color-mix(in srgb, var(--line2), var(--sub) 30%); */
       }
     }
 

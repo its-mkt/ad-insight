@@ -18,22 +18,23 @@ import { downloadXlsx, type XlsxSheet } from './xlsx';
 const AD_GROUP = '광고 · 견적 · 판매';
 const GA_GROUP = '방문 · 전환 (GA4)';
 export const AD_EXPORT_SHEETS = [
-  { key: 'kpi', group: AD_GROUP, name: '종합 요약', unit: '합계', desc: '광고비(매체별)·견적·CPA·광고전환·판매' },
+  { key: 'kpi', group: AD_GROUP, name: '종합 요약', unit: '월 합계', desc: '광고비(매체별), 견적, CPA, 광고전환, 판매' },
   // 같은 값을 단위만 달리 나눈 시트는 row 로 한 줄에 합친다 (창에서 단위 단추로 고름, 엑셀에는 시트마다 따로)
-  { key: 'spend', group: AD_GROUP, row: '광고 성과', name: '매체 광고비', unit: '매체', desc: '광고비·노출·클릭·CTR·CPC·전환 (키워드+입찰가·품질)' },
-  { key: 'adgroups', group: AD_GROUP, row: '광고 성과', name: '광고그룹별 광고비', unit: '광고그룹', desc: '매체·유형·캠페인별 광고비·노출·클릭·CTR·CPC·전환' },
-  { key: 'keywords', group: AD_GROUP, row: '광고 성과', name: '키워드', unit: '키워드', desc: '광고비·노출·클릭·CTR·CPC·전환·입찰가·품질지수' },
-  { key: 'devicesAd', group: AD_GROUP, row: '광고 성과', name: '기기별 광고', unit: '기기', desc: '매체 × 기기별 광고비·노출·클릭·CTR·CPC·전환' },
-  { key: 'catEff', group: AD_GROUP, name: '카테고리 효율', unit: '카테고리', desc: '광고비·클릭·전환·견적·CPA (화면과 같은 배분)' },
-  { key: 'quotes', group: AD_GROUP, row: '견적', name: '견적 접수처', unit: '접수처', desc: '견적 건수 (아이티켓·zbyhp·cadkorea·전화)' },
-  { key: 'quoteCats', group: AD_GROUP, row: '견적', name: '견적 카테고리 · 유입', unit: '카테고리·유입', desc: '카테고리 × 유입 경로별 견적 건수' },
-  { key: 'goods', group: AD_GROUP, name: '구매 제품', unit: '제품', desc: '결제 주문·수량·금액 (고도몰 결제완료 기준)' },
-  { key: 'gaKpi', group: GA_GROUP, row: 'GA4 방문', name: 'GA4 방문 요약', unit: '월 합계', desc: '방문자·신규·세션·페이지뷰·가입·견적요청·체류시간' },
-  { key: 'gaDaily', group: GA_GROUP, row: 'GA4 방문', name: 'GA4 일별 추이', unit: '일별', desc: '날짜별 방문자·신규 방문자·세션·페이지뷰·회원가입·견적요청·체류시간' },
-  { key: 'gaConv', group: GA_GROUP, name: 'GA4 유입 매체 · 전환', unit: '소스/매체', desc: '세션·방문자·전환(견적·가입·주문)·전환율' },
-  { key: 'gaPages', group: GA_GROUP, row: 'GA4 인기 TOP 50', name: 'GA4 인기 페이지', unit: '페이지', desc: '조회수 TOP 50 (페이지는 방문자·체류시간 함께)' },
-  { key: 'gaGoods', group: GA_GROUP, row: 'GA4 인기 TOP 50', name: 'GA4 조회 상품', unit: '상품', desc: '쇼핑몰 상품별 조회수 TOP 50' },
-  { key: 'gaDevices', group: GA_GROUP, name: 'GA4 기기별', unit: '기기', desc: '세션·견적 완료·주문 완료' },
+  // name·row·desc 는 창에 보이는 글자다 — 엑셀 시트 이름은 buildAdSheets 등이 따로 정한다 (2026-12-03: 창 문구만 쉼표 나열·약어 풀어쓰기)
+  { key: 'spend', group: AD_GROUP, row: '광고 성과', name: '매체 광고비', unit: '매체', desc: '광고비, 노출, 클릭, 클릭률, 클릭당 비용, 전환 (키워드는 입찰가·품질지수 포함)' },
+  { key: 'adgroups', group: AD_GROUP, row: '광고 성과', name: '광고그룹별 광고비', unit: '광고그룹', desc: '매체·유형·캠페인별 광고비, 노출, 클릭, 클릭률, 클릭당 비용, 전환' },
+  { key: 'keywords', group: AD_GROUP, row: '광고 성과', name: '키워드', unit: '키워드', desc: '광고비, 노출, 클릭, 클릭률, 클릭당 비용, 전환, 입찰가, 품질지수' },
+  { key: 'devicesAd', group: AD_GROUP, row: '광고 성과', name: '기기별 광고', unit: '기기', desc: '매체 × 기기별 광고비, 노출, 클릭, 클릭률, 클릭당 비용, 전환' },
+  { key: 'catEff', group: AD_GROUP, name: '카테고리 효율', unit: '카테고리', desc: '광고비, 클릭, 전환, 견적, CPA (광고비는 대시보드와 같은 비율로 카테고리에 나눔)' },
+  { key: 'quotes', group: AD_GROUP, row: '견적', name: '견적 접수처', unit: '접수처', desc: '견적 건수 (아이티켓, zbyhp, cadkorea, 전화 합산)' },
+  { key: 'quoteCats', group: AD_GROUP, row: '견적', name: '견적 카테고리 · 유입', unit: '카테고리·유입 경로', desc: '카테고리 × 유입 경로별 견적 건수' },
+  { key: 'goods', group: AD_GROUP, name: '구매 제품', unit: '제품', desc: '주문 수, 수량, 결제 금액 (고도몰 결제완료 기준)' },
+  { key: 'gaKpi', group: GA_GROUP, row: '방문 요약', name: 'GA4 방문 요약', unit: '월 합계', desc: '방문자(신규 포함), 세션, 페이지뷰, 회원가입, 견적 요청, 체류 시간' },
+  { key: 'gaDaily', group: GA_GROUP, row: '방문 요약', name: 'GA4 일별 추이', unit: '일별', desc: '날짜별 방문자(신규 포함), 세션, 페이지뷰, 회원가입, 견적 요청, 체류 시간' },
+  { key: 'gaConv', group: GA_GROUP, name: '유입 경로 · 전환', unit: '소스/매체', desc: '세션, 방문자, 전환(견적·가입·주문), 전환율' },
+  { key: 'gaPages', group: GA_GROUP, row: '인기 페이지 · 상품', name: 'GA4 인기 페이지', unit: '페이지', desc: '조회수 상위 50개 (페이지는 방문자·체류 시간 포함)' },
+  { key: 'gaGoods', group: GA_GROUP, row: '인기 페이지 · 상품', name: 'GA4 조회 상품', unit: '상품', desc: '쇼핑몰 상품별 조회수 상위 50개' },
+  { key: 'gaDevices', group: GA_GROUP, name: '기기별 방문', unit: '기기', desc: '세션, 견적 완료, 주문 완료' },
 ] as const;
 export type AdExportSheet = (typeof AD_EXPORT_SHEETS)[number]['key'];
 /** 화면별 통계 수집기 웹앱에서 받아야 하는 시트 (누를 때 받는다) */
