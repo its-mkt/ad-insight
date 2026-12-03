@@ -2,6 +2,12 @@
 // 답은 ai_insight_cache 테이블(supabase/ai_insight.sql)에 저장해 모두 같은 답을 본다 — 진행 중인 기간은 하루, 끝난 기간은 계속.
 // 배포: supabase functions deploy ai-insight   (비밀값: supabase secrets set ANTHROPIC_API_KEY=...)
 // 숫자는 화면이 넘긴 것만 쓰게 하고(새 숫자 금지), 견적 고객 정보는 화면에서 아예 보내지 않는다.
+//
+// 처리 방식 (2026-12-03, 비밀값 AI_MODE — 기본 queue):
+//   queue  저장된 답이 없으면 대기 줄(ai_insight_queue, supabase/ai_insight_queue.sql)에 남기고 '준비 중'(202)을 돌려준다.
+//          사무실 PC 예약 작업(scripts/ai-insight-worker.mjs)이 열쇠(x-worker-key)로 받아 가 Claude Code(구독)로 쓰고 저장한다 — API 크레딧을 쓰지 않는다
+//   api    예전처럼 이 함수가 Claude API 를 바로 부른다 (ANTHROPIC_API_KEY 크레딧 필요)
+// 본문 action: 없음 = 요약 묻기 · 'status' = 데이터 연결 화면의 처리 현황 · 'take'·'save'·'fail' = PC 예약 작업 전용
 import Anthropic from 'npm:@anthropic-ai/sdk@1.12.0';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -27,6 +33,13 @@ const todayKst = (): string => new Date().toLocaleDateString('sv-SE', { timeZone
 
 /** 한 번에 받는 자료 크기 상한 (글자 수) — 화면 요약만 보내므로 넉넉하다 */
 const MAX_BODY = 20000;
+
+/** 처리 방식 — queue(기본, PC 의 Claude Code 가 채움) · api(이 함수가 Claude API 를 바로 부름) */
+const MODE = Deno.env.get('AI_MODE') === 'api' ? 'api' : 'queue';
+/** PC 가 받아 간 뒤 이 시간 안에 결과가 없으면 다시 내준다 */
+const TAKE_TIMEOUT_MS = 15 * 60 * 1000;
+/** 이 횟수만큼 실패한 줄은 더 내주지 않는다 */
+const MAX_ATTEMPTS = 3;
 
 // 페르소나: B2B IT 유통 검색광고를 오래 운영한 시니어 퍼포먼스 마케터 (2026-11-23 사용자 요청 — "베테랑·시니어 마케터처럼 요약을 잘해야 한다")
 const SYSTEM = `당신은 B2B IT 장비 유통(서버·스토리지·워크스테이션·노트북·네트워크) 검색광고를 15년 넘게 운영해 온 시니어 퍼포먼스 마케터입니다. 네이버·구글 검색광고 예산을 직접 집행하고, 광고비가 실제 견적과 매출로 이어졌는지로 성과를 판단해 왔습니다. 지금은 아이티켓 마케팅팀이 대시보드 한 화면을 열었을 때, 옆자리 팀장이 화면을 훑어보고 핵심만 짚어 주듯 정리해 주는 역할입니다.
@@ -122,24 +135,121 @@ const logApiError = (stage: string, e: unknown) => {
 /** Anthropic 계정 크레딧이 바닥나 거절된 요청 (400 invalid_request_error) — 다른 모델로 다시 물어도 같으므로 바로 알린다 */
 const isCreditError = (e: unknown) => e instanceof Anthropic.APIError && e.status === 400 && /credit balance/i.test(String(e.message));
 
+const serviceDb = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+
+const sha256Hex = async (s: string): Promise<string> =>
+  Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+
+/** Claude 답 모양 확인 — PC 가 보낸 결과를 저장하기 전에 본다 */
+const isResult = (r: unknown): boolean => {
+  const o = r as { summary?: unknown; actions?: unknown; caution?: unknown } | null;
+  return (
+    !!o &&
+    typeof o.summary === 'string' &&
+    o.summary.trim().length > 0 &&
+    typeof o.caution === 'string' &&
+    Array.isArray(o.actions) &&
+    o.actions.every((a) => a && ['good', 'bad', 'info'].includes(a.tone) && typeof a.title === 'string' && typeof a.text === 'string')
+  );
+};
+
+/** 데이터 연결 화면의 처리 현황 — 방식·대기 건수·PC 마지막 확인·이번 달 만든 요약 수 */
+async function statusOf() {
+  const db = serviceDb();
+  const monthStart = `${todayKst().slice(0, 7)}-01T00:00:00+09:00`;
+  const [queue, worker, month, last] = await Promise.all([
+    db.from('ai_insight_queue').select('created_at, attempts').order('created_at', { ascending: true }),
+    db.from('ai_worker_keys').select('last_used_at').order('last_used_at', { ascending: false, nullsFirst: false }).limit(1),
+    db.from('ai_insight_cache').select('model').gte('created_at', monthStart),
+    db.from('ai_insight_cache').select('created_at').order('created_at', { ascending: false }).limit(1),
+  ]);
+  const rows = queue.data || [];
+  const waiting = rows.filter((r) => r.attempts < MAX_ATTEMPTS);
+  const byModel: Record<string, number> = {};
+  for (const r of month.data || []) byModel[r.model || '알 수 없음'] = (byModel[r.model || '알 수 없음'] || 0) + 1;
+  return {
+    mode: MODE,
+    pending: waiting.length,
+    failed: rows.length - waiting.length,
+    oldestPendingAt: waiting[0]?.created_at ?? null,
+    workerSeenAt: worker.data?.[0]?.last_used_at ?? null,
+    lastFilledAt: last.data?.[0]?.created_at ?? null,
+    monthCount: (month.data || []).length,
+    monthByModel: byModel,
+  };
+}
+
+/** PC 예약 작업 요청 — take(대기 줄 받기) · save(결과 저장) · fail(실패 기록) */
+async function workerAction(body: { action?: string; limit?: unknown; cache_key?: unknown; result?: unknown; model?: unknown; error?: unknown }, keyHash: string) {
+  const db = serviceDb();
+  const now = new Date().toISOString();
+  if (body.action === 'take') {
+    await db.from('ai_worker_keys').update({ last_used_at: now }).eq('key_hash', keyHash);
+    // 지난 날짜의 '진행 중 기간' 줄은 이제 쓰지 않는 자리라 지운다 (그날 하루만 쓰는 답)
+    await db.from('ai_insight_queue').delete().neq('day', 'closed').lt('day', todayKst());
+    const limit = Math.min(Math.max(Number(body.limit) || 5, 1), 20);
+    const staleBefore = new Date(Date.now() - TAKE_TIMEOUT_MS).toISOString();
+    const { data } = await db
+      .from('ai_insight_queue')
+      .select('cache_key, facts')
+      .lt('attempts', MAX_ATTEMPTS)
+      .or(`taken_at.is.null,taken_at.lt.${staleBefore}`)
+      .order('created_at', { ascending: true })
+      .limit(limit);
+    const jobs = data || [];
+    if (jobs.length) await db.from('ai_insight_queue').update({ taken_at: now }).in('cache_key', jobs.map((j) => j.cache_key));
+    return { jobs, system: SYSTEM, schema: OUTPUT_SCHEMA, prompt: '대시보드 화면 자료(JSON):\n' };
+  }
+  const key = String(body.cache_key || '');
+  const { data: row } = await db.from('ai_insight_queue').select('*').eq('cache_key', key).maybeSingle();
+  if (!row) return { ok: false, error: 'not_found' };
+  if (body.action === 'save') {
+    if (!isResult(body.result)) return { ok: false, error: 'bad_result' };
+    const model = String(body.model || 'claude-code').slice(0, 100);
+    await db
+      .from('ai_insight_cache')
+      .upsert({ cache_key: key, site: row.site, page: row.page, basis: row.basis, scope: row.scope, day: row.day, facts: row.facts, result: body.result, model }, { onConflict: 'cache_key', ignoreDuplicates: true });
+    await db.from('ai_insight_queue').delete().eq('cache_key', key);
+    return { ok: true };
+  }
+  if (body.action === 'fail') {
+    await db.from('ai_insight_queue').update({ attempts: row.attempts + 1, taken_at: null, last_error: String(body.error || '').slice(0, 500) }).eq('cache_key', key);
+    return { ok: true };
+  }
+  return { ok: false, error: 'unknown_action' };
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get('Origin');
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(origin) });
   if (req.method !== 'POST') return json({ error: 'method' }, 405, origin);
 
-  const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  if (!token || !(await canView(token))) return json({ error: 'forbidden' }, 403, origin);
-
   const raw = await req.text();
   if (raw.length > MAX_BODY) return json({ error: 'too_large' }, 413, origin);
   // 본문: { site, scope, facts } — 답은 사이트·화면·기간·필터·날짜(끝난 기간은 closed)마다 하나만 저장해 모두 같은 답을 본다
   type Facts = { page?: unknown; basis?: unknown; 기간상태?: unknown };
-  let body: { site?: unknown; scope?: unknown; facts?: Facts };
+  let body: { action?: string; site?: unknown; scope?: unknown; facts?: Facts };
   try {
     body = JSON.parse(raw);
   } catch {
     return json({ error: 'bad_json' }, 400, origin);
   }
+
+  // PC 예약 작업 — 로그인 토큰 대신 열쇠(x-worker-key). 열쇠의 SHA-256 이 ai_worker_keys 에 있어야 한다
+  const workerKey = req.headers.get('x-worker-key');
+  if (workerKey) {
+    const keyHash = await sha256Hex(workerKey);
+    const { data: k } = await serviceDb().from('ai_worker_keys').select('key_hash').eq('key_hash', keyHash).maybeSingle();
+    if (!k) return json({ error: 'forbidden' }, 403, origin);
+    return json(await workerAction(body as Parameters<typeof workerAction>[0], keyHash), 200, origin);
+  }
+
+  const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!token || !(await canView(token))) return json({ error: 'forbidden' }, 403, origin);
+  if (body.action === 'status') return json(await statusOf(), 200, origin);
+
   const facts = body.facts;
   const site = String(body.site || '');
   const scope = String(body.scope || '').slice(0, 300);
@@ -147,9 +257,17 @@ Deno.serve(async (req: Request) => {
   // 진행 중인 기간은 그날 처음 만든 답으로 하루 고정, 끝난 기간은 계속 같은 답 — 화면 aiSlotKey 와 같은 규칙
   const day = facts.기간상태 === '마감' ? 'closed' : todayKst();
   const cacheKey = [day, site, facts.page, facts.basis, scope].join('|');
-  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  const db = serviceDb();
   const stored = await db.from('ai_insight_cache').select('result, model').eq('cache_key', cacheKey).maybeSingle();
   if (stored.data) return json({ result: stored.data.result, model: stored.data.model, cached: true }, 200, origin);
+
+  if (MODE === 'queue') {
+    // 대기 줄에 남긴다 — 같은 자리를 여러 사람이 물어도 한 줄. PC 가 채우면 다음에 연 사람부터 Claude 요약을 본다
+    await db
+      .from('ai_insight_queue')
+      .upsert({ cache_key: cacheKey, site, page: facts.page, basis: facts.basis, scope, day, facts }, { onConflict: 'cache_key', ignoreDuplicates: true });
+    return json({ pending: true, error: 'pending' }, 202, origin); // error 도 실어 예전 화면(배포 전)에는 '연결 실패' 대신 pending 으로 보이게
+  }
 
   const client = new Anthropic(); // ANTHROPIC_API_KEY 비밀값을 읽는다
   const ask = (model: string) =>

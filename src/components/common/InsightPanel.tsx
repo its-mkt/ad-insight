@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { ClipboardList, Lightbulb, RotateCw, Sparkles, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 import type { Insight, InsightTone } from '../../utils/insights';
-import { AI_ERROR_TEXT, AiInsightContext, aiSlotKey, cachedAiInsight, requestAiInsight, todayKey, type AiInsightFacts, type AiInsightResult } from '../../lib/aiInsight';
+import { AI_ERROR_TEXT, AI_PENDING, AiInsightContext, aiSlotKey, cachedAiInsight, requestAiInsight, todayKey, type AiInsightFacts, type AiInsightResult } from '../../lib/aiInsight';
 import { Card } from './Card';
 import { Muted } from './Muted';
 import { Button } from './Button';
@@ -95,9 +95,18 @@ export const InsightPanel: React.FC<InsightPanelProps> = ({ name, items, basis, 
     // facts 는 slotKey 가 바뀔 때의 값을 쓴다 (같은 자리면 숫자가 바뀌어도 다시 묻지 않는다)
   }, [slotKey, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 대기 줄에서 기다리는 중이면 3분마다 다시 확인한다 — PC 가 채우면 이 화면에서 바로 AI 요약으로 바뀐다
+  const waiting = ai.key === slotKey && ai.error === AI_PENDING;
+  useEffect(() => {
+    if (!waiting || !facts) return;
+    const id = window.setInterval(() => run(facts, slotKey), 3 * 60 * 1000);
+    return () => window.clearInterval(id);
+  }, [waiting, slotKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!items.length) return null;
 
   const view: AiState = ai.key === slotKey ? ai : { key: slotKey, loading: !!facts };
+  const pending = view.error === AI_PENDING;
   const ruleSummary = items.find((it) => it.tone === 'summary');
   // Claude 답이 있으면 추천이 규칙 문장을 이미 반영하므로 규칙 목록은 보여 주지 않는다.
   // 없으면(받는 중·실패·aiPage 없음) 규칙 요약(없으면 첫 줄)을 핵심 요약 자리에 쓰고 나머지를 자세히 보기에 둔다
@@ -150,7 +159,7 @@ export const InsightPanel: React.FC<InsightPanelProps> = ({ name, items, basis, 
         facts &&
         view.error && (
           <Button size="xs" icon={RotateCw} onClick={() => run(facts, slotKey)} className="ins-ai-btn">
-            다시 시도
+            {pending ? '다시 확인' : '다시 시도'}
           </Button>
         )
       }
@@ -174,7 +183,7 @@ export const InsightPanel: React.FC<InsightPanelProps> = ({ name, items, basis, 
       </div>
 
       {/* AI 분석 실패 안내 — 자세히 보기가 없는 화면에서도 보이게 요약 바로 아래 (2026-12-03 크레딧 소진 때 안내가 숨던 일) */}
-      {view.error && <Notice tone="warn">{AI_ERROR_TEXT[view.error] || `AI 분석에 실패했습니다. (${view.error})`}</Notice>}
+      {view.error && <Notice tone={pending ? 'info' : 'warn'}>{AI_ERROR_TEXT[view.error] || `AI 분석에 실패했습니다. (${view.error})`}</Notice>}
 
       {detailCount > 0 && (
         <div className="ins-more">
