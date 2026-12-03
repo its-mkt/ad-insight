@@ -13,6 +13,7 @@ import { FilterReset } from '../common/FilterReset';
 import { Tooltip } from '../common/Tooltip';
 import { Download, ExternalLink, Save } from 'lucide-react';
 import { useSort } from '../../hooks/useSort';
+import { useStaffName } from '../../hooks/useStaffName';
 import { SortableTh } from '../common/SortableTh';
 import { Button, ButtonLink } from '../common/Button';
 import { TextInput } from '../common/TextInput';
@@ -95,6 +96,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
   const isPhone = channel === 'phone';
   // 아래 필터·건수·정렬은 모두 고른 문의 종류의 행을 기준으로 한다
   const quotes = isPhone ? phoneQuotes : liveQuotes;
+  const staffName = useStaffName(); // 수동 지정 흔적의 저장한 사람 → 직원 이름
   const [search, setSearch] = useState('');
   const [selectedSite, setSelectedSite] = useState('ALL');
   // 전체 탭은 사이트가 섞이고 sno 도 겹칠 수 있어 사이트 열을 함께 보여 준다
@@ -509,7 +511,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
                         changed={!!originals?.has(quoteKey(q))}
                         onChange={(v) => onUpdateQuoteCategory?.(rowKey, v)}
                       />
-                      <CategoryTrace quote={q} original={originals?.get(quoteKey(q))} />
+                      <CategoryTrace quote={q} original={originals?.get(quoteKey(q))} nameOf={staffName} />
                     </td>
                     )}
                     <td className="qr-source" title={q.sourceDetail ? `${q.source} - ${q.sourceDetail}` : undefined}>
