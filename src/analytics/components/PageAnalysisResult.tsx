@@ -93,6 +93,7 @@ export function PageAnalysisResult({
           수집기(Apps Script)가 아직 일·기간 조회를 지원하지 않아 {rMonth} 전체로 표시합니다. 수집기를 새 버전으로 배포하면 고른 기간으로 보입니다.
         </Note>
       )}
+      {r.rangeAdjusted && <Note>고른 기간이 수집 범위(수집 시작~오늘)를 벗어나 {periodText} 로 맞춰 표시합니다.</Note>}
       {!isDrawer && (r.errors || []).length > 0 && (
         <Note>일부 항목을 가져오지 못했습니다: {(r.errors || []).join(' / ')}</Note>
       )}

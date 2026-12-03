@@ -263,6 +263,8 @@ export interface PageAnalysisResult {
   to?: string;
   /** 일·기간을 골랐지만 수집기가 아직 기간 조회를 몰라 월 전체로 답했다 (화면이 붙인다) */
   rangeUnsupported?: boolean;
+  /** 수집기가 고른 기간을 수집 범위(수집 시작~오늘)에 맞춰 줄여 답했다 — 실제 기간은 from·to (화면이 붙인다) */
+  rangeAdjusted?: boolean;
   partial?: boolean;
   at?: string;
   offline?: boolean;

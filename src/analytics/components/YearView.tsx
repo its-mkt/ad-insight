@@ -5,6 +5,7 @@ import type {
   MonthData,
 } from '../types/analytics';
 import { fmt } from '../utils/format';
+import { quoteSourceText, SITE_QUOTES_SOURCE } from '../utils/siteQuotes';
 import { metricOf, METRICS, okM, tracksEstimate } from '../utils/metrics';
 import { MonthlyChart } from './BarChart';
 import { Card } from './Card';
@@ -100,7 +101,7 @@ export function YearView({
           prev: hasPyData ? quoteOf(pyMonths) : null,
           cmpLabel: prevLabel,
           detail: [['회원가입', `${fmt(signTotal)}건`]],
-          title: '아이티켓·zbyhp·cadkorea·전화문의 합산 (종합 요약과 같은 값)',
+          title: godoQuotes?.source === SITE_QUOTES_SOURCE ? `${SITE_QUOTES_SOURCE} (종합 요약과 같은 값)` : quoteSourceText(godoQuotes),
         }
       : {
           label: name('회원가입'),

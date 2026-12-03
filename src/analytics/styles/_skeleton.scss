@@ -1,3 +1,5 @@
+@use '../../styles/mixins';
+
 // 로딩 막대 한 칸은 its-ui(.its-skeleton — 반짝임·색). 여기는 화면별 로딩 틀의 배치·크기와 모양 덧입힘
 .its-skeleton {
   pointer-events: none;
@@ -270,7 +272,7 @@
 }
 
 // 모바일 및 반응형 대응
-@media (max-width: 1024px) {
+@include mixins.down(lg) {
   .skel-live {
     grid-template-columns: 1fr;
     row-gap: 1.25rem;

@@ -15,6 +15,7 @@ const SHEETS_OF_VIEW: Partial<Record<ViewId, string[]>> = {
   purchases: ['kpi', 'goods'],
   devices: ['devicesAd', 'gaDevices'],
   analytics: ['gaKpi', 'gaDaily', 'gaConv', 'gaPages', 'gaGoods'],
+  search: ['keywords', 'quotes'],
 };
 
 interface AdExportDialogProps {

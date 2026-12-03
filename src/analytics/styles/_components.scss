@@ -175,7 +175,7 @@
   }
 
   // 휴대폰: 줄이 꺾이면 구분선(|)이 줄 앞에 남으므로 구분선 대신 간격으로
-  @media (max-width: $bp-md) {
+  @include mixins.down(md) {
     .kpi-detail {
       gap: 0.125rem 0.625rem;
 
@@ -1404,7 +1404,7 @@ tr.its-total-row td {
     right: 1.25rem;
   }
 
-  @media (max-width: 768px) {
+  @include mixins.down(md) {
     max-width: 100%;
   }
 }

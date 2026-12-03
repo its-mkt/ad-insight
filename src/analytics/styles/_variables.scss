@@ -2,10 +2,6 @@
 // 라이트·다크 값은 its-ui 가 :root / [data-theme='dark'] / OS 다크 설정으로 바꿔 주므로, 여기서는 이름만 잇는다.
 // its-ui 에 없는 이 대시보드만의 값(브랜드 주황·주말·스켈레톤·높이 단계)만 직접 적는다.
 // 화면별 통계 안에서만 쓰도록 main.scss 가 scope-vars 를 화면 틀(.view-analytics)·서랍/모달 바탕(.analytics-layer)에 붙인다.
-$bp-xl: 1280px;
-$bp-lg: 1024px;
-$bp-md: 768px;
-$bp-sm: 480px;
 
 @mixin dark-vars {
   --brand: #f59e0b;
