@@ -91,6 +91,7 @@ CLAUDE.md "UI 컴포넌트 재사용 규칙" 기준으로 `src/` 전체(.tsx 144
   - 남긴 것: analytics `TableWrap` (공용 `Card tableWrap` 은 카드 전체가 가로 스크롤돼 모양이 달라짐), 견적 원본 `.qr-filter` (테두리·바탕이 있는 다른 모양), `.ql-col-*` ↔ `.qr-table .col-*` 값 중복
 
 - 훅 1·2순위 — 4442546: `useVisiblePolling` 7곳(AI 분석 현황 카드 숨긴 탭 호출 고침), `useShowMore` 4곳. 남은 것: 키워드 표(10개씩 늘림)·`showAll` 만 쓰는 약 12곳은 그대로
+- 훅 3·5순위 — `useAsyncData` 4곳(유입 · 전환·기기별·구매 상세·이용 현황), `usePagedRows` 2곳(견적 목록·견적 원본, 손으로 부르던 setPage(1) 11번 삭제). 제외: 보고서 글꼴 기다리기·App 일별 기록 누적(동작이 다름)
 
 ## 훅으로 뺄 만한 것 (2026-12-04 추가 분석)
 

@@ -20,6 +20,7 @@ import { SortableTh } from '../common/SortableTh';
 import { TableFootnote } from '../common/TableFootnote';
 import { SkelBar } from '../common/SkeletonView';
 import { koTextNumeric, sortRows, sortThProps } from '../../utils/sortRows';
+import { usePagedRows } from '../../hooks/usePagedRows';
 
 interface QuoteListTableProps {
   /** 선택한 기간의 접수 건 (실제 접수 날짜 그대로) */
@@ -114,8 +115,6 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
   useTrackCategoryFilter(cat1 === ALL ? '' : cat1, cat2 === ALL ? '' : cat2);
   const [source, setSource] = useState(ALL);
   const [rep, setRep] = useState(ALL);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   // 사이트 분류표 (아이티켓 분류표 · 온코어 데이터의 분류) — 필터 목록 순서에 쓴다
   const hierarchy = useContext(CategoryHierarchyContext);
   // 어드민 원본 리스트와 같이 접수날짜 오름차순으로 시작한다
@@ -125,7 +124,6 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
   const [openKeys, setOpenKeys] = useState<Set<string>>(new Set());
   const toggleOpen = (key: string) => setOpenKeys((prev) => toggledSet(prev, key));
 
-  useEffect(() => setPage(1), [resetKey, origin, cat1, cat2, source, rep, sortKey, sortOrder, pageSize]);
   useEffect(() => setOpenKeys(new Set()), [resetKey]);
 
   const resetFilters = () => {
@@ -180,9 +178,12 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
   const repNames = [...new Set(rows.map(repOf))].filter((v) => v !== NO_REP).sort((a, b) => a.localeCompare(b, 'ko'));
   const repValues = rows.some((r) => !r.salesRep) ? [...repNames, NO_REP] : repNames;
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const current = Math.min(page, totalPages);
-  const pageRows = filtered.slice((current - 1) * pageSize, current * pageSize);
+  // 기간·필터·정렬·한 페이지 줄 수가 바뀌면 첫 페이지부터
+  const { page: current, setPage, pageSize, setPageSize, totalPages, pageRows } = usePagedRows(
+    filtered,
+    [resetKey, origin, cat1, cat2, source, rep, sortKey, sortOrder].join('|'),
+    DEFAULT_PAGE_SIZE
+  );
   const th = (key: SortKey, label: string) => (
     <SortableTh sortKey={key} {...sortThProps(sort)}>
       {label}

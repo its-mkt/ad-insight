@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCard';
 import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
@@ -31,6 +31,7 @@ import { fmt, sumBy } from '../utils/format';
 import { toggledSet } from '../utils/toggleSet';
 import { dayWithWeekday, durationText, lastAtText, monthText, viewTitle } from '../utils/usageFormat';
 import { usagePeriodOf } from '../utils/usagePeriod';
+import { useAsyncData } from '../hooks/useAsyncData';
 
 const TITLE = '이용 현황';
 
@@ -128,7 +129,6 @@ const DAILY_SORT = { date: ['최근부터', '오래된 것부터'], visits: VISI
 const byUsage = (x: { pageviews: number; seconds: number }, y: { pageviews: number; seconds: number }) => y.pageviews - x.pageviews || y.seconds - x.seconds;
 
 export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod = false, yearTotal = false, dayRange = null, campaigns = [] }) => {
-  const [loaded, setLoaded] = useState<Loaded>(null);
   const [openCats, setOpenCats] = useState<Set<string>>(new Set());
   const [openAccounts, setOpenAccounts] = useState<Set<string>>(new Set());
   const accountSort = useSort<keyof typeof ACCOUNT_SORT>('role');
@@ -183,22 +183,22 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   const { cur: range, prev: prevRange, label, cmpLabel } = usagePeriodOf(selectedMonth, allPeriod, yearTotal, dayRange, today);
   const future = range.from > today;
 
-  useEffect(() => {
-    let alive = true;
-    setLoaded(null);
-    Promise.all([
-      loadUsageStats(range.from, range.to),
-      prevRange ? loadUsageStats(prevRange.from, prevRange.to) : Promise.resolve(null),
-    ]).then(([cur, prev]) => {
-      if (!alive) return;
-      if (!cur.ok) setLoaded({ error: cur.message, setupNeeded: cur.setupNeeded });
-      else if (prev && !prev.ok) setLoaded({ error: prev.message, setupNeeded: prev.setupNeeded });
-      else setLoaded({ cur: cur.stats, prev: prev && prev.ok ? prev.stats : null });
-    });
-    return () => {
-      alive = false;
-    };
-  }, [range.from, range.to, prevRange?.from, prevRange?.to]);
+  // 기간을 바꾸면 받는 동안 비워 두고 이번·비교 기간을 함께 받는다
+  const loaded: Loaded =
+    useAsyncData(
+      () =>
+        Promise.all([
+          loadUsageStats(range.from, range.to),
+          prevRange ? loadUsageStats(prevRange.from, prevRange.to) : Promise.resolve(null),
+        ]).then(([cur, prev]): NonNullable<Loaded> =>
+          !cur.ok
+            ? { error: cur.message, setupNeeded: cur.setupNeeded }
+            : prev && !prev.ok
+              ? { error: prev.message, setupNeeded: prev.setupNeeded }
+              : { cur: cur.stats, prev: prev && prev.ok ? prev.stats : null }
+        ),
+      [range.from, range.to, prevRange?.from, prevRange?.to]
+    ) ?? null;
 
   // 수집 시작일부터 기간 끝까지, 기록이 없는 날도 0 으로 채운다. 긴 기간은 월 단위로 묶는다
   const { buckets, monthly, spanDays } = useMemo(() => {
