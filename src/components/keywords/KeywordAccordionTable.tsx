@@ -18,6 +18,7 @@ import { AdApiSource } from '../common/ExtLink';
 import { NumTd, TotalRow, EmptyRow } from '../common/TableRows';
 import { Muted } from '../common/Muted';
 import { GroupAccordionRow, GroupChildRow } from '../common/GroupAccordionRow';
+import { koText, sortRows, sortThProps } from '../../utils/sortRows';
 
 interface KeywordAccordionTableProps {
   topGroups: KeywordGroup[];
@@ -129,27 +130,16 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
   const [visibleCount, setVisibleCount] = useState(10);
   const [moreOpen, setMoreOpen] = useState(false);
   const tabBarRef = useRef<HTMLDivElement>(null);
-  const { sortKey, sortOrder, toggleSort } = useSort<SortKey>('cost');
+  const sort = useSort<SortKey>('cost');
+  const { sortKey, sortOrder } = sort;
 
   // 더보기 목록: 바깥 클릭·Esc 로 닫는다
   useDismiss(tabBarRef, moreOpen, () => setMoreOpen(false));
 
   const toggleGroup = (groupKey: string) => {
-    setOpenGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(groupKey)) {
-        next.delete(groupKey);
-        setExpandedKwGroups((prevKw) => {
-          if (!prevKw.has(groupKey)) return prevKw;
-          const nextKw = new Set(prevKw);
-          nextKw.delete(groupKey);
-          return nextKw;
-        });
-      } else {
-        next.add(groupKey);
-      }
-      return next;
-    });
+    // 그룹을 닫을 때는 그 그룹의 키워드 더보기 펼침도 함께 지운다
+    if (openGroups.has(groupKey)) setExpandedKwGroups((prev) => (prev.has(groupKey) ? toggledSet(prev, groupKey) : prev));
+    setOpenGroups((prev) => toggledSet(prev, groupKey));
   };
 
   const toggleExpandKwGroup = (groupKey: string) => {
@@ -171,20 +161,15 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
 
   // '전체' 탭은 모든 광고그룹을 먼저 정렬한 뒤 더보기 개수만큼 자른다 — 먼저 자르면 광고비 상위 10개 안에서만 순서가 바뀐다
   const sortedGroups = useMemo(() => {
-    const list = [...(selectedCamp ? selectedCamp.groups : topGroups)];
     const groupName = (g: KeywordGroup) => (selectedCamp ? g.adgroup : `${g.campaign} › ${g.adgroup}`);
-    list.sort((a, b) => {
-      if (sortKey === 'name') {
-        const c = groupName(a).localeCompare(groupName(b));
-        return sortOrder === 'desc' ? -c : c;
-      }
-      const valA = getGroupMetric(a, sortKey);
-      const valB = getGroupMetric(b, sortKey);
-      const diff = sortOrder === 'desc' ? valB - valA : valA - valB;
-      if (diff !== 0) return diff;
-      return b.cost - a.cost;
-    });
-    return list;
+    // 이름순은 이름만, 지표순은 같으면 광고비 큰 순
+    return sortRows(
+      selectedCamp ? selectedCamp.groups : topGroups,
+      (g) => (sortKey === 'name' ? groupName(g) : getGroupMetric(g, sortKey)),
+      sortOrder,
+      sortKey === 'name' ? undefined : (a, b) => b.cost - a.cost,
+      koText
+    );
   }, [selectedCamp, topGroups, sortKey, sortOrder]);
   const sortedDisplayGroups = useMemo(
     () => (selectedCamp ? sortedGroups : sortedGroups.slice(0, visibleCount)),
@@ -351,11 +336,11 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
             <>
               <thead>
                 <tr>
-                  <SortableTh sortKey="name" activeKey={sortKey} order={sortOrder} onSort={toggleSort}>
+                  <SortableTh sortKey="name" {...sortThProps(sort)}>
                     {selectedCamp ? '광고그룹 › 키워드' : '캠페인 › 광고그룹 › 키워드'}
                   </SortableTh>
                   {NUMERIC_COLS.map(({ key, label }) => (
-                    <SortableTh key={key} sortKey={key} activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="its-num">
+                    <SortableTh key={key} sortKey={key} {...sortThProps(sort)} className="its-num">
                       {label}
                     </SortableTh>
                   ))}
@@ -367,17 +352,15 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                   const isOpen = openGroups.has(groupKey);
                   const isKwExpanded = expandedKwGroups.has(groupKey);
                   // 닫힌 그룹은 키워드 목록을 그리지 않으므로 정렬하지 않는다
-                  const allSortedKws = !isOpen ? g.list : [...g.list].sort((a, b) => {
-                    if (sortKey === 'name') {
-                      const c = a.keyword.localeCompare(b.keyword);
-                      return sortOrder === 'desc' ? -c : c;
-                    }
-                    const valA = getKwMetric(a, sortKey);
-                    const valB = getKwMetric(b, sortKey);
-                    const diff = sortOrder === 'desc' ? valB - valA : valA - valB;
-                    if (diff !== 0) return diff;
-                    return b.cost - a.cost || b.clk - a.clk;
-                  });
+                  const allSortedKws = !isOpen
+                    ? g.list
+                    : sortRows(
+                        g.list,
+                        (k) => (sortKey === 'name' ? k.keyword : getKwMetric(k, sortKey)),
+                        sortOrder,
+                        sortKey === 'name' ? undefined : (a, b) => b.cost - a.cost || b.clk - a.clk,
+                        koText
+                      );
                   const sortedKws = isKwExpanded ? allSortedKws : allSortedKws.slice(0, 10);
                   const remainCount = allSortedKws.length - 10;
                   const { imp: grpImp, clk: grpClk, conv: grpConv } = groupTotals(g);

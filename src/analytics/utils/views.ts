@@ -18,5 +18,4 @@ export const VIEW_DESC: Record<ViewTab, string> = {
 };
 
 /** 연도를 고르면 탭과 상관없이 연간 화면이 열린다 */
-export const YEAR_TITLE = '연간 요약';
 export const yearDesc = (year: string) => `${year}년 월별 방문 · 전환 성과를 모아 보는 연간 리포트`;

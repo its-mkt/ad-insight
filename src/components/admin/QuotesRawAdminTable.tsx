@@ -8,6 +8,7 @@ import type { DayRange } from '../../utils/dayRange';
 import { QUOTE_PHONE_SHEET, QUOTE_SITES } from '../../utils/constants';
 import { CategoryHierarchyContext } from '../../utils/categoryHierarchy';
 import { SkelBar, SkelRows } from '../common/SkeletonView';
+import { Muted } from '../common/Muted';
 import { Dropdown } from '../common/Dropdown';
 import { FilterReset } from '../common/FilterReset';
 import { Tooltip } from '../common/Tooltip';
@@ -21,6 +22,7 @@ import { Pagination } from '../common/Pagination';
 import { Card } from '../common/Card';
 import { TabBar, TabButton } from '../common/TabButton';
 import { CategoryPicker, CategoryTrace, cat2CountHint } from './CategoryPicker';
+import { koText, sortRows } from '../../utils/sortRows';
 
 interface QuotesRawAdminTableProps {
   quotes: QuoteRawRow[];
@@ -242,15 +244,13 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
 
   // 사이트 탭까지 적용해 정렬
   const filteredQuotesWithIndex = useMemo(() => {
-    const value = SORT_VALUE[sortKey];
-    return matchedQuotes
-      .filter(({ q }) => selectedSite === 'ALL' || siteOf(q) === selectedSite)
-      .sort((a, b) => {
-        const va = value(a);
-        const vb = value(b);
-        const diff = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb));
-        return sortOrder === 'asc' ? diff : -diff;
-      });
+    return sortRows(
+      matchedQuotes.filter(({ q }) => selectedSite === 'ALL' || siteOf(q) === selectedSite),
+      SORT_VALUE[sortKey],
+      sortOrder,
+      undefined,
+      koText
+    );
   }, [matchedQuotes, selectedSite, sortKey, sortOrder]);
 
   const totalPages = Math.max(1, Math.ceil(filteredQuotesWithIndex.length / pageSize));
@@ -282,9 +282,9 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         <div className="qr-head-meta">
           <h3 className="qr-title">
             {isPhone ? '전화문의 원본 리스트' : '견적 접수 원본 리스트'} (Google 스프레드시트 연동)
-            <span className="qr-count its-muted">
+            <Muted className="qr-count">
               (총 <b>{fmt(siteTotal)}</b>건 중 <b>{fmt(filteredQuotesWithIndex.length)}</b>건 표시)
-            </span>
+            </Muted>
           </h3>
           <p className="qr-sheet-info">
             {isPhone ? (
@@ -527,7 +527,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
                       ) : (
                         // 광고 유입은 꼬리표(광고 이름)가 실데이터로 와서, 받는 동안 자리만 잡아 둔다
                         loading &&
-                        q.source?.includes('광고') && <span className="qr-src-detail its-skeleton" aria-hidden="true" />
+                        q.source?.includes('광고') && <SkelBar className="qr-src-detail" />
                       )}
                     </td>
                     {isPhone && (

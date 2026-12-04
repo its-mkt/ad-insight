@@ -26,7 +26,8 @@ import { Button } from '../../components/common/Button';
 import { ShopCard } from './ShopCard';
 import { Tag } from './Tag';
 import { WhyCard } from './WhyCard';
-import { SourceNotice, storeSource, type SourceLinkItem } from './SourceNotice';
+import { SecSrc, type SourceLinkItem } from '../../components/common/ViewHeader';
+import { storeSource } from '../utils/pageNames';
 
 /** 페이지·상품 탭의 표 고르기 — 표를 하나씩만 보여 화면을 짧게 */
 const CONTENT_TABS: Array<[ContentTabKey, string]> = [
@@ -204,7 +205,7 @@ export function MonthView({
       })()}
 
       {/* 실시간 접속 탭은 KPI·AI 요약 아래 실시간 상자만 (본문은 AnalyticsView) — GA4 월 집계 출처는 뺀다 */}
-      {currentTab !== 'live' && <SourceNotice sources={monthSources(siteUrl)} />}
+      {currentTab !== 'live' && <SecSrc sources={monthSources(siteUrl)} />}
     </>
   );
 }

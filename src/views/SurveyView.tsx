@@ -2,6 +2,7 @@ import React from 'react';
 import type { DashboardData, QuoteSurveyRow, SyncStatus } from '../types/dashboard';
 import { fmt, isOpenPeriod, mLabel, pctLabel, prevM } from '../utils/format';
 import { useQuoteStats } from '../hooks/useQuoteStats';
+import { useAuth } from '../context/AuthContext';
 import { useChartTableMode } from '../hooks/useChartTableMode';
 import { originOf } from '../utils/quoteOrigin';
 import { dayPeriodOf, inDayRange, lastYearDay, sameRangeLastMonth, type DayRange } from '../utils/dayRange';
@@ -24,6 +25,7 @@ import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCar
 import { SurveyTrendCard } from '../components/survey/SurveyTrendCard';
 import { SurveyScoreCard } from '../components/survey/SurveyScoreCard';
 import { SurveyOpinionsCard } from '../components/survey/SurveyOpinionsCard';
+import { SurveyPeopleCard } from '../components/survey/SurveyPeopleCard';
 import { EXTERNAL_LINKS } from '../utils/constants';
 
 interface SurveyViewProps {
@@ -55,6 +57,7 @@ type DayTest = ((day: string) => boolean) | null;
 export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, dayRange, lastDay }) => {
   const [mode, setMode] = useChartTableMode();
   const { quotesRaw } = useQuoteStats(data);
+  const canRaw = useAuth().can('raw');
   // 설문 창은 아이티켓 견적 신청서에만 있어 응답률 분모는 아이티켓 접수 건이다 (zbyhp·cadkorea·전화문의 제외)
   const formQuotes = quotesRaw.filter((r) => !!r.date && originOf(r) === 'itket');
   const survey = data.quoteSurvey;
@@ -97,6 +100,7 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
   const prevRows = inPrev ? survey.filter((r) => inPrev(r.date)) : [];
   const curQuotes = formQuotes.filter((r) => inCur(r.date)).length;
   const curOpinions = opinions.filter((r) => inCur(r.date));
+  const curPeople = data.quoteSurveyPeople.filter((r) => inCur(r.date));
   const curOpinionCount = curRows.filter((r) => r.hasOpinion).length;
   const prevOpinionCount = prevRows.filter((r) => r.hasOpinion).length;
   const curRate = responseRate(curRows.length, curQuotes);
@@ -191,7 +195,8 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
         viewMode={mode}
       />
       <SurveyScoreCard rows={curRows} periodLabel={kpiLabel} viewMode={mode} />
-      <SurveyOpinionsCard opinions={curOpinions} opinionCount={curOpinionCount} periodLabel={kpiLabel} />
+      <SurveyOpinionsCard opinions={curOpinions} opinionCount={curOpinionCount} periodLabel={kpiLabel} canRaw={canRaw} />
+      <SurveyPeopleCard people={curPeople} responseCount={curRows.length} periodLabel={kpiLabel} canRaw={canRaw} />
       <SecSrc sources={SURVEY_SOURCES} />
     </View>
   );

@@ -7,6 +7,7 @@ import { NumTd } from '../common/TableRows';
 import { SortableTh } from '../common/SortableTh';
 import { Th } from '../common/Th';
 import { KEYWORD_COLS, keywordMetric, SKW_COL_CLASS, type KeywordSort } from './searchHelpers';
+import { sortRows } from '../../utils/sortRows';
 
 interface SearchKeywordTableProps {
   /** 검색어와 일치한 키워드 행 */
@@ -42,8 +43,7 @@ export const SearchKeywordTable: React.FC<SearchKeywordTableProps> = ({ keywords
         </tr>
       </thead>
       <tbody>
-        {[...keywords]
-          .sort((a, b) => (kOrd === 'asc' ? 1 : -1) * (keywordMetric(a, kKey) - keywordMetric(b, kKey)))
+        {sortRows(keywords, (k) => keywordMetric(k, kKey), kOrd)
           .slice(0, limit)
           .map((k) => (
             <tr key={`${k.media}|${k.campaign}|${k.adgroup}|${k.keyword}|${k.match || ''}`}>

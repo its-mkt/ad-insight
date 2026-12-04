@@ -22,6 +22,7 @@ import { TableFootnote } from '../common/TableFootnote';
 import { NumTd, TotalRow } from '../common/TableRows';
 import { GroupAccordionRow, GroupChildRow } from '../common/GroupAccordionRow';
 import { Th } from '../common/Th';
+import { koText, sortRows, sortThProps } from '../../utils/sortRows';
 
 type SortKey = 'latest' | 'orders' | 'qty' | 'amount';
 
@@ -124,7 +125,8 @@ const OrderSummary: React.FC<{ line: GodoOrderLine; withYear: boolean }> = ({ li
 
 /** 기간 안에 판매된 제품별 건수·수량·금액. 주문 기록이 있는 제품은 눌러서 주문별로 펼친다 */
 export const PurchasedGoodsTable: React.FC<PurchasedGoodsTableProps> = ({ months, periodLabel }) => {
-  const { sortKey, sortOrder, toggleSort } = useSort<SortKey>('amount');
+  const sort = useSort<SortKey>('amount');
+  const { sortKey, sortOrder } = sort;
   const [showAll, setShowAll] = useState(false);
   const [openRows, setOpenRows] = useState<Set<string>>(() => new Set());
   const inflow = inflowOf(months);
@@ -132,19 +134,15 @@ export const PurchasedGoodsTable: React.FC<PurchasedGoodsTableProps> = ({ months
   // 제품의 가장 최근 주문 시각 (주문 줄은 최근 순으로 정렬돼 있다). 주문 기록이 없으면 ''
   const latestOf = (row: GodoGoodsRow) => ordersByGoods.get(row.no)?.[0]?.placed ?? '';
   const metric = (row: GodoGoodsRow): number | string => (sortKey === 'latest' ? latestOf(row) : row[sortKey]);
-  const rows = goodsOf(months).sort((a, b) => {
-    const va = metric(a);
-    const vb = metric(b);
-    const diff = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb));
-    return (sortOrder === 'desc' ? -diff : diff) || b.amount - a.amount;
-  });
+  // 주문 기록이 없는 제품(최근 주문 '')은 방향과 관계없이 맨 뒤, 같은 값은 금액 큰 순
+  const rows = sortRows(goodsOf(months), metric, sortOrder, (a, b) => b.amount - a.amount, koText);
   const visible = showAll ? rows : rows.slice(0, LIST_LIMIT);
   // 여러 해에 걸친 기간(연도 합계·전체 기간)이면 주문일에 연도를 붙인다 — 모든 줄을 같은 자릿수로 맞춘다
   const withYear = new Set(months.map((m) => m.slice(0, 4))).size > 1 || months.some((m) => m.slice(0, 4) !== String(new Date().getFullYear()));
   const toggle = (no: string) =>
     setOpenRows((prev) => toggledSet(prev, no));
   const header = (key: SortKey, label: string, align = 'its-num') => (
-    <SortableTh sortKey={key} activeKey={sortKey} order={sortOrder} onSort={toggleSort} className={align}>
+    <SortableTh sortKey={key} {...sortThProps(sort)} className={align}>
       {label}
     </SortableTh>
   );

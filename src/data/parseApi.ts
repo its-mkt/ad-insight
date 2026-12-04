@@ -43,6 +43,7 @@ export function emptyData(): DashboardData {
     quotesExtra: [],
     quoteSurvey: [],
     quoteSurveyOpinions: [],
+    quoteSurveyPeople: [],
     keywords: [],
     ads: [],
     adStats: [],
@@ -235,9 +236,10 @@ export function fromApi(j: RawApiPayload): DashboardData {
   const upd = (rows?: RawMetaApiRow[]) =>
     (rows || []).find((r) => r.key === 'updated')?.value || '';
 
-  const candidates = [j.served, upd(j.g_meta), upd(j.n_meta), upd(j.q_meta)]
-    .map((v) => String(v || '').trim())
-    .filter(Boolean);
+  // '마지막 수집'은 수집기가 시트에 쓴 시각으로 — 응답 시각(served)은 늘 지금이라 스냅숏이 늦어도 최신처럼 보였다.
+  // 수집 시각이 하나도 없을 때만 응답 시각을 쓴다 (2026-12-04 데이터 전수 점검)
+  const metaTimes = [upd(j.g_meta), upd(j.n_meta), upd(j.q_meta)].map((v) => String(v || '').trim()).filter(Boolean);
+  const candidates = metaTimes.length ? metaTimes : [String(j.served || '').trim()].filter(Boolean);
   const precise = candidates.filter((s) => s.length >= 10);
   const rawUpdated = precise.length ? precise.sort().pop()! : candidates.sort().pop() || '';
 
@@ -297,6 +299,24 @@ export function fromApi(j: RawApiPayload): DashboardData {
         return { at, date: at.slice(0, 10), site: surveyScore(r.site), ease: surveyScore(r.ease), revisit: surveyScore(r.revisit), opinion: String(r.opinion ?? '').trim() };
       })
       .filter((r) => r.opinion && isYmd(r.date)),
+    quoteSurveyPeople: (j.quote_survey_people || [])
+      .map((r) => {
+        const at = String(r.at ?? '').trim();
+        const text = (v: unknown) => String(v ?? '').trim();
+        return {
+          at,
+          date: at.slice(0, 10),
+          site: surveyScore(r.site),
+          ease: surveyScore(r.ease),
+          revisit: surveyScore(r.revisit),
+          name: text(r.name),
+          phone: text(r.phone),
+          email: text(r.email),
+          company: text(r.company),
+          marketing: text(r.marketing),
+        };
+      })
+      .filter((r) => isYmd(r.date)),
     keywords: [
       ...(j.g_keywords || []).map((r) => toKeywordRow('Google', r)),
       ...naverRawKws.map((r) => toKeywordRow('Naver', r)),

@@ -13,6 +13,7 @@ import { NumTd } from '../../components/common/TableRows';
 import { DeltaSpan } from '../../components/charts/KpiCard';
 import { SHOP_PATH, siteHref } from '../utils/pageNames';
 import { SiteLinkTd, SiteLinkTh } from './SiteLink';
+import { Th } from '../../components/common/Th';
 
 const SHOP_NOUNS: Record<ShopTabKey, string> = { goods: '상품', categories: '카테고리', boards: '게시판' };
 
@@ -88,11 +89,11 @@ export function ShopCard({
         <table>
           <thead>
             <tr>
-              <th className="th-name">이름(페이지 제목)</th>
-              <th className="hide-mobile th-code">{label}</th>
-              <th className="num th-stat th-views">조회수</th>
-              <th className="num th-stat th-rate">비율</th>
-              {prevViews && <th className="num th-stat">전월 대비</th>}
+              <Th className="th-name">이름(페이지 제목)</Th>
+              <Th className="hide-mobile th-code" tip="">{label}</Th>
+              <Th className="num th-stat th-views">조회수</Th>
+              <Th className="num th-stat th-rate">비율</Th>
+              {prevViews && <Th className="num th-stat">전월 대비</Th>}
               <SiteLinkTh />
             </tr>
           </thead>

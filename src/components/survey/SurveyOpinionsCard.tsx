@@ -22,15 +22,18 @@ interface SurveyOpinionsCardProps {
   opinionCount: number;
   /** 카드 부제의 기간 글자 */
   periodLabel: string;
+  /** 원문 권한(매니저 이상)이 있으면 true — 없으면 안내만 */
+  canRaw: boolean;
 }
 
 /** 개선 의견 원문 — 최신순, 같은 응답의 별점과 함께. 원문 권한이 없으면 건수만 */
-export const SurveyOpinionsCard: React.FC<SurveyOpinionsCardProps> = ({ opinions, opinionCount, periodLabel }) => {
+export const SurveyOpinionsCard: React.FC<SurveyOpinionsCardProps> = ({ opinions, opinionCount, periodLabel, canRaw }) => {
   const [expanded, setExpanded] = useState(false);
   const [filter, setFilter] = useState<OpinionFilter>('all');
   const sorted = [...opinions].sort((a, b) => b.at.localeCompare(a.at));
   const lowCount = sorted.filter(isLowResponse).length;
   const shown = filter === 'low' ? sorted.filter(isLowResponse) : sorted;
+  // 권한은 있는데 받은 줄이 없으면 아직 수집 전(웹앱이 이 시트를 내보내기 전)이다
   const locked = opinionCount > 0 && !opinions.length;
 
   return (
@@ -61,7 +64,11 @@ export const SurveyOpinionsCard: React.FC<SurveyOpinionsCardProps> = ({ opinions
       {!opinionCount ? (
         <EmptyState message="선택한 기간에 남긴 개선 의견이 없습니다." />
       ) : locked ? (
-        <Muted as="p" small>개선 의견 {fmt(opinionCount)}건 — 원문은 매니저 등급부터 볼 수 있습니다.</Muted>
+        <Muted as="p" small>
+          {canRaw
+            ? `개선 의견 ${fmt(opinionCount)}건 — 원문을 아직 받지 못했습니다. 다음 수집 뒤에 보입니다.`
+            : `개선 의견 ${fmt(opinionCount)}건 — 원문은 매니저 등급부터 볼 수 있습니다.`}
+        </Muted>
       ) : (
         <>
           <table className="its-table-hover" id="tbSurveyOpinions">

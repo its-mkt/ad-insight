@@ -28,9 +28,6 @@ export const lastYearDay = (key: string): string => {
   return `${+key.slice(0, 4) - 1}-${md}`;
 };
 
-/** 시작·끝이 뒤바뀌어도 앞뒤를 바로잡는다 */
-export const orderedRange = (a: string, b: string): DayRange => (a <= b ? { from: a, to: b } : { from: b, to: a });
-
 /** 범위가 걸친 달 목록 (오름차순) — 월 단위로만 모은 광고 데이터를 고를 때 쓴다 */
 export const monthsOfRange = (r: DayRange): string[] => {
   const out: string[] = [];

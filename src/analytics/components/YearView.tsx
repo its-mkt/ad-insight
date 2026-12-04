@@ -14,7 +14,8 @@ import { SegmentedControl } from './SegmentedControl';
 import { YearSummaryTable } from './YearSummaryTable';
 import { CardChartTableTabs } from '../../components/common/SegmentedControl';
 import { useChartTableMode } from '../../hooks/useChartTableMode';
-import { SourceNotice, storeSource, type SourceLinkItem } from './SourceNotice';
+import { SecSrc, type SourceLinkItem } from '../../components/common/ViewHeader';
+import { storeSource } from '../utils/pageNames';
 
 const yearSources = (siteUrl: string, godo: boolean): SourceLinkItem[] => [
   { label: 'Google Analytics 4 API', href: 'https://analytics.google.com/' },
@@ -192,7 +193,7 @@ export function YearView({
       />
       )}
 
-      {!kpiOnly && <SourceNotice sources={yearSources(siteUrl, !!godoSignups)} />}
+      {!kpiOnly && <SecSrc sources={yearSources(siteUrl, !!godoSignups)} />}
     </>
   );
 }

@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import type { QuoteRawRow } from '../../types/dashboard';
 import { fmt, parseCatParts, sourceColorVar } from '../../utils/format';
+import { toggledSet } from '../../utils/toggleSet';
 import { originOf, sourceLabel } from '../../utils/quoteOrigin';
 import { QUOTE_SITES } from '../../utils/constants';
 import { CategoryHierarchyContext } from '../../utils/categoryHierarchy';
@@ -17,6 +18,7 @@ import { Pagination } from '../common/Pagination';
 import { SortableTh } from '../common/SortableTh';
 import { TableFootnote } from '../common/TableFootnote';
 import { SkelBar } from '../common/SkeletonView';
+import { koTextNumeric, sortRows, sortThProps } from '../../utils/sortRows';
 
 interface QuoteListTableProps {
   /** 선택한 기간의 접수 건 (실제 접수 날짜 그대로) */
@@ -116,16 +118,11 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
   // 사이트 분류표 (아이티켓 분류표 · 온코어 데이터의 분류) — 필터 목록 순서에 쓴다
   const hierarchy = useContext(CategoryHierarchyContext);
   // 어드민 원본 리스트와 같이 접수날짜 오름차순으로 시작한다
-  const { sortKey, sortOrder, toggleSort } = useSort<SortKey>('date', initialOrder);
+  const sort = useSort<SortKey>('date', initialOrder);
+  const { sortKey, sortOrder } = sort;
   // 펼친 줄 (renderDetail 이 있을 때만 쓴다)
   const [openKeys, setOpenKeys] = useState<Set<string>>(new Set());
-  const toggleOpen = (key: string) =>
-    setOpenKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const toggleOpen = (key: string) => setOpenKeys((prev) => toggledSet(prev, key));
 
   useEffect(() => setPage(1), [resetKey, origin, cat1, cat2, source, rep, sortKey, sortOrder, pageSize]);
   useEffect(() => setOpenKeys(new Set()), [resetKey]);
@@ -139,20 +136,20 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
   };
 
   const filtered = useMemo(() => {
-    const value = SORT_VALUE[sortKey];
-    return rows
-      .filter(
+    return sortRows(
+      rows.filter(
         (r) =>
           (origin === ALL || originOf(r) === origin) &&
           (cat1 === ALL || catsOf(r).cat1 === cat1) &&
           (cat2 === ALL || (catsOf(r).cat2 || NO_CAT2) === cat2) &&
           (source === ALL || sourceOf(r) === source) &&
           (rep === ALL || repOf(r) === rep)
-      )
-      .sort((a, b) => {
-        const diff = value(a).localeCompare(value(b), 'ko', { numeric: true }); // SNO 는 숫자 크기로 정렬
-        return sortOrder === 'asc' ? diff : -diff;
-      });
+      ),
+      SORT_VALUE[sortKey],
+      sortOrder,
+      undefined,
+      koTextNumeric // SNO 는 숫자 크기로 정렬
+    );
   }, [rows, origin, cat1, cat2, source, rep, sortKey, sortOrder]);
 
   // 어드민 필터와 같은 순서 — 카테고리는 사이트 분류표 순서, 담당자는 가나다순에 미지정을 맨 뒤로
@@ -186,7 +183,7 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
   const current = Math.min(page, totalPages);
   const pageRows = filtered.slice((current - 1) * pageSize, current * pageSize);
   const th = (key: SortKey, label: string) => (
-    <SortableTh sortKey={key} activeKey={sortKey} order={sortOrder} onSort={toggleSort}>
+    <SortableTh sortKey={key} {...sortThProps(sort)}>
       {label}
     </SortableTh>
   );

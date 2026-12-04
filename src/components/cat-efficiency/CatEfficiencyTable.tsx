@@ -10,6 +10,7 @@ import { Card } from '../common/Card';
 import { AdApiSource } from '../common/ExtLink';
 import { NumTd, TotalRow, TreeChildRow, TreeParentRow, childLabelOf } from '../common/TableRows';
 import { LIST_LIMIT, ShowMoreButton } from '../common/MoreButton';
+import { koText, sortRows, sortThProps } from '../../utils/sortRows';
 
 interface CatEfficiencyTableProps {
   catData: CatEfficiencyItem[];
@@ -55,7 +56,8 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
   adFrom,
 }) => {
   const showAd = totAdQuotes !== undefined;
-  const { sortKey, sortOrder, toggleSort } = useSort<SortKey>('cost');
+  const sort = useSort<SortKey>('cost');
+  const { sortKey, sortOrder } = sort;
   const [showAll, setShowAll] = useState(false);
   const [openParents, setOpenParents] = useState<Set<string>>(new Set());
 
@@ -92,30 +94,23 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
   }, [catData]);
 
   const sortedGroups = useMemo(() => {
-    return [...parentGroups].sort((a, b) => {
-      let diff = 0;
-      if (sortKey === 'k') {
-        diff = a.parentKey.localeCompare(b.parentKey);
-      } else if (sortKey === 'convRate') {
-        const ra = a.clk > 0 ? a.quotes / a.clk : 0;
-        const rb = b.clk > 0 ? b.quotes / b.clk : 0;
-        diff = ra - rb;
-      } else if (sortKey === 'cpa' || sortKey === 'adCpa') {
-        // CPA 가 없는 그룹(견적 0건)은 정렬 방향과 관계없이 맨 뒤로 보낸다
-        const ca = a[sortKey];
-        const cb = b[sortKey];
-        if (ca == null || cb == null) return (ca == null ? 1 : 0) - (cb == null ? 1 : 0);
-        diff = ca - cb;
-      } else {
-        diff = (a[sortKey as 'cost' | 'clk' | 'conv' | 'quotes' | 'adQuotes'] as number)
-             - (b[sortKey as 'cost' | 'clk' | 'conv' | 'quotes' | 'adQuotes'] as number);
-      }
-      return sortOrder === 'desc' ? -diff : diff;
-    });
+    // CPA 가 없는 그룹(견적 0건)은 정렬 방향과 관계없이 맨 뒤 (sortRows 는 값 없는 줄을 맨 뒤로 보낸다)
+    return sortRows(
+      parentGroups,
+      (g) =>
+        sortKey === 'k'
+          ? g.parentKey
+          : sortKey === 'convRate'
+            ? g.clk > 0 ? g.quotes / g.clk : 0
+            : (g[sortKey] as number | null),
+      sortOrder,
+      undefined,
+      koText
+    );
   }, [parentGroups, sortKey, sortOrder]);
 
   const th = (label: string, key: SortKey, align = 'its-num') => (
-    <SortableTh sortKey={key} activeKey={sortKey} order={sortOrder} onSort={toggleSort} className={align || undefined}>
+    <SortableTh sortKey={key} {...sortThProps(sort)} className={align || undefined}>
       {label}
     </SortableTh>
   );

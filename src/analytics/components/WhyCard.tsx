@@ -1,6 +1,7 @@
 import { AlertTriangle } from 'lucide-react';
 import { Accordion } from '@its-mkt/its-ui';
 import { TableWrap } from './TableWrap';
+import { Th } from '../../components/common/Th';
 
 export function WhyCard() {
   return (
@@ -21,9 +22,9 @@ export function WhyCard() {
           <table>
             <thead>
               <tr>
-                <th>항목</th>
-                <th className="th-center">GA4 ÷ 고도몰</th>
-                <th>해석</th>
+                <Th>항목</Th>
+                <Th className="th-center">GA4 ÷ 고도몰</Th>
+                <Th>해석</Th>
               </tr>
             </thead>
             <tbody>

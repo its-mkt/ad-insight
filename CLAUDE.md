@@ -41,9 +41,10 @@
 | 버튼 / 링크 모양 버튼 | `Button`, `ButtonLink` |
 | 새 탭 외부 링크 | `ExtLink` (직접 `target="_blank"` 쓰지 않는다) |
 | 광고 API 출처 각주 | `AdApiSource` + `TableFootnote` |
-| 탭 / 구간 선택 | `TabButton`, `SegmentedControl` — 밑줄 탭 바 틀(`.kw-tabs`)은 `TabBar` (`common/TabButton`, `className`·`id`·`ref`) |
+| 탭 / 구간 선택 | `TabButton`, `SegmentedControl` — 밑줄 탭 바 틀(`.its-tabs`)은 `TabBar` (`common/TabButton`, `className`·`id`·`ref`) |
 | 추이 카드 위 그래프/표 전환 바 | `ChartTableToggle` (`common/SegmentedControl`) — 보기 상태는 `useChartTableMode()` (`hooks/useChartTableMode`, 처음 보기 PC 그래프·휴대폰 배치 표) |
 | 카드 제목 줄의 그래프/표 탭 (표만 있던 카드에 그래프 보기 더하기) | `CardChartTableTabs` (`common/SegmentedControl`, Card 의 `tools`) |
+| 추이 차트 (꺾은선·그룹형 막대·원형 전환 카드) | `MultiChart` (`charts/MultiChart`, its-ui `MultiChart` 그대로 — 기간 칸 툴팁은 App 의 TipHost) |
 | 줄마다 계열 비교 막대 — 비중(100% 누적)·지표 비교(나란히) | `RowBarsChart` (`charts/RowBarsChart`, `mode` share·compare, 미리보기 실제 비중은 `valuesHidden`) |
 | 입력칸 / 필터 초기화 버튼 | `TextInput`, `FilterReset` |
 | 표 위 필터 한 줄 (검색칸 + 회사·부서·등급 드롭다운 + 초기화) | `FilterBar` (`common/FilterBar`, 검색칸은 `TextInput className="filter-bar-search"`) — 계정 관리 직원 표·이용 현황 계정별·부서별 |
@@ -69,7 +70,7 @@
 | 표 줄 끝 설정(톱니) 버튼 + 할 일 메뉴 (승인·해제·삭제 등, 위험 항목은 두 번 눌러 실행) | `ActionMenu` (`items`, `ariaLabel`, `icon`, `align`, 항목 `danger`·`confirmLabel`) — 줄마다 버튼을 늘어놓지 않는다 |
 | 알림 박스 | `Notice` |
 | 화면 하나가 그리다 오류 나도 앱 전체가 흰 화면이 되지 않게 | `ErrorBoundary` (`common/ErrorBoundary`, `resetKey` 가 바뀌면 다시 그림, App 이 화면 영역을 이미 감싸 둠) |
-| KPI 아래 자동 인사이트(요약·확대·축소 추천) | `InsightPanel` (`name`, `items`, `basis`, `foot`, Claude 분석은 `aiPage`, 함께 보낼 화면 수치는 `aiData`, 끝난 기간은 `aiClosed`(`isClosedAiPeriod`)(`utils/aiFacts`, 고객 정보·담당자 이름 금지) — 서버 함수 `supabase/functions/ai-insight`. 2026-12-03 부터 API 크레딧 대신 대기 줄 방식(비밀값 `AI_MODE` 기본 queue, 표 `ai_insight_queue`): 사무실 PC 예약 작업 `scripts/ai-insight-worker.mjs`(Claude Code 구독, 등록 `scripts/setup-ai-worker.ps1`)가 30분마다, PC 가 꺼져 있을 때는 Claude Code 클라우드 예약 작업(trig_01EYnVdVZoLVzdJH6N3HLzFC, 07~21시 매시, Supabase 연결로 DB 함수 `ai_queue_take`·`ai_queue_save`·`ai_queue_fail`)이 채우고, 현황은 데이터 연결의 `AiInsightStatusCard`) — 문장은 `utils/insights` (`summaryInsight`·`categoryInsights`·`keywordInsights`·`mediaInsights`·`quoteInsights`·유입 · 전환 화면 GA4 `gaInsights`), 화면에서 문장을 직접 만들지 않는다 |
+| KPI 아래 자동 인사이트(요약·확대·축소 추천) | `InsightPanel` (`name`, `items`, `basis`, `foot`, Claude 분석은 `aiPage`, 함께 보낼 화면 수치는 `aiData`, 끝난 기간은 `aiClosed`(`isClosedAiPeriod`), 요청·대기 줄 재확인은 `useAiInsight` (`hooks/useAiInsight`, 카드는 그리기만)(`utils/aiFacts`, 고객 정보·담당자 이름 금지) — 서버 함수 `supabase/functions/ai-insight`. 2026-12-03 부터 API 크레딧 대신 대기 줄 방식(비밀값 `AI_MODE` 기본 queue, 표 `ai_insight_queue`): 사무실 PC 예약 작업 `scripts/ai-insight-worker.mjs`(Claude Code 구독, 등록 `scripts/setup-ai-worker.ps1`)가 30분마다, PC 가 꺼져 있을 때는 Claude Code 클라우드 예약 작업(trig_01EYnVdVZoLVzdJH6N3HLzFC, 07~21시 매시, Supabase 연결로 DB 함수 `ai_queue_take`·`ai_queue_save`·`ai_queue_fail`)이 채우고, 현황은 데이터 연결의 `AiInsightStatusCard`) — 문장은 `utils/insights` (`summaryInsight`·`categoryInsights`·`keywordInsights`·`mediaInsights`·`quoteInsights`·유입 · 전환 화면 GA4 `gaInsights`), 화면에서 문장을 직접 만들지 않는다 |
 | 저장·승인 등 결과 알림 (헤더 아래 가운데, 성공은 3초 뒤 자동 닫힘) | `showToast(message, tone)` (`common/Toast`, 자리는 App 의 `ToastHost`) — 계속 보여야 하는 경고는 `Notice` |
 | 화면 위에 띄우는 창 (흐린 바탕·닫기·Esc) | `Modal` (`open`, `onClose`, `labelledBy`, `className`) — 로그인 창·내 계정 설정 |
 | 실행 전에 한 번 더 묻는 창 (되돌리기·등급 바꾸기 등) | `ConfirmDialog` (`common/ConfirmDialog`, `title`·`description`·`confirmLabel`·`danger`, `onConfirm` 이 Promise 면 끝날 때까지 기다림) — 브라우저 `confirm()` 을 쓰지 않는다 |
@@ -81,6 +82,7 @@
 | 엑셀 내보내기 창 (기간 방식 + 시트 체크 + 내려받기) | `ExportDialog` (`common/ExportDialog`, `periodModes`·`sheets`·`defaultSheets`·`onExport`) — 광고 인사이트 전체(유입 · 전환 GA4 시트 포함)는 헤더 버튼 하나 → `Layout/AdExportDialog` (시트는 `utils/adExport`, GA4 시트는 `analytics/utils/exportExcel` 의 `buildGaSheets`, 화면과 같은 계산·고객 정보 없음, 시트 묶음 구분선은 `group`, 같은 값을 단위만 달리 나눈 시트는 `row` 로 한 줄에 합쳐 단위 단추로 고름) — 화면마다 내보내기 버튼을 따로 두지 않는다. xlsx 파일 쓰기는 `downloadXlsx` (`utils/xlsx`, 라이브러리는 누를 때만 받음). PDF 보고서는 같은 창의 `onExportPdf` → `buildAdReport` (`utils/adReport`, 결론 → 근거 → 제안 순서로 숫자를 골라 둠, 문장은 `utils/insights` + Claude `ai-insight`) → 문서 화면 `report/AdReport` (인쇄용 A4, `styles/_report.scss`, 'PDF로 저장' 은 브라우저 인쇄) — 엑셀 시트를 표로 옮겨 붙이지 않는다 |
 | 드롭다운·월 선택·페이지 | `Dropdown`, `MonthPicker`, `PeriodNav`, `Pagination` |
 | 일 선택·기간 선택 달력 | `DatePicker` (`PeriodNav` 의 `onSelectDayRange` 로 연결) |
+| 화면별 조회 조건(카테고리 필터 등)을 기준월 바 안에 그리기 | `PeriodNavSlot` (`common/PeriodNav`, 선택 상태는 화면이 들고 그리는 자리만 옮김) |
 | 유입 · 전환 화면(GA4 방문·전환·페이지) 화면 | `views/AnalyticsView` + `src/analytics/` (예전 analytics 대시보드, 2026-12-02 합침 — 스타일은 `.view-analytics` 안에만, 탭 주소 `?tab=`는 `analytics/utils/route`·`analyticsHref`). 수집기는 `collectors/analytics/`. 탭은 전환 분석(첫 탭, 일별 추이는 보기 단추 '날짜')·페이지 · 상품·실시간 접속 — GA4 요약 탭은 2026-12-03 없앰. 실시간 접속은 `#analyticsTabs` 의 '실시간 접속 · nn' 탭(`?tab=live`) — 값 받기는 `LiveProvider`, 탭 버튼 `LiveTabButton`, 본문 `LivePanel` (`analytics/components/LivePanel`). 일별·월별 막대 차트는 its-ui `BarSeriesChart` (`analytics/components/BarChart` 변환기). `src/analytics/components` 의 부품은 다른 화면에 끌어 쓰지 말고, 고칠 때 `common/` 것으로 바꿔 간다 |
 
 ### 화면 배치 순서 (2026-12-03 사용자 지시, 예외 없음)
@@ -89,16 +91,17 @@
 - 유입 · 전환 화면처럼 KPI 가 탭 본문 안에서 그려지는 화면은 머리말 아래 자리(`analytics/components/KpiSlot`)로 옮겨 그린다 (KPI 와 AI 요약은 한 `InKpiSlot` 으로 함께 감싼다)
 
 ### 표 열 너비
-- 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-source`(유입 경로) · `--col-duration`(체류시간)
+- 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-source`(유입 경로, 열 많은 견적 표는 `--col-source-compact`) · `--col-duration`(체류시간)
 - 이름 칸은 너비를 주지 않아 남는 폭을 쓰게 하고, 표 `min-width` 는 숫자 칸 합 + 이름 칸 최소 폭으로 잡는다
 - 새 종류가 필요하면 표마다 rem 을 적지 말고 토큰을 추가한다
+- 버튼·뱃지·태그 높이는 `:root` 의 `--h-12`~`--h-64` 여덟 단계만 쓴다 (`_variables.scss`, 유입 · 전환 화면과 공용)
 
 ### 반응형 기준 폭
 - 기준 폭은 `sm 480 · md 768 · lg 1024 · xl 1280 · xxl 1440` (px) 다섯 개만 쓴다 — `src/styles/_mixins.scss` 의 `$breakpoints`, TS 는 `BREAKPOINTS` (`utils/constants`)
 - 미디어 쿼리에 숫자를 직접 쓰지 않는다: `@include mixins.down(md) { … }` (이하) · `mixins.up(md)` (초과) · `mixins.between(lg, xl)` (사이)
 - 휴대폰 배치(서랍 메뉴·2열 KPI 등)는 `@include mixins.mobile { … }` — md 이하 + 휴대폰 가로(lg 이하·높이 500px 이하). TS 는 `MOBILE_LAYOUT_QUERY`
-- 모바일 규칙은 되도록 원래 규칙 안에 함께 둔다 (`.kpi .v { font-size: 1.5rem; @include mixins.mobile { … } }`). `_views.scss` 의 큰 모바일 묶음은 해당 요소를 고칠 때 옮긴다
-- 손가락으로 누르는 버튼은 보이는 크기를 키우지 말고 블록 맨 끝에 `@include mixins.touch-target;` (누르는 영역만 44px, 옆 버튼과 붙은 줄은 `$axis: y`) — `.btn`·탭·드롭다운·기간 조작·페이지·더보기 버튼은 적용돼 있다
+- 모바일 규칙은 되도록 원래 규칙 안에 함께 둔다 (`.its-kpi-card-value { font-size: 1.5rem; @include mixins.mobile { … } }`). `_views.scss` 의 큰 모바일 묶음은 해당 요소를 고칠 때 옮긴다
+- 손가락으로 누르는 버튼은 보이는 크기를 키우지 말고 블록 맨 끝에 `@include mixins.touch-target;` (누르는 영역만 44px, 옆 버튼과 붙은 줄은 `$axis: y`) — `.its-btn`·탭·드롭다운·기간 조작·페이지·더보기 버튼은 적용돼 있다
 - 모바일이라고 글자 기준(`html` font-size)을 줄이지 않는다 — 좁아서 꼭 줄여야 하는 요소만 따로 줄인다
 
 ### 금지

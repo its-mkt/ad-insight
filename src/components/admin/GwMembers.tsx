@@ -19,6 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import { lastAtText } from '../../utils/usageFormat';
 import { loadGwMembers, setGwRole, useGwMembers, type GwMemberRow, type GwRole } from '../../hooks/useGwMembers';
 import { GW_ROLE_ACCESS, GW_ROLE_ORDER, ROLE_DESC, ROLE_TIP, gwRoleLabel, gwRoleTargets } from '../../lib/permissions';
+import { koText, sortRows, sortThProps } from '../../utils/sortRows';
 
 // 등급 이름·설명·고를 수 있는 순서는 lib/permissions 한곳에서 정한다
 const roleDesc = (role: GwRole) => ROLE_DESC[GW_ROLE_ACCESS[role]] || '';
@@ -51,7 +52,8 @@ export const GwMembers: React.FC = () => {
   const myGwId = user?.id.startsWith('gw:') ? user.id.slice(3) : '';
   const [query, setQuery] = useState('');
   // 머리글을 눌러 정렬 — 처음은 등급순(관리·전체·차단·일반, 같은 등급은 그룹웨어 순서)
-  const { sortKey, sortOrder, toggleSort } = useSort<SortKey>('role', 'asc');
+  const sort = useSort<SortKey>('role', 'asc');
+  const { sortKey, sortOrder } = sort;
   // 회사·부서·등급 필터 (2026-12-02 사용자 요청 — 따로 두던 '관리자 로그인 계정' 칸 대신 등급 필터로 본다)
   const [company, setCompany] = useState(ALL);
   const [team, setTeam] = useState(ALL);
@@ -69,18 +71,11 @@ export const GwMembers: React.FC = () => {
   const list = useMemo(() => {
     if (!rows) return null;
     const q = query.trim().toLowerCase();
-    return rows
-      .map((r, i) => ({ r, i }))
-      .filter(({ r }) => (company === ALL || r.company === company) && (team === ALL || r.team === team) && (roleFilter === ALL || r.role === roleFilter))
-      .filter(({ r }) => !q || [r.name, r.id, r.team, r.position].some((v) => v.toLowerCase().includes(q)))
-      .sort((a, b) => {
-        const dir = sortOrder === 'asc' ? 1 : -1;
-        if (sortKey === 'role') return dir * (ROLE_SORT[a.r.role] - ROLE_SORT[b.r.role]) || a.i - b.i;
-        const x = textOf(a.r, sortKey), y = textOf(b.r, sortKey);
-        if (!x !== !y) return x ? -1 : 1;
-        return dir * x.localeCompare(y, 'ko') || a.i - b.i;
-      })
-      .map(({ r }) => r);
+    const list = rows
+      .filter((r) => (company === ALL || r.company === company) && (team === ALL || r.team === team) && (roleFilter === ALL || r.role === roleFilter))
+      .filter((r) => !q || [r.name, r.id, r.team, r.position].some((v) => v.toLowerCase().includes(q)));
+    // 빈 칸은 방향과 관계없이 맨 뒤, 같은 값은 원래 순서
+    return sortRows(list, (r) => (sortKey === 'role' ? ROLE_SORT[r.role] : textOf(r, sortKey)), sortOrder, undefined, koText);
   }, [rows, query, company, team, roleFilter, sortKey, sortOrder]);
   const count = (role: GwRole) => rows?.filter((r) => r.role === role).length ?? 0;
 
@@ -125,12 +120,12 @@ export const GwMembers: React.FC = () => {
       <table className="its-table-hover member-table gw-member-table">
         <thead>
           <tr>
-            <SortableTh<SortKey> sortKey="name" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="col-gw-name">담당자</SortableTh>
-            <SortableTh<SortKey> sortKey="id" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="col-gw-id">아이디</SortableTh>
-            <SortableTh<SortKey> sortKey="company" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="col-gw-company">회사</SortableTh>
-            <SortableTh<SortKey> sortKey="team" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="col-gw-team">부서</SortableTh>
-            <SortableTh<SortKey> sortKey="lastAt" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="col-gw-last" tip="마지막 접속|광고 인사이트를 마지막으로 연 시각 (한국 시간, 그룹웨어 로그인 기록은 12.02부터)">마지막 접속</SortableTh>
-            <SortableTh<SortKey> sortKey="role" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="col-gw-role" tip={`등급|${ROLE_TIP}`}>등급</SortableTh>
+            <SortableTh<SortKey> sortKey="name" {...sortThProps(sort)} className="col-gw-name">담당자</SortableTh>
+            <SortableTh<SortKey> sortKey="id" {...sortThProps(sort)} className="col-gw-id">아이디</SortableTh>
+            <SortableTh<SortKey> sortKey="company" {...sortThProps(sort)} className="col-gw-company">회사</SortableTh>
+            <SortableTh<SortKey> sortKey="team" {...sortThProps(sort)} className="col-gw-team">부서</SortableTh>
+            <SortableTh<SortKey> sortKey="lastAt" {...sortThProps(sort)} className="col-gw-last" tip="마지막 접속|광고 인사이트를 마지막으로 연 시각 (한국 시간, 그룹웨어 로그인 기록은 12.02부터)">마지막 접속</SortableTh>
+            <SortableTh<SortKey> sortKey="role" {...sortThProps(sort)} className="col-gw-role" tip={`등급|${ROLE_TIP}`}>등급</SortableTh>
           </tr>
         </thead>
         <tbody>

@@ -9,6 +9,7 @@ import { SortableTh } from '../common/SortableTh';
 import { Card } from '../common/Card';
 import { MonthHeadCells, MonthRow } from '../common/TableRows';
 import { ExtLink } from '../common/ExtLink';
+import { koText, sortRows, sortThProps } from '../../utils/sortRows';
 
 export interface SpendSeriesRow {
   k: string;
@@ -47,7 +48,8 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
   allPeriod = false,
   colLabel = mLabel,
 }) => {
-  const { sortKey, sortOrder, toggleSort } = useSort<SortKey>('total');
+  const sort = useSort<SortKey>('total');
+  const { sortKey, sortOrder } = sort;
   const [mdfOpen, setMdfOpen] = useState(false);
 
   // MDF 를 매체별로 — 캠페인 이름에 MDF 가 들어간 광고비 (집행이 없는 매체는 줄을 만들지 않는다)
@@ -60,12 +62,7 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
   const getTotal = (s: SpendSeriesRow) => sumBy(s.raw || [], (v) => v);
 
   const sortedSeries = useMemo(() => {
-    return [...series].sort((a, b) => {
-      const diff = sortKey === 'name'
-        ? a.k.localeCompare(b.k)
-        : getTotal(a) - getTotal(b);
-      return sortOrder === 'desc' ? -diff : diff;
-    });
+    return sortRows(series, (s) => (sortKey === 'name' ? s.k : getTotal(s)), sortOrder, undefined, koText);
   }, [series, sortKey, sortOrder]);
 
   return (
@@ -82,9 +79,9 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
           </colgroup>
           <thead>
             <tr>
-              <SortableTh sortKey="name" activeKey={sortKey} order={sortOrder} onSort={toggleSort}>구분</SortableTh>
+              <SortableTh sortKey="name" {...sortThProps(sort)}>구분</SortableTh>
               <MonthHeadCells columns={allMonths12} label={colLabel} isFuture={isFuture} />
-              <SortableTh sortKey="total" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="its-num">합계</SortableTh>
+              <SortableTh sortKey="total" {...sortThProps(sort)} className="its-num">합계</SortableTh>
             </tr>
           </thead>
           <tbody>

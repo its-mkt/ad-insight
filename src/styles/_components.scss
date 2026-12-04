@@ -289,7 +289,7 @@
       }
 
       .col-date {
-        width: 7rem;
+        width: var(--col-date);
       }
 
       .col-subject {
@@ -317,7 +317,7 @@
       }
 
       .col-source {
-        width: 10rem;
+        width: var(--col-source-compact);
       }
 
       // 전화문의 탭 전용 열
