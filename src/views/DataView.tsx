@@ -27,9 +27,11 @@ interface DataViewProps {
   status: SyncStatus;
   /** 첫 데이터를 받는 중 — 0행·검증 실패 대신 자리표시를 보여 준다 */
   loading?: boolean;
+  /** 실데이터를 받았는지 — false 면 저장해 둔 지난 응답이라 수집 지연을 표시하지 않는다 */
+  fresh?: boolean;
 }
 
-export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, loading = false }) => {
+export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, loading = false, fresh = true }) => {
   const live = status === 'live';
   const cfg = getCfg();
   const audit = useMemo(() => runDataAudit(data, categoryMap), [data, categoryMap]);
@@ -48,7 +50,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
   const metaRows = data.manual.filter((r) => r.item === 'META');
   const totalQuotesCount = data.quotesRaw.length || sumBy(data.quotes, (r) => r.count);
   // 행이 있어도 매시간 수집이 몇 시간째 멈췄으면 '정상 연동' 대신 지연으로 보여 준다 (예전에는 과거 행만 있어도 정상으로 보였다)
-  const delays = sourceDelays(data.sources);
+  const delays = fresh ? sourceDelays(data.sources) : [];
   const withDelay = (key: SourceDelay['key'], label: string, cls: 'ok' | 'chk' | 'man') => {
     const d = cls === 'ok' ? delays.find((x) => x.key === key) : undefined;
     return d ? { statusLabel: `수집 지연 (${agoText(d.hours)})`, statusCls: 'chk' as const } : { statusLabel: label, statusCls: cls };
