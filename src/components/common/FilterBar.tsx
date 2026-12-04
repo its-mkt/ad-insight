@@ -51,7 +51,7 @@ export interface OrgFilterBarProps<R extends string> {
 export function OrgFilterBar<R extends string>({ filter, companies, teams, roles, roleLabel, searchLabel, showReset, onReset }: OrgFilterBarProps<R>) {
   return (
     <FilterBar>
-      <TextInput className="filter-bar-search" value={filter.query} onChange={(e) => filter.setQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label={searchLabel} />
+      <TextInput className="filter-bar-search" value={filter.query} onChange={(e) => filter.setQuery(e.target.value)} placeholder="이름·아이디·소속 검색" aria-label={searchLabel} />
       <Dropdown<string>
         fixedMenu
         aria-label="회사 필터"
@@ -61,9 +61,9 @@ export function OrgFilterBar<R extends string>({ filter, companies, teams, roles
       />
       <Dropdown<string>
         fixedMenu
-        aria-label="부서 필터"
+        aria-label="소속 부서 필터"
         value={filter.team}
-        options={[{ value: '', label: '부서 전체' }, ...teams.map((t) => ({ value: t, label: t }))]}
+        options={[{ value: '', label: '소속 부서 전체' }, ...teams.map((t) => ({ value: t, label: t }))]}
         onChange={filter.setTeam}
       />
       <Dropdown<R | ''>

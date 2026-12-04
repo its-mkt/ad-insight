@@ -27,7 +27,7 @@ const ONLINE_SORT = {
 
 interface UsageOnlineCardProps {
   /** 계정별 표와 같은 계정 정보 채우기 — 기록에 없는 회사·부서·직급을 지금 직원 명단으로 채운다 */
-  accountInfo: (a: UsageByAccount) => { name: string; company: string; team: string; position: string; role: string };
+  accountInfo: (a: UsageByAccount) => { name: string; company: string; division: string; team: string; position: string; role: string };
 }
 
 /**
@@ -70,11 +70,12 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
       {rows === undefined ? (
         <SkelTable rows={2} />
       ) : (
-        // 칸·너비는 아래 계정별 표(.usage-accounts)와 똑같이 — 9칸 모두 같은 너비라 위아래 표의 칸 경계가 한 줄로 맞는다 (부서는 남는 폭)
+        // 칸·너비는 아래 계정별 표(.usage-accounts)와 똑같이 — 10칸 모두 같은 너비라 위아래 표의 칸 경계가 한 줄로 맞는다 (소속 부서는 남는 폭)
         <table className="its-table-hover usage-table usage-accounts usage-online">
           <colgroup>
             <col className="col-us-name" />
             <col className="col-us-id" />
+            <col className="col-us-company" />
             <col className="col-us-company" />
             <col />
             <col className="col-us-role" />
@@ -88,7 +89,8 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
               <Th>담당자</Th>
               <Th tip="아이디|그룹웨어 아이디">아이디</Th>
               <Th>회사</Th>
-              <Th>부서</Th>
+              <Th tip="소속 본부|그룹웨어 부서 순서에서 그 부서가 속한 본부 (대표이사·부사장은 '–')">소속 본부</Th>
+              <Th>소속 부서</Th>
               <SortableTh {...sortThProps(sort)} sortKey="role">등급</SortableTh>
               <SortableTh {...sortThProps(sort)} sortKey="firstAt" className="its-num" tip="첫 접속|오늘(한국 시간) 처음 화면을 연 시각">첫 접속</SortableTh>
               <SortableTh {...sortThProps(sort)} sortKey="pageviews" className="its-num" tip="페이지뷰|오늘 화면을 연 횟수">페이지뷰</SortableTh>
@@ -116,6 +118,7 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
                     </td>
                     <td title={`그룹웨어 아이디 ${r.id}`}>{r.id}</td>
                     <TextTd value={info.company} />
+                    <TextTd value={info.division} />
                     <TextTd value={info.team} />
                     <td>{info.role ? <RoleName label={info.role} /> : '–'}</td>
                     <NumTd>{clockText(r.firstAt)}</NumTd>

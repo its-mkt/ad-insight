@@ -6,6 +6,8 @@ export interface OrgFields {
   id: string;
   company: string;
   team: string;
+  /** 소속 본부 — 검색어로만 찾는다 */
+  division?: string;
   position: string;
   /** 등급 (화면마다 코드 값이거나 화면 이름) */
   role: string;
@@ -58,7 +60,7 @@ const uniqKo = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort((a, b) =>
 
 /**
  * useOrgFilter 상태로 줄을 거르고, 드롭다운에 보일 회사·부서 선택지를 만든다 (선택지는 거르기 전 전체 줄에서, 부서는 고른 회사 안에서).
- * 검색어는 이름·아이디·부서·직급에서 찾는다
+ * 검색어는 이름·아이디·소속 본부·소속 부서·직급에서 찾는다
  */
 export function orgFilterOf<T>(
   rows: readonly T[],
@@ -75,7 +77,7 @@ export function orgFilterOf<T>(
         (!f.company || i.company === f.company) &&
         (!f.team || i.team === f.team) &&
         (!f.role || i.role === f.role) &&
-        (!q || [i.name, i.id, i.team, i.position].some((v) => v.toLowerCase().includes(q)))
+        (!q || [i.name, i.id, i.division ?? '', i.team, i.position].some((v) => v.toLowerCase().includes(q)))
       );
     }),
   };

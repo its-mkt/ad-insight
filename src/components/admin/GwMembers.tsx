@@ -27,7 +27,7 @@ const ALL_OPTIONS: DropdownOption<GwRole>[] = GW_ROLE_ORDER.map((r) => ({ value:
 // 등급별 정렬 — 관리, 전체, 차단, 일반 순 (그 안에서는 그룹웨어 순서)
 const ROLE_SORT: Record<GwRole, number> = { manager: 0, full: 1, blocked: 2, member: 3 };
 /** 정렬할 수 있는 칸 */
-type SortKey = 'name' | 'id' | 'company' | 'team' | 'lastAt' | 'role';
+type SortKey = 'name' | 'id' | 'company' | 'division' | 'team' | 'lastAt' | 'role';
 /** 글자 칸 비교 — 빈 값은 방향과 상관없이 맨 뒤 */
 const textOf = (r: GwMemberRow, k: SortKey): string => (k === 'role' ? '' : String(r[k] || ''));
 
@@ -86,14 +86,15 @@ export const GwMembers: React.FC = () => {
             <SortableTh<SortKey> sortKey="name" {...sortThProps(sort)} className="col-gw-name">담당자</SortableTh>
             <SortableTh<SortKey> sortKey="id" {...sortThProps(sort)} className="col-gw-id">아이디</SortableTh>
             <SortableTh<SortKey> sortKey="company" {...sortThProps(sort)} className="col-gw-company">회사</SortableTh>
-            <SortableTh<SortKey> sortKey="team" {...sortThProps(sort)} className="col-gw-team">부서</SortableTh>
+            <SortableTh<SortKey> sortKey="division" {...sortThProps(sort)} className="col-gw-division" tip="소속 본부|그룹웨어 부서 순서에서 그 부서가 속한 본부 (대표이사·부사장은 '–')">소속 본부</SortableTh>
+            <SortableTh<SortKey> sortKey="team" {...sortThProps(sort)} className="col-gw-team">소속 부서</SortableTh>
             <SortableTh<SortKey> sortKey="lastAt" {...sortThProps(sort)} className="col-gw-last" tip="마지막 접속|광고 인사이트를 마지막으로 연 시각 (한국 시간, 그룹웨어 로그인 기록은 12.02부터)">마지막 접속</SortableTh>
             <SortableTh<SortKey> sortKey="role" {...sortThProps(sort)} className="col-gw-role" tip={`등급|${ROLE_TIP}`}>등급</SortableTh>
           </tr>
         </thead>
         <tbody>
           {!list ? (
-            <SkelRows rows={5} widths={['5rem', '4rem', '6rem', '5rem', '6rem', '4rem']} />
+            <SkelRows rows={5} widths={['5rem', '4rem', '6rem', '5rem', '5rem', '6rem', '4rem']} />
           ) : (
             list.map((r) => {
               const mine = r.id === myGwId;
@@ -108,6 +109,7 @@ export const GwMembers: React.FC = () => {
                   </td>
                   <td title={r.id}>{r.id}</td>
                   <TextTd value={r.company} />
+                  <TextTd value={r.division} />
                   <TextTd value={r.team} />
                   <td className="member-at">{r.lastAt ? lastAtText(r.lastAt) : '–'}</td>
                   <td>

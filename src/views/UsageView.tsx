@@ -17,7 +17,7 @@ import { View } from '../components/common/View';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { loadUsageStats, USAGE_TRACKING_ON, type UsageByAccount, type UsageBySearch, type UsageDay, type UsageStats } from '../lib/usage';
 import { UsageOnlineCard } from '../components/usage/UsageOnlineCard';
-import { useGwMembers } from '../hooks/useGwMembers';
+import { divisionByTeam, useGwMembers } from '../hooks/useGwMembers';
 import { ROLE_LABEL, ROLE_TIP, gwRoleLabel, roleLabelRank } from '../lib/permissions';
 import { useSort } from '../hooks/useSort';
 import { SortableTh } from '../components/common/SortableTh';
@@ -42,6 +42,8 @@ interface AccountInfo {
   id: string;
   idTitle: string;
   company: string;
+  /** 소속 본부 — 그룹웨어 직원 명단에서 (명단에 없는 부서는 '') */
+  division: string;
   team: string;
   position: string;
   role: string;
@@ -151,6 +153,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   const members = useMembers();
   const accountInfo = useMemo(() => {
     const gwById = new Map((gw.rows || []).map((r) => [r.id, r]));
+    const divOf = divisionByTeam(gw.rows || []);
     const memberByEmail = new Map((members.rows || []).map((r) => [r.email.toLowerCase(), r]));
     const owners = new Set(members.owners.map((e) => e.toLowerCase()));
     return (a: UsageByAccount): AccountInfo => {
@@ -163,6 +166,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
           idTitle: '그룹웨어 아이디',
           company: m?.company || a.company,
           team: m?.team || a.team,
+          division: m?.division || divOf.get(m?.team || a.team) || '',
           position: m?.position || a.position,
           // 로컬 개발 서버는 직원 명단 대신 등급·이용 기록으로 채우므로, 없으면 일반.
           // 명단을 받지 못했으면(빈 목록) 퇴사인지 알 수 없으니 비워 둔다 ('–')
@@ -172,7 +176,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
       const email = a.email.toLowerCase();
       const m = memberByEmail.get(email);
       const role = owners.has(email) ? ROLE_LABEL.admin! : !m ? '' : m.status === 'revoked' ? '해제' : m.status !== 'approved' ? '승인 전' : ROLE_LABEL[m.role === 'manager' ? 'manager' : 'member']!;
-      return { name: a.name || email.split('@')[0] || '(알 수 없음)', id: a.email, idTitle: '관리자 로그인 이메일', company: a.company, team: a.team, position: a.position, role };
+      return { name: a.name || email.split('@')[0] || '(알 수 없음)', id: a.email, idTitle: '관리자 로그인 이메일', company: a.company, division: divOf.get(a.team) || '', team: a.team, position: a.position, role };
     };
   }, [gw.rows, members.rows, members.owners]);
 
@@ -291,14 +295,14 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
           ...shownAccounts
             .reduce((map, { a, info }) => {
               const key = info.team;
-              const g = map.get(key) ?? { key, team: info.team, companies: [] as string[], pageviews: 0, seconds: 0, lastAt: '', members: [] as { a: UsageByAccount; info: AccountInfo }[] };
+              const g = map.get(key) ?? { key, team: info.team, division: info.division, companies: [] as string[], pageviews: 0, seconds: 0, lastAt: '', members: [] as { a: UsageByAccount; info: AccountInfo }[] };
               g.pageviews += a.pageviews;
               g.seconds += a.seconds;
               if (a.lastAt > g.lastAt) g.lastAt = a.lastAt;
               if (info.company && !g.companies.includes(info.company)) g.companies.push(info.company);
               g.members.push({ a, info });
               return map.set(key, g);
-            }, new Map<string, { key: string; team: string; companies: string[]; pageviews: number; seconds: number; lastAt: string; members: { a: UsageByAccount; info: AccountInfo }[] }>())
+            }, new Map<string, { key: string; team: string; division: string; companies: string[]; pageviews: number; seconds: number; lastAt: string; members: { a: UsageByAccount; info: AccountInfo }[] }>())
             .values(),
         ]
       : [];
@@ -353,7 +357,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
       ...(cur.accounts !== null
         ? [{ id: 'accounts' as const, label: '계정별', count: Array.isArray(cur.accounts) ? shownAccounts.length : undefined, sort: sortLabelOf(ACCOUNT_SORT, accountSort) }]
         : []),
-      ...(Array.isArray(cur.accounts) ? [{ id: 'teams' as const, label: '부서별', count: teams.length, sort: sortLabelOf(TEAM_SORT, teamSort) }] : []),
+      ...(Array.isArray(cur.accounts) ? [{ id: 'teams' as const, label: '소속 부서별', count: teams.length, sort: sortLabelOf(TEAM_SORT, teamSort) }] : []),
       { id: 'views', label: '화면별', count: cur.views.length, sort: sortLabelOf(VIEW_SORT, viewSort) },
       ...(cur.searches ? [{ id: 'campaigns' as const, label: '캠페인별', count: campaignRows.length, sort: sortLabelOf(CAMPAIGN_SORT, campaignSort) }] : []),
       { id: 'categories', label: '카테고리별', count: cur.categoryGroups.length, sort: sortLabelOf(CATEGORY_SORT, categorySort) },
@@ -480,6 +484,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                     <col className="col-us-name" />
                     <col className="col-us-id" />
                     <col className="col-us-company" />
+                    <col className="col-us-company" />
                     <col />
                     <col className="col-us-role" />
                     <col className="col-us-count" />
@@ -492,7 +497,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <Th>담당자</Th>
                       <Th tip="아이디|그룹웨어 로그인은 그룹웨어 아이디, 관리자 로그인은 이메일">아이디</Th>
                       <Th>회사</Th>
-                      <Th>부서</Th>
+                      <Th tip="소속 본부|그룹웨어 부서 순서에서 그 부서가 속한 본부 (대표이사·부사장은 '–')">소속 본부</Th>
+                      <Th>소속 부서</Th>
                       <SortableTh {...sortThProps(accountSort)} sortKey="role" tip={`등급|계정 관리에 정해진 등급\n${ROLE_TIP}`}>등급</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="seconds" className="its-num">총 이용시간</SortableTh>
@@ -516,6 +522,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                           >
                             <td title={info.id ? `${info.idTitle} ${info.id}` : undefined}>{info.id || '–'}</td>
                             <TextTd value={info.company} />
+                            <TextTd value={info.division} />
                             <TextTd value={info.team} />
                             <td>{info.role ? <RoleName label={info.role} /> : '–'}</td>
                             <NumTd value={a.pageviews} unit="회" bold />
@@ -525,7 +532,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                           </TreeParentRow>
                           {isOpen &&
                             a.views.map((v) => (
-                              <TreeChildRow key={v.view} label={viewTitle(v.view)} labelColSpan={5}>
+                              <TreeChildRow key={v.view} label={viewTitle(v.view)} labelColSpan={6}>
                                 <NumTd value={v.pageviews} unit="회" />
                                 <NumTd>{durationText(v.seconds)}</NumTd>
                                 <NumTd>{v.pageviews ? durationText(v.seconds / v.pageviews) : '–'}</NumTd>
@@ -551,6 +558,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                 <table className="its-table-hover usage-table">
                   <colgroup>
                     <col />
+                    <col className="col-us-company" />
                     <col className="col-us-count" />
                     <col className="col-us-count" />
                     <col className="col-us-duration" />
@@ -559,12 +567,13 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   </colgroup>
                   <thead>
                     <tr>
-                      <Th tip="부서|그룹웨어 직원 명단의 지금 부서 — 회사가 달라도 부서 이름이 같으면 한 줄로 묶는다 (흐린 글자는 회사)">부서</Th>
+                      <Th tip="소속 부서|그룹웨어 직원 명단의 지금 부서 — 회사가 달라도 부서 이름이 같으면 한 줄로 묶는다 (흐린 글자는 회사)">소속 부서</Th>
+                      <Th tip="소속 본부|그룹웨어 부서 순서에서 그 부서가 속한 본부 (대표이사·부사장은 '–')">소속 본부</Th>
                       <SortableTh {...sortThProps(teamSort)} sortKey="users" className="its-num" tip="이용자|이 기간에 로그인해서 화면을 연 계정 수">이용자</SortableTh>
                       <SortableTh {...sortThProps(teamSort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
                       <SortableTh {...sortThProps(teamSort)} sortKey="seconds" className="its-num">총 이용시간</SortableTh>
                       <SortableTh {...sortThProps(teamSort)} sortKey="perUser" className="its-num" tip="1인 평균 이용|총 이용시간 ÷ 이용자 (펼친 줄은 그 사람의 총 이용시간)">1인 평균 이용</SortableTh>
-                      <SortableTh {...sortThProps(teamSort)} sortKey="lastAt" className="its-num" tip="마지막 접속|부서 안에서 가장 최근 기록 시각 (한국 시간)">마지막 접속</SortableTh>
+                      <SortableTh {...sortThProps(teamSort)} sortKey="lastAt" className="its-num" tip="마지막 접속|소속 부서 안에서 가장 최근 기록 시각 (한국 시간)">마지막 접속</SortableTh>
                     </tr>
                   </thead>
                   <tbody>
@@ -573,13 +582,14 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       return (
                         <React.Fragment key={g.key}>
                           <TreeParentRow
-                            label={g.team || '부서 없음'}
+                            label={g.team || '소속 부서 없음'}
                             sub={g.companies.join(' · ') || undefined}
                             childCount={g.members.length}
                             showCount={false}
                             open={isOpen}
                             onToggle={() => setOpenTeams((prev) => toggledSet(prev, g.key))}
                           >
+                            <TextTd value={g.division} />
                             <NumTd value={g.members.length} unit="명" />
                             <NumTd value={g.pageviews} unit="회" bold />
                             <NumTd>{durationText(g.seconds)}</NumTd>
@@ -589,6 +599,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                           {isOpen &&
                             g.members.map(({ a, info }) => (
                               <TreeChildRow key={a.userId} label={[info.name, info.position, g.companies.length > 1 && info.company && `(${info.company})`].filter(Boolean).join(' ')}>
+                                <TextTd value={info.division} />
                                 <NumTd value={null} />
                                 <NumTd value={a.pageviews} unit="회" />
                                 <NumTd>{durationText(a.seconds)}</NumTd>
@@ -602,7 +613,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   </tbody>
                 </table>
               ) : (
-                <EmptyState message={accFiltered ? '조건에 맞는 부서가 없습니다.' : '이 기간에 로그인해서 이용한 기록이 없습니다.'} />
+                <EmptyState message={accFiltered ? '조건에 맞는 소속 부서가 없습니다.' : '이 기간에 로그인해서 이용한 기록이 없습니다.'} />
               )}
             </>
           )}
@@ -728,11 +739,11 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                                 label={
                                   t.team ? (
                                     <>
-                                      <Muted small>부서</Muted> {t.team}
+                                      <Muted small>소속 부서</Muted> {t.team}
                                       {t.company && <Muted small> {t.company}</Muted>}
                                     </>
                                   ) : (
-                                    <Muted>부서 기록 전</Muted>
+                                    <Muted>소속 부서 기록 전</Muted>
                                   )
                                 }
                               >
