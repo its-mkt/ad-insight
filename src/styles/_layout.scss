@@ -65,7 +65,7 @@
     background: none;
   }
 
-  // 아이콘은 바탕 없이 강조색으로만 — 마우스를 올리면 연한 바탕
+  // 아이콘은 바탕 없이 강조색으로만 — 마우스를 올려도 바탕을 바꾸지 않는다 (2026-12-04)
   .brand-home {
     display: flex;
     align-items: center;
@@ -78,11 +78,6 @@
     i {
       background: none;
       color: var(--acc);
-      transition: background 0.15s ease;
-    }
-
-    &:hover i {
-      background: var(--accbg);
     }
   }
 

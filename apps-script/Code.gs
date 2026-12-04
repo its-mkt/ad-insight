@@ -40,12 +40,14 @@ const CFG = {
   NAVER_DAILY_CAP: 6000,
   RUN_LIMIT_MS: 5 * 60 * 1000,               // syncAll 전체가 이 시간을 넘기면 남은 수집은 다음 실행으로 (6분 강제 종료 방지)
   SHEETS: ['g_campaign_monthly', 'g_adgroup_monthly', 'g_adgroup_daily', 'g_keywords', 'g_ads', 'g_ad_stats', 'g_meta',
-    'n_adgroup_monthly', 'n_adgroup_daily', 'n_keywords', 'n_ads', 'n_ad_stats', 'n_meta', 'quotes_monthly', 'quotes_raw', 'quotes_raw_sites', 'quotes_phone', 'quotes_stats_extra', 'godo_orders_monthly', 'godo_goods_monthly', 'godo_order_inflow_monthly', 'godo_orders_daily', 'godo_meta', 'godo_goods_inflow_monthly', 'godo_order_lines', 'godo_order_customers', 'g_device_monthly', 'n_device_daily', 'q_meta', 'mapping', 'manual', 'manual_categories'],
+    'n_adgroup_monthly', 'n_adgroup_daily', 'n_keywords', 'n_ads', 'n_ad_stats', 'n_meta', 'quotes_monthly', 'quotes_raw', 'quotes_raw_sites', 'quotes_phone', 'quotes_stats_extra', 'quote_survey', 'quote_survey_opinions', 'godo_orders_monthly', 'godo_goods_monthly', 'godo_order_inflow_monthly', 'godo_orders_daily', 'godo_meta', 'godo_goods_inflow_monthly', 'godo_order_lines', 'godo_order_customers', 'g_device_monthly', 'n_device_daily', 'q_meta', 'mapping', 'manual', 'manual_categories'],
   // 대시보드 주소와 키는 공개 번들에 들어 있다. 고객 정보는 관리자 로그인이 확인될 때만 내려준다 (doGet)
   SUPABASE_URL: 'https://tqxljgmygvanysqnhiar.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable__Oq9NpOHnxEqRSZ02qJDaw_n-FIAGC2',
   GA4_MEASUREMENT_ID: 'G-EJ5SHHZPND', // 아이티켓 GA4 웹 스트림 (서버 purchase 전송용)
-  ADMIN_ONLY_SHEETS: ['quotes_raw_sites', 'quotes_phone', 'godo_order_customers'],
+  ADMIN_ONLY_SHEETS: ['quotes_raw_sites', 'quotes_phone', 'quote_survey_opinions', 'godo_order_customers'],
+  // 아이티켓 견적 신청서의 고객 설문 응답 시트 (itket.com dbk_estimate_form 설문 창이 웹앱으로 '시트1' 에 쓴다, itsmkt1307 소유)
+  SURVEY_SHEET_ID: IS_ITKET ? '1nkxyx1zl2fy6tnCsg4fHIjYFWQk4p4y9ddmTGy9mnPs' : '',
   // 다른 사이트 견적 시트. 원본은 어드민 리스트에만 보여 주고, 건수 통계는 고객 정보를 뺀 quotes_stats_extra 로 내보낸다.
   // quotes_raw·quotes_monthly 는 CPA·견적전환율 기준이라 아이티켓만 둔다
   QUOTE_SITES: !IS_ITKET ? [] : [
@@ -103,12 +105,13 @@ function syncAllBody_(t0) {
   }
   // 온코어 등 아이티켓이 아닌 사이트는 견적만 수집한다 (나머지는 아이티켓 계정·시트 전용이라 돌리면 아이티켓 데이터가 섞인다)
   // 고도몰 주문은 사이트마다 키가 달라, 아이티켓이 아닌 사이트는 그 사이트 고도몰 키가 속성에 있을 때만 수집한다
-  const itketOnly = ['collectQuoteSites', 'collectQuotePhone', 'collectQuoteStatsExtra', 'collectGfaEmail', 'collectCommerce'];
+  const itketOnly = ['collectQuoteSites', 'collectQuotePhone', 'collectQuoteSurvey', 'collectQuoteStatsExtra', 'collectGfaEmail', 'collectCommerce'];
   const rest = [
     ['견적 데이터', () => { if (PROPS.getProperty('QUOTE_SHEET_ID')) withQuoteLock_(collectQuotes); }, 'collectQuotes'],
     ['다른 사이트 견적 데이터', () => withQuoteLock_(collectQuoteSites), 'collectQuoteSites'],
     ['전화문의 데이터', () => { if (PROPS.getProperty('QUOTE_SHEET_ID')) collectQuotePhone(); }, 'collectQuotePhone'],
     ['통계용 추가 견적', () => withQuoteLock_(collectQuoteStatsExtra), 'collectQuoteStatsExtra'],
+    ['고객 설문', collectQuoteSurvey, 'collectQuoteSurvey'],
     ['고도몰 주문', () => { if (IS_ITKET || hasGodoKeys_()) collectGodoOrders(); else console.log('- 고도몰 주문: 스크립트 속성에 고도몰 API 키가 없어 건너뜀'); }, 'collectGodoOrders'],
     // 구글은 2026-11-06 부터 Google Ads 스크립트(GoogleAdsScript.js, 매시간)가 g_* 시트를 통째로 쓴다.
     // 메일 CSV 수집은 캠페인·광고그룹 ID 없이 이름으로 합치고 g_meta 도 덮어써 그 데이터와 섞이므로 돌리지 않는다.
@@ -1114,6 +1117,54 @@ function collectQuotePhone() {
       text(r[c.memo])]);
   });
   put_(SpreadsheetApp.openById(CFG.SHEET_ID), 'quotes_phone', rows);
+}
+/* ── 고객 설문 (견적 신청서 설문 창) ──
+ * 설문 시트 '시트1' 에서 응답 시각·별점 3개만 quote_survey 에 옮긴다 (공개 응답에 나가므로 이름·연락처·회사명·마케팅 동의는 넣지 않는다).
+ * 자유 의견은 고객이 연락처 등을 적을 수 있어 관리자 전용 quote_survey_opinions 에 그 응답의 별점과 함께 따로 둔다.
+ * 탭 이름 '시트1' 은 설문을 받는 웹앱(설문 시트에 붙은 스크립트의 doPost)도 이름으로 찾으므로 바꾸지 않는다 (2026-12-04 확인).
+ * 시트 열 이름(편의성·견적만족도·재이용의향)은 실제 문항(홈페이지 이용 환경·견적 문의 편리함·재이용·추천 의향)과 달라 화면 이름은 화면에서 붙인다.
+ * 응답 시각 칸은 머리글이 비어 있어 첫 열로 읽는다. 날짜로 읽히지 않는 글자("2026. 1. 20 오후 4:30:39")도 풀어 쓴다.
+ * 시각 열 이름을 date 로 두면 read_ 가 시각을 잘라 내므로 at 으로 둔다. */
+const QUOTE_SURVEY_HEAD = ['at', 'site', 'ease', 'revisit', 'has_opinion'];
+const QUOTE_SURVEY_OPINION_HEAD = ['at', 'site', 'ease', 'revisit', 'opinion'];
+// 의견 칸의 기본값·뜻 없는 답 — 의견으로 세지 않는다
+const SURVEY_NO_OPINION_ = /^(의견\s*없음|특이\s*사항\s*없음|(딱히|달리|별로|특별히)?\s*없(음|습니다|어요)|무|x|ㅇ+|-+|\.+)\.?$/i;
+function collectQuoteSurvey() {
+  if (!CFG.SURVEY_SHEET_ID) return;
+  const sh = SpreadsheetApp.openById(CFG.SURVEY_SHEET_ID).getSheetByName('시트1');
+  if (!sh) throw new Error("설문 시트에 '시트1' 탭이 없습니다");
+  const v = sh.getDataRange().getValues();
+  const h = v.shift().map((x) => String(x).replace(/\s+/g, ''));
+  const col = (name) => { const i = h.indexOf(name); if (i < 0) throw new Error('설문 시트에 ' + name + ' 열이 없습니다'); return i; };
+  const c = { site: col('편의성'), ease: col('견적만족도'), revisit: col('재이용의향'), opinion: col('자유의견') };
+  const score = (x) => { const n = Number(x); return n >= 1 && n <= 5 ? Math.round(n) : ''; };
+  const rows = [], opinions = [];
+  v.forEach((r) => {
+    const at = surveyTime_(r[0]);
+    if (!at || !quoteMonth_(at)) return;
+    const s = [score(r[c.site]), score(r[c.ease]), score(r[c.revisit])];
+    if (s.every((x) => x === '')) return;
+    const op = String(r[c.opinion] == null ? '' : r[c.opinion]).trim();
+    const hasOp = !!op && !SURVEY_NO_OPINION_.test(op);
+    rows.push([at, s[0], s[1], s[2], hasOp ? 1 : 0]);
+    if (hasOp) opinions.push([at, s[0], s[1], s[2], op]);
+  });
+  // 시트는 응답 순서가 뒤섞인 구간이 있어 시각순으로 맞춘다
+  const byAt = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  put_(ss, 'quote_survey', [QUOTE_SURVEY_HEAD].concat(rows.sort(byAt)));
+  put_(ss, 'quote_survey_opinions', [QUOTE_SURVEY_OPINION_HEAD].concat(opinions.sort(byAt)));
+}
+/** 설문 응답 시각 → 'yyyy-MM-dd HH:mm'. 날짜 칸이면 그대로, 글자면 "2026. 1. 20 오후 4:30:39" 꼴을 푼다. 못 읽으면 '' */
+function surveyTime_(x) {
+  if (x instanceof Date) return Utilities.formatDate(x, 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
+  const m = String(x == null ? '' : x).match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*(오전|오후)?\s*(\d{1,2}):(\d{2})/);
+  if (!m) return '';
+  let hh = Number(m[5]);
+  if (m[4] === '오후' && hh < 12) hh += 12;
+  if (m[4] === '오전' && hh === 12) hh = 0;
+  const p2 = (n) => ('0' + n).slice(-2);
+  return m[1] + '-' + p2(m[2]) + '-' + p2(m[3]) + ' ' + p2(hh) + ':' + m[6];
 }
 /* ── 건수 통계용 추가 견적 ──
  * 다른 사이트 견적과 전화문의를 건수 통계에 함께 세도록 quotes_stats_extra 에 쓴다. 공개 응답에 나가므로 고객 정보는 넣지 않는다.

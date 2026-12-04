@@ -153,7 +153,8 @@ export const InsightPanel: React.FC<InsightPanelProps> = ({ name, items, basis, 
           </>
         )
       }
-      subtitle={`(${basis}${view.result ? ' · Claude 분석' : ' · 수집 데이터 규칙 분석'})`}
+      // 대기 줄에서 기다리는 중은 오류가 아니므로 안내 박스 대신 부제에 짧게 적는다 (2026-12-04)
+      subtitle={`(${basis}${view.result ? ' · Claude 분석' : pending ? ' · 규칙 분석 · Claude 요약 준비 중' : ' · 수집 데이터 규칙 분석'})`}
       // 답을 받으면 다시 묻지 않는다 (같은 날 같은 자료는 같은 답). 실패했을 때만 다시 시도할 수 있게 둔다
       tools={
         facts &&
@@ -183,7 +184,7 @@ export const InsightPanel: React.FC<InsightPanelProps> = ({ name, items, basis, 
       </div>
 
       {/* AI 분석 실패 안내 — 자세히 보기가 없는 화면에서도 보이게 요약 바로 아래 (2026-12-03 크레딧 소진 때 안내가 숨던 일) */}
-      {view.error && <Notice tone={pending ? 'info' : 'warn'}>{AI_ERROR_TEXT[view.error] || `AI 분석에 실패했습니다. (${view.error})`}</Notice>}
+      {view.error && !pending && <Notice tone={pending ? 'info' : 'warn'}>{AI_ERROR_TEXT[view.error] || `AI 분석에 실패했습니다. (${view.error})`}</Notice>}
 
       {detailCount > 0 && (
         <div className="ins-more">

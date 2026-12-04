@@ -71,6 +71,8 @@ export function clipForGuest(data: DashboardData, today = todayKey()): GuestClip
       quotesSites: beforeToday(data.quotesSites),
       quotesPhone: beforeToday(data.quotesPhone),
       quotesExtra: beforeToday(data.quotesExtra),
+      quoteSurvey: beforeToday(data.quoteSurvey),
+      quoteSurveyOpinions: beforeToday(data.quoteSurveyOpinions),
       keywords: data.keywords.filter((r) => r.month !== month || r.media === 'Naver'),
       adStats: (data.adStats || []).filter((r) => r.month !== month),
     },

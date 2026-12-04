@@ -61,6 +61,7 @@ export const VALID_VIEWS: ViewId[] = [
   'overview',
   'ads',
   'quotes',
+  'survey',
   'purchases',
   'devices',
   'analytics',
@@ -77,6 +78,7 @@ export const VIEW_TITLES: Record<ViewId, string> = {
   overview: '종합 요약',
   ads: '매체 광고비',
   quotes: '견적 상세',
+  survey: '고객 설문',
   purchases: '구매 상세',
   devices: '기기별 통계',
   analytics: '유입 · 전환',
@@ -110,6 +112,8 @@ export const EXTERNAL_LINKS = {
   itketEstimateList: 'https://itket.com/d/dbk_estimate_list.php',
   masterSheet:
     'https://docs.google.com/spreadsheets/d/1mxrTeh7bo50RTz_2_UNyQxtQrljoEK4-xgPy9fr8nIg/edit',
+  /** 아이티켓 고객 설문 시트 — 견적 신청서 설문 창 응답이 '시트1' 에 쌓인다 (탭 이름은 설문 웹앱도 찾으므로 바꾸지 않는다) */
+  surveySheet: 'https://docs.google.com/spreadsheets/d/1nkxyx1zl2fy6tnCsg4fHIjYFWQk4p4y9ddmTGy9mnPs/edit?gid=0#gid=0',
   quotesRawSheet:
     'https://docs.google.com/spreadsheets/d/18tMYBQLuIhkmX_x_c8MK-aNXlGvOgz1TWauvqo8Dmjg/edit?gid=0#gid=0',
 } as const;

@@ -41,7 +41,8 @@ export function ga4SourceLabel(raw: string): string {
   const fixed = GA4_SOURCE_LABELS[raw];
   if (fixed) return fixed;
   if (raw === '(not set)') return '알 수 없음';
-  if (raw === '(data not available)') return '자료 없음';
+  // GA4 가 그 줄의 유입 매체 값을 주지 않은 것 — 수집 실패로 읽히지 않게 'GA4 미제공' (2026-12-04)
+  if (raw === '(data not available)') return 'GA4 미제공';
   const [source = '', medium = ''] = raw.split(' / ').map((s) => s.trim().toLowerCase());
   if (source === '(direct)') return '직접';
   const kind = kindOf(medium, source);

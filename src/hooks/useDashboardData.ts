@@ -44,6 +44,8 @@ export function useDashboardData(site: SiteId = 'itket') {
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   // 화면 데이터가 있는 채로 마지막 동기화가 실패했는지 — status 는 'live' 로 두고(데이터는 그대로 보여 줌) 사이드바에서 실패를 알린다
   const [syncFailed, setSyncFailed] = useState(false);
+  // 이 사이트의 실데이터를 받았는지 — 저장해 둔 응답·배포 스냅숏으로만 그린 동안은 false (수집 지연 판단은 실데이터로만 한다)
+  const [fresh, setFresh] = useState(false);
   // 마지막으로 요청을 보낸 시각 — 숨겨 둔 탭은 15분 갱신을 건너뛰고, 다시 볼 때 오래됐으면 바로 받는다
   const lastLoadAt = useRef(0);
   // 실데이터가 먼저 도착하면 늦게 읽힌 캐시로 덮어쓰지 않는다
@@ -108,6 +110,7 @@ export function useDashboardData(site: SiteId = 'itket') {
       setData(fromSiteApi(j, site));
       setStatus('live');
       setSyncFailed(false);
+      setFresh(true);
       writeCachedPayload(j, site, uid);
     } catch (e) {
       if (isStale()) return;
@@ -149,6 +152,7 @@ export function useDashboardData(site: SiteId = 'itket') {
     // 판매·기기 전역 저장소도 이 사이트 기준으로 비운다 — 온코어 응답이 오기 전에 아이티켓 판매 초기값(3건·전월 7건 등)이 온코어 화면에 보이지 않게
     liveLoaded.current = false;
     setSyncFailed(false);
+    setFresh(false);
     fromSiteApi({}, site);
     setData(emptyData());
     setStatus('init');
@@ -224,5 +228,5 @@ export function useDashboardData(site: SiteId = 'itket') {
     setData((prev) => ({ ...prev, quotesSites }));
   }, []);
 
-  return { data, categoryMap, status, isSyncing, syncFailed, load, updateQuotesRaw, updateQuotesSites };
+  return { data, categoryMap, status, isSyncing, syncFailed, fresh, load, updateQuotesRaw, updateQuotesSites };
 }

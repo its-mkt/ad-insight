@@ -4,7 +4,7 @@ import { SegmentedControl, type SegmentOption } from '../common/SegmentedControl
 import { SITE_ENABLED } from '../../utils/route';
 import { useAuth } from '../../context/AuthContext';
 import { isPermissionView, VIEW_PERMISSION } from '../../lib/permissions';
-import { Activity, AppWindow, ChartColumnIncreasing, ChartLine, ClipboardList, Database, DollarSign, FileText, LayoutGrid, MonitorSmartphone, Search, ShoppingCart, UserCog, type LucideIcon } from 'lucide-react';
+import { Activity, AppWindow, ChartColumnIncreasing, ChartLine, ClipboardList, Database, DollarSign, FileText, LayoutGrid, MonitorSmartphone, Search, ShoppingCart, SmilePlus, UserCog, type LucideIcon } from 'lucide-react';
 import { AppSidebar, LiveStatus, NavItem as ItsNavItem, NavSection } from '@its-mkt/its-ui';
 import { useMembers } from '../../hooks/useMembers';
 import { Button } from '../common/Button';
@@ -60,6 +60,12 @@ const NAV_ITEMS: NavItem[] = [
     id: 'quotes',
     label: '견적 상세',
     icon: FileText,
+  },
+  {
+    // 견적 신청서 설문 창의 별점·응답률·개선 의견
+    id: 'survey',
+    label: '고객 설문',
+    icon: SmilePlus,
   },
   {
     id: 'cat-efficiency',

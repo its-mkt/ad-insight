@@ -1,5 +1,5 @@
 import React from 'react';
-import type { DashboardData, QuoteRawRow, SiteId, SourceShareItem, SyncStatus } from '../types/dashboard';
+import type { DashboardData, QuoteRawRow, QuoteRow, SiteId, SourceShareItem, SyncStatus } from '../types/dashboard';
 import {
   rowsByPeriod,
   buildSourceShareData,
@@ -11,6 +11,7 @@ import {
   sumBy,
   ym,
   isOpenPeriod,
+  pctLabel,
 } from '../utils/format';
 import { EXTERNAL_LINKS, SOURCE_LINKS } from '../utils/constants';
 import { useQuoteStats } from '../hooks/useQuoteStats';
@@ -21,7 +22,7 @@ import { categoryKeyScope } from '../utils/search';
 import { quoteDetailsPending } from '../utils/quoteStats';
 import { cmpCaptionOf, inDayRange, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
 import { QuoteListTable } from '../components/quotes/QuoteListTable';
-import { originGroupCounts, originOf, PHONE_ORIGIN_GROUP, SOURCE_UNTRACKED_LABEL } from '../utils/quoteOrigin';
+import { adQuoteFirstMonth, isAdQuoteSource, originGroupCounts, originOf, PHONE_ORIGIN_GROUP, SOURCE_UNTRACKED_LABEL } from '../utils/quoteOrigin';
 import { TrendTable } from '../components/quotes/TrendTable';
 import { SourceShareTable } from '../components/quotes/SourceShareTable';
 import { ChartTableToggle } from '../components/common/SegmentedControl';
@@ -29,7 +30,7 @@ import { useChartTableMode } from '../hooks/useChartTableMode';
 import { View } from '../components/common/View';
 import { ViewNote } from '../components/common/Note';
 import { ViewHeader, SecSrc, type SourceLinkItem } from '../components/common/ViewHeader';
-import { KpiCard, KpiDetailItems, KpiSpendQuoteDetail, KpiPlaceholder, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
+import { KpiCard, KpiDetailItems, KpiSubValue, KpiSpendQuoteDetail, KpiPlaceholder, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
 import { GODOMALL_ORDERS, salesInMonths, salesInRange } from '../data/godomallOrders';
 import { MultiChart } from '../components/charts/MultiChart';
 import { SourceBarChart } from '../components/charts/SourceBarChart';
@@ -200,42 +201,14 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
     .sort((a, b) => (b.count ?? 0) - (a.count ?? 0));
   const srcNote = `※ ${PHONE_ORIGIN_GROUP}: 문의 방법 · ${SOURCE_UNTRACKED_LABEL}: 경로 기록 없음`;
 
-  // 카테고리는 분류표 1차 기준 (2차는 1차에 합산). 최다 카테고리는 '기타'를 빼고 고른다
-  // 선택한 달까지만 본다 — 비중의 분모인 누적 견적(1~선택 월)과 기간을 맞춘다
+  // 추이 차트·표의 견적 — 선택한 달까지만 본다
   const yrQuotes = rowsByPeriod(trendQuotes)(yr).filter((r) => r.month <= curM);
-  const topCatKey = quoteCat1Order(yrQuotes).find((c) => c !== '기타');
-  const topCat = topCatKey
-    ? { k: topCatKey, c: sumBy(yrQuotes.filter((r) => cat1Of(r.category) === topCatKey), (r) => r.count) }
-    : undefined;
-
-  // 2~3위 견적 카테고리 (기타 제외)
-  const catRunnerUpItems = quoteCat1Order(yrQuotes)
-    .filter((c) => c !== '기타' && c !== topCatKey)
-    .slice(0, 2)
-    .map((k): [string, number] => [k, sumBy(yrQuotes.filter((r) => cat1Of(r.category) === k), (r) => r.count)]);
-  const catRunnerUps = catRunnerUpItems.length ? <KpiDetailItems items={catRunnerUpItems} /> : <KpiDetailItems items={[['다른 카테고리', '0건']]} />;
-
   // KPI 카드 범위: 월 선택 → 당월, 연도 전체 → 연간 (차트는 항상 yrQuotes 사용)
   const kpiQuotes = yearTotal
     ? rowsByPeriod(quotes)(yr).filter((r) => r.month <= curM)
     : quotes.filter((r) => r.month === curM);
   const kpiLabel = yearTotal ? `${yr}년` : period ? period.label : mLabel(curM);
   const cmp = cmpCaptionOf(period, compare);
-  const kpiTotal = sumBy(kpiQuotes, (r) => r.count);
-
-  const kpiTopCatKey = quoteCat1Order(kpiQuotes).find((c) => c !== '기타');
-  const kpiTopCat = kpiTopCatKey
-    ? { k: kpiTopCatKey, c: sumBy(kpiQuotes.filter((r) => cat1Of(r.category) === kpiTopCatKey), (r) => r.count) }
-    : undefined;
-  const kpiCatRunnerUpItems = quoteCat1Order(kpiQuotes)
-    .filter((c) => c !== '기타' && c !== kpiTopCatKey)
-    .slice(0, 2)
-    .map((k): [string, number] => [k, sumBy(kpiQuotes.filter((r) => cat1Of(r.category) === k), (r) => r.count)]);
-  // 최다 견적 카테고리의 비교 값 — 달은 전월(동기간), 연간은 전년 같은 달들 (다른 KPI 와 같은 범위, 카드 증감 줄로 그린다)
-  const pvTopCatCount = kpiTopCatKey
-    ? sumBy((yearTotal ? quotes.filter(inMonths(lastYrMonths)) : quotes.filter((r) => r.month === pv)).filter((r) => cat1Of(r.category) === kpiTopCatKey), (r) => r.count)
-    : 0;
-  const kpiTopCatShare = kpiTotal > 0 ? `${(((kpiTopCat?.c || 0) / kpiTotal) * 100).toFixed(1)}%` : '0%';
 
   // KPI CPA: 월 선택 → 당월 / 전월 비교, 연도 전체 → 연간 / 전년 동기 비교
   const curSpendTot = sumBy(data.spend.filter((r) => r.month === curM), (r) => r.cost);
@@ -257,6 +230,42 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
   const kpiCpaDetail = (
     <KpiSpendQuoteDetail spend={kpiSpend} quotes={kpiAdQuotes} />
   );
+
+  // 광고 유입 견적 — 유입 경로가 네이버(광고)·구글(광고)인 견적. 경로는 adFrom 달부터 기록돼 그 전 달은 세지 않는다 (0건으로 보이지 않게 '–', 비교도 안 함).
+  // 견적당 광고비의 광고비도 기록한 달만 센다 — 카테고리 효율 화면의 '광고 유입 CPA' 와 같은 기준
+  const adFrom = adQuoteFirstMonth(trendQuotes);
+  const adTracked = (mo: string) => !!adFrom && mo >= adFrom;
+  const adCard = (label: string, rows: QuoteRow[], spend: number, prevRows: QuoteRow[] | null, cmpLabel?: string) => {
+    const tracked = rows.filter((r) => adTracked(r.month));
+    const adRows = tracked.filter((r) => isAdQuoteSource(r.source));
+    const count = sumBy(adRows, (r) => r.count);
+    const total = sumBy(tracked, (r) => r.count);
+    const has = tracked.length > 0;
+    // 비교 기간이 기록 시작 전에 걸치면 비교하지 않는다
+    const prevCount = prevRows && prevRows.length && prevRows.every((r) => adTracked(r.month))
+      ? sumBy(prevRows.filter((r) => isAdQuoteSource(r.source)), (r) => r.count)
+      : null;
+    const mediaCount = (media: 'Naver' | 'Google') => sumBy(adRows.filter((r) => isAdQuoteSource(r.source, media)), (r) => r.count);
+    return (
+      <KpiCard to="cat-efficiency"
+        label={<span data-tip={`유입 경로가 네이버(광고)·구글(광고)인 견적, 괄호는 전체 견적 중 비중. 유입 경로는 ${adFrom ? dotYm(adFrom) : '–'}부터 기록됩니다`} data-tip-desc="">{label}</span>}
+        value={has ? <KpiSubValue main={`${fmt(count)}건`} sub={total > 0 ? ` (${pctLabel(Math.round((count / total) * 1000) / 10)})` : ''} /> : '–'}
+        cur={has && prevCount !== null ? count : null}
+        prev={prevCount || null}
+        cmpLabel={prevCount !== null ? cmpLabel : undefined}
+        detail={
+          <KpiDetailItems
+            items={[
+              ['네이버', has ? mediaCount('Naver') : '–'],
+              ['구글', has ? mediaCount('Google') : '–'],
+              ['견적당 광고비', has && count > 0 && spend > 0 ? `${fmt(spend / count)}원` : '–'],
+            ]}
+          />
+        }
+      />
+    );
+  };
+  const spendOfMonths = (list: string[]) => sumBy(data.spend.filter((r) => list.includes(r.month) && adTracked(r.month)), (r) => r.cost);
 
   // 접수 목록 — 기간 보기에서는 날짜를 옮기지 않은 원본(trendRaw)에서 실제 날짜로 고른다
   const listRows = trendRaw.filter((r) => {
@@ -319,12 +328,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
               detail={<KpiSpendQuoteDetail spend={cpaSpend} quotes={cpaQuotesCount} />}
             />
             {repCard('전체 최다 접수 담당자', quotesRaw, null, false)}
-            <KpiCard
-              label="전체 최다 견적 카테고리"
-              value={topCat?.k || '–'}
-              sub={`${fmt(topCat?.c || 0)}건 (${allTotal > 0 ? (((topCat?.c || 0) / allTotal) * 100).toFixed(1) : 0}%)`}
-              detail={catRunnerUps}
-            />
+            {adCard('전체 광고 유입 견적', quotes, spendOfMonths([...new Set(data.spend.map((r) => r.month))]), null)}
           </>
         ) : (
           <>
@@ -365,14 +369,14 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
           // 연간은 전년 같은 달들과 비교한다 (다른 연간 KPI 와 같은 '전년 동기')
           yearTotal ? quotesRaw.filter((r) => lastYrMonths.includes(r.date?.slice(0, 7) ?? '')) : quotesRaw.filter((r) => r.date?.slice(0, 7) === pv),
         )}
-        <KpiCard
-          label={`${kpiLabel} 최다 견적 카테고리`}
-          value={kpiTopCat?.k || '–'}
-          cur={kpiTopCat?.c ?? null}
-          prev={pvTopCatCount || null}
-          cmpLabel={yearTotal ? '전년 동기' : cmp}
-          detail={<KpiDetailItems items={[['견적', `${fmt(kpiTopCat?.c || 0)}건 (${kpiTopCatShare})`], ...kpiCatRunnerUpItems]} />}
-        />
+        {adCard(
+          `${kpiLabel} 광고 유입 견적`,
+          kpiQuotes,
+          // 달·기간은 그 달 광고비(기간 보기면 그 기간), 연간은 1~선택 월 중 기록한 달
+          yearTotal ? spendOfMonths(cpaMonths) : spendOfMonths([curM]),
+          yearTotal ? quotes.filter(inMonths(lastYrMonths)) : quotes.filter((r) => r.month === pv),
+          yearTotal ? '전년 동기' : cmp,
+        )}
           </>
         )}
       </KpiSection>

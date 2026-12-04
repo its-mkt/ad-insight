@@ -26,6 +26,7 @@ import { CatEfficiencyView } from './views/CatEfficiencyView';
 import { KeywordsView } from './views/KeywordsView';
 import { QuotesView } from './views/QuotesView';
 import { PurchasesView } from './views/PurchasesView';
+import { SurveyView } from './views/SurveyView';
 import { DevicesView } from './views/DevicesView';
 import { OncoreView } from './views/OncoreView';
 import { SearchView } from './views/SearchView';
@@ -44,7 +45,7 @@ import { openPreviewLogin, usePreviewMode } from './context/PreviewModeContext';
 import { dayPeriodOf, lastDataDay, lastYearDay, monthToDateCompareOf, rangeDays, rangeLabel, sameRangeLastMonth, type DayRange } from './utils/dayRange';
 import { applyDayRange, dailyMonthsToLoad, rangeCovered, withDailyHist, withPrevSamePeriod } from './utils/dayData';
 import type { SpendDailyRow } from './types/dashboard';
-import { clipForGuest, guestLastDay } from './utils/guestCutoff';
+import { clipForGuest, guestLastDay, todayKey } from './utils/guestCutoff';
 import { setSalesCutoff } from './data/godomallOrders';
 import { AiInsightContext } from './lib/aiInsight';
 import { CategoryHierarchyContext, categoryHierarchyOf } from './utils/categoryHierarchy';
@@ -69,7 +70,7 @@ const EXPORT_VIEWS: ViewId[] = ['overview', 'ads', 'cat-efficiency', 'keywords',
 export const App: React.FC = () => {
   // 사이드바에서 고른 사이트 — 주소 경로 앞부분(/itket·/oncore/…)이 기준이라 링크를 공유해도 같은 사이트로 열린다
   const [site, setSite] = useState<SiteId>(() => parseRoute().site);
-  const { data, categoryMap, status, isSyncing, syncFailed, load, updateQuotesRaw, updateQuotesSites } = useDashboardData(site);
+  const { data, categoryMap, status, isSyncing, syncFailed, fresh, load, updateQuotesRaw, updateQuotesSites } = useDashboardData(site);
   const [currentView, setCurrentView] = useState<ViewId>(() => parseRoute().view);
   const [searchQuery, setSearchQuery] = useState(() => parseRoute().query);
   const [searchTab, setSearchTab] = useState<SearchTab | undefined>();
@@ -261,8 +262,9 @@ export const App: React.FC = () => {
   // 헤더 엑셀 내보내기 — 대시보드 화면에서만 (설정·운영 화면과 로그인 전 미리보기는 두지 않는다). 집계 숫자뿐이라 열람 등급이면 모두 받는다
   const canExport = canView && !preview && hasData && EXPORT_VIEWS.includes(currentView);
   // 수집 지연 — 매시간 수집이 몇 시간째 멈춘 매체를 대시보드·데이터 연결 화면 위에 알린다 (화면별 통계는 GA4 라 이 수집과 무관해 뺀다)
+  // 실데이터를 받은 뒤에만 판단한다 — 저장해 둔 지난 응답으로 먼저 그리는 동안은 그 응답의 수집 시각이 오래돼 보여 잘못 알린다
   const syncDelays =
-    canView && !preview && status === 'live' && ((EXPORT_VIEWS.includes(currentView) && currentView !== 'analytics') || currentView === 'data') ? sourceDelays(data.sources) : [];
+    canView && !preview && status === 'live' && fresh && ((EXPORT_VIEWS.includes(currentView) && currentView !== 'analytics') || currentView === 'data') ? sourceDelays(data.sources) : [];
   const guestUntil = guest ? prevM(THIS_M) : undefined;
   const monthlyOnlyView = currentView === 'keywords' || currentView === 'purchases' || currentView === 'devices';
   // 연도 합계는 지난달이 같은 해일 때만 지난달까지로 줄여 보여 준다 (1월이면 1월 1일~어제)
@@ -507,6 +509,8 @@ export const App: React.FC = () => {
               dayNote={
                 searchDay && currentView === 'analytics'
                   ? `페이지 분석은 선택한 기간(비교는 전월 동기간 ${cmpRangeText(searchDay)}), 다른 탭은 월 단위라 ${+searchDay.to.slice(5, 7)}월 전체 기준입니다`
+                  : searchDay && currentView === 'survey'
+                  ? `설문은 선택한 기간, 비교는 전월 동기간(${cmpRangeText(searchDay)}) 기준입니다`
                   : searchDay && (currentView === 'purchases' || currentView === 'devices')
                   ? `${VIEW_TITLES[currentView]}는 월 단위라 ${+searchDay.to.slice(5, 7)}월 전체 기준으로 표시됩니다`
                   : searchDay && !isSearchView && currentView !== 'admin' && currentView !== 'usage'
@@ -598,6 +602,10 @@ export const App: React.FC = () => {
                   yearTotal={yearTotal}
                 />
               )}
+              {/* 고객 설문은 설문·견적 원본을 날짜로 직접 고른다 — 일별 광고비 수집과 상관없이 고른 일·기간 그대로 */}
+              {viewReady && currentView === 'survey' && (
+                <SurveyView data={baseData} status={status} selectedMonth={viewMonth} allPeriod={allPeriod} yearTotal={yearTotal} dayRange={searchDay} lastDay={guestCutDay ?? todayKey()} />
+              )}
               {/* 구매 상세·기기별 통계는 사이트마다 그 사이트의 고도몰 주문·GA4(온코어는 itket-analytics 의 온코어 수집)로 그린다 */}
               {viewReady && currentView === 'purchases' && <PurchasesView status={status} selectedMonth={monthlyViewMonth} allPeriod={allPeriod} yearTotal={yearTotal} untilMonth={guestUntil} cutoffDay={guestCutDay} site={site} />}
               {viewReady && currentView === 'devices' && <DevicesView status={status} selectedMonth={monthlyViewMonth} allPeriod={allPeriod} yearTotal={yearTotal} untilMonth={guestUntil} cutoffDay={guestCutDay} site={site} />}
@@ -645,7 +653,7 @@ export const App: React.FC = () => {
               )}
               {currentView === 'data' && authLoading && <SkeletonView title={VIEW_TITLES.data} variant="table" />}
               {currentView === 'data' && can('data') && (
-                <DataView loading={!hasData && (status === 'init' || isSyncing)} data={data} categoryMap={categoryMap} status={status} />
+                <DataView loading={!hasData && (status === 'init' || isSyncing)} fresh={fresh} data={data} categoryMap={categoryMap} status={status} />
               )}
               {/* 로그인 세션을 확인하는 동안은 표 자리표시, 로그인한 경우에만 어드민 화면 */}
               {currentView === 'admin' && authLoading && <SkeletonView title={VIEW_TITLES.admin} variant="table" />}

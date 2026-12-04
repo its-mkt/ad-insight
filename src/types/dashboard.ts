@@ -1,4 +1,4 @@
-export type ViewId = 'overview' | 'ads' | 'cat-efficiency' | 'keywords' | 'quotes' | 'purchases' | 'devices' | 'analytics' | 'search' | 'data' | 'admin' | 'members' | 'usage';
+export type ViewId = 'overview' | 'ads' | 'cat-efficiency' | 'keywords' | 'quotes' | 'survey' | 'purchases' | 'devices' | 'analytics' | 'search' | 'data' | 'admin' | 'members' | 'usage';
 
 /** 사이드바에서 고르는 사이트 — 온코어는 데이터 연결 전이라 안내만 보여 준다 */
 export type SiteId = 'itket' | 'oncore';
@@ -205,6 +205,10 @@ export interface DashboardData {
   quotesPhone: QuoteRawRow[];
   /** 건수 통계에만 더하는 다른 사이트·전화문의 (CPA·견적전환율에는 쓰지 않는다) */
   quotesExtra: QuoteRawRow[];
+  /** 견적 신청서 고객 설문 응답 (별점만, 고객 정보 없음) */
+  quoteSurvey: QuoteSurveyRow[];
+  /** 고객 설문 개선 의견 원문 — 원문 권한(raw) 응답에만 있다 */
+  quoteSurveyOpinions: QuoteSurveyOpinionRow[];
   keywords: KeywordRow[];
   ads: AdRow[];
   adStats: AdStatRow[];
@@ -345,6 +349,36 @@ export interface RawQuoteStatsExtraApiRow {
   sno?: unknown;
 }
 
+/** 견적 신청서 고객 설문 한 건 — 별점은 1~5, 답하지 않았으면 null */
+export interface QuoteSurveyRow {
+  /** 응답 시각 'yyyy-MM-dd HH:mm' */
+  at: string;
+  /** 응답 날짜 'yyyy-MM-dd' */
+  date: string;
+  /** 홈페이지 이용 환경 만족도 */
+  site: number | null;
+  /** 견적 문의 편리함 만족도 */
+  ease: number | null;
+  /** 재이용·추천 의향 */
+  revisit: number | null;
+  /** 개선 의견을 적었는지 */
+  hasOpinion: boolean;
+}
+
+/** 고객 설문 개선 의견 한 건 — 같은 응답의 별점을 함께 둔다 */
+export interface QuoteSurveyOpinionRow extends Omit<QuoteSurveyRow, 'hasOpinion'> {
+  opinion: string;
+}
+
+/** 고객 설문 시트 한 행 (quote_survey) */
+export interface RawQuoteSurveyApiRow {
+  at?: unknown;
+  site?: unknown;
+  ease?: unknown;
+  revisit?: unknown;
+  has_opinion?: unknown;
+}
+
 /** 전화문의 시트 한 행 (quotes_phone) */
 export interface RawQuotePhoneApiRow {
   sno?: unknown;
@@ -387,6 +421,9 @@ export interface RawApiPayload {
   quotes_raw_sites?: RawQuoteRawApiRow[];
   quotes_phone?: RawQuotePhoneApiRow[];
   quotes_stats_extra?: RawQuoteStatsExtraApiRow[];
+  quote_survey?: RawQuoteSurveyApiRow[];
+  /** 관리자 로그인 응답에만 있다 */
+  quote_survey_opinions?: (RawQuoteSurveyApiRow & { opinion?: unknown })[];
   godo_orders_monthly?: { month?: unknown; count?: unknown }[];
   godo_goods_monthly?: { month?: unknown; goods_no?: unknown; goods_name?: unknown; orders?: unknown; qty?: unknown; amount?: unknown }[];
   godo_order_inflow_monthly?: { month?: unknown; source?: unknown; count?: unknown }[];

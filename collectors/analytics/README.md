@@ -67,7 +67,7 @@ Google Cloud 콘솔·서비스 계정·JSON 키는 **필요 없다.** GA4 를 �
 - **웹앱**: 모든 모드에 `&site=oncore` 를 붙이면 온코어로 답한다(`?site=oncore` 전체 · `&mode=cur` · `&mode=live` · `&mode=page`). ad-insight 가 쓰는 `?mode=oncore` 는 예전과 같은 가벼운 형식(기기·주문 완료만)으로 계속 내려준다.
 - **저장소**: Actions 가 `data/oncore/ga4/YYYY-MM.json` 에 저장하고(`config/ga4.json` 의 `oncore.startMonth` 이후 세션이 있는 달만), 상품·카테고리·게시판 이름은 `SITE=oncore node scripts/resolve-names.mjs` 로 `data/oncore/names.json` 에 캐시한다.
 - **전환**: 온코어는 견적 완료 화면이 없어(제출 후 알림 → 목록으로 이동) 회원가입·주문 완료만 센다. 견적 카드·견적 열은 온코어 화면에서 숨긴다. 견적·회원가입 실데이터(시트·회원 DB)는 아이티켓만 있다.
-- **회사 IP 제외**: 온코어 GA4 에는 아직 내부 트래픽 필터가 없다(`config/ga4.json` 의 `oncore.internalFilter`). 설정하면 이 값을 바꾼다.
+- **회사 IP 제외**: 2026-12-04 온코어 웹 스트림(G-FJZCF6W7M2) 태그 설정에 내부 트래픽 규칙 "사내 IP (견적 처리 PC)" = `traffic_type=internal`, `106.254.237.34/32` 를 추가했다. 같은 날 사용자 결정으로 데이터 필터 "Internal Traffic"(제외)를 **활성**으로 바꿨다(되돌릴 수 없음) — `oncore.internalFilter` = `{"state":"active","since":"2026-12-04"}`. 그 전 달·12월 1~3일에는 직원 접속이 섞여 있다.
 - **처음 한 번 (코드 반영 후)**: Apps Script 에디터에 `Code.gs` 를 붙여넣고 저장 → `collectOncore` 실행(SCHEMA 2 로 올라가 과거 월을 새 형식으로 다시 채움, 시간 초과 시 다시 실행) → 배포 관리 → 새 버전. 트리거(`setupOncoreTrigger`)는 이미 있으면 다시 만들 필요 없다. 웹앱이 새 버전이 아니면 온코어 수집·실시간·페이지 분석은 건너뛰고 아이티켓 값을 섞지 않는다.
 
 ## 구글 계정 전환 (itketweb → itsmkt1307)
