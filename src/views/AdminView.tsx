@@ -13,6 +13,7 @@ import type { DayRange } from '../utils/dayRange';
 import { showToast } from '../components/common/Toast';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { View } from '../components/common/View';
+import { Notice } from '../components/common/Notice';
 
 /** 카테고리 저장 실패 → 알림 문구 */
 const saveErrorText = (error?: string): string =>
@@ -62,7 +63,10 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
   // 저장 전 변경의 원래 값 (quoteKey → 처음 바꾸기 전 카테고리) — 표에 '이전: ○○' 흔적으로 보여 준다
   const [originals, setOriginals] = useState<Map<string, string>>(new Map());
   const { user, can } = useAuth();
-  const canEditCategory = can('categories');
+  // 카테고리 수동 지정은 아이티켓 웹앱의 manual_categories 에 저장한다 — 온코어 수집기에는 저장 동작이 없고,
+  // 아이티켓 웹앱으로 보내면 온코어 견적 번호가 같은 번호의 아이티켓 견적 분류를 바꾸므로 온코어에서는 보기만 한다
+  const categoryStore = (data.site || 'itket') === 'itket';
+  const canEditCategory = can('categories') && categoryStore;
 
   // 수정을 시작하기 전 전체 원장 — 되돌리기 때 이 상태로 돌린다
   const baseQuotes = React.useRef<QuoteRawRow[]>(data.quotesRaw || []);
@@ -142,7 +146,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
     }
     setSaving(true);
 
-    const { key } = getCfg();
+    const { key } = getCfg('itket');
     const overrides = Array.from(pendingOverrides.entries()).map(([sno, category]) => ({ sno, category }));
     try {
       // 웹앱이 관리자 로그인 토큰을 확인한 뒤에만 저장한다 (키는 화면 코드에 있어 누구나 볼 수 있다)
@@ -216,6 +220,10 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
           <TabButton key={o.value} className="btn-quote-channel" data-btn={`quote-channel-${o.value}`} active={channel === o.value} label={o.label} onClick={() => setChannel(o.value)} />
         ))}
       </TabBar>
+
+      {!categoryStore && can('categories') && (
+        <Notice tone="info">이 사이트의 카테고리 수동 지정은 아직 저장할 곳이 없어 보기만 할 수 있습니다.</Notice>
+      )}
 
       {/* 견적 원본 스프레드시트 관리 테이블 */}
       <div className="admin-body">
