@@ -39,6 +39,10 @@ export const lastYearMonth = (m: string): string => ym(+m.slice(0, 4) - 1, +m.sl
 /** 같은 달들의 1년 전 — 전년 동기 비교용 */
 export const sameMonthsLastYear = (months: string[]): string[] => months.map(lastYearMonth);
 
+/** 지금 기간에 드는 달 목록 — 전체 기간은 all(자료가 있는 모든 달), 연도 합계는 1월~기준월, 한 달은 그 달 */
+export const periodMonthsOf = ({ allPeriod, yearTotal, all, curM }: { allPeriod?: boolean; yearTotal?: boolean; all: string[]; curM: string }): string[] =>
+  allPeriod ? all : yearTotal ? monthsUpTo(curM) : [curM];
+
 /** 비교할 달 목록 — 전체 기간은 없음, 연도 합계는 전년 같은 달들, 한 달은 전월 */
 export const compareMonthsOf = ({ allPeriod, yearTotal, months, curM }: { allPeriod?: boolean; yearTotal?: boolean; months: string[]; curM: string }): string[] =>
   allPeriod ? [] : yearTotal ? sameMonthsLastYear(months) : [prevM(curM)];

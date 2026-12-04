@@ -34,7 +34,7 @@ import { CatEfficiencyTable } from '../components/cat-efficiency/CatEfficiencyTa
 import { ShowMoreButton } from '../components/common/MoreButton';
 import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
-import { cmpLabelOf, compareMonthsOf, dotYm, inMonths, monthsUpTo, periodStartsOf, yearRangeLabel } from '../utils/allPeriod';
+import { cmpLabelOf, compareMonthsOf, dotYm, inMonths, periodMonthsOf, periodStartsOf, yearRangeLabel } from '../utils/allPeriod';
 import { useQuoteStats } from '../hooks/useQuoteStats';
 import { adQuoteFirstMonth, isAdQuoteSource } from '../utils/quoteOrigin';
 import { InsightPanel } from '../components/common/InsightPanel';
@@ -147,7 +147,7 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
   const efficiencyMonths = [...new Set([...data.spend, ...quoteRows].map((r) => r.month))]
     .filter((mo) => mo && mo >= cpaFrom)
     .sort();
-  const curMonths = allPeriod ? efficiencyMonths : yearTotal ? monthsUpTo(curM) : [curM];
+  const curMonths = periodMonthsOf({ allPeriod, yearTotal, all: efficiencyMonths, curM });
   const prevMonths = compareMonthsOf({ allPeriod, yearTotal, months: curMonths, curM });
   const periodLabel = allPeriod ? `${dotYm(cpaFrom)} 이후` : yearTotal ? yearRangeLabel(curM) : period ? period.label : mLabel(curM);
   const prevLabel = yearTotal ? '전년 동기' : period ? period.cmpLabel : compare ? compare.cmpLabel : mLabel(pv);

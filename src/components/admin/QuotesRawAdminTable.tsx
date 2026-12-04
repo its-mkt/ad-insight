@@ -4,7 +4,7 @@ import { EXTERNAL_LINKS } from '../../utils/constants';
 import { fmt, parseCatParts, quoteKey, sourceColorVar } from '../../utils/format';
 import { sourceLabel } from '../../utils/quoteOrigin';
 import { downloadCsv, toCsv } from '../../utils/csv';
-import type { DayRange } from '../../utils/dayRange';
+import { inDayRange, type DayRange } from '../../utils/dayRange';
 import { QUOTE_PHONE_SHEET, QUOTE_SITES } from '../../utils/constants';
 import { CategoryHierarchyContext } from '../../utils/categoryHierarchy';
 import { SkelBar, SkelRows } from '../common/SkeletonView';
@@ -140,7 +140,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
   // 상단 기간 바에서 고른 기간에 드는 날짜인가
   const inPeriod = useCallback(
     (date = ''): boolean => {
-      if (dayRange) return date.slice(0, 10) >= dayRange.from && date.slice(0, 10) <= dayRange.to;
+      if (dayRange) return inDayRange(date, dayRange);
       if (allPeriod) return true;
       return yearTotal ? date.slice(0, 4) === selectedMonth.slice(0, 4) : date.slice(0, 7) === selectedMonth;
     },

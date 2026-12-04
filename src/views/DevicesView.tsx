@@ -37,9 +37,9 @@ import {
 import { GODOMALL_ORDER_LINES, GODOMALL_ORDERS, lineInCutoff } from '../data/godomallOrders';
 import { usePreviewMode } from '../context/PreviewModeContext';
 import { previewRealDevices } from '../data/previewPayload';
-import { monthsUpTo, sameMonthsLastYear } from '../utils/allPeriod';
+import { compareMonthsOf, monthsUpTo, periodMonthsOf } from '../utils/allPeriod';
 import { toDayKey } from '../utils/dayRange';
-import { ctrText, fmt, isOpenPeriod, mLabel, prevM, sumBy, THIS_M, ym } from '../utils/format';
+import { ctrText, fmt, isOpenPeriod, mLabel, sumBy, THIS_M, ym } from '../utils/format';
 import { useAsyncData } from '../hooks/useAsyncData';
 
 interface DevicesViewProps {
@@ -98,8 +98,8 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
     for (let y = +GA4_FIRST_MONTH.slice(0, 4); y <= +THIS_M.slice(0, 4); y++) for (let m = 1; m <= 12; m++) out.push(ym(y, m));
     return out.filter((mo) => mo >= GA4_FIRST_MONTH && mo <= (untilMonth || THIS_M));
   }, [untilMonth]);
-  const scope = useMemo(() => (allPeriod ? allMonths : yearTotal ? monthsUpTo(selectedMonth) : [selectedMonth]), [allPeriod, yearTotal, selectedMonth, allMonths]);
-  const prevScope = useMemo(() => (allPeriod ? [] : yearTotal ? sameMonthsLastYear(scope) : [prevM(selectedMonth)]), [allPeriod, yearTotal, scope, selectedMonth]);
+  const scope = useMemo(() => periodMonthsOf({ allPeriod, yearTotal, all: allMonths, curM: selectedMonth }), [allPeriod, yearTotal, selectedMonth, allMonths]);
+  const prevScope = useMemo(() => compareMonthsOf({ allPeriod, yearTotal, months: scope, curM: selectedMonth }), [allPeriod, yearTotal, scope, selectedMonth]);
   // 추이 차트: 전체 기간은 수집된 모든 달, 그 밖에는 그 해 1월~기준월
   const chartMonths = useMemo(() => (allPeriod ? allMonths : monthsUpTo(selectedMonth)), [allPeriod, allMonths, selectedMonth]);
 
