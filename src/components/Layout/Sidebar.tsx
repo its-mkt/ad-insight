@@ -38,60 +38,46 @@ const siteOptions = (): SegmentOption<SiteId>[] => [
   },
 ];
 
-// 순서는 종합 요약 KPI 카드 순서와 같다 — 광고비 → 견적 → 효율(광고비 ÷ 견적) → 키워드·소재 상세, 구매 상세·기기별 통계는 맨 아래
 interface NavItem {
   id: ViewId;
   label: string;
   icon: LucideIcon;
 }
 
-const NAV_ITEMS: NavItem[] = [
+/** 대시보드 메뉴 묶음 — 데이터 출처별로 나눈다 (2026-12-04). 종합 요약은 제목 없이 맨 위, 설정 · 연동은 아래 ADMIN_NAV_ITEMS */
+interface NavGroup {
+  /** 묶음 제목 (.its-nav-section-title) — 없으면 제목 없이 항목만 */
+  title?: string;
+  items: NavItem[];
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  { items: [{ id: 'overview', label: '종합 요약', icon: LayoutGrid }] },
   {
-    id: 'overview',
-    label: '종합 요약',
-    icon: LayoutGrid,
+    // 광고 API — 광고비 → 효율(광고비 ÷ 견적) → 키워드·소재 상세
+    title: '광고 성과',
+    items: [
+      { id: 'ads', label: '매체 광고비', icon: DollarSign },
+      { id: 'cat-efficiency', label: '카테고리 효율', icon: ChartLine },
+      { id: 'keywords', label: '키워드 · 소재', icon: Search },
+    ],
   },
   {
-    id: 'ads',
-    label: '매체 광고비',
-    icon: DollarSign,
+    // 견적 시트·견적 신청서 설문(별점·응답률·개선 의견)·고도몰 주문
+    title: '견적 · 판매',
+    items: [
+      { id: 'quotes', label: '견적 상세', icon: FileText },
+      { id: 'survey', label: '고객 설문', icon: SmilePlus },
+      { id: 'purchases', label: '구매 상세', icon: ShoppingCart },
+    ],
   },
   {
-    id: 'quotes',
-    label: '견적 상세',
-    icon: FileText,
-  },
-  {
-    // 견적 신청서 설문 창의 별점·응답률·개선 의견
-    id: 'survey',
-    label: '고객 설문',
-    icon: SmilePlus,
-  },
-  {
-    id: 'cat-efficiency',
-    label: '카테고리 효율',
-    icon: ChartLine,
-  },
-  {
-    id: 'keywords',
-    label: '키워드 · 소재',
-    icon: Search,
-  },
-  {
-    id: 'purchases',
-    label: '구매 상세',
-    icon: ShoppingCart,
-  },
-  {
-    id: 'devices',
-    label: '기기별 통계',
-    icon: MonitorSmartphone,
-  },
-  {
-    // 예전 analytics 대시보드 (GA4 방문·전환·페이지) — 화면 안 탭으로 종합 요약·전환 분석·페이지 · 상품·URL 분석을 고른다
-    id: 'analytics',
-    label: '유입 · 전환',
-    icon: AppWindow,
+    // GA4 — 유입 · 전환은 예전 analytics 대시보드(화면 안 탭), 기기별 통계는 방문·견적·주문을 기기로 나눠 본다
+    title: '방문 분석',
+    items: [
+      { id: 'analytics', label: '유입 · 전환', icon: AppWindow },
+      { id: 'devices', label: '기기별 통계', icon: MonitorSmartphone },
+    ],
   },
 ];
 
@@ -219,9 +205,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="site-switch">
         <SegmentedControl<SiteId> id="seg-site" options={siteOptions()} value={site} onChange={onSiteChange} />
       </div>
-      <NavSection title="대시보드" className="toc">
-        {NAV_ITEMS.map(navButton)}
-      </NavSection>
+      {NAV_GROUPS.map((g) => (
+        <NavSection key={g.title ?? 'top'} title={g.title} className="toc">
+          {g.items.map(navButton)}
+        </NavSection>
+      ))}
       {/* 설정·연동은 등급에 있는 화면만 보인다 (주소로 들어오는 경우는 App 에서 막는다) */}
       {adminItems.length > 0 && (
         <NavSection title="설정 · 연동" className="toc">
