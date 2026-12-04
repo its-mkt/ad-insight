@@ -179,6 +179,8 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
     setSelectedCat1('ALL');
     setSelectedCat2('ALL');
     setSelectedSource('ALL');
+    // 필터가 이미 모두 풀려 있어 조건이 그대로여도 첫 페이지로
+    setPage(1);
   };
 
   // 사이트 탭을 뺀 나머지 조건으로 거른다 (원래 인덱스를 유지하여 식별) — 탭 옆 건수에 쓴다

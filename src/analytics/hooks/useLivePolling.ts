@@ -21,6 +21,9 @@ export function useLivePolling(liveUrl: string) {
   const lastLiveOkRef = useRef(0);
   const lastLiveRef = useRef<LivePayload | null>(null);
   const pausedRef = useRef(false);
+  // 지금 보는 사이트의 주소 — 사이트를 바꾼 뒤 늦게 온 이전 사이트 답은 버린다
+  const urlRef = useRef(liveUrl);
+  urlRef.current = liveUrl;
 
   const pollLive = useCallback(async () => {
     if (!liveUrl || document.visibilityState === 'hidden') return;
@@ -34,6 +37,7 @@ export function useLivePolling(liveUrl: string) {
 
     try {
       const payload = await fetchWebapp<LivePayload>(liveUrl, 'mode=live');
+      if (urlRef.current !== liveUrl) return;
       if (wrongSite(liveUrl, payload)) throw new Error('collector has no oncore mode');
       if (payload.error || typeof payload.activeUsers !== 'number') {
         throw new Error(payload.error || 'bad live payload');
@@ -76,8 +80,20 @@ export function useLivePolling(liveUrl: string) {
     }
   }, [liveUrl]);
 
-  // 실시간 접속은 POLL_INTERVAL_MS 마다 — 숨겨 둔 탭에서는 쉬고, 돌아오면 바로 받는다
-  useVisiblePolling(() => void pollLive(), POLL_INTERVAL_MS, { enabled: !!liveUrl, immediate: true });
+  // 사이트(주소)가 바뀌면 이전 사이트 값을 버린다 — 새 값을 이전 사이트 값과 비교해 증감 배지를 띄우지 않게
+  const [shownUrl, setShownUrl] = useState(liveUrl);
+  if (shownUrl !== liveUrl) {
+    setShownUrl(liveUrl);
+    lastLiveRef.current = null;
+    lastLiveOkRef.current = 0;
+    setLive(null);
+    setErr(false);
+    setRollFrom(null);
+    setDeltaInfo(null);
+  }
+
+  // 실시간 접속은 POLL_INTERVAL_MS 마다 — 숨겨 둔 탭에서는 쉬고, 돌아오면 바로 받는다. 사이트가 바뀌면 바로 다시 받는다
+  useVisiblePolling(() => void pollLive(), POLL_INTERVAL_MS, { enabled: !!liveUrl, immediate: true, restartKey: liveUrl });
 
   useEffect(() => {
     if (!liveUrl) return;
