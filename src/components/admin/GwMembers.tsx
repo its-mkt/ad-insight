@@ -9,9 +9,7 @@ import { SkelRows } from '../common/SkeletonView';
 import { Notice } from '../common/Notice';
 import { Avatar } from '../common/Avatar';
 import { IconLabel } from '../common/IconLabel';
-import { TextInput } from '../common/TextInput';
-import { FilterReset } from '../common/FilterReset';
-import { FilterBar } from '../common/FilterBar';
+import { OrgFilterBar } from '../common/FilterBar';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Dropdown, type DropdownOption } from '../common/Dropdown';
 import { RoleName } from '../common/RoleName';
@@ -81,31 +79,7 @@ export const GwMembers: React.FC = () => {
       tableWrap
     >
       {error && <Notice tone="warn">{error}</Notice>}
-      <FilterBar>
-        <TextInput className="filter-bar-search" value={query} onChange={(e) => org.setQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label="그룹웨어 직원 검색" />
-        <Dropdown<string>
-          fixedMenu
-          aria-label="회사 필터"
-          value={org.company}
-          options={[{ value: '', label: '회사 전체' }, ...companies.map((c) => ({ value: c, label: c }))]}
-          onChange={org.setCompany}
-        />
-        <Dropdown<string>
-          fixedMenu
-          aria-label="부서 필터"
-          value={org.team}
-          options={[{ value: '', label: '부서 전체' }, ...teams.map((t) => ({ value: t, label: t }))]}
-          onChange={org.setTeam}
-        />
-        <Dropdown<GwRole | ''>
-          fixedMenu
-          aria-label="등급 필터"
-          value={org.role}
-          options={[{ value: '', label: '등급 전체' }, ...GW_ROLE_ORDER.map((r) => ({ value: r, label: <RoleName label={gwRoleLabel(r)} /> }))]}
-          onChange={org.setRole}
-        />
-        {filtered && <FilterReset onClick={org.resetFilters} />}
-      </FilterBar>
+      <OrgFilterBar<GwRole> filter={org} companies={companies} teams={teams} roles={GW_ROLE_ORDER} roleLabel={gwRoleLabel} searchLabel="그룹웨어 직원 검색" showReset={filtered} onReset={org.resetFilters} />
       <table className="its-table-hover member-table gw-member-table">
         <thead>
           <tr>

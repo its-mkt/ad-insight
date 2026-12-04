@@ -1,4 +1,8 @@
 import React from 'react';
+import { TextInput } from './TextInput';
+import { Dropdown } from './Dropdown';
+import { FilterReset } from './FilterReset';
+import { RoleName } from './RoleName';
 
 export interface FilterBarProps {
   /** 검색칸(TextInput, className="filter-bar-search")·드롭다운·FilterReset 을 차례로 넣는다 */
@@ -11,3 +15,65 @@ export interface FilterBarProps {
 export const FilterBar: React.FC<FilterBarProps> = ({ children, className }) => (
   <div className={className ? `filter-bar ${className}` : 'filter-bar'}>{children}</div>
 );
+
+/** OrgFilterBar 가 그리는 필터 값과 바꾸는 함수 ('' = 전체) — useOrgFilter() 의 반환값을 그대로 넘기면 된다 */
+export interface OrgFilterValue<R extends string> {
+  query: string;
+  setQuery: (v: string) => void;
+  company: string;
+  setCompany: (v: string) => void;
+  team: string;
+  setTeam: (v: string) => void;
+  role: R | '';
+  setRole: (v: R | '') => void;
+}
+
+export interface OrgFilterBarProps<R extends string> {
+  /** 검색어·회사·부서·등급 값 (useOrgFilter) */
+  filter: OrgFilterValue<R>;
+  /** 회사 선택지 (orgFilterOf 의 companies) */
+  companies: string[];
+  /** 부서 선택지 — 고른 회사 안의 부서 (orgFilterOf 의 teams) */
+  teams: string[];
+  /** 등급 선택지 순서 */
+  roles: readonly R[];
+  /** 등급 값 → 화면 이름 (RoleName 에 넘김) */
+  roleLabel: (role: R) => string;
+  /** 검색칸 aria-label */
+  searchLabel: string;
+  /** 초기화 버튼을 보일지 */
+  showReset: boolean;
+  /** 초기화 버튼을 눌렀을 때 (화면마다 검색어까지 풀지 정한다) */
+  onReset: () => void;
+}
+
+/** 사람 표 위 필터 한 줄 — 검색칸 + 회사·부서·등급 드롭다운 + 초기화. 계정 관리 직원 표·이용 현황 계정별·부서별 표 */
+export function OrgFilterBar<R extends string>({ filter, companies, teams, roles, roleLabel, searchLabel, showReset, onReset }: OrgFilterBarProps<R>) {
+  return (
+    <FilterBar>
+      <TextInput className="filter-bar-search" value={filter.query} onChange={(e) => filter.setQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label={searchLabel} />
+      <Dropdown<string>
+        fixedMenu
+        aria-label="회사 필터"
+        value={filter.company}
+        options={[{ value: '', label: '회사 전체' }, ...companies.map((c) => ({ value: c, label: c }))]}
+        onChange={filter.setCompany}
+      />
+      <Dropdown<string>
+        fixedMenu
+        aria-label="부서 필터"
+        value={filter.team}
+        options={[{ value: '', label: '부서 전체' }, ...teams.map((t) => ({ value: t, label: t }))]}
+        onChange={filter.setTeam}
+      />
+      <Dropdown<R | ''>
+        fixedMenu
+        aria-label="등급 필터"
+        value={filter.role}
+        options={[{ value: '', label: '등급 전체' }, ...roles.map((r) => ({ value: r, label: <RoleName label={roleLabel(r)} /> }))]}
+        onChange={filter.setRole}
+      />
+      {showReset && <FilterReset onClick={onReset} />}
+    </FilterBar>
+  );
+}

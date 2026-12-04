@@ -9,10 +9,7 @@ import { Muted } from '../components/common/Muted';
 import { parseScope, SCOPE_SEP } from '../utils/search';
 import { NumTd, TreeChildRow, TreeParentRow, childLabelOf, EmptyRow, TextTd } from '../components/common/TableRows';
 import { TabBar, TabButton } from '../components/common/TabButton';
-import { FilterBar } from '../components/common/FilterBar';
-import { FilterReset } from '../components/common/FilterReset';
-import { TextInput } from '../components/common/TextInput';
-import { Dropdown } from '../components/common/Dropdown';
+import { OrgFilterBar } from '../components/common/FilterBar';
 import { RoleName } from '../components/common/RoleName';
 import { Th } from '../components/common/Th';
 import { View } from '../components/common/View';
@@ -410,31 +407,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
             ))}
           </TabBar>
           {(activeTab === 'accounts' || activeTab === 'teams') && accountRows.length > 0 && (
-            <FilterBar>
-              <TextInput className="filter-bar-search" value={acc.query} onChange={(e) => acc.setQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label="계정 검색" />
-              <Dropdown<string>
-                fixedMenu
-                aria-label="회사 필터"
-                value={acc.company}
-                options={[{ value: '', label: '회사 전체' }, ...companyOpts.map((c) => ({ value: c, label: c }))]}
-                onChange={acc.setCompany}
-              />
-              <Dropdown<string>
-                fixedMenu
-                aria-label="부서 필터"
-                value={acc.team}
-                options={[{ value: '', label: '부서 전체' }, ...teamOpts.map((t) => ({ value: t, label: t }))]}
-                onChange={acc.setTeam}
-              />
-              <Dropdown<string>
-                fixedMenu
-                aria-label="등급 필터"
-                value={acc.role}
-                options={[{ value: '', label: '등급 전체' }, ...roleOpts.map((r) => ({ value: r, label: <RoleName label={r} /> }))]}
-                onChange={acc.setRole}
-              />
-              {accFiltered && <FilterReset onClick={acc.resetAll} />}
-            </FilterBar>
+            <OrgFilterBar filter={acc} companies={companyOpts} teams={teamOpts} roles={roleOpts} roleLabel={(r) => r} searchLabel="계정 검색" showReset={accFiltered} onReset={acc.resetAll} />
           )}
           {activeTab === 'views' && (
             <>
