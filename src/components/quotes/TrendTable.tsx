@@ -4,7 +4,7 @@ import { sumBy } from '../../utils/format';
 import { Card } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
 import { LIST_LIMIT, ShowMoreButton } from '../common/MoreButton';
-import { MonthHeadCells, MonthRow } from '../common/TableRows';
+import { ActiveMonthsContext, MonthHeadCells, MonthRow } from '../common/TableRows';
 import { Th } from '../common/Th';
 
 interface TrendTableProps {
@@ -23,10 +23,14 @@ interface TrendTableProps {
   isFuture?: (index: number, row: string | null) => boolean;
   /** 카드 제목 줄 오른쪽 끝에 놓을 도구 (보는 값 전환 등) */
   tools?: React.ReactNode;
+  /** 옅은 바탕으로 강조할 열 번호 (labels 기준) — 기간 바로 고른 달 */
+  activeColumns?: number[];
 }
 
+const NO_ACTIVE: string[] = [];
+
 /** 추이 차트(MultiChart)의 표 보기 — 같은 labels·series 를 행·열로 펼친다 */
-export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, totalRow = true, nameLabel, labels, series, emptyMessage = '표시할 데이터가 없습니다.', isFuture, tools }) => {
+export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, totalRow = true, nameLabel, labels, series, emptyMessage = '표시할 데이터가 없습니다.', isFuture, tools, activeColumns }) => {
   const [showAll, setShowAll] = useState(false);
   const columns = labels.map((_, i) => String(i));
   // 합계 줄은 접힌 행까지 포함한 전체 합계다
@@ -37,6 +41,7 @@ export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, tot
     <Card name={id} id={id} title={title} subtitle={subtitle} tools={tools}>
       {series.length && labels.length ? (
         <div className="its-table-wrap">
+          <ActiveMonthsContext.Provider value={activeColumns?.map(String) ?? NO_ACTIVE}>
           <table className="its-table-hover trend-tbl">
             <thead>
               <tr>
@@ -52,6 +57,7 @@ export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, tot
               {totalRow && <MonthRow grp label="합계" columns={columns} isFuture={futureOf(null)} value={(key) => cell(null, key, columnTotal(key))} total={sumBy(columns, columnTotal)} totalBold />}
             </tbody>
           </table>
+          </ActiveMonthsContext.Provider>
           <ShowMoreButton noun={nameLabel} total={series.length} expanded={showAll} onToggle={() => setShowAll((v) => !v)} />
         </div>
       ) : (

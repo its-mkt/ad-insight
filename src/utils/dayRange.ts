@@ -82,6 +82,13 @@ export const sameRangeLastMonth = (r: DayRange): DayRange => {
 };
 
 /** 일·기간 보기에서 화면 문구와 계산에 쓰는 값 */
+/**
+ * 월별 표에서 강조할 달 — 기간 바로 고른 한 달(일·기간 선택이면 그 범위가 걸친 달). 연도 합계·전체 기간은 모든 열이 기간이라 강조하지 않는다
+ * (MonthHeadCells·MonthRow 의 ActiveMonthsContext 에 넘긴다)
+ */
+export const activeMonthsOf = ({ allPeriod, yearTotal, period, curM }: { allPeriod?: boolean; yearTotal?: boolean; period?: { range: DayRange } | null; curM: string }): string[] =>
+  allPeriod || yearTotal ? [] : period ? monthsOfRange(period.range) : [curM];
+
 export interface DayPeriod {
   /** 카드 제목에 붙는 기간 — '11.01~11.08', 하루면 '11.03' */
   label: string;

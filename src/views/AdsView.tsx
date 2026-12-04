@@ -14,7 +14,7 @@ import {
   isOpenPeriod,
 } from '../utils/format';
 import { EXTERNAL_LINKS, SOURCE_LINKS } from '../utils/constants';
-import { cmpCaptionOf, daysOfMonth, lastDataDay, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
+import { activeMonthsOf, cmpCaptionOf, daysOfMonth, lastDataDay, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
 import { View } from '../components/common/View';
 import { PendingTag } from '../components/common/Muted';
 import { ViewNote } from '../components/common/Note';
@@ -432,6 +432,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
               lastY={lastY}
               allPeriod={allPeriod}
               colLabel={colLabel}
+              activeMonths={activeMonthsOf({ allPeriod, yearTotal, period, curM })}
             />
           )}
           <MediaCompareTable rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />

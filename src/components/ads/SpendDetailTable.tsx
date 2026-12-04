@@ -7,7 +7,7 @@ import { TableFootnote } from '../common/TableFootnote';
 import { useSort } from '../../hooks/useSort';
 import { SortableTh } from '../common/SortableTh';
 import { Card } from '../common/Card';
-import { MonthHeadCells, MonthRow } from '../common/TableRows';
+import { ActiveMonthsContext, MonthHeadCells, MonthRow } from '../common/TableRows';
 import { ExtLink } from '../common/ExtLink';
 import { koText, sortRows, sortThProps } from '../../utils/sortRows';
 
@@ -31,6 +31,8 @@ interface SpendDetailTableProps {
   /** 기간 선택이 '전체' — 열이 연도이고 전년 비교 행이 없다 */
   allPeriod?: boolean;
   colLabel?: (key: string) => string;
+  /** 옅은 바탕으로 강조할 열 키 — 기간 바로 고른 달 (activeMonthsOf) */
+  activeMonths?: string[];
 }
 
 type SortKey = 'name' | 'total';
@@ -47,6 +49,7 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
   lastY,
   allPeriod = false,
   colLabel = mLabel,
+  activeMonths = [],
 }) => {
   const sort = useSort<SortKey>('total');
   const { sortKey, sortOrder } = sort;
@@ -69,6 +72,7 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
     <Card name="spend-monthly" tableWrap id="spend-monthly" title={allPeriod ? '연도별 집행 상세 내역' : '월별 집행 상세 내역'}>
       <div>
         {/* 연도 열만 있을 때는 월별 표의 min-width(72rem)가 불필요한 가로 스크롤을 만든다 */}
+        <ActiveMonthsContext.Provider value={activeMonths}>
         <table className="its-table-hover" id="tbSpendDetail" style={allPeriod ? { minWidth: 'auto' } : undefined}>
           <colgroup>
             <col className="col-mo-label" />
@@ -127,6 +131,7 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
             )}
           </tbody>
         </table>
+        </ActiveMonthsContext.Provider>
         <TableFootnote
           unit="원"
           basis="산출 근거: VAT 포함 실소진액 (당월은 수집 시점까지)"

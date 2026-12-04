@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import type { EmptyStateProps } from '@its-mkt/its-ui';
 import { EmptyState } from './EmptyState';
 import { AccordionChevron } from './AccordionChevron';
@@ -59,20 +59,30 @@ export const TreeChildRow: React.FC<{
 /** "1차 > 2차" 키에서 2차 이름만 — 2차 없이 1차로만 분류된 항목은 '공통' */
 export const childLabelOf = (key: string, parentKey: string): string => key.slice(parentKey.length + 3) || '공통';
 
+/**
+ * 월별 표에서 상단 기간 바로 고른 달의 열 키 — 표를 이것으로 감싸면 MonthHeadCells·MonthRow 가 그 열 칸에 month-active 를 붙여 옅은 바탕을 칠한다.
+ * 연도 합계·전체 기간처럼 모든 열이 기간 안이면 넘기지 않는다 (2026-12-04 사용자 제안)
+ */
+export const ActiveMonthsContext = createContext<readonly string[]>([]);
+const activeClass = (active: readonly string[], key: string) => (active.includes(key) ? ' month-active' : '');
+
 /** 월(또는 연도) 열 머리글 한 줄 — 아직 오지 않은 기간은 future 로 흐리게 */
 export const MonthHeadCells: React.FC<{
   columns: string[];
   label: (key: string) => React.ReactNode;
   isFuture?: (key: string) => boolean;
-}> = ({ columns, label, isFuture }) => (
-  <>
-    {columns.map((mo) => (
-      <th key={mo} className={`its-num${isFuture?.(mo) ? ' its-future' : ''}`}>
-        {label(mo)}
-      </th>
-    ))}
-  </>
-);
+}> = ({ columns, label, isFuture }) => {
+  const active = useContext(ActiveMonthsContext);
+  return (
+    <>
+      {columns.map((mo) => (
+        <th key={mo} className={`its-num${isFuture?.(mo) ? ' its-future' : ''}${activeClass(active, mo)}`}>
+          {label(mo)}
+        </th>
+      ))}
+    </>
+  );
+};
 
 type CellValue = number | React.ReactNode;
 
@@ -103,7 +113,9 @@ interface MonthRowProps {
 const cellOf = (v: CellValue) => (typeof v === 'number' ? fmt(v) : v);
 
 /** 월별 표의 한 줄 — 라벨 + 월별 숫자 칸 + 합계 칸 */
-export const MonthRow: React.FC<MonthRowProps> = ({ label, columns, value, total, totalBold, isFuture, sub, grp, onToggle, open = false, child }) => (
+export const MonthRow: React.FC<MonthRowProps> = ({ label, columns, value, total, totalBold, isFuture, sub, grp, onToggle, open = false, child }) => {
+  const active = useContext(ActiveMonthsContext);
+  return (
   <tr
     className={grp ? 'its-total-row' : onToggle ? `kw-cat-parent${open ? ' open' : ''}` : child ? 'kw-cat-child' : undefined}
     onClick={onToggle}
@@ -114,7 +126,7 @@ export const MonthRow: React.FC<MonthRowProps> = ({ label, columns, value, total
       {label}
     </td>
     {columns.map((mo) => (
-      <td key={mo} className={`its-num${sub ? ' its-sub' : ''}${isFuture?.(mo) ? ' its-future' : ''}`}>
+      <td key={mo} className={`its-num${sub ? ' its-sub' : ''}${isFuture?.(mo) ? ' its-future' : ''}${activeClass(active, mo)}`}>
         {cellOf(value(mo))}
       </td>
     ))}
@@ -122,7 +134,8 @@ export const MonthRow: React.FC<MonthRowProps> = ({ label, columns, value, total
       <td className={`its-num${sub ? ' its-sub' : ''}`}>{totalBold ? <b>{cellOf(total)}</b> : cellOf(total)}</td>
     )}
   </tr>
-);
+  );
+};
 
 /** 표가 비었을 때 한 줄 — <tr><td colSpan><EmptyState/></td></tr> */
 export const EmptyRow: React.FC<EmptyStateProps & {

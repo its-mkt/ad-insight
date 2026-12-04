@@ -18,7 +18,7 @@ import {
 import { SOURCE_LINKS } from '../utils/constants';
 import { useQuoteStats } from '../hooks/useQuoteStats';
 import { CompareLegend } from '../components/common/Legend';
-import { cmpCaptionOf, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
+import { activeMonthsOf, cmpCaptionOf, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
 import { View } from '../components/common/View';
 import { PendingTag } from '../components/common/Muted';
 import { ViewNote } from '../components/common/Note';
@@ -185,6 +185,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const lastYrMonths = sameMonthsLastYear(months);
   // 진행 중인 달을 작년 같은 날짜까지로 자르지 못하면 전년 비교를 숨긴다 (2026-12-04 사용자 결정)
   const hideYearCmp = yearTotal && noYearCompare;
+  // 월별 표에서 기간 바로 고른 달의 열 번호 (months 는 1월~기준월)
+  const activeColumns = activeMonthsOf({ allPeriod, yearTotal, period, curM }).map((m) => months.indexOf(m)).filter((i) => i >= 0);
   const yearCmp = hideYearCmp ? undefined : '전년 동기';
   const yearLabel = yearRangeLabel(curM);
   const quotesIn = (list: string[]) => sumBy(stats.quotes.filter(inMonths(list)), (r) => r.count);
@@ -475,6 +477,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             subtitle="(단위: 원)"
             nameLabel="매체"
             labels={allPeriod ? spendYears.map((y) => `${y}년`) : months.map(mLabel)}
+            activeColumns={activeColumns}
             series={spendSeries.map((s) => ({ k: s.k, c: s.c, v: s.raw }))}
             emptyMessage="취합된 광고비 데이터가 없습니다."
           />
@@ -484,6 +487,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             subtitle="(단위: 건)"
             nameLabel="카테고리"
             labels={allPeriod ? quoteYears.map((y) => `${y}년`) : months.map(mLabel)}
+            activeColumns={activeColumns}
             series={quoteSeries}
             emptyMessage="취합된 견적 데이터가 없습니다."
           />

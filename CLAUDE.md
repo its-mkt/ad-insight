@@ -71,7 +71,7 @@
 | 강조색 그룹 펼침 줄 (키워드 표 광고그룹·구매 제품) | `GroupAccordionRow` (`title`, `icon`, `count`, `open`, `canOpen`, `tone`, `plain`), 하위 줄 `GroupChildRow` |
 | 아이콘 + 굵은 이름 + 흐린 보조 글자 한 줄 (매체 이름 칸 등) | `IconLabel` (`icon`, `title`, `sub`, `lead`) — 펼침 줄이면 `GroupAccordionRow` |
 | 표 펼침 줄 앞 화살표(›) | `AccordionChevron` (`open`, `variant`, `placeholder`) — `ChevronRight` 를 직접 쓰지 않는다 |
-| 월별 표 한 줄 / 월 머리글 | `MonthRow`, `MonthHeadCells` |
+| 월별 표 한 줄 / 월 머리글 | `MonthRow`, `MonthHeadCells` — 기간 바로 고른 달의 열은 표를 `ActiveMonthsContext.Provider` 로 감싸 옅은 바탕(`.month-active`, 값은 `activeMonthsOf` (`utils/dayRange`), `TrendTable` 은 `activeColumns`·`SpendDetailTable` 은 `activeMonths`) |
 | 빈 상태 | `EmptyState` (`message`, `description`) — 표 안 한 줄이면 `EmptyRow` (`colSpan`, `common/TableRows`) |
 | 로딩 자리표시 | `SkelBar`, `SkelRows`, `SkelTable`, `SkeletonView` — 화면 안에서 값을 받는 동안은 KPI 칸 `SkelKpi` · 차트 카드 `SkelChartCard` · 막대 목록 `SkelList` · 표 카드 `SkelTableCard` (`rows`, `title`) (글자 "…"·"불러오는 중"·"수집 전"으로 대신하지 않는다) |
 | 표 줄 끝 설정(톱니) 버튼 + 할 일 메뉴 (승인·해제·삭제 등, 위험 항목은 두 번 눌러 실행) | `ActionMenu` (`items`, `ariaLabel`, `icon`, `align`, 항목 `danger`·`confirmLabel`) — 줄마다 버튼을 늘어놓지 않는다 |
