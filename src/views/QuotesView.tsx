@@ -70,8 +70,8 @@ const QUOTES_SOURCES: SourceLinkItem[] = [
   { label: '1시간 자동 동기화' },
 ];
 
-/** 견적 상세 아래 내용 탭 — 추이·비중 / 카테고리·담당자별 / 접수 목록 */
-type QuotesTab = 'trend' | 'group' | 'list';
+/** 견적 상세 아래 내용 탭 — 추이·비중(카테고리·담당자별 포함) / 접수 목록 */
+type QuotesTab = 'trend' | 'list';
 
 /** 견적 상세 제목·설명 — 아이티켓은 zbyhp·cadkorea·전화문의를 합산하고, 다른 사이트는 그 사이트 견적만 */
 const quotesTitle = (site?: SiteId) => (site === 'oncore' ? '온코어 견적 상세 현황' : '아이티켓 견적 상세 현황');
@@ -414,7 +414,6 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
       {/* 보는 대상이 다른 묶음 → 탭. 탭 안의 그래프/표는 구간 선택 (탭 안에서 또 나눌 때는 구간 선택) */}
       <TabBar className="quotes-tabs" id="quotesTabs" role="group" aria-label="견적 상세 보기">
         <TabButton className="btn-quotes-tab" data-btn="quotes-trend" active={tab === 'trend'} label="추이 · 비중" onClick={() => setTab('trend')} />
-        <TabButton className="btn-quotes-tab" data-btn="quotes-group" active={tab === 'group'} label="카테고리 · 담당자별" onClick={() => setTab('group')} />
         <TabButton className="btn-quotes-tab" data-btn="quotes-list" active={tab === 'list'} label="접수 목록" count={listRows.length} onClick={() => setTab('list')} />
       </TabBar>
 
@@ -428,47 +427,43 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
           ) : (
             <TrendTable id="quotes-trend" title={trendTitle} nameLabel="카테고리" labels={labels} series={trendTableSeries} />
           ))}
-          <div className="grid quotes-pair">
-              <Card name="quotes-src" id="quotes-src" title="유입 매체 비중" subtitle={`(${listPeriod} · ${fmt(srcTotal)}건)`}>
-                {mode === 'chart' ? (
-                  <SourceBarChart id="chSrc" colorTop={5} items={srcShareItems} emptyMessage="취합된 실제 유입 매체 데이터가 없습니다." />
-                ) : (
-                  <SourceShareTable items={srcShareItems} emptyMessage="취합된 실제 유입 매체 데이터가 없습니다." />
-                )}
-                <ViewNote>{srcNote}</ViewNote>
-              </Card>
-              <Card name="quotes-origin" id="quotes-origin" title="접수처 비중" subtitle={`(${listPeriod} · ${fmt(listRows.length)}건)`}>
-                {mode === 'chart' ? (
-                  <SourceBarChart id="chOrigin" nameLabel="접수처" itemColors colorTop={5} items={listRows.length ? originItems : []} emptyMessage="선택한 기간의 접수 내역이 없습니다." />
-                ) : (
-                  <SourceShareTable tableId="tbQuoteOrigin" nameLabel="접수처" items={listRows.length ? originItems : []} emptyMessage="선택한 기간의 접수 내역이 없습니다." />
-                )}
-                <ViewNote>※ 전화·톡플러스·메일은 수기 기록 건만 집계 (2024.07~)</ViewNote>
-              </Card>
-            </div>
-          </>
-        )}
 
-        {tab === 'group' && (
-          <div className="grid quotes-pair">
-          {(['cat', 'rep'] as const).map((group) => (
-            <MonthlyQuotesTable
-              key={group}
-              group={group}
-              quotes={period ? quotes : trendQuotes}
-              quotesRaw={period ? quotesRaw : trendRaw}
-              yr={yr}
-              curM={curM}
-              months={months}
-              allMonths={allMonths}
-              allPeriod={allPeriod}
-              yearTotal={yearTotal}
-              viewMode={mode}
-              periodLabel={listPeriod}
-              isRange={!!period}
-            />
-          ))}
-        </div>
+          <div className="grid grid-4">
+            <Card name="quotes-src" id="quotes-src" title="유입 매체 비중" subtitle={`(${listPeriod} · ${fmt(srcTotal)}건)`}>
+              {mode === 'chart' ? (
+                <SourceBarChart id="chSrc" colorTop={5} items={srcShareItems} emptyMessage="취합된 실제 유입 매체 데이터가 없습니다." />
+              ) : (
+                <SourceShareTable items={srcShareItems} emptyMessage="취합된 실제 유입 매체 데이터가 없습니다." />
+              )}
+              <ViewNote>{srcNote}</ViewNote>
+            </Card>
+            <Card name="quotes-origin" id="quotes-origin" title="접수처 비중" subtitle={`(${listPeriod} · ${fmt(listRows.length)}건)`}>
+              {mode === 'chart' ? (
+                <SourceBarChart id="chOrigin" nameLabel="접수처" itemColors colorTop={5} items={listRows.length ? originItems : []} emptyMessage="선택한 기간의 접수 내역이 없습니다." />
+              ) : (
+                <SourceShareTable tableId="tbQuoteOrigin" nameLabel="접수처" items={listRows.length ? originItems : []} emptyMessage="선택한 기간의 접수 내역이 없습니다." />
+              )}
+              <ViewNote>※ 전화·톡플러스·메일은 수기 기록 건만 집계 (2024.07~)</ViewNote>
+            </Card>
+            {(['cat', 'rep'] as const).map((group) => (
+              <MonthlyQuotesTable
+                key={group}
+                group={group}
+                quotes={period ? quotes : trendQuotes}
+                quotesRaw={period ? quotesRaw : trendRaw}
+                yr={yr}
+                curM={curM}
+                months={months}
+                allMonths={allMonths}
+                allPeriod={allPeriod}
+                yearTotal={yearTotal}
+                viewMode={mode}
+                periodLabel={listPeriod}
+                isRange={!!period}
+              />
+            ))}
+          </div>
+        </>
       )}
 
       {tab === 'list' && (
