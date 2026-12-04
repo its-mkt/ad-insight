@@ -81,6 +81,36 @@ CLAUDE.md "UI 컴포넌트 재사용 규칙" 기준으로 `src/` 전체(.tsx 144
 - 펼침 줄의 키보드용 버튼 (접근성)
 - `grp-naver`·`grp-google` (매체 색, 주석으로 의도 명시)
 
+
+## 진행 기록
+
+- 1단계 기계적 치환 — fd8cde5
+- 2단계 정렬 통일 — 2ec9490 (빈 칸은 오름차순에서도 맨 뒤)
+- 3단계 공용 구조 — 837cf5d (`useAiInsight`, `--h-*` :root, `--col-source-compact`)
+- 4단계 중복 추출 — a597284: `ExpandableRow`·`ExpandToggle`·`TotalCountLabel`·`TextTd`, 견적 목록 필터 → `FilterBar`, analytics `CardHeader` 삭제(제목 h2 → h3, 위치·크기 측정값 같음)
+  - 남긴 것: analytics `TableWrap` (공용 `Card tableWrap` 은 카드 전체가 가로 스크롤돼 모양이 달라짐), 견적 원본 `.qr-filter` (테두리·바탕이 있는 다른 모양), `.ql-col-*` ↔ `.qr-table .col-*` 값 중복
+
+## 훅으로 뺄 만한 것 (2026-12-04 추가 분석)
+
+효과 큰 순. 위치는 직접 열어 확인했다.
+
+| 순위 | 훅 (제안) | 같은 코드가 있는 곳 | 효과 |
+|---|---|---|---|
+| 1 | `useVisiblePolling(fn, ms, { skipHidden, onVisible })` — setInterval + 탭 숨김/복귀(visibilitychange) + 정리 | `Layout/AccessGate:139-155`, `usage/UsageOnlineCard:41-62`, `data/AiInsightStatusCard:31-42`(숨긴 탭에서도 계속 부름), `hooks/useDashboardData:172-184`, `analytics/hooks/useDashboardData:164-178`, `analytics/hooks/useLivePolling:82-123`, `hooks/useAiInsight` 대기 줄 재확인 | 높음 — 숨긴 탭 호출 버그도 같이 고침 |
+| 2 | `useShowMore(list, limit, resetKey)` → `{ shown, expanded, toggle }` | 렌더 중 ref 로 접기: `OverviewView:92`, `CatEfficiencyView:111,284`, `KeywordAccordionTable:156` / useEffect 로 접기: analytics `ShopCard:57`, `ConversionSection:185` / `showAll` 만: 약 12곳 | 높음 — 같은 일을 세 방식으로 함 |
+| 3 | `useAsyncData(loader, deps)` → `{ data, loading, error }` (`let alive` 패턴) | `AnalyticsView:61`, `DevicesView:107`, `PurchasesView:74`, `UsageView:186`, `report/AdReport:39,63`, `App:219` | 중~높음 |
+| 4 | `useSubmit()` → `{ busy, error, run }` (+ 이름·회사·팀 입력 `useProfileForm`) | `AccessGate:97`, `AccountSettings:49,92,140`, `MemberEditModal:49`, `OwnerTransferModal:46`, `LoginForm:163,302,386` | 중 |
+| 5 | `usePagedRows(rows, { pageSize, resetKey })` | `QuoteListTable:116-184`, `QuotesRawAdminTable` (`setPage(1)` 손으로 11번) | 중 — 첫 페이지로 돌리기 누락 방지 |
+| 6 | `App.tsx` 쪼개기: `usePeriodRoute`·`useDailyHistory`·`usePageTracking` | `App:94-96,181-233,358-421` | 중 — 한 곳이지만 덩어리가 큼 |
+| 7 | `useOrgFilter(rows, getInfo)` — 검색어·회사→부서 연동·등급 필터 | `UsageView:146,290,427`, `admin/GwMembers:53-82` | 중하 — '전체' 값만 `''`/`ALL` 로 다름 |
+
+기존 훅을 안 쓰고 다시 짠 곳
+- `useCategoryFilterState`: `QuoteListTable:110-161`·`QuotesRawAdminTable:106-136` 이 1차 바꾸면 2차 풀기·선택지 목록을 다시 짬 → 훅에 `ALL` 값·선택지 계산 옵션 추가
+- `useChartTableMode('table')`: `MediaStatsTable:180`, `DevicesView:267` 이 `useState<ChartTableMode>` 직접
+- `Modal`: `AdCreativesList:60-118` 이미지 확대가 portal·Esc 를 직접 구현(스크롤 잠금·포커스 가두기 없음)
+
+뺀 것: 펼침 Set(`toggledSet` 로 이미 한 줄), 모달 열 때 초기화(`key` 로 다시 그리는 게 맞음), localStorage(`utils/storage` 에 모여 있음), resize·IntersectionObserver·debounce(쓰는 곳 없음), 두 `useDashboardData`(하는 일이 다름 — 1번 훅을 쓰면 둘 다 짧아짐)
+
 ## 권장 진행 순서
 
 1. **기계적 치환 (작음)**: analytics `<th>`→`Th`, `SourceNotice`→`SecSrc`, `toggledSet`·`rowsByPeriod`, `its-skeleton`·`its-badge-sm`·`its-muted` 복사, `AdminView`→`View`, 안 쓰는 코드 삭제, CLAUDE.md 표 갱신

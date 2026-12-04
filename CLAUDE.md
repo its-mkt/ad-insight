@@ -59,7 +59,9 @@
 | 차트 범례 / 기준·비교 범례 | `Legend`+`LegendItem`, `CompareLegend` |
 | 표 머리글 (정렬 없음/있음) | `Th`, `SortableTh` — 정렬 상태는 `useSort`, 머리글 props 는 `sortThProps(sort)`, 줄 정렬은 `sortRows(rows, 값, 방향, 같을 때)`(값 없는 줄은 맨 뒤), 카드 제목 정렬 설명은 `sortLabelOf` (`utils/sortRows`) |
 | 표 숫자 칸 (오른쪽 정렬, 단위, 굵게, 빈 값 `–`) | `NumTd` |
-| 표 합계 줄 | `TotalRow` (`label`, 추가 클래스 `className`) |
+| 표 글자 칸 (빈 값 `–`, 잘려도 마우스를 올리면 전체 — 회사·부서 등) | `TextTd` (`value`, `common/TableRows`) |
+| 표 합계 줄 | `TotalRow` (`label`, 추가 클래스 `className`) — 이름 칸 "합계(N개 캠페인)" 은 `TotalCountLabel` (`count`, `unit`) |
+| 줄 전체를 눌러 아래 상세 줄을 펼치는 표 줄 (견적 목록·검색 견적·소재 목록) | `ExpandableRow` (`canOpen`, `open`, `onToggle`, `rowClass`) + 첫 칸 키보드용 버튼 `ExpandToggle` (`open`, `controls`, `chevron`) (`common/TableRows`) |
 | 1차 > 2차 펼침 줄 | `TreeParentRow` (이름 뒤 흐린 보조 글자는 `sub`), `TreeChildRow`, `childLabelOf` |
 | 강조색 그룹 펼침 줄 (키워드 표 광고그룹·구매 제품) | `GroupAccordionRow` (`title`, `icon`, `count`, `open`, `canOpen`, `tone`, `plain`), 하위 줄 `GroupChildRow` |
 | 아이콘 + 굵은 이름 + 흐린 보조 글자 한 줄 (매체 이름 칸 등) | `IconLabel` (`icon`, `title`, `sub`, `lead`) — 펼침 줄이면 `GroupAccordionRow` |
