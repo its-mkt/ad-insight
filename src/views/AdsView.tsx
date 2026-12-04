@@ -22,6 +22,7 @@ import { ViewHeader, SecSrc, type SourceLinkItem } from '../components/common/Vi
 import { KpiCard, KpiDetailItems, KpiPlaceholder, KpiSection } from '../components/charts/KpiCard';
 import { MultiChart } from '../components/charts/MultiChart';
 import { ChartTableToggle, SegmentedControl } from '../components/common/SegmentedControl';
+import { TabBar, TabButton } from '../components/common/TabButton';
 import { useChartTableMode } from '../hooks/useChartTableMode';
 import { SpendDetailTable } from '../components/ads/SpendDetailTable';
 import { MediaCompareTable, MediaStatsTabs } from '../components/ads/MediaStatsTable';
@@ -65,9 +66,14 @@ const ADS_SOURCES: SourceLinkItem[] = [
   SOURCE_LINKS.masterSheet,
 ];
 
+/** 매체 광고비 아래 내용 탭 — 집행 추이 / 매체 비교(SA 비교·광고 유입 견적) / 캠페인 성과 */
+type AdsTab = 'trend' | 'compare' | 'campaign';
+
 export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, onSearchName }) => {
   const [mode, setMode] = useChartTableMode();
   const [chartSet, setChartSet] = useState<'media' | 'compare'>('media');
+  // 아래 내용은 보는 대상별 탭으로 나눈다 (견적 상세·유입 · 전환처럼, 2026-12-04 탭·구간 선택 기준) — 기간을 바꿔도 고른 탭은 그대로
+  const [tab, setTab] = useState<AdsTab>('trend');
   // 매체별 광고 유입 견적 표가 쓰는 견적 통계 (다른 사이트·전화 합산) — 훅이라 아래 조기 return 보다 먼저
   const quoteStats = useQuoteStats(data);
   const years = [...new Set(data.spend.map((r) => Number(r.month.slice(0, 4))))].sort(
@@ -378,46 +384,62 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
         </ViewNote>
       )}
 
-      <ChartTableToggle value={mode} onChange={setMode} />
+      {/* 보는 대상이 다른 묶음 → 탭. 집행 추이의 그래프/표는 탭 안의 구간 선택 */}
+      <TabBar className="ads-tabs" id="adsTabs" role="group" aria-label="매체 광고비 보기">
+        <TabButton className="btn-ads-tab" data-btn="ads-trend" active={tab === 'trend'} label="집행 추이" onClick={() => setTab('trend')} />
+        <TabButton className="btn-ads-tab" data-btn="ads-compare" active={tab === 'compare'} label="매체 비교" onClick={() => setTab('compare')} />
+        <TabButton className="btn-ads-tab" data-btn="ads-campaign" active={tab === 'campaign'} label="캠페인 성과" onClick={() => setTab('campaign')} />
+      </TabBar>
 
-      {mode === 'chart' ? (
-        <MultiChart
-          id="chSpend"
-          title={detailTitle}
-          labels={months.map(colLabel)}
-          series={chartSet === 'media' ? series : detailSeries}
-          unit="만원"
-          partialLast={isOpenPeriod(months.at(-1))}
-          tools={
-            <SegmentedControl<'media' | 'compare'>
-              size="sm"
-              options={[
-                { value: 'media', label: '매체별' },
-                { value: 'compare', label: '합계·비교' },
-              ]}
-              value={chartSet}
-              onChange={setChartSet}
+      {tab === 'trend' && (
+        <>
+          <ChartTableToggle value={mode} onChange={setMode} />
+          {mode === 'chart' ? (
+            <MultiChart
+              id="chSpend"
+              title={detailTitle}
+              labels={months.map(colLabel)}
+              series={chartSet === 'media' ? series : detailSeries}
+              unit="만원"
+              partialLast={isOpenPeriod(months.at(-1))}
+              tools={
+                <SegmentedControl<'media' | 'compare'>
+                  size="sm"
+                  options={[
+                    { value: 'media', label: '매체별' },
+                    { value: 'compare', label: '합계·비교' },
+                  ]}
+                  value={chartSet}
+                  onChange={setChartSet}
+                />
+              }
             />
-          }
-        />
-      ) : (
-        <SpendDetailTable
-          series={series}
-          allMonths12={allMonths12}
-          months={months}
-          isFuture={isFuture}
-          at={trendAt}
-          tot={trendTot}
-          mdfCost={trendMdf}
-          storeCost={storeCost}
-          lastY={lastY}
-          allPeriod={allPeriod}
-          colLabel={colLabel}
-        />
+          ) : (
+            <SpendDetailTable
+              series={series}
+              allMonths12={allMonths12}
+              months={months}
+              isFuture={isFuture}
+              at={trendAt}
+              tot={trendTot}
+              mdfCost={trendMdf}
+              storeCost={storeCost}
+              lastY={lastY}
+              allPeriod={allPeriod}
+              colLabel={colLabel}
+            />
+          )}
+        </>
       )}
-      <MediaCompareTable rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />
-      <AdQuoteCpaTable spend={statsRows} quotes={statsQuotes} prevSpend={statsPrev} prevQuotes={statsPrevQuotes} cmpLabel={statsCmp} periodLabel={statsLabel} trackedFrom={adQuoteFrom} />
-      <MediaStatsTabs rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />
+
+      {tab === 'compare' && (
+        <>
+          <MediaCompareTable rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />
+          <AdQuoteCpaTable spend={statsRows} quotes={statsQuotes} prevSpend={statsPrev} prevQuotes={statsPrevQuotes} cmpLabel={statsCmp} periodLabel={statsLabel} trackedFrom={adQuoteFrom} />
+        </>
+      )}
+
+      {tab === 'campaign' && <MediaStatsTabs rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />}
       <SecSrc sources={ADS_SOURCES} />
     </View>
   );
