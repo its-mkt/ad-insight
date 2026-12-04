@@ -2151,8 +2151,8 @@ td > .its-empty {
 // 계정별 이용 — 담당자·아이디·회사·부서·등급 칸. 부서는 남는 폭을 쓰고(그룹웨어 부서명이 길다), 글자가 넘치면 말줄임 (마우스를 올리면 전체)
 // 숫자 칸(페이지뷰·총 이용시간·평균 이용시간·마지막 접속)은 이 표만 공통 너비보다 조금씩 넓힌다 (2026-12-03 '이용한 날' 칸을 빼며)
 .usage-table.usage-accounts {
-  // 고정 칸 39rem + 숫자 칸(넓힌 몫 5rem 포함) + 부서 칸 최소 6rem
-  min-width: calc(39rem + var(--col-count) + 2 * var(--col-duration) + var(--col-date) + 5rem + 6rem);
+  // 고정 칸 49rem(소속 본부 10rem 포함) + 숫자 칸(넓힌 몫 5rem 포함) + 소속 부서 칸 최소 6rem
+  min-width: calc(49rem + var(--col-count) + 2 * var(--col-duration) + var(--col-date) + 5rem + 6rem);
 
   .col-us-count {
     width: calc(var(--col-count) + 1rem);

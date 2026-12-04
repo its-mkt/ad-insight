@@ -56,7 +56,7 @@ export const GwMembers: React.FC = () => {
   const org = useOrgFilter<GwRole>();
   const { query, filtered } = org;
   // 고를 수 있는 회사·부서 — 명단에 있는 값만 (부서는 고른 회사 안에서)
-  const { rows: matched, companies, teams } = useMemo(() => orgFilterOf(rows || [], (r) => r, org), [rows, org.query, org.company, org.team, org.role]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { rows: matched, companies, divisions, teams } = useMemo(() => orgFilterOf(rows || [], (r) => r, org), [rows, org.query, org.company, org.division, org.team, org.role]); // eslint-disable-line react-hooks/exhaustive-deps
   const [change, setChange] = useState<RoleChange | null>(null);
 
   const list = useMemo(() => {
@@ -79,7 +79,7 @@ export const GwMembers: React.FC = () => {
       tableWrap
     >
       {error && <Notice tone="warn">{error}</Notice>}
-      <OrgFilterBar<GwRole> filter={org} companies={companies} teams={teams} roles={GW_ROLE_ORDER} roleLabel={gwRoleLabel} searchLabel="그룹웨어 직원 검색" showReset={filtered} onReset={org.resetFilters} />
+      <OrgFilterBar<GwRole> filter={org} companies={companies} divisions={divisions} teams={teams} roles={GW_ROLE_ORDER} roleLabel={gwRoleLabel} searchLabel="그룹웨어 직원 검색" showReset={filtered} onReset={org.resetFilters} />
       <table className="its-table-hover member-table gw-member-table">
         <thead>
           <tr>

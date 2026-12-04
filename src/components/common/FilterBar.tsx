@@ -22,6 +22,8 @@ export interface OrgFilterValue<R extends string> {
   setQuery: (v: string) => void;
   company: string;
   setCompany: (v: string) => void;
+  division: string;
+  setDivision: (v: string) => void;
   team: string;
   setTeam: (v: string) => void;
   role: R | '';
@@ -33,7 +35,9 @@ export interface OrgFilterBarProps<R extends string> {
   filter: OrgFilterValue<R>;
   /** 회사 선택지 (orgFilterOf 의 companies) */
   companies: string[];
-  /** 부서 선택지 — 고른 회사 안의 부서 (orgFilterOf 의 teams) */
+  /** 소속 본부 선택지 — 고른 회사 안의 본부 (orgFilterOf 의 divisions). 비어 있으면 본부 드롭다운을 그리지 않는다 */
+  divisions?: string[];
+  /** 소속 부서 선택지 — 고른 회사·본부 안의 부서 (orgFilterOf 의 teams) */
   teams: string[];
   /** 등급 선택지 순서 */
   roles: readonly R[];
@@ -47,8 +51,8 @@ export interface OrgFilterBarProps<R extends string> {
   onReset: () => void;
 }
 
-/** 사람 표 위 필터 한 줄 — 검색칸 + 회사·부서·등급 드롭다운 + 초기화. 계정 관리 직원 표·이용 현황 계정별·부서별 표 */
-export function OrgFilterBar<R extends string>({ filter, companies, teams, roles, roleLabel, searchLabel, showReset, onReset }: OrgFilterBarProps<R>) {
+/** 사람 표 위 필터 한 줄 — 검색칸 + 회사·소속 본부·소속 부서·등급 드롭다운 + 초기화. 계정 관리 직원 표·이용 현황 계정별·부서별 표 */
+export function OrgFilterBar<R extends string>({ filter, companies, divisions = [], teams, roles, roleLabel, searchLabel, showReset, onReset }: OrgFilterBarProps<R>) {
   return (
     <FilterBar>
       <TextInput className="filter-bar-search" value={filter.query} onChange={(e) => filter.setQuery(e.target.value)} placeholder="이름·아이디·소속 검색" aria-label={searchLabel} />
@@ -59,6 +63,15 @@ export function OrgFilterBar<R extends string>({ filter, companies, teams, roles
         options={[{ value: '', label: '회사 전체' }, ...companies.map((c) => ({ value: c, label: c }))]}
         onChange={filter.setCompany}
       />
+      {divisions.length > 0 && (
+        <Dropdown<string>
+          fixedMenu
+          aria-label="소속 본부 필터"
+          value={filter.division}
+          options={[{ value: '', label: '소속 본부 전체' }, ...divisions.map((d) => ({ value: d, label: d }))]}
+          onChange={filter.setDivision}
+        />
+      )}
       <Dropdown<string>
         fixedMenu
         aria-label="소속 부서 필터"

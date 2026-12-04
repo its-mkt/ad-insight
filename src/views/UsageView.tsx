@@ -286,7 +286,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
 
     // 계정별·부서별 표에 쓰는 계정 — 필터를 거친 것만. 필터 선택지는 이 기간 전체 계정에서
     const accountRows = (Array.isArray(cur.accounts) ? cur.accounts : []).map((acc) => ({ a: acc, info: accountInfo(acc) }));
-    const { rows: shownAccounts, companies: companyOpts, teams: teamOpts } = orgFilterOf(accountRows, (r) => r.info, acc);
+    const { rows: shownAccounts, companies: companyOpts, divisions: divisionOpts, teams: teamOpts } = orgFilterOf(accountRows, (r) => r.info, acc);
     const roleOpts = [...new Set(accountRows.map((r) => r.info.role).filter(Boolean))].sort((x, y) => roleLabelRank(y) - roleLabelRank(x));
 
     // 부서별 — 계정별 기록을 부서 이름으로 묶는다 (회사가 달라도 같은 부서 이름은 한 줄, 2026-12-03 사용자 요청 — 회사는 보조 글자로 모두). 부서·회사는 계정별 표와 같은 지금 값(accountInfo)
@@ -412,7 +412,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
             ))}
           </TabBar>
           {(activeTab === 'accounts' || activeTab === 'teams') && accountRows.length > 0 && (
-            <OrgFilterBar filter={acc} companies={companyOpts} teams={teamOpts} roles={roleOpts} roleLabel={(r) => r} searchLabel="계정 검색" showReset={accFiltered} onReset={acc.resetAll} />
+            <OrgFilterBar filter={acc} companies={companyOpts} divisions={divisionOpts} teams={teamOpts} roles={roleOpts} roleLabel={(r) => r} searchLabel="계정 검색" showReset={accFiltered} onReset={acc.resetAll} />
           )}
           {activeTab === 'views' && (
             <>
