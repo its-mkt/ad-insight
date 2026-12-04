@@ -90,7 +90,8 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
   // 건수·CPA 모두 아이티켓에 다른 사이트(zbyhp·cadkorea)·전화문의를 더해 센다 (2026-11-06 사용자 결정)
   const { quotes, quotesRaw } = useQuoteStats(data);
   const { quotes: trendQuotes, quotesRaw: trendRaw } = useQuoteStats(monthly ?? data);
-  const [mode, setMode] = useChartTableMode();
+  // 카테고리·담당자처럼 줄이 많은 건수 추이는 그래프보다 표가 읽기 쉬워 표를 먼저 (2026-12-04 사용자 요청: 데이터에 맞는 처음 보기)
+  const [mode, setMode] = useChartTableMode('table');
   // 아래 내용은 보는 대상별 탭으로 나눈다 (유입 · 전환 화면처럼, 2026-12-04 탭·구간 선택 기준) — 기간을 바꿔도 고른 탭은 그대로
   const [tab, setTab] = React.useState<QuotesTab>('trend');
 

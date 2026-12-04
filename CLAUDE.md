@@ -42,7 +42,7 @@
 | 새 탭 외부 링크 | `ExtLink` (직접 `target="_blank"` 쓰지 않는다) |
 | 광고 API 출처 각주 | `AdApiSource` + `TableFootnote` |
 | 탭 / 구간 선택 | 고르는 기준은 아래 '탭 · 구간 선택 기준'. 탭은 `TabButton` + 밑줄 탭 바 틀(`.its-tabs`) `TabBar` (`common/TabButton`, `className`·`id`·`ref`), 주소·필터에 묶이지 않은 패널 전환(모달 안 등)은 `Tabs` (`common/TabButton`, 탭과 패널을 aria 로 이음). 구간 선택은 `SegmentedControl` (`.its-segmented`) |
-| 추이 카드 위 그래프/표 전환 바 | `ChartTableToggle` (`common/SegmentedControl`) — 보기 상태는 `useChartTableMode()` (`hooks/useChartTableMode`, 처음 보기 PC 그래프·휴대폰 배치 표) |
+| 추이 카드 위 그래프/표 전환 바 | `ChartTableToggle` (`common/SegmentedControl`) — 보기 상태는 `useChartTableMode()` (`hooks/useChartTableMode`, 처음 보기 PC 그래프·휴대폰 배치 표. 데이터에 맞춰 정한다 — 매체·기기처럼 몇 줄의 추이는 그래프, 카테고리·담당자처럼 줄이 많거나 원 단위 상세 내역은 `useChartTableMode('table')` (2026-12-04: 매체 광고비 집행 상세·견적 상세·카드 안 비교 표·화면별 통계는 표, 종합 요약·기기별 추이·검색 결과·구매·고객 설문은 그래프)) |
 | 카드 제목 줄의 그래프/표 탭 (표만 있던 카드에 그래프 보기 더하기) | `CardChartTableTabs` (`common/SegmentedControl`, Card 의 `tools`) |
 | 추이 차트 (꺾은선·그룹형 막대·원형 전환 카드) | `MultiChart` (`charts/MultiChart`, its-ui `MultiChart` 그대로 — 기간 칸 툴팁은 App 의 TipHost) |
 | 줄마다 계열 비교 막대 — 비중(100% 누적)·지표 비교(나란히) | `RowBarsChart` (`charts/RowBarsChart`, `mode` share·compare, 미리보기 실제 비중은 `valuesHidden`) |

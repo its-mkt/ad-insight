@@ -70,7 +70,8 @@ const ADS_SOURCES: SourceLinkItem[] = [
 type AdsTab = 'trend' | 'campaign';
 
 export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, onSearchName }) => {
-  const [mode, setMode] = useChartTableMode();
+  // 집행 상세는 매체 줄 + MDF·스토어 비용·합계까지 원 단위로 보는 상세 내역이라 표를 먼저 (2026-12-04 사용자 요청: 데이터에 맞는 처음 보기)
+  const [mode, setMode] = useChartTableMode('table');
   const [chartSet, setChartSet] = useState<'media' | 'compare'>('media');
   // 아래 내용은 보는 대상별 탭으로 나눈다 (견적 상세·유입 · 전환처럼, 2026-12-04 탭·구간 선택 기준) — 기간을 바꿔도 고른 탭은 그대로
   const [tab, setTab] = useState<AdsTab>('trend');
