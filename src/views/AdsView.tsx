@@ -72,8 +72,8 @@ const ADS_SOURCES: SourceLinkItem[] = [
 type AdsTab = 'trend' | 'campaign';
 
 export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, noYearCompare = false, onSearchName }) => {
-  // 집행 추이는 그래프 먼저 — '합계·비교' 보기에 합계·전년 동월·MDF·스토어도 있고, 같은 탭 아래 비교 카드 2장이 표라 숫자는 거기서 본다 (휴대폰 배치는 표, 2026-12-04 재검토)
-  const [mode, setMode] = useChartTableMode();
+  // 집행 상세는 표 먼저 — 매체·MDF·스토어·합계를 원 단위로 바로 보게 (그래프는 전환 버튼, 2026-12-04 사용자 결정)
+  const [mode, setMode] = useChartTableMode('table');
   const [chartSet, setChartSet] = useState<'media' | 'compare'>('media');
   // 아래 내용은 보는 대상별 탭으로 나눈다 (견적 상세·유입 · 전환처럼, 2026-12-04 탭·구간 선택 기준) — 기간을 바꿔도 고른 탭은 그대로
   const [tab, setTab] = useState<AdsTab>('trend');
