@@ -22,6 +22,7 @@ import { clearCachedPayloads } from '../utils/payloadCache';
 import { squareJpeg } from '../utils/image';
 import { readString, removeKey, writeJSON, writeString } from '../utils/storage';
 import { GW_AUTH, GW_LIVE, GW_LOGOUT_URL, goGroupwareLogin, gwSession } from '../lib/gwAuth';
+import { DEV_GW_PREVIEW, DEV_GW_PROFILE, DEV_GW_PREVIEW_KEY } from '../lib/devGwPreview';
 import { resetMembers } from '../hooks/useMembers';
 import { resetGwMembers } from '../hooks/useGwMembers';
 
@@ -74,6 +75,10 @@ interface AuthContextType {
   isSignedIn: boolean;
   /** 열람 권한 — 확인 전이거나 확인에 실패하면 null */
   role: AccessRole | null;
+  /** 로컬 개발 서버에서 관리자 로그인을 둔 채 그룹웨어 직원으로 보는 중인지 (lib/devGwPreview) */
+  devGwPreview: boolean;
+  /** 로컬 미리보기를 끝내고 관리자로 돌아온다 */
+  exitDevGwPreview: () => void;
   /** 데이터를 볼 수 있는지 (관리자·승인된 계정) */
   canView: boolean;
   /** 이메일로 6자리 인증번호를 보낸다 — signup 이면 처음 쓰는 이메일도 계정을 만든다(회원가입 1단계), 아니면 가입된 이메일만(비밀번호 찾기) */
@@ -134,6 +139,13 @@ const avatarPath = (uid: string) => `${uid}/avatar.jpg`;
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
+  // 로컬 개발 서버의 '그룹웨어 계정으로 전환' — 관리자 로그인은 두고 보이는 계정·등급만 바꾼다 (lib/devGwPreview)
+  const [devGw, setDevGw] = useState<boolean>(() => DEV_GW_PREVIEW && readString(DEV_GW_PREVIEW_KEY, 'session') === '1');
+  const setDevGwOn = (on: boolean) => {
+    setDevGw(on);
+    if (on) writeString(DEV_GW_PREVIEW_KEY, '1', 'session');
+    else removeKey(DEV_GW_PREVIEW_KEY, 'session');
+  };
   const [sessionLoading, setSessionLoading] = useState<boolean>(true);
   const [roleTick, setRoleTick] = useState(0);
   // 회원가입 도중 표시 — 2단계(정보 입력)에서 새로 고침해도 이어서 하도록 이 탭(sessionStorage)에 남긴다
@@ -419,6 +431,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
+    // 로컬 미리보기 — 관리자의 '그룹웨어 계정으로 전환'은 로그아웃 대신 직원으로 바꿔 보기. 미리보기 중의 '로그아웃'은 미리보기를 끝내고 실제로 로그아웃
+    if (DEV_GW_PREVIEW && user && !user.id.startsWith('gw:')) {
+      if (!devGw) {
+        setDevGwOn(true);
+        return;
+      }
+      setDevGwOn(false);
+    }
     // cafe24 빌드 — 그룹웨어 열람이면 그룹웨어에서 로그아웃, 관리자 로그인이면 관리자만 로그아웃하고 그룹웨어 열람으로 돌아간다
     if (GW_AUTH && user?.id.startsWith('gw:')) {
       window.location.href = GW_LOGOUT_URL;
@@ -440,16 +460,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
+  // 로컬 미리보기 중에는 보이는 계정·등급만 그룹웨어 직원으로 (관리자 로그인이 있을 때만)
+  const previewing = DEV_GW_PREVIEW && devGw && !!user && !user.id.startsWith('gw:');
+  const shownUser: AuthUser | null = previewing ? { id: `gw:${DEV_GW_PROFILE.id}`, email: DEV_GW_PROFILE.id, name: DEV_GW_PROFILE.name } : user;
+  const shownRole: AccessRole | null = previewing && role && canView ? DEV_GW_PROFILE.role : role;
+
   return (
     <AuthContext.Provider
       value={{
-        user,
+        user: shownUser,
         loading: sessionLoading || roleLoading,
-        isLoggedIn: can(role, 'raw'),
-        can: (perm: Permission) => can(role, perm),
-        isSuperAdmin: role === 'admin',
-        isSignedIn: !!user,
-        role,
+        isLoggedIn: can(shownRole, 'raw'),
+        can: (perm: Permission) => can(shownRole, perm),
+        isSuperAdmin: shownRole === 'admin',
+        isSignedIn: !!shownUser,
+        role: shownRole,
+        devGwPreview: previewing,
+        exitDevGwPreview: () => setDevGwOn(false),
         canView,
         sendEmailCode,
         loginWithPassword,

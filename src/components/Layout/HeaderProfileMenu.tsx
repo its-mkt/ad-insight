@@ -41,7 +41,7 @@ const shownThemeMode = (mode: ThemeMode): ThemeMode =>
   mode !== 'system' ? mode : systemPrefersDark() ? 'dark' : 'light';
 
 export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, themeMode = 'system', onThemeMode }) => {
-  const { user, isLoggedIn, role, isSignedIn, loading, logout } = useAuth();
+  const { user, isLoggedIn, role, isSignedIn, loading, logout, devGwPreview, exitDevGwPreview } = useAuth();
   /** cafe24 빌드에서 그룹웨어 로그인으로 보는 중 (앱 계정 없음) */
   const isGroupware = GW_AUTH && !!user?.id.startsWith('gw:');
   // 승인된 일반 계정도 로그인한 상태라 프로필·로그아웃을 보여 준다 (관리자 표시만 다르다)
@@ -113,7 +113,10 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
 
           {/* 그룹웨어 열람은 이름·소속을 그룹웨어가 정해 관리자 로그인만. 관리자 계정(앱 계정 로그인)은 cafe24 에서도 '내 계정 설정' (2026-12-03 사용자 요청) */}
           <div className="pm-group" role="group" aria-label="계정">
-            {isGroupware ? (
+            {devGwPreview ? (
+              // 로컬 미리보기 — 관리자 로그인이 살아 있어 로그인 창 없이 바로 관리자로 돌아온다
+              <MenuItem icon={User} label="관리자로 돌아가기 (로컬 미리보기)" btn="admin-login" onClick={pick(exitDevGwPreview)} />
+            ) : isGroupware ? (
               <MenuItem icon={User} label="관리자 로그인" btn="admin-login" onClick={pick(onLogin)} />
             ) : (
               <MenuItem icon={Settings} label="내 계정 설정" btn="account-settings" onClick={pick(() => setSettingsOpen(true))} />
