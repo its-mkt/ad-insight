@@ -601,7 +601,7 @@ export const App: React.FC = () => {
           categoryMap={categoryMap}
           currentView={currentView}
           currentPeriod={allPeriod ? 'all' : yearTotal ? viewMonth.slice(0, 4) : viewMonth}
-          cutoffDay={guestCutDay ?? (can('raw') ? undefined : guestLastDay()) /* 오늘 값(raw) 권한이 없으면 웹앱이 어제까지만 보낸다 — 안내 문구·기기·GA4 시트도 어제까지 */}
+          cutoffDay={guestCutDay ?? (can('raw') ? undefined : guestLastDay()) /* 오늘 값(raw) 권한이 없으면 화면이 진행 중인 달을 어제까지로 잘라 둔다(clipForGuest, 웹앱은 고객 정보만 가림) — 안내 문구·기기·GA4 시트도 어제까지 */}
         />
         </Suspense>
       )}

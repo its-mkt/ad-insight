@@ -42,7 +42,7 @@ export function useDayPeriodData({ baseData, site, currentView, searchDay, allPe
     dailyFailed.current.clear();
   }, [site]);
   // 진행 중인 달 보기 — 당월 1일~마지막 자료 날짜를 전월 같은 날짜와 비교한다 (2026-11-19 사용자 요청, 전월 전체와 비교하면 늘 하락으로 보임).
-  // 마지막 자료 날짜는 일별 광고비·견적 중 늦은 날 (뷰어는 웹앱이 어제까지만 보내므로 저절로 어제가 된다)
+  // 마지막 자료 날짜는 일별 광고비·견적 중 늦은 날 (뷰어는 화면이 어제까지로 잘라 둔 값이라(App clipForGuest) 저절로 어제가 된다)
   const mtdTo = useMemo(() => {
     if (searchDay || allPeriod || yearTotal || viewMonth !== THIS_M || !MTD_COMPARE_VIEWS.includes(currentView)) return null;
     return lastDataDay(fullData.spendDaily, fullData.quotesRaw, THIS_M) || null;

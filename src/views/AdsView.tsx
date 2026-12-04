@@ -213,7 +213,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
   const curNaverCost  = sumBy(at(curM).filter((r) => r.media === 'Naver'),  (r) => r.cost);
   const curMetaCost   = sumBy(at(curM).filter((r) => r.media === 'Meta'),   (r) => r.cost);
   const mdfRatioPct   = tot(curM) > 0 ? ((mdfCost(curM) / tot(curM)) * 100).toFixed(1) : null;
-  // 일평균: 진행 중인 달은 자료가 있는 마지막 날까지의 날짜 수로 나눈다 — 뷰어는 어제까지만 받으므로 오늘 날짜로 나누면 하루치만큼 낮게 나온다.
+  // 일평균: 진행 중인 달은 자료가 있는 마지막 날까지의 날짜 수로 나눈다 — 뷰어는 화면이 어제까지로 잘라 두므로(clipForGuest) 오늘 날짜로 나누면 하루치만큼 낮게 나온다.
   // 전월 동기간 비교(compare.prevDays)도 같은 마지막 날을 기준으로 잡는다 (App 의 mtdTo). 자료가 없으면 오늘 날짜
   const thisMonthDays = +(lastDataDay(data.spendDaily, data.quotesRaw, THIS_M).slice(8, 10) || new Date().getDate());
   const elapsedDays = (mo: string) => (mo === THIS_M ? thisMonthDays : daysOfMonth(mo));
