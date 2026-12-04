@@ -195,4 +195,6 @@ export const TotalCountLabel: React.FC<{
 export const TextTd: React.FC<{
   /** 칸에 보일 글자 */
   value?: string | null;
-}> = ({ value }) => <td title={value || undefined}>{value || '–'}</td>;
+  /** 칸 클래스 (폭·말줄임 등) */
+  className?: string;
+}> = ({ value, className }) => <td className={className} title={value || undefined}>{value || '–'}</td>;
