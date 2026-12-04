@@ -114,6 +114,7 @@
 ### 표 열 너비
 - 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-source`(유입 경로, 열 많은 견적 표는 `--col-source-compact`) · `--col-duration`(체류시간)
 - 이름 칸은 너비를 주지 않아 남는 폭을 쓰게 하고, 표 `min-width` 는 숫자 칸 합 + 이름 칸 최소 폭으로 잡는다
+- 표 글자 칸은 줄을 바꾸지 않고 칸을 넘으면 말줄임(…)이 기본이다 (2026-12-04, `_components.scss` 의 `:where(td…)` 규칙 · 줄어드는 최소 폭 `--col-text-max`). 잘린 칸은 마우스를 올리면 전체 글자가 뜬다(`useCellOverflowTitle`, App 에서 한 번) — 표마다 `white-space: nowrap`·`text-overflow` 를 다시 적지 않는다. 숫자·가운데 칸·`colSpan` 상세 줄·드롭다운이 든 칸·PDF 보고서는 제외, 일부러 줄을 바꿔야 하는 칸만 그 표에서 `white-space: normal`
 - 새 종류가 필요하면 표마다 rem 을 적지 말고 토큰을 추가한다
 - 버튼·뱃지·태그 높이는 `:root` 의 `--h-12`~`--h-64` 여덟 단계만 쓴다 (`_variables.scss`, 유입 · 전환 화면과 공용)
 

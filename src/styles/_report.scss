@@ -461,6 +461,10 @@ html.rp-open {
     padding: 1.8mm 2mm 1.8mm 0;
     border-bottom: 0.5pt solid $rp-rule;
     vertical-align: top;
+    // 인쇄 문서는 마우스로 전체 글자를 볼 수 없어 화면 표의 말줄임을 풀고 줄을 바꾼다
+    white-space: normal;
+    overflow: visible;
+    max-width: none;
   }
   th:last-child,
   td:last-child {

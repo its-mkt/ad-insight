@@ -5,6 +5,7 @@ import { normalizeRoutePath, parseRoute, routePath, SITES } from './utils/route'
 import { readPeriodQuery, withPeriodQuery } from './utils/periodQuery';
 import { prevM, THIS_M, THIS_Y } from './utils/format';
 import { fetchDailyHist, siteConnected, useDashboardData } from './hooks/useDashboardData';
+import { useCellOverflowTitle } from './hooks/useCellOverflowTitle';
 import { Sidebar } from './components/Layout/Sidebar';
 import { Header } from './components/Layout/Header';
 import { AppShell, TipHost, useSearchHotkey } from '@its-mkt/its-ui';
@@ -321,6 +322,7 @@ export const App: React.FC = () => {
   const closeDrawer = () => setDrawerOpen(false);
   // 검색창 단축키 Ctrl·⌘ + K (한글 입력 상태에서도 키 위치로 본다)
   useSearchHotkey(() => setSearchOpen(true));
+  useCellOverflowTitle(); // 말줄임으로 잘린 표 칸 — 마우스를 올리면 전체 글자
 
   const handleNavigate = (view: ViewId) => {
     const target = VALID_VIEWS.includes(view) ? view : 'overview';
