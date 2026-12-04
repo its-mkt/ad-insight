@@ -43,6 +43,7 @@ export function emptyData(): DashboardData {
     quotesExtra: [],
     quoteSurvey: [],
     quoteSurveyOpinions: [],
+    quoteSurveyPeople: [],
     keywords: [],
     ads: [],
     adStats: [],
@@ -298,6 +299,24 @@ export function fromApi(j: RawApiPayload): DashboardData {
         return { at, date: at.slice(0, 10), site: surveyScore(r.site), ease: surveyScore(r.ease), revisit: surveyScore(r.revisit), opinion: String(r.opinion ?? '').trim() };
       })
       .filter((r) => r.opinion && isYmd(r.date)),
+    quoteSurveyPeople: (j.quote_survey_people || [])
+      .map((r) => {
+        const at = String(r.at ?? '').trim();
+        const text = (v: unknown) => String(v ?? '').trim();
+        return {
+          at,
+          date: at.slice(0, 10),
+          site: surveyScore(r.site),
+          ease: surveyScore(r.ease),
+          revisit: surveyScore(r.revisit),
+          name: text(r.name),
+          phone: text(r.phone),
+          email: text(r.email),
+          company: text(r.company),
+          marketing: text(r.marketing),
+        };
+      })
+      .filter((r) => isYmd(r.date)),
     keywords: [
       ...(j.g_keywords || []).map((r) => toKeywordRow('Google', r)),
       ...naverRawKws.map((r) => toKeywordRow('Naver', r)),

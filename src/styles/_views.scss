@@ -2816,7 +2816,8 @@ td > .its-empty {
 }
 
 // 고객 설문 — 개선 의견 표 (날짜·별점 세 칸은 고정 폭, 의견은 남는 폭에서 줄바꿈)
-#survey-opinions {
+#survey-opinions,
+#survey-people {
   #tbSurveyOpinions {
     min-width: calc(var(--col-date) + var(--col-count) * 3 + 16rem);
   }
@@ -2833,6 +2834,20 @@ td > .its-empty {
   // 3점 이하 별점은 눈에 띄게
   .survey-low {
     color: var(--c-it);
+    font-weight: 600;
+  }
+
+  #tbSurveyPeople {
+    min-width: calc(var(--col-date) + var(--col-count) * 3 + 40rem);
+  }
+
+  .survey-phone,
+  .survey-marketing {
+    white-space: nowrap;
+  }
+
+  .survey-agreed {
+    color: var(--acc);
     font-weight: 600;
   }
 

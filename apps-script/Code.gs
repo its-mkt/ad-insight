@@ -40,12 +40,12 @@ const CFG = {
   NAVER_DAILY_CAP: 6000,
   RUN_LIMIT_MS: 5 * 60 * 1000,               // syncAll 전체가 이 시간을 넘기면 남은 수집은 다음 실행으로 (6분 강제 종료 방지)
   SHEETS: ['g_campaign_monthly', 'g_adgroup_monthly', 'g_adgroup_daily', 'g_keywords', 'g_ads', 'g_ad_stats', 'g_meta',
-    'n_adgroup_monthly', 'n_adgroup_daily', 'n_keywords', 'n_ads', 'n_ad_stats', 'n_meta', 'quotes_monthly', 'quotes_raw', 'quotes_raw_sites', 'quotes_phone', 'quotes_stats_extra', 'quote_survey', 'quote_survey_opinions', 'godo_orders_monthly', 'godo_goods_monthly', 'godo_order_inflow_monthly', 'godo_orders_daily', 'godo_meta', 'godo_goods_inflow_monthly', 'godo_order_lines', 'godo_order_customers', 'g_device_monthly', 'n_device_daily', 'q_meta', 'mapping', 'manual', 'manual_categories'],
+    'n_adgroup_monthly', 'n_adgroup_daily', 'n_keywords', 'n_ads', 'n_ad_stats', 'n_meta', 'quotes_monthly', 'quotes_raw', 'quotes_raw_sites', 'quotes_phone', 'quotes_stats_extra', 'quote_survey', 'quote_survey_opinions', 'quote_survey_people', 'godo_orders_monthly', 'godo_goods_monthly', 'godo_order_inflow_monthly', 'godo_orders_daily', 'godo_meta', 'godo_goods_inflow_monthly', 'godo_order_lines', 'godo_order_customers', 'g_device_monthly', 'n_device_daily', 'q_meta', 'mapping', 'manual', 'manual_categories'],
   // 대시보드 주소와 키는 공개 번들에 들어 있다. 고객 정보는 관리자 로그인이 확인될 때만 내려준다 (doGet)
   SUPABASE_URL: 'https://tqxljgmygvanysqnhiar.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable__Oq9NpOHnxEqRSZ02qJDaw_n-FIAGC2',
   GA4_MEASUREMENT_ID: 'G-EJ5SHHZPND', // 아이티켓 GA4 웹 스트림 (서버 purchase 전송용)
-  ADMIN_ONLY_SHEETS: ['quotes_raw_sites', 'quotes_phone', 'quote_survey_opinions', 'godo_order_customers'],
+  ADMIN_ONLY_SHEETS: ['quotes_raw_sites', 'quotes_phone', 'quote_survey_opinions', 'quote_survey_people', 'godo_order_customers'],
   // 아이티켓 견적 신청서의 고객 설문 응답 시트 (itket.com dbk_estimate_form 설문 창이 웹앱으로 '시트1' 에 쓴다, itsmkt1307 소유)
   SURVEY_SHEET_ID: IS_ITKET ? '1nkxyx1zl2fy6tnCsg4fHIjYFWQk4p4y9ddmTGy9mnPs' : '',
   // 다른 사이트 견적 시트. 원본은 어드민 리스트에만 보여 주고, 건수 통계는 고객 정보를 뺀 quotes_stats_extra 로 내보낸다.
@@ -1124,7 +1124,9 @@ function collectQuotePhone() {
  * 탭 이름 '시트1' 은 설문을 받는 웹앱(설문 시트에 붙은 스크립트의 doPost)도 이름으로 찾으므로 바꾸지 않는다 (2026-12-04 확인).
  * 시트 열 이름(편의성·견적만족도·재이용의향)은 실제 문항(홈페이지 이용 환경·견적 문의 편리함·재이용·추천 의향)과 달라 화면 이름은 화면에서 붙인다.
  * 응답 시각 칸은 머리글이 비어 있어 첫 열로 읽는다. 날짜로 읽히지 않는 글자("2026. 1. 20 오후 4:30:39")도 풀어 쓴다.
+ * 응답자 정보(이름·연락처·이메일·업체명·마케팅 동의)는 관리자 전용 quote_survey_people 에 둔다 — 견적 원본의 고객 정보와 같은 등급(원문 권한)만 받는다.
  * 시각 열 이름을 date 로 두면 read_ 가 시각을 잘라 내므로 at 으로 둔다. */
+const QUOTE_SURVEY_PEOPLE_HEAD = ['at', 'name', 'phone', 'email', 'company', 'marketing', 'site', 'ease', 'revisit'];
 const QUOTE_SURVEY_HEAD = ['at', 'site', 'ease', 'revisit', 'has_opinion'];
 const QUOTE_SURVEY_OPINION_HEAD = ['at', 'site', 'ease', 'revisit', 'opinion'];
 // 의견 칸의 기본값·뜻 없는 답 — 의견으로 세지 않는다
@@ -1137,8 +1139,12 @@ function collectQuoteSurvey() {
   const h = v.shift().map((x) => String(x).replace(/\s+/g, ''));
   const col = (name) => { const i = h.indexOf(name); if (i < 0) throw new Error('설문 시트에 ' + name + ' 열이 없습니다'); return i; };
   const c = { site: col('편의성'), ease: col('견적만족도'), revisit: col('재이용의향'), opinion: col('자유의견') };
+  // 응답자 정보 열 — 열이 없으면 빈칸으로 둔다 (별점 수집은 막지 않는다)
+  const opt = (name) => h.indexOf(name);
+  const p = { info: opt('성함/연락처'), marketing: opt('마케팅동의'), company: opt('업체명') };
+  const cell = (r, i) => (i < 0 || r[i] == null ? '' : String(r[i]).trim());
   const score = (x) => { const n = Number(x); return n >= 1 && n <= 5 ? Math.round(n) : ''; };
-  const rows = [], opinions = [];
+  const rows = [], opinions = [], people = [];
   v.forEach((r) => {
     const at = surveyTime_(r[0]);
     if (!at || !quoteMonth_(at)) return;
@@ -1148,12 +1154,20 @@ function collectQuoteSurvey() {
     const hasOp = !!op && !SURVEY_NO_OPINION_.test(op);
     rows.push([at, s[0], s[1], s[2], hasOp ? 1 : 0]);
     if (hasOp) opinions.push([at, s[0], s[1], s[2], op]);
+    const who = surveyPerson_(cell(r, p.info));
+    people.push([at, who.name, who.phone, who.email, cell(r, p.company), cell(r, p.marketing), s[0], s[1], s[2]]);
   });
   // 시트는 응답 순서가 뒤섞인 구간이 있어 시각순으로 맞춘다
   const byAt = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
   const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
   put_(ss, 'quote_survey', [QUOTE_SURVEY_HEAD].concat(rows.sort(byAt)));
   put_(ss, 'quote_survey_opinions', [QUOTE_SURVEY_OPINION_HEAD].concat(opinions.sort(byAt)));
+  put_(ss, 'quote_survey_people', [QUOTE_SURVEY_PEOPLE_HEAD].concat(people.sort(byAt)));
+}
+/** 설문 '성함/연락처' 칸 "홍길동 (010-1234-5678 / a@b.com)" → 이름·연락처·이메일. 꼴이 다르면 통째로 이름에 둔다 */
+function surveyPerson_(x) {
+  const m = String(x || '').match(/^\s*(.*?)\s*\(\s*([^/]*?)\s*\/\s*(.*?)\s*\)\s*$/);
+  return m ? { name: m[1], phone: m[2], email: m[3] } : { name: String(x || '').trim(), phone: '', email: '' };
 }
 /** 설문 응답 시각 → 'yyyy-MM-dd HH:mm'. 날짜 칸이면 그대로, 글자면 "2026. 1. 20 오후 4:30:39" 꼴을 푼다. 못 읽으면 '' */
 function surveyTime_(x) {

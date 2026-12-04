@@ -24,6 +24,7 @@ import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCar
 import { SurveyTrendCard } from '../components/survey/SurveyTrendCard';
 import { SurveyScoreCard } from '../components/survey/SurveyScoreCard';
 import { SurveyOpinionsCard } from '../components/survey/SurveyOpinionsCard';
+import { SurveyPeopleCard } from '../components/survey/SurveyPeopleCard';
 import { EXTERNAL_LINKS } from '../utils/constants';
 
 interface SurveyViewProps {
@@ -97,6 +98,7 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
   const prevRows = inPrev ? survey.filter((r) => inPrev(r.date)) : [];
   const curQuotes = formQuotes.filter((r) => inCur(r.date)).length;
   const curOpinions = opinions.filter((r) => inCur(r.date));
+  const curPeople = data.quoteSurveyPeople.filter((r) => inCur(r.date));
   const curOpinionCount = curRows.filter((r) => r.hasOpinion).length;
   const prevOpinionCount = prevRows.filter((r) => r.hasOpinion).length;
   const curRate = responseRate(curRows.length, curQuotes);
@@ -192,6 +194,7 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
       />
       <SurveyScoreCard rows={curRows} periodLabel={kpiLabel} viewMode={mode} />
       <SurveyOpinionsCard opinions={curOpinions} opinionCount={curOpinionCount} periodLabel={kpiLabel} />
+      <SurveyPeopleCard people={curPeople} responseCount={curRows.length} periodLabel={kpiLabel} />
       <SecSrc sources={SURVEY_SOURCES} />
     </View>
   );

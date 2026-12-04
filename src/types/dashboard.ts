@@ -209,6 +209,8 @@ export interface DashboardData {
   quoteSurvey: QuoteSurveyRow[];
   /** 고객 설문 개선 의견 원문 — 원문 권한(raw) 응답에만 있다 */
   quoteSurveyOpinions: QuoteSurveyOpinionRow[];
+  /** 고객 설문 응답자 정보 — 원문 권한(raw) 응답에만 있다 */
+  quoteSurveyPeople: QuoteSurveyPersonRow[];
   keywords: KeywordRow[];
   ads: AdRow[];
   adStats: AdStatRow[];
@@ -370,6 +372,16 @@ export interface QuoteSurveyOpinionRow extends Omit<QuoteSurveyRow, 'hasOpinion'
   opinion: string;
 }
 
+/** 고객 설문 응답자 한 명 — 같은 응답의 별점을 함께 둔다 */
+export interface QuoteSurveyPersonRow extends Omit<QuoteSurveyRow, 'hasOpinion'> {
+  name: string;
+  phone: string;
+  email: string;
+  company: string;
+  /** 마케팅 수신 동의 — 시트 값 그대로 ('동의'·'미동의'·'미동의(추첨)' 등) */
+  marketing: string;
+}
+
 /** 고객 설문 시트 한 행 (quote_survey) */
 export interface RawQuoteSurveyApiRow {
   at?: unknown;
@@ -424,6 +436,8 @@ export interface RawApiPayload {
   quote_survey?: RawQuoteSurveyApiRow[];
   /** 관리자 로그인 응답에만 있다 */
   quote_survey_opinions?: (RawQuoteSurveyApiRow & { opinion?: unknown })[];
+  /** 관리자 로그인 응답에만 있다 */
+  quote_survey_people?: (RawQuoteSurveyApiRow & { name?: unknown; phone?: unknown; email?: unknown; company?: unknown; marketing?: unknown })[];
   godo_orders_monthly?: { month?: unknown; count?: unknown }[];
   godo_goods_monthly?: { month?: unknown; goods_no?: unknown; goods_name?: unknown; orders?: unknown; qty?: unknown; amount?: unknown }[];
   godo_order_inflow_monthly?: { month?: unknown; source?: unknown; count?: unknown }[];
