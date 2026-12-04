@@ -42,7 +42,8 @@ export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, tot
       {series.length && labels.length ? (
         <div className="its-table-wrap">
           <ActiveMonthsContext.Provider value={activeColumns?.map(String) ?? NO_ACTIVE}>
-          <table className="its-table-hover trend-tbl">
+          {/* 열 너비를 똑같이 나누므로(table-layout: fixed) 좁은 화면에서는 열마다 월 칸 최소 폭(--col-month)을 지키고 가로로 넘긴다 */}
+          <table className="its-table-hover trend-tbl" style={{ minWidth: `calc(var(--col-source-compact) + ${columns.length + 1} * var(--col-month))` }}>
             <thead>
               <tr>
                 <Th>{nameLabel}</Th>

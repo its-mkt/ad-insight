@@ -54,6 +54,7 @@
   --col-amount: 8rem; // 금액 (광고비·판매 금액, 9자리 + "원")
   --col-source: 14rem; // 유입 경로
   --col-source-compact: 10rem; // 유입 경로 — 열이 많은 견적 목록·견적 원본 표 (광고 이름은 줄여 보이고 마우스를 올리면 전체)
+  --col-month: 5rem; // 추이 표(TrendTable) 월 열의 최소 폭 — 12달 + 합계가 PC 화면에 가로 스크롤 없이 들어가게
   --col-duration: 7.5rem; // 체류시간 ("1시간 23분")
   --month-active-bg: color-mix(in srgb, var(--acc) 7%, transparent); // 월별 표의 기준월 열 바탕 (.month-active)
   --col-text-max: 12rem; // 표 글자 칸 말줄임 — 칸이 줄어들 수 있는 가장 좁은 폭이자 남는 폭을 나눌 때 쓰는 글자 폭 상한

@@ -103,7 +103,8 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
   // 추이 차트: 전체 기간은 수집된 모든 달, 그 밖에는 그 해 1월~기준월
   const chartMonths = useMemo(() => (allPeriod ? allMonths : monthsUpTo(selectedMonth)), [allPeriod, allMonths, selectedMonth]);
 
-  const [trendMode, setTrendMode] = useChartTableMode();
+  // 처음 보기는 표 — 기기 세 줄 × 월 숫자를 바로 읽는 표가 편하다 (2026-12-04 사용자 결정)
+  const [trendMode, setTrendMode] = useChartTableMode('table');
   // 화면 탭 — 방문 · 전환 / 광고 · 판매 (보는 대상별, 탭은 꼭 필요한 만큼만 — 2026-12-04 사용자 지시). 기간을 바꿔도 고른 탭은 그대로
   const [pageTab, setPageTab] = useState<DeviceTab>('visit');
   // 추이 카드 안 방문·전환 전환 — 탭 안에서 또 나누는 것이라 카드 제목 줄의 구간 선택
