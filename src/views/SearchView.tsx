@@ -471,7 +471,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
           cur={result.cost}
           prev={prevResult?.cost}
           cmpLabel={cmpLabel}
-          sub={`광고그룹 ${fmt(result.groups.length)}개${result.keywordOnlyGroups ? ` · 키워드만 일치 ${fmt(result.keywordOnlyGroups)}개 그룹` : ''}`}
+          sub={`광고그룹 ${fmt(result.groups.length)}개${result.keywordOnlyGroups ? ` · 키워드만 일치 ${fmt(result.keywordOnlyGroups)}개 그룹${result.keywordSpendOmitted ? '(월 단위라 기간 합계에서 뺌)' : ''}` : ''}`}
           detail={mediaCost.length ? <KpiDetailItems items={mediaCost} /> : `광고그룹 ${fmt(result.groups.length)}개`}
         />
         <KpiCard

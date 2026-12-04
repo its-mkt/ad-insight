@@ -33,6 +33,8 @@ export interface SearchResult {
   conv: number;
   /** 광고그룹은 일치하지 않고 키워드만 일치한 광고그룹 수 */
   keywordOnlyGroups: number;
+  /** 일·기간이라 키워드만 일치한 실적을 합계에서 뺐다 — 키워드 실적은 월 단위라 그 기간만큼 자를 수 없다 */
+  keywordSpendOmitted: boolean;
   /** 아이티켓 사이트 견적 수 (구성 표시용 — CPA 는 전체 견적 기준) */
   itketQuotes: number;
   /** 추정 CPA — 광고비와 견적이 모두 있는 달만 계산한다 */
@@ -401,9 +403,12 @@ export function searchDashboard(
         : groupWeight(k) > 0 || textHit(k.type, [k.keyword]))
   );
   const keywordOnly = new Set<string>();
+  // 일·기간(일별 광고비로 자른 경우)이면 광고그룹 광고비는 그 기간의 일별 합계인데 키워드 실적은 달 전체라, 더하면 기간 밖 금액이 섞인다 — 합계·CPA 에서 뺀다 (키워드 목록에는 남김)
+  const keywordSpendOmitted = !!range && exactSpend;
   keywordHits.forEach((k) => {
     if (groupWeight(k)) return;
     keywordOnly.add(groupKey(k));
+    if (keywordSpendOmitted) return;
     spendRows.push({
       month: k.month,
       media: k.media,
@@ -538,6 +543,7 @@ export function searchDashboard(
     clk: sum((r) => r.clk),
     conv: sum((r) => r.conv),
     keywordOnlyGroups: keywordOnly.size,
+    keywordSpendOmitted: keywordSpendOmitted && keywordOnly.size > 0,
     itketQuotes: quotes.filter(isItket).length,
     cpa: !channelSearch && (!range || exactSpend) && cpaQuotes > 0 ? cpaCost / cpaQuotes : 0,
     cpaCost,
