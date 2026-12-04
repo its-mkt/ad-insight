@@ -90,6 +90,8 @@ export function spendDailyOf(google: RawSpendApiRow[] = [], naver: RawSpendApiRo
 
 /** 'yyyy-MM-dd' 꼴인지 */
 const isYmd = (s: string): boolean => /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s);
+/** 고객 설문 별점 — 1~5 밖이거나 비어 있으면 null */
+const surveyScore = (v: unknown): number | null => { const x = Number(v); return v !== '' && x >= 1 && x <= 5 ? x : null; };
 
 export function fromApi(j: RawApiPayload): DashboardData {
   const n = (v: unknown) => Number(v) || 0;
@@ -286,12 +288,14 @@ export function fromApi(j: RawApiPayload): DashboardData {
     quoteSurvey: (j.quote_survey || [])
       .map((r) => {
         const at = String(r.at ?? '').trim();
-        const score = (v: unknown) => { const x = Number(v); return x >= 1 && x <= 5 ? x : null; };
-        return { at, date: at.slice(0, 10), site: score(r.site), ease: score(r.ease), revisit: score(r.revisit), hasOpinion: Number(r.has_opinion) === 1 };
+        return { at, date: at.slice(0, 10), site: surveyScore(r.site), ease: surveyScore(r.ease), revisit: surveyScore(r.revisit), hasOpinion: Number(r.has_opinion) === 1 };
       })
       .filter((r) => isYmd(r.date)),
     quoteSurveyOpinions: (j.quote_survey_opinions || [])
-      .map((r) => { const at = String(r.at ?? '').trim(); return { at, date: at.slice(0, 10), opinion: String(r.opinion ?? '').trim() }; })
+      .map((r) => {
+        const at = String(r.at ?? '').trim();
+        return { at, date: at.slice(0, 10), site: surveyScore(r.site), ease: surveyScore(r.ease), revisit: surveyScore(r.revisit), opinion: String(r.opinion ?? '').trim() };
+      })
       .filter((r) => r.opinion && isYmd(r.date)),
     keywords: [
       ...(j.g_keywords || []).map((r) => toKeywordRow('Google', r)),

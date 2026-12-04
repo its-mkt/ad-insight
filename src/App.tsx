@@ -26,6 +26,7 @@ import { CatEfficiencyView } from './views/CatEfficiencyView';
 import { KeywordsView } from './views/KeywordsView';
 import { QuotesView } from './views/QuotesView';
 import { PurchasesView } from './views/PurchasesView';
+import { SurveyView } from './views/SurveyView';
 import { DevicesView } from './views/DevicesView';
 import { OncoreView } from './views/OncoreView';
 import { SearchView } from './views/SearchView';
@@ -44,7 +45,7 @@ import { openPreviewLogin, usePreviewMode } from './context/PreviewModeContext';
 import { dayPeriodOf, lastDataDay, lastYearDay, monthToDateCompareOf, rangeDays, rangeLabel, sameRangeLastMonth, type DayRange } from './utils/dayRange';
 import { applyDayRange, dailyMonthsToLoad, rangeCovered, withDailyHist, withPrevSamePeriod } from './utils/dayData';
 import type { SpendDailyRow } from './types/dashboard';
-import { clipForGuest, guestLastDay } from './utils/guestCutoff';
+import { clipForGuest, guestLastDay, todayKey } from './utils/guestCutoff';
 import { setSalesCutoff } from './data/godomallOrders';
 import { AiInsightContext } from './lib/aiInsight';
 import { CategoryHierarchyContext, categoryHierarchyOf } from './utils/categoryHierarchy';
@@ -508,6 +509,8 @@ export const App: React.FC = () => {
               dayNote={
                 searchDay && currentView === 'analytics'
                   ? `페이지 분석은 선택한 기간(비교는 전월 동기간 ${cmpRangeText(searchDay)}), 다른 탭은 월 단위라 ${+searchDay.to.slice(5, 7)}월 전체 기준입니다`
+                  : searchDay && currentView === 'survey'
+                  ? `설문은 선택한 기간, 비교는 전월 동기간(${cmpRangeText(searchDay)}) 기준입니다`
                   : searchDay && (currentView === 'purchases' || currentView === 'devices')
                   ? `${VIEW_TITLES[currentView]}는 월 단위라 ${+searchDay.to.slice(5, 7)}월 전체 기준으로 표시됩니다`
                   : searchDay && !isSearchView && currentView !== 'admin' && currentView !== 'usage'
@@ -598,6 +601,10 @@ export const App: React.FC = () => {
                   allPeriod={allPeriod}
                   yearTotal={yearTotal}
                 />
+              )}
+              {/* 고객 설문은 설문·견적 원본을 날짜로 직접 고른다 — 일별 광고비 수집과 상관없이 고른 일·기간 그대로 */}
+              {viewReady && currentView === 'survey' && (
+                <SurveyView data={baseData} status={status} selectedMonth={viewMonth} allPeriod={allPeriod} yearTotal={yearTotal} dayRange={searchDay} lastDay={guestCutDay ?? todayKey()} />
               )}
               {/* 구매 상세·기기별 통계는 사이트마다 그 사이트의 고도몰 주문·GA4(온코어는 itket-analytics 의 온코어 수집)로 그린다 */}
               {viewReady && currentView === 'purchases' && <PurchasesView status={status} selectedMonth={monthlyViewMonth} allPeriod={allPeriod} yearTotal={yearTotal} untilMonth={guestUntil} cutoffDay={guestCutDay} site={site} />}

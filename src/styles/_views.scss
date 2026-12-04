@@ -2815,15 +2815,30 @@ td > .its-empty {
   }
 }
 
-// 견적 상세 — 고객 설문 카드 (QuoteSurveyCard)
-#quotes-survey {
+// 고객 설문 — 개선 의견 표 (날짜·별점 세 칸은 고정 폭, 의견은 남는 폭에서 줄바꿈)
+#survey-opinions {
+  #tbSurveyOpinions {
+    min-width: calc(var(--col-date) + var(--col-count) * 3 + 16rem);
+  }
+
   .survey-date {
     width: var(--col-date);
     white-space: nowrap;
   }
 
-  #tbQuoteSurveyOpinions {
-    table-layout: fixed;
-    margin-top: 0.75rem;
+  .survey-score {
+    width: var(--col-count);
+  }
+
+  // 3점 이하 별점은 눈에 띄게
+  .survey-low {
+    color: var(--c-it);
+    font-weight: 600;
+  }
+
+  .survey-opinion {
+    white-space: pre-wrap;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
 }

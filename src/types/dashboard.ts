@@ -1,4 +1,4 @@
-export type ViewId = 'overview' | 'ads' | 'cat-efficiency' | 'keywords' | 'quotes' | 'purchases' | 'devices' | 'analytics' | 'search' | 'data' | 'admin' | 'members' | 'usage';
+export type ViewId = 'overview' | 'ads' | 'cat-efficiency' | 'keywords' | 'quotes' | 'survey' | 'purchases' | 'devices' | 'analytics' | 'search' | 'data' | 'admin' | 'members' | 'usage';
 
 /** 사이드바에서 고르는 사이트 — 온코어는 데이터 연결 전이라 안내만 보여 준다 */
 export type SiteId = 'itket' | 'oncore';
@@ -365,10 +365,8 @@ export interface QuoteSurveyRow {
   hasOpinion: boolean;
 }
 
-/** 고객 설문 개선 의견 한 건 */
-export interface QuoteSurveyOpinionRow {
-  at: string;
-  date: string;
+/** 고객 설문 개선 의견 한 건 — 같은 응답의 별점을 함께 둔다 */
+export interface QuoteSurveyOpinionRow extends Omit<QuoteSurveyRow, 'hasOpinion'> {
   opinion: string;
 }
 
@@ -425,7 +423,7 @@ export interface RawApiPayload {
   quotes_stats_extra?: RawQuoteStatsExtraApiRow[];
   quote_survey?: RawQuoteSurveyApiRow[];
   /** 관리자 로그인 응답에만 있다 */
-  quote_survey_opinions?: { at?: unknown; opinion?: unknown }[];
+  quote_survey_opinions?: (RawQuoteSurveyApiRow & { opinion?: unknown })[];
   godo_orders_monthly?: { month?: unknown; count?: unknown }[];
   godo_goods_monthly?: { month?: unknown; goods_no?: unknown; goods_name?: unknown; orders?: unknown; qty?: unknown; amount?: unknown }[];
   godo_order_inflow_monthly?: { month?: unknown; source?: unknown; count?: unknown }[];

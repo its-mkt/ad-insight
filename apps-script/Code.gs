@@ -1120,14 +1120,15 @@ function collectQuotePhone() {
 }
 /* ── 고객 설문 (견적 신청서 설문 창) ──
  * 설문 시트 '시트1' 에서 응답 시각·별점 3개만 quote_survey 에 옮긴다 (공개 응답에 나가므로 이름·연락처·회사명·마케팅 동의는 넣지 않는다).
- * 자유 의견은 고객이 연락처 등을 적을 수 있어 관리자 전용 quote_survey_opinions 에 따로 둔다.
+ * 자유 의견은 고객이 연락처 등을 적을 수 있어 관리자 전용 quote_survey_opinions 에 그 응답의 별점과 함께 따로 둔다.
+ * 탭 이름 '시트1' 은 설문을 받는 웹앱(설문 시트에 붙은 스크립트의 doPost)도 이름으로 찾으므로 바꾸지 않는다 (2026-12-04 확인).
  * 시트 열 이름(편의성·견적만족도·재이용의향)은 실제 문항(홈페이지 이용 환경·견적 문의 편리함·재이용·추천 의향)과 달라 화면 이름은 화면에서 붙인다.
  * 응답 시각 칸은 머리글이 비어 있어 첫 열로 읽는다. 날짜로 읽히지 않는 글자("2026. 1. 20 오후 4:30:39")도 풀어 쓴다.
  * 시각 열 이름을 date 로 두면 read_ 가 시각을 잘라 내므로 at 으로 둔다. */
 const QUOTE_SURVEY_HEAD = ['at', 'site', 'ease', 'revisit', 'has_opinion'];
-const QUOTE_SURVEY_OPINION_HEAD = ['at', 'opinion'];
+const QUOTE_SURVEY_OPINION_HEAD = ['at', 'site', 'ease', 'revisit', 'opinion'];
 // 의견 칸의 기본값·뜻 없는 답 — 의견으로 세지 않는다
-const SURVEY_NO_OPINION_ = /^(의견\s*없음|없음|없습니다|없어요|무|x|-|\.+)$/i;
+const SURVEY_NO_OPINION_ = /^(의견\s*없음|특이\s*사항\s*없음|(딱히|달리|별로|특별히)?\s*없(음|습니다|어요)|무|x|ㅇ+|-+|\.+)\.?$/i;
 function collectQuoteSurvey() {
   if (!CFG.SURVEY_SHEET_ID) return;
   const sh = SpreadsheetApp.openById(CFG.SURVEY_SHEET_ID).getSheetByName('시트1');
@@ -1146,7 +1147,7 @@ function collectQuoteSurvey() {
     const op = String(r[c.opinion] == null ? '' : r[c.opinion]).trim();
     const hasOp = !!op && !SURVEY_NO_OPINION_.test(op);
     rows.push([at, s[0], s[1], s[2], hasOp ? 1 : 0]);
-    if (hasOp) opinions.push([at, op]);
+    if (hasOp) opinions.push([at, s[0], s[1], s[2], op]);
   });
   // 시트는 응답 순서가 뒤섞인 구간이 있어 시각순으로 맞춘다
   const byAt = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);

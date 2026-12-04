@@ -21,7 +21,6 @@ import { categoryKeyScope } from '../utils/search';
 import { quoteDetailsPending } from '../utils/quoteStats';
 import { cmpCaptionOf, inDayRange, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
 import { QuoteListTable } from '../components/quotes/QuoteListTable';
-import { QuoteSurveyCard } from '../components/quotes/QuoteSurveyCard';
 import { originGroupCounts, originOf, PHONE_ORIGIN_GROUP, SOURCE_UNTRACKED_LABEL } from '../utils/quoteOrigin';
 import { TrendTable } from '../components/quotes/TrendTable';
 import { SourceShareTable } from '../components/quotes/SourceShareTable';
@@ -267,16 +266,6 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
     return yearTotal ? mo.startsWith(yr) && mo <= curM : mo === curM;
   });
   const listPeriod = period ? period.label : allPeriod ? '전체 기간' : kpiLabel;
-  // 고객 설문 — 접수 목록과 같은 기간. 설문 창은 아이티켓 견적 신청서에만 있어 응답률 분모는 아이티켓 접수 건이다
-  const inListPeriod = (date: string) => {
-    if (period) return inDayRange(date, period.range);
-    if (allPeriod) return true;
-    const mo = date.slice(0, 7);
-    return yearTotal ? mo.startsWith(yr) && mo <= curM : mo === curM;
-  };
-  const surveySrc = monthly ?? data;
-  const surveyRows = surveySrc.quoteSurvey.filter((r) => inListPeriod(r.date));
-  const surveyOpinions = surveySrc.quoteSurveyOpinions.filter((r) => inListPeriod(r.date));
   // 접수처 비중 — 아래 접수 목록과 같은 기간·같은 행으로 센다. 전화문의 시트 건은 시트의 경로(전화·톡플러스·메일)로 나눈다
   // 건이 있는 접수처만 보인다 (0건은 막대·표 공용 컴포넌트에서도 숨긴다)
   const originCounts = new Map<string, number>();
@@ -456,13 +445,6 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
           />
         ))}
       </div>
-      <QuoteSurveyCard
-        rows={surveyRows}
-        opinions={surveyOpinions}
-        formQuotes={listRows.filter((r) => originOf(r) === 'itket').length}
-        periodLabel={listPeriod}
-        viewMode={mode}
-      />
       <QuoteListTable rows={listRows} periodLabel={listPeriod} detailsPending={quoteDetailsPending(data, isSyncing)} resetKey={`${curM}|${allPeriod}|${yearTotal}|${period?.label ?? ''}`} />
       <SecSrc sources={QUOTES_SOURCES} />
     </View>
