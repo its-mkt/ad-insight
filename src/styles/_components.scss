@@ -593,7 +593,7 @@ table.trend-tbl {
   table-layout: fixed;
 
   th:first-child {
-    width: var(--col-source-compact);
+    width: var(--trend-name, var(--col-source-compact)); // TrendTable shortName 이면 --col-name-short
   }
 }
 

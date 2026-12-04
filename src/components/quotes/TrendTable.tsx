@@ -25,12 +25,14 @@ interface TrendTableProps {
   tools?: React.ReactNode;
   /** 옅은 바탕으로 강조할 열 번호 (labels 기준) — 기간 바로 고른 달 */
   activeColumns?: number[];
+  /** 이름 칸을 좁게 (기기처럼 이름이 짧은 표) — 기본은 --col-source-compact */
+  shortName?: boolean;
 }
 
 const NO_ACTIVE: string[] = [];
 
 /** 추이 차트(MultiChart)의 표 보기 — 같은 labels·series 를 행·열로 펼친다 */
-export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, totalRow = true, nameLabel, labels, series, emptyMessage = '표시할 데이터가 없습니다.', isFuture, tools, activeColumns }) => {
+export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, totalRow = true, nameLabel, labels, series, emptyMessage = '표시할 데이터가 없습니다.', isFuture, tools, activeColumns, shortName = false }) => {
   const [showAll, setShowAll] = useState(false);
   const columns = labels.map((_, i) => String(i));
   // 합계 줄은 접힌 행까지 포함한 전체 합계다
@@ -43,7 +45,7 @@ export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, tot
         <div className="its-table-wrap">
           <ActiveMonthsContext.Provider value={activeColumns?.map(String) ?? NO_ACTIVE}>
           {/* 열 너비를 똑같이 나누므로(table-layout: fixed) 좁은 화면에서는 열마다 월 칸 최소 폭(--col-month)을 지키고 가로로 넘긴다 */}
-          <table className="its-table-hover trend-tbl" style={{ minWidth: `calc(var(--col-source-compact) + ${columns.length + 1} * var(--col-month))` }}>
+          <table className="its-table-hover trend-tbl" style={{ '--trend-name': shortName ? 'var(--col-name-short)' : 'var(--col-source-compact)', minWidth: `calc(var(--trend-name) + ${columns.length + 1} * var(--col-month))` } as React.CSSProperties}>
             <thead>
               <tr>
                 <Th>{nameLabel}</Th>

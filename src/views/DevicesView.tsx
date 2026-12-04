@@ -367,6 +367,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
             ) : trendMode === 'table' ? (
               <TrendTable
                 key={trend.id}
+                shortName
                 id={`tb${trend.id}`}
                 title={trend.title}
                 subtitle="(단위: 회)"
