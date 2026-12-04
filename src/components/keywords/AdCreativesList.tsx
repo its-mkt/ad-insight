@@ -16,6 +16,7 @@ import { NumTd, TotalRow } from '../common/TableRows';
 import { AccordionChevron } from '../common/AccordionChevron';
 import { LIST_LIMIT, MoreButton, ShowMoreButton } from '../common/MoreButton';
 import { GoogleLogo, NaverLogo } from '../common/MediaPill';
+import { koText, sortRows, sortThProps } from '../../utils/sortRows';
 
 interface AdCreativesListProps {
   groups: AdGroupCreatives[];
@@ -471,7 +472,8 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
   media,
   type,
 }) => {
-  const { sortKey, sortOrder, toggleSort } = useSort<SortKey>('cost');
+  const sort = useSort<SortKey>('cost');
+  const { sortKey, sortOrder } = sort;
   const rows = useMemo(() => {
     const list: GroupRow[] = groups.map((group) => ({
       group,
@@ -479,12 +481,7 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
       imageCount: new Set(group.ads.flatMap(getCreativeImages)).size,
       hasUnavailable: group.ads.some(hasUnavailableImage),
     }));
-    const dir = sortOrder === 'desc' ? -1 : 1;
-    return list.sort((a, b) =>
-      sortKey === 'name'
-        ? dir * groupName(a.group).localeCompare(groupName(b.group), 'ko')
-        : dir * (SORT_VALUE[sortKey](a) - SORT_VALUE[sortKey](b)),
-    );
+    return sortRows(list, (r) => (sortKey === 'name' ? groupName(r.group) : SORT_VALUE[sortKey](r)), sortOrder, undefined, koText);
   }, [groups, stats, sortKey, sortOrder]);
 
   // 정렬은 전체에 적용하고 앞에서부터 보여 준다. 조회 조건이 바뀌면 다시 처음 개수로
@@ -522,19 +519,17 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
               </colgroup>
               <thead>
                 <tr>
-                  <SortableTh sortKey="name" activeKey={sortKey} order={sortOrder} onSort={toggleSort}>
+                  <SortableTh sortKey="name" {...sortThProps(sort)}>
                     광고그룹 · 대표 소재
                   </SortableTh>
-                  <SortableTh sortKey="img" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="its-center">
+                  <SortableTh sortKey="img" {...sortThProps(sort)} className="its-center">
                     이미지
                   </SortableTh>
                   {METRICS.map((m) => (
                     <SortableTh
                       key={m.key}
                       sortKey={m.key as SortKey}
-                      activeKey={sortKey}
-                      order={sortOrder}
-                      onSort={toggleSort}
+                      {...sortThProps(sort)}
                       className="its-num"
                     >
                       {m.label}

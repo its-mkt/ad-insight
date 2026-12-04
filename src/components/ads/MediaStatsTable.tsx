@@ -17,6 +17,7 @@ import { CardChartTableTabs, SegmentedControl, type ChartTableMode } from '../co
 import { RowBarsChart, type RowBarsRow } from '../charts/RowBarsChart';
 import { GroupAccordionRow, GroupChildRow } from '../common/GroupAccordionRow';
 import { LIST_LIMIT, ShowMoreButton } from '../common/MoreButton';
+import { koText, sortRows, sortThProps } from '../../utils/sortRows';
 
 /** 광고 구분 — 키워드 검색광고(SA, 쇼핑검색 제외) · 네이버 쇼핑검색(SA) · 디스플레이(DA) */
 export type SaSegment = 'search' | 'shopping' | 'display';
@@ -345,7 +346,8 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
   tools,
   limit,
 }) => {
-  const { sortKey, sortOrder, toggleSort } = useSort<SortKey>('cost');
+  const sort = useSort<SortKey>('cost');
+  const { sortKey, sortOrder } = sort;
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [showAll, setShowAll] = useState(false);
   const withDelta = !!prevRows;
@@ -392,13 +394,7 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
   }, [rows, prevRows, media, segment]);
 
   const sortList = <T extends Stat & { name: string }>(list: T[]): T[] =>
-    [...list].sort((a, b) => {
-      const diff =
-        sortKey === 'name'
-          ? a.name.localeCompare(b.name)
-          : metric(a, sortKey, total.cost) - metric(b, sortKey, total.cost);
-      return (sortOrder === 'desc' ? -diff : diff) || b.cost - a.cost;
-    });
+    sortRows(list, (r) => (sortKey === 'name' ? r.name : metric(r, sortKey, total.cost)), sortOrder, (a, b) => b.cost - a.cost, koText);
 
   const toggle = (key: string) =>
     setOpen((prev) => toggledSet(prev, key));
@@ -424,11 +420,11 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
         <StatCols withDelta={withDelta} />
         <thead>
           <tr>
-            <SortableTh sortKey="name" activeKey={sortKey} order={sortOrder} onSort={toggleSort}>
+            <SortableTh sortKey="name" {...sortThProps(sort)}>
               캠페인 › 광고그룹
             </SortableTh>
             {cols.map(({ key, label: l }) => (
-              <SortableTh key={key} sortKey={key} activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="its-num">
+              <SortableTh key={key} sortKey={key} {...sortThProps(sort)} className="its-num">
                 {l}
               </SortableTh>
             ))}

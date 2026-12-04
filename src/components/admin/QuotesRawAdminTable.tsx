@@ -22,6 +22,7 @@ import { Pagination } from '../common/Pagination';
 import { Card } from '../common/Card';
 import { TabBar, TabButton } from '../common/TabButton';
 import { CategoryPicker, CategoryTrace, cat2CountHint } from './CategoryPicker';
+import { koText, sortRows } from '../../utils/sortRows';
 
 interface QuotesRawAdminTableProps {
   quotes: QuoteRawRow[];
@@ -243,15 +244,13 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
 
   // 사이트 탭까지 적용해 정렬
   const filteredQuotesWithIndex = useMemo(() => {
-    const value = SORT_VALUE[sortKey];
-    return matchedQuotes
-      .filter(({ q }) => selectedSite === 'ALL' || siteOf(q) === selectedSite)
-      .sort((a, b) => {
-        const va = value(a);
-        const vb = value(b);
-        const diff = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb));
-        return sortOrder === 'asc' ? diff : -diff;
-      });
+    return sortRows(
+      matchedQuotes.filter(({ q }) => selectedSite === 'ALL' || siteOf(q) === selectedSite),
+      SORT_VALUE[sortKey],
+      sortOrder,
+      undefined,
+      koText
+    );
   }, [matchedQuotes, selectedSite, sortKey, sortOrder]);
 
   const totalPages = Math.max(1, Math.ceil(filteredQuotesWithIndex.length / pageSize));
