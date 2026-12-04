@@ -29,6 +29,10 @@ export const lastMonthOfYear = (month: string, max: string): string => {
   return year === max.slice(0, 4) ? max : ym(year, 12);
 };
 
+/** 기준월 뒤 그해 남은 달 '2026-08' → ['2026-09', …, '2026-12'] — 월별 표에 빈 열(`–`)로 둘 때 */
+export const monthsAfter = (month: string): string[] =>
+  Array.from({ length: 12 - +month.slice(5, 7) }, (_, i) => ym(month.slice(0, 4), +month.slice(5, 7) + i + 1));
+
 /** '2026-11' → ['2026-01', …, '2026-11'] */
 export const monthsUpTo = (month: string): string[] =>
   Array.from({ length: +month.slice(5, 7) }, (_, i) => ym(month.slice(0, 4), i + 1));

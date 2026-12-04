@@ -27,13 +27,23 @@ interface TrendTableProps {
   activeColumns?: number[];
   /** 이름 칸을 좁게 (기기처럼 이름이 짧은 표) — 기본은 --col-source-compact */
   shortName?: boolean;
+  /** 기준월 뒤 남은 달 이름 — 값 없이 `–` 열로 뒤에 붙인다 (월별 표를 12월까지 보이기, monthsAfter) */
+  restLabels?: string[];
 }
 
 const NO_ACTIVE: string[] = [];
 
 /** 추이 차트(MultiChart)의 표 보기 — 같은 labels·series 를 행·열로 펼친다 */
-export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, totalRow = true, nameLabel, labels, series, emptyMessage = '표시할 데이터가 없습니다.', isFuture, tools, activeColumns, shortName = false }) => {
+export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, totalRow = true, nameLabel, labels, series, emptyMessage = '표시할 데이터가 없습니다.', isFuture: futureIn, tools, activeColumns, shortName = false, restLabels }) => {
   const [showAll, setShowAll] = useState(false);
+  // 남은 달 열 — 데이터가 있는 표에만, 값 0 + 아직 오지 않은 칸(`–`)으로 붙인다
+  const rest = series.length && restLabels?.length ? restLabels : [];
+  const shownCount = labels.length;
+  if (rest.length) {
+    labels = [...labels, ...rest];
+    series = series.map((s) => ({ ...s, v: [...s.v, ...rest.map(() => 0)] }));
+  }
+  const isFuture = rest.length ? (i: number, row: string | null) => i >= shownCount || !!futureIn?.(i, row) : futureIn;
   const columns = labels.map((_, i) => String(i));
   // 합계 줄은 접힌 행까지 포함한 전체 합계다
   const columnTotal = (key: string) => sumBy(series, (s) => s.v[+key] ?? 0);

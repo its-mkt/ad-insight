@@ -37,7 +37,7 @@ import {
 import { GODOMALL_ORDER_LINES, GODOMALL_ORDERS, lineInCutoff } from '../data/godomallOrders';
 import { usePreviewMode } from '../context/PreviewModeContext';
 import { previewRealDevices } from '../data/previewPayload';
-import { compareMonthsOf, monthsUpTo, periodMonthsOf } from '../utils/allPeriod';
+import { compareMonthsOf, monthsAfter, monthsUpTo, periodMonthsOf } from '../utils/allPeriod';
 import { activeMonthsOf, toDayKey } from '../utils/dayRange';
 import { ctrText, fmt, isOpenPeriod, mLabel, sumBy, THIS_M, ym } from '../utils/format';
 import { useAsyncData } from '../hooks/useAsyncData';
@@ -227,6 +227,8 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
       })).filter((s) => s.v.some((x) => x)),
     };
   };
+  // 표 보기는 기준월 뒤 남은 달(그해 12월까지)도 `–` 열로 (2026-12-04 사용자 요청, 그래프는 그대로). 전체 기간(연도 열)은 없음
+  const restLabels = allPeriod ? [] : monthsAfter(selectedMonth).map(mLabel);
   const visitTrend = trend((m) => (Object.keys(m.sessions).length ? m.sessions : null));
   const convTrend = trend((m) => m.conv?.[mainConv]);
 
@@ -375,6 +377,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
                 labels={trend.data.labels}
                 activeColumns={trend.data.activeColumns}
                 series={trend.data.series}
+                restLabels={restLabels}
                 emptyMessage={trend.empty}
                 tools={tools}
               />

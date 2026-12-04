@@ -36,7 +36,7 @@ import { SourceBarChart } from '../components/charts/SourceBarChart';
 import { categoryKeyScope, formatSourceScope } from '../utils/search';
 import { ShowMoreButton } from '../components/common/MoreButton';
 import { Card } from '../components/common/Card';
-import { cmpLabelOf, dotYm, firstMonth, inMonths, monthsUpTo, periodStartsOf, sameMonthsLastYear, yearRangeLabel, yearsOf } from '../utils/allPeriod';
+import { cmpLabelOf, dotYm, firstMonth, inMonths, monthsAfter, monthsUpTo, periodStartsOf, sameMonthsLastYear, yearRangeLabel, yearsOf } from '../utils/allPeriod';
 import { quoteSeriesOf, spendSeriesOf } from '../utils/chartSeries';
 import { cpaInMonths, cpaSince } from '../utils/cpa';
 import { cat1Stats, categoryInsights, keywordInsights, summaryInsight, INSIGHT_FOOT_CAT_KW, type InsightTotals } from '../utils/insights';
@@ -128,6 +128,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const yr = curM.slice(0, 4);
   const mm = +curM.slice(5, 7);
   const months = monthsUpTo(curM);
+  // 월별 표는 기준월 뒤 남은 달(그해 12월까지)도 `–` 열로 (2026-12-04 사용자 요청, 그래프는 그대로)
+  const restLabels = allPeriod ? [] : monthsAfter(curM).map(mLabel);
 
   const atSpend = (mo: string) => data.spend.filter((r) => r.month === mo);
   const totSpend = (mo: string) => sumBy(atSpend(mo), (r) => r.cost);
@@ -479,6 +481,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             labels={allPeriod ? spendYears.map((y) => `${y}년`) : months.map(mLabel)}
             activeColumns={activeColumns}
             series={spendSeries.map((s) => ({ k: s.k, c: s.c, v: s.raw }))}
+            restLabels={restLabels}
             emptyMessage="취합된 광고비 데이터가 없습니다."
           />
           <TrendTable
@@ -489,6 +492,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             labels={allPeriod ? quoteYears.map((y) => `${y}년`) : months.map(mLabel)}
             activeColumns={activeColumns}
             series={quoteSeries}
+            restLabels={restLabels}
             emptyMessage="취합된 견적 데이터가 없습니다."
           />
         </>
