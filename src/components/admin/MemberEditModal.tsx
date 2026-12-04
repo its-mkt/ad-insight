@@ -6,6 +6,7 @@ import { Field } from '../Layout/AccountSettings';
 import { GateError } from '../Layout/LoginForm';
 import { editMember } from '../../hooks/useMembers';
 import { isOrgName, isPersonName, missingProfileText, splitAffiliation } from '../../lib/authErrors';
+import { useSubmit } from '../../hooks/useSubmit';
 
 export interface MemberEditTarget {
   email: string;
@@ -29,8 +30,7 @@ export const MemberEditModal: React.FC<MemberEditModalProps> = ({ target, onClos
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
   const [team, setTeam] = useState('');
-  const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
+  const { busy: saving, error, run, fail, reset } = useSubmit();
 
   // 열 때마다 그 계정의 지금 값으로 채운다
   useEffect(() => {
@@ -39,8 +39,8 @@ export const MemberEditModal: React.FC<MemberEditModalProps> = ({ target, onClos
     setName(target.name || '');
     setCompany(org.company);
     setTeam(org.team);
-    setError('');
-  }, [target]);
+    reset();
+  }, [target]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!target) return null;
   const org = splitAffiliation(target.team || '');
@@ -50,15 +50,9 @@ export const MemberEditModal: React.FC<MemberEditModalProps> = ({ target, onClos
 
   const save = async () => {
     const missing = missingProfileText(name, company, team, '담당자');
-    if (missing) {
-      setError(missing);
-      return;
-    }
-    setSaving(true);
-    const res = await editMember(target.email, { name, company, team });
-    setSaving(false);
-    if (res.error) setError(res.error);
-    else onClose();
+    if (missing) return fail(missing);
+    const res = await run(() => editMember(target.email, { name, company, team }));
+    if (!res.error) onClose();
   };
 
   return (

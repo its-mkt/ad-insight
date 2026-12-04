@@ -54,6 +54,7 @@
 | 몇 분마다 다시 받기 (숨긴 탭은 쉬고 돌아오면 바로) | `useVisiblePolling(fn, ms, { enabled, immediate, skipHidden, onVisible })` (`hooks/useVisiblePolling`) — `setInterval`·`visibilitychange` 를 직접 쓰지 않는다 |
 | 값 받아 오기 (받는 동안 undefined, 조건이 바뀌면 다시, 늦게 온 옛 답은 버림) | `useAsyncData(load, deps, keep?)` (`hooks/useAsyncData`) — `let alive` + `useEffect` 를 화면마다 복사하지 않는다 |
 | 표 페이지 나누기 (필터·정렬이 바뀌면 첫 페이지) | `usePagedRows(rows, resetKey, pageSize)` (`hooks/usePagedRows`) + `Pagination` — `setPage(1)` 을 손으로 부르지 않는다 |
+| 저장·요청 버튼의 누르는 중·오류 (로그인·가입·계정 설정·등급 이전 등) | `useSubmit<R>()` (`hooks/useSubmit`, `busy`·`result`·`error`·`run(fn)`·보내기 전 확인 실패 `fail(msg)`·`reset()`) |
 | 펼침 줄 Set 상태 토글 / 비중 % 표기 | `setX((prev) => toggledSet(prev, key))` (`utils/toggleSet`), `pctLabel` (`utils/format`) |
 | 메뉴·목록을 바깥 클릭·Esc 로 닫기 | `useDismiss(ref, open, close)` (`hooks/useDismiss`) |
 | 뱃지 | `StatusBadge`, `MediaPill` |

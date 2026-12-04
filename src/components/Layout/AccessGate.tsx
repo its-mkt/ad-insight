@@ -9,6 +9,7 @@ import { DevLoginButton, GateError, LoginForm, ProfileFields, SignupForm, Signup
 import { currentAccessToken, fetchAccessRole } from '../../lib/access';
 import { GW_AUTH, GW_LIVE, goGroupwareLogin } from '../../lib/gwAuth';
 import { useVisiblePolling } from '../../hooks/useVisiblePolling';
+import { useSubmit } from '../../hooks/useSubmit';
 
 /** 권한 확인이 이보다 오래 걸리면 새로 고침 안내를 띄운다 */
 const ACCESS_SLOW_MS = 10 * 1000;
@@ -94,16 +95,11 @@ const RequestAgainForm: React.FC = () => {
   const [name, setName] = useState(user?.name || '');
   const [company, setCompany] = useState(user?.company || '');
   const [team, setTeam] = useState(user?.team || '');
-  const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const { busy: submitting, error, run } = useSubmit();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    setSubmitting(true);
-    const res = await requestAccess(name, company, team);
-    setSubmitting(false);
-    if (res.error) setError(res.error);
+    await run(() => requestAccess(name, company, team));
   };
 
   return (
