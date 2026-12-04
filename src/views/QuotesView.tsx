@@ -26,6 +26,7 @@ import { adQuoteFirstMonth, isAdQuoteSource, originGroupCounts, originOf, PHONE_
 import { TrendTable } from '../components/quotes/TrendTable';
 import { SourceShareTable } from '../components/quotes/SourceShareTable';
 import { ChartTableToggle } from '../components/common/SegmentedControl';
+import { TabBar, TabButton } from '../components/common/TabButton';
 import { useChartTableMode } from '../hooks/useChartTableMode';
 import { View } from '../components/common/View';
 import { ViewNote } from '../components/common/Note';
@@ -69,6 +70,9 @@ const QUOTES_SOURCES: SourceLinkItem[] = [
   { label: '1시간 자동 동기화' },
 ];
 
+/** 견적 상세 아래 내용 탭 — 추이·비중 / 카테고리·담당자별 / 접수 목록 */
+type QuotesTab = 'trend' | 'group' | 'list';
+
 /** 견적 상세 제목·설명 — 아이티켓은 zbyhp·cadkorea·전화문의를 합산하고, 다른 사이트는 그 사이트 견적만 */
 const quotesTitle = (site?: SiteId) => (site === 'oncore' ? '온코어 견적 상세 현황' : '아이티켓 견적 상세 현황');
 const quotesDescription = (site?: SiteId) =>
@@ -87,6 +91,8 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
   const { quotes, quotesRaw } = useQuoteStats(data);
   const { quotes: trendQuotes, quotesRaw: trendRaw } = useQuoteStats(monthly ?? data);
   const [mode, setMode] = useChartTableMode();
+  // 아래 내용은 보는 대상별 탭으로 나눈다 (유입 · 전환 화면처럼, 2026-12-04 탭·구간 선택 기준) — 기간을 바꿔도 고른 탭은 그대로
+  const [tab, setTab] = React.useState<QuotesTab>('trend');
 
   if (!quotes.length) {
     return (
@@ -405,51 +411,69 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
         </ViewNote>
       )}
 
-      <ChartTableToggle value={mode} onChange={setMode} />
+      {/* 보는 대상이 다른 묶음 → 탭. 탭 안의 그래프/표는 구간 선택 (탭 안에서 또 나눌 때는 구간 선택) */}
+      <TabBar className="quotes-tabs" id="quotesTabs" role="group" aria-label="견적 상세 보기">
+        <TabButton className="btn-quotes-tab" data-btn="quotes-trend" active={tab === 'trend'} label="추이 · 비중" onClick={() => setTab('trend')} />
+        <TabButton className="btn-quotes-tab" data-btn="quotes-group" active={tab === 'group'} label="카테고리 · 담당자별" onClick={() => setTab('group')} />
+        <TabButton className="btn-quotes-tab" data-btn="quotes-list" active={tab === 'list'} label="접수 목록" count={listRows.length} onClick={() => setTab('list')} />
+      </TabBar>
 
-      {/* 추이는 여러 기간을 비교할 때만 의미가 있어 '전체'(연도 합계·전체 기간)에서만 보여 준다 */}
-      {showTrendChart && (mode === 'chart' ? (
-        <MultiChart id="chQuote" title={trendTitle} labels={labels} series={series} unit="건" partialLast={isOpenPeriod(axisKeys.at(-1))} />
-      ) : (
-        <TrendTable id="quotes-trend" title={trendTitle} nameLabel="카테고리" labels={labels} series={trendTableSeries} />
-      ))}
+      {tab !== 'list' && <ChartTableToggle value={mode} onChange={setMode} />}
 
-      <div className="grid grid-4">
-        <Card name="quotes-src" id="quotes-src" title="유입 매체 비중" subtitle={`(${listPeriod} · ${fmt(srcTotal)}건)`}>
-          {mode === 'chart' ? (
-            <SourceBarChart id="chSrc" colorTop={5} items={srcShareItems} emptyMessage="취합된 실제 유입 매체 데이터가 없습니다." />
+      {tab === 'trend' && (
+        <>
+          {/* 추이는 여러 기간을 비교할 때만 의미가 있어 '전체'(연도 합계·전체 기간)에서만 보여 준다 */}
+          {showTrendChart && (mode === 'chart' ? (
+            <MultiChart id="chQuote" title={trendTitle} labels={labels} series={series} unit="건" partialLast={isOpenPeriod(axisKeys.at(-1))} />
           ) : (
-            <SourceShareTable items={srcShareItems} emptyMessage="취합된 실제 유입 매체 데이터가 없습니다." />
-          )}
-          <ViewNote>{srcNote}</ViewNote>
-        </Card>
-        <Card name="quotes-origin" id="quotes-origin" title="접수처 비중" subtitle={`(${listPeriod} · ${fmt(listRows.length)}건)`}>
-          {mode === 'chart' ? (
-            <SourceBarChart id="chOrigin" nameLabel="접수처" itemColors colorTop={5} items={listRows.length ? originItems : []} emptyMessage="선택한 기간의 접수 내역이 없습니다." />
-          ) : (
-            <SourceShareTable tableId="tbQuoteOrigin" nameLabel="접수처" items={listRows.length ? originItems : []} emptyMessage="선택한 기간의 접수 내역이 없습니다." />
-          )}
-          <ViewNote>※ 전화·톡플러스·메일은 수기 기록 건만 집계 (2024.07~)</ViewNote>
-        </Card>
-        {(['cat', 'rep'] as const).map((group) => (
-          <MonthlyQuotesTable
-            key={group}
-            group={group}
-            quotes={period ? quotes : trendQuotes}
-            quotesRaw={period ? quotesRaw : trendRaw}
-            yr={yr}
-            curM={curM}
-            months={months}
-            allMonths={allMonths}
-            allPeriod={allPeriod}
-            yearTotal={yearTotal}
-            viewMode={mode}
-            periodLabel={listPeriod}
-            isRange={!!period}
-          />
-        ))}
-      </div>
-      <QuoteListTable rows={listRows} periodLabel={listPeriod} detailsPending={quoteDetailsPending(data, isSyncing)} resetKey={`${curM}|${allPeriod}|${yearTotal}|${period?.label ?? ''}`} />
+            <TrendTable id="quotes-trend" title={trendTitle} nameLabel="카테고리" labels={labels} series={trendTableSeries} />
+          ))}
+          <div className="grid quotes-pair">
+              <Card name="quotes-src" id="quotes-src" title="유입 매체 비중" subtitle={`(${listPeriod} · ${fmt(srcTotal)}건)`}>
+                {mode === 'chart' ? (
+                  <SourceBarChart id="chSrc" colorTop={5} items={srcShareItems} emptyMessage="취합된 실제 유입 매체 데이터가 없습니다." />
+                ) : (
+                  <SourceShareTable items={srcShareItems} emptyMessage="취합된 실제 유입 매체 데이터가 없습니다." />
+                )}
+                <ViewNote>{srcNote}</ViewNote>
+              </Card>
+              <Card name="quotes-origin" id="quotes-origin" title="접수처 비중" subtitle={`(${listPeriod} · ${fmt(listRows.length)}건)`}>
+                {mode === 'chart' ? (
+                  <SourceBarChart id="chOrigin" nameLabel="접수처" itemColors colorTop={5} items={listRows.length ? originItems : []} emptyMessage="선택한 기간의 접수 내역이 없습니다." />
+                ) : (
+                  <SourceShareTable tableId="tbQuoteOrigin" nameLabel="접수처" items={listRows.length ? originItems : []} emptyMessage="선택한 기간의 접수 내역이 없습니다." />
+                )}
+                <ViewNote>※ 전화·톡플러스·메일은 수기 기록 건만 집계 (2024.07~)</ViewNote>
+              </Card>
+            </div>
+          </>
+        )}
+
+        {tab === 'group' && (
+          <div className="grid quotes-pair">
+          {(['cat', 'rep'] as const).map((group) => (
+            <MonthlyQuotesTable
+              key={group}
+              group={group}
+              quotes={period ? quotes : trendQuotes}
+              quotesRaw={period ? quotesRaw : trendRaw}
+              yr={yr}
+              curM={curM}
+              months={months}
+              allMonths={allMonths}
+              allPeriod={allPeriod}
+              yearTotal={yearTotal}
+              viewMode={mode}
+              periodLabel={listPeriod}
+              isRange={!!period}
+            />
+          ))}
+        </div>
+      )}
+
+      {tab === 'list' && (
+        <QuoteListTable rows={listRows} periodLabel={listPeriod} detailsPending={quoteDetailsPending(data, isSyncing)} resetKey={`${curM}|${allPeriod}|${yearTotal}|${period?.label ?? ''}`} />
+      )}
       <SecSrc sources={QUOTES_SOURCES} />
     </View>
   );
