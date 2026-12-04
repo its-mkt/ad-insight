@@ -49,7 +49,8 @@ export function useDayPeriodData({ baseData, site, currentView, searchDay, allPe
   }, [searchDay, allPeriod, yearTotal, viewMonth, currentView, fullData]);
   const mtdPrevRange = useMemo(() => (mtdTo ? monthToDateCompareOf(mtdTo).prevRange : null), [mtdTo]);
   // 연도 합계에 진행 중인 달이 들어 있으면 작년 같은 달도 1일~같은 날짜까지만 센다 (2026-12-03 사용자 결정 — 작년 달 전체와 비교하면 늘 하락으로 보임).
-  // 전월 동기간과 같은 방식으로 작년 그 달 자리만 그 구간 값으로 바꾼다. 일별 광고비가 그 구간을 덮지 못하면 예전처럼 달 전체끼리 비교한다
+  // 전월 동기간과 같은 방식으로 작년 그 달 자리만 그 구간 값으로 바꾼다. 일별 광고비가 그 구간을 덮지 못하면 전년 비교를 숨긴다(noYearCompare)
+  // — 작년 그 달 전체와 비교하면 늘 하락으로 보이므로 자를 수 없으면 비교하지 않는다 (2026-12-04 사용자 결정)
   const ytdPrevRange = useMemo((): DayRange | null => {
     if (searchDay || allPeriod || !yearTotal || viewMonth !== THIS_M || !MTD_COMPARE_VIEWS.includes(currentView)) return null;
     const to = lastDataDay(fullData.spendDaily, fullData.quotesRaw, THIS_M);
@@ -89,6 +90,8 @@ export function useDayPeriodData({ baseData, site, currentView, searchDay, allPe
     [baseData, fullData, searchDay, currentView, mtdData]
   );
   const period = useMemo(() => (searchDay && dayCovered ? dayPeriodOf(searchDay) : undefined), [searchDay, dayCovered]);
+  // 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못했다 (일별 자료를 받는 중이거나 그 구간 일별 자료가 없음) — 화면은 전년 비교를 숨긴다
+  const noYearCompare = !!ytdPrevRange && !mtdData;
 
-  return { fullData, dailyLoading, dayCovered, mtdData, mtdCompare, viewData, period };
+  return { fullData, dailyLoading, dayCovered, mtdData, mtdCompare, viewData, period, noYearCompare };
 }

@@ -59,6 +59,8 @@ interface CatEfficiencyViewProps {
   period?: DayPeriod;
   /** 진행 중인 달 보기의 비교 기준 — 주면 증감을 전월 동기간(전월 1일~같은 날짜)과 비교한 것으로 표기한다 */
   compare?: MonthToDateCompare;
+  /** 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못해 전년 비교를 숨긴다 (useDayPeriodData) */
+  noYearCompare?: boolean;
   /** 진행 중인 달을 전월 같은 날짜와 비교할 때의 기준 */
 }
 
@@ -107,6 +109,7 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
   yearTotal = false,
   period,
   compare,
+  noYearCompare = false,
 }) => {
   const catState = useCategoryFilterState();
   const more = useShowMore();
@@ -151,7 +154,9 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
     .filter((mo) => mo && mo >= cpaFrom)
     .sort();
   const curMonths = periodMonthsOf({ allPeriod, yearTotal, all: efficiencyMonths, curM });
-  const prevMonths = compareMonthsOf({ allPeriod, yearTotal, months: curMonths, curM });
+  // 비교하지 않는 기간 — 전체 기간, 또는 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못한 때 (2026-12-04 사용자 결정)
+  const noCmp = allPeriod || (yearTotal && noYearCompare);
+  const prevMonths = compareMonthsOf({ allPeriod: noCmp, yearTotal, months: curMonths, curM });
   const periodLabel = allPeriod ? `${dotYm(cpaFrom)} 이후` : yearTotal ? yearRangeLabel(curM) : period ? period.label : mLabel(curM);
   const prevLabel = yearTotal ? '전년 동기' : period ? period.cmpLabel : compare ? compare.cmpLabel : mLabel(pv);
 
@@ -259,7 +264,7 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
   const avgCpa = totQuotes > 0 ? totSpend / totQuotes : 0;
 
   // KPI 비교 기준: 월 선택은 전월, 연도 전체는 전년 동기. 전체 기간은 비교하지 않는다
-  const cmpLabel = cmpLabelOf({ allPeriod, yearTotal, period: period ?? compare });
+  const cmpLabel = cmpLabelOf({ allPeriod: noCmp, yearTotal, period: period ?? compare });
   const prevInputs = prevMonths.map((mo) => ({
     rows: quotesByMonth.get(mo) || [],
     spend: catSum(categoryMap, spendByMonth.get(mo) || [], (r) => r.cost),
@@ -272,7 +277,7 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
   const totSpendPrev = isFiltered ? sumBy(catKeys, (k) => catSpendPrev[k] || 0) : sumBy(rowsPrev, (r) => r.cost);
   const totQuotesPrev = isFiltered ? sumBy(catKeys, qPrevOf) : sumBy(prevInputs.flatMap((m) => m.rows), (r) => r.count);
   const sharePct = (n: number, total: number) => `${(total > 0 ? (n / total) * 100 : 0).toFixed(1)}%`;
-  const noCompareSub = allPeriod ? periodLabel : undefined;
+  const noCompareSub = noCmp ? periodLabel : undefined;
 
   const fullList = buildCategoryBarItems(
     filterByCategory(catSpendCur, catFilter.cat1, catFilter.cat2),
@@ -377,22 +382,22 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
             id="cat-spend"
             titleId="ttCatEff"
             title="카테고리별 광고비 소진 비교"
-            subtitle={allPeriod ? `(${periodLabel})` : `(${periodLabel} vs ${prevLabel})`}
+            subtitle={noCmp ? `(${periodLabel})` : `(${periodLabel} vs ${prevLabel})`}
           >
             <CategoryBarChart
               id="chCatEff"
               list={list}
-              hidePrev={allPeriod}
+              hidePrev={noCmp}
               curLabel={yearTotal ? periodLabel : undefined}
               totalCur={sumBy(fullList, (c) => c.cur)}
               totalPrev={sumBy(fullList, (c) => c.prev)}
-              prevLabel={yearTotal || period || compare ? prevLabel : undefined}
+              prevLabel={!noCmp && (yearTotal || period || compare) ? prevLabel : undefined}
               onSelect={onSearchName && ((k) => onSearchName(categoryKeyScope(k)))}
             />
             <CompareLegend
               unit="만원"
               curLabel={allPeriod || yearTotal || period ? periodLabel : '기준월'}
-              prevLabel={allPeriod ? undefined : yearTotal || period || compare ? prevLabel : '전월'}
+              prevLabel={noCmp ? undefined : yearTotal || period || compare ? prevLabel : '전월'}
             />
             <ShowMoreButton {...more.buttonProps(fullList.length)} />
           </Card>

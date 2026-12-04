@@ -157,7 +157,7 @@ export const App: React.FC = () => {
     if (next !== search) window.history.replaceState(window.history.state, '', pathname + next + hash);
   }, [selectedMonth, yearTotalOn, allPeriodOn, searchDay, currentView, site, searchQuery]);
   // 일·기간 자료(일별 과거분 받기 포함)·진행 중인 달의 전월 동기간 비교 — hooks/useDayPeriodData
-  const { fullData, dailyLoading, dayCovered, mtdData, mtdCompare, viewData, period } = useDayPeriodData({ baseData, site, currentView, searchDay, allPeriod, yearTotal, viewMonth });
+  const { fullData, dailyLoading, dayCovered, mtdData, mtdCompare, viewData, period, noYearCompare } = useDayPeriodData({ baseData, site, currentView, searchDay, allPeriod, yearTotal, viewMonth });
 
   useEffect(() => {
     if (maxAvailableMonth) {
@@ -461,7 +461,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'overview' && (
-                <OverviewView monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
+                <OverviewView noYearCompare={noYearCompare} monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}
                   categoryMap={categoryMap}
                   status={status}
@@ -472,7 +472,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'ads' && (
-                <AdsView onSearchName={searchFromName} monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
+                <AdsView noYearCompare={noYearCompare} onSearchName={searchFromName} monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}
                   status={status}
                   selectedMonth={viewMonth}
@@ -481,7 +481,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'cat-efficiency' && (
-                <CatEfficiencyView onSearchName={searchFromName} period={period} compare={mtdCompare}
+                <CatEfficiencyView noYearCompare={noYearCompare} onSearchName={searchFromName} period={period} compare={mtdCompare}
                   data={viewData}
                   categoryMap={categoryMap}
                   status={status}
@@ -491,7 +491,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'keywords' && (
-                <KeywordsView onSearchName={searchFromName} period={period} compare={mtdCompare}
+                <KeywordsView noYearCompare={noYearCompare} onSearchName={searchFromName} period={period} compare={mtdCompare}
                   data={viewData}
                   categoryMap={categoryMap}
                   status={status}
@@ -502,7 +502,7 @@ export const App: React.FC = () => {
                 />
               )}
               {viewReady && currentView === 'quotes' && (
-                <QuotesView onSearchName={searchFromName} monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
+                <QuotesView noYearCompare={noYearCompare} onSearchName={searchFromName} monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}
                   status={status}
                   isSyncing={isSyncing}
@@ -548,6 +548,7 @@ export const App: React.FC = () => {
                   dayRange={searchDay}
                   dayCovered={dayCovered}
                   compare={mtdCompare}
+                  noYearCompare={noYearCompare}
                   monthly={mtdData ? baseData : undefined}
                   // 승인된 계정(뷰어 포함)은 견적 목록을 본다 — 뷰어는 웹앱이 고객 정보를 *** 로 가려 준다. 로그인 전 미리보기만 로그인 안내
                   isLoggedIn={canView}

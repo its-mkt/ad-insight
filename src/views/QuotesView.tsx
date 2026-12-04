@@ -60,6 +60,8 @@ interface QuotesViewProps {
   period?: DayPeriod;
   /** 진행 중인 달 보기의 비교 기준 — 주면 증감을 전월 동기간(전월 1일~같은 날짜)과 비교한 것으로 표기한다 */
   compare?: MonthToDateCompare;
+  /** 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못해 전년 비교를 숨긴다 (useDayPeriodData) */
+  noYearCompare?: boolean;
   /** 진행 중인 달을 전월 같은 날짜와 비교할 때의 기준 */
 }
 
@@ -86,7 +88,7 @@ const ORIGIN_COLORS: Record<string, string> = {
   톡플러스: '--c-ka',
 };
 
-export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing = false, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, onSearchName }) => {
+export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing = false, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, noYearCompare = false, onSearchName }) => {
   // 건수·CPA 모두 아이티켓에 다른 사이트(zbyhp·cadkorea)·전화문의를 더해 센다 (2026-11-06 사용자 결정)
   const { quotes, quotesRaw } = useQuoteStats(data);
   const { quotes: trendQuotes, quotesRaw: trendRaw } = useQuoteStats(monthly ?? data);
@@ -151,6 +153,9 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
   const starts = periodStartsOf(data);
   const cpaMonths = yr ? monthsUpTo(last) : [];
   const lastYrMonths = sameMonthsLastYear(cpaMonths);
+  // 진행 중인 달을 작년 같은 날짜까지로 자르지 못하면 전년 비교를 숨긴다 (2026-12-04 사용자 결정)
+  const hideYearCmp = yearTotal && noYearCompare;
+  const yearCmp = hideYearCmp ? undefined : '전년 동기';
   const ytdCpa = cpaInMonths(data.spend, quotes, cpaMonths, starts.cpaFrom);
   const lastYrCpa = cpaInMonths(data.spend, quotes, lastYrMonths, starts.cpaFrom);
   const { spend: cpaSpend, quotes: cpaQuotesCount, cpa: allCpa } = cpaSince(data.spend, quotes, starts.cpaFrom);
@@ -226,7 +231,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
   const pvCpa = pv >= starts.cpaFrom && pvAdQuotes > 0 ? pvSpendTot / pvAdQuotes : 0;
   const kpiCpa = yearTotal ? ytdCpa : curCpa;
   const kpiPrevCpa = yearTotal ? (lastYrMonths[0] >= starts.cpaFrom ? lastYrCpa : null) : (pvCpa || null);
-  const kpiCpaCompLabel = yearTotal ? '전년 동기' : cmp;
+  const kpiCpaCompLabel = yearTotal ? yearCmp : cmp;
   const ytdValidMonths = cpaMonths.filter((mo) => mo >= starts.cpaFrom);
   const kpiSpend = yearTotal
     ? sumBy(data.spend.filter(inMonths(ytdValidMonths)), (r) => r.cost)
@@ -355,7 +360,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
             value={<QuoteSalesValue quotes={ytdQuotes} sales={ytdSales} />}
             cur={ytdQuotes}
             prev={sumBy(quotes.filter((r) => r.month >= ym(+yr - 1, 1) && r.month <= ym(+yr - 1, mm)), (r) => r.count)}
-            cmpLabel="전년 동기"
+            cmpLabel={yearCmp}
             detail={siteBreak(quotesRaw.filter((r) => r.date?.slice(0, 4) === yr && r.date.slice(0, 7) <= curM))}
           />
         )}
@@ -374,22 +379,22 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
             return yearTotal ? mo.startsWith(yr) && mo <= curM : mo === curM;
           }),
           // 연간은 전년 같은 달들과 비교한다 (다른 연간 KPI 와 같은 '전년 동기')
-          yearTotal ? quotesRaw.filter((r) => lastYrMonths.includes(r.date?.slice(0, 7) ?? '')) : quotesRaw.filter((r) => r.date?.slice(0, 7) === pv),
+          hideYearCmp ? null : yearTotal ? quotesRaw.filter((r) => lastYrMonths.includes(r.date?.slice(0, 7) ?? '')) : quotesRaw.filter((r) => r.date?.slice(0, 7) === pv),
         )}
         {adCard(
           `${kpiLabel} 광고 유입 견적`,
           kpiQuotes,
           // 달·기간은 그 달 광고비(기간 보기면 그 기간), 연간은 1~선택 월 중 기록한 달
           yearTotal ? spendOfMonths(cpaMonths) : spendOfMonths([curM]),
-          yearTotal ? quotes.filter(inMonths(lastYrMonths)) : quotes.filter((r) => r.month === pv),
-          yearTotal ? '전년 동기' : cmp,
+          hideYearCmp ? null : yearTotal ? quotes.filter(inMonths(lastYrMonths)) : quotes.filter((r) => r.month === pv),
+          yearTotal ? yearCmp : cmp,
         )}
           </>
         )}
       </KpiSection>
 
-      {/* KPI 와 같은 범위(달 → 전월·전월 동기간, 연도 → 전년 동기). 전체 기간은 비교 대상이 없어 뺀다 */}
-      {!allPeriod && (
+      {/* KPI 와 같은 범위(달 → 전월·전월 동기간, 연도 → 전년 동기). 전체 기간·전년 비교를 숨긴 연도 합계는 비교 대상이 없어 뺀다 */}
+      {!allPeriod && !hideYearCmp && (
         <InsightPanel
           name="quotes"
           aiPage="견적 상세"

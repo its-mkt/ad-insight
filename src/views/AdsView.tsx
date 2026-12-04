@@ -54,6 +54,8 @@ interface AdsViewProps {
   period?: DayPeriod;
   /** 진행 중인 달 보기의 비교 기준 — 주면 증감을 전월 동기간(전월 1일~같은 날짜)과 비교한 것으로 표기한다 */
   compare?: MonthToDateCompare;
+  /** 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못해 전년 비교를 숨긴다 (useDayPeriodData) */
+  noYearCompare?: boolean;
   /** 진행 중인 달을 전월 같은 날짜와 비교할 때의 기준 */
 }
 
@@ -69,7 +71,7 @@ const ADS_SOURCES: SourceLinkItem[] = [
 /** 매체 광고비 아래 내용 탭 — 집행 · 매체 비교(추이·SA 비교·광고 유입 견적) / 캠페인 성과 */
 type AdsTab = 'trend' | 'campaign';
 
-export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, onSearchName }) => {
+export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, noYearCompare = false, onSearchName }) => {
   // 집행 상세는 매체 줄 + MDF·스토어 비용·합계까지 원 단위로 보는 상세 내역이라 표를 먼저 (2026-12-04 사용자 요청: 데이터에 맞는 처음 보기)
   const [mode, setMode] = useChartTableMode('table');
   const [chartSet, setChartSet] = useState<'media' | 'compare'>('media');
@@ -182,6 +184,9 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
   const starts = periodStartsOf(data);
   const allSpendMonths = new Set(data.spend.filter((r) => r.cost > 0).map((r) => r.month)).size;
   const lastYrMonths = sameMonthsLastYear(yearMonths);
+  // 진행 중인 달을 작년 같은 날짜까지로 자르지 못하면 전년 비교를 숨긴다 (2026-12-04 사용자 결정)
+  const hideYearCmp = yearTotal && noYearCompare;
+  const yearCmp = hideYearCmp ? undefined : '전년 동기';
   const yearLabel = yearRangeLabel(curM);
   const costIn = (list: string[]) => sumBy(list, tot);
   const mdfIn = (list: string[]) => sumBy(list, mdfCost);
@@ -220,12 +225,12 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
   // 매체별 성과 표 — 위 KPI 와 같은 기간 (전체 / 연도 합계 / 선택한 달·일 기간)
   const statsRows = allPeriod ? data.spend : data.spend.filter((r) => (yearTotal ? yearMonths : [curM]).includes(r.month));
   // 증감 비교 기간 — KPI 카드와 같다 (연도 합계는 전년 동기, 달·일 기간은 전월·직전 같은 일수). 전체 기간은 비교하지 않는다
-  const statsPrev = allPeriod ? null : data.spend.filter((r) => (yearTotal ? lastYrMonths : [pv]).includes(r.month));
+  const statsPrev = allPeriod || hideYearCmp ? null : data.spend.filter((r) => (yearTotal ? lastYrMonths : [pv]).includes(r.month));
   const statsCmp = yearTotal ? '전년 동기' : cmp;
   // 매체별 광고 유입 견적 — 위 표와 같은 기간의 견적 (다른 사이트·전화 합산). 광고 유입 경로가 처음 기록된 달부터
   const adQuoteFrom = adQuoteFirstMonth(quoteStats.quotes);
   const statsQuotes = allPeriod ? quoteStats.quotes : quoteStats.quotes.filter((r) => (yearTotal ? yearMonths : [curM]).includes(r.month));
-  const statsPrevQuotes = allPeriod ? null : quoteStats.quotes.filter((r) => (yearTotal ? lastYrMonths : [pv]).includes(r.month));
+  const statsPrevQuotes = allPeriod || hideYearCmp ? null : quoteStats.quotes.filter((r) => (yearTotal ? lastYrMonths : [pv]).includes(r.month));
   const statsLabel = allPeriod ? '전체 기간' : yearTotal ? yearLabel : period ? period.label : ymLabel(curM);
 
   return (
@@ -268,7 +273,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
               value={`${fmt(costIn(yearMonths))}원`}
               cur={costIn(yearMonths)}
               prev={costIn(lastYrMonths)}
-              cmpLabel="전년 동기"
+              cmpLabel={yearCmp}
               detail={mediaDetailOf(yearMonths)}
             />
             <KpiCard
@@ -276,7 +281,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
               value={`${fmt(spendMonths ? Math.round(costIn(yearMonths) / spendMonths) : 0)}원`}
               cur={spendMonths ? costIn(yearMonths) / spendMonths : null}
               prev={lastYrSpendMonths ? costIn(lastYrMonths) / lastYrSpendMonths : null}
-              cmpLabel="전년 동기"
+              cmpLabel={yearCmp}
               detail={monthAvgDetail(yearMonths, spendMonths)}
             />
             <KpiCard
@@ -284,7 +289,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
               value={`${fmt(mdfIn(yearMonths))}원`}
               cur={mdfIn(yearMonths)}
               prev={mdfIn(lastYrMonths)}
-              cmpLabel="전년 동기"
+              cmpLabel={yearCmp}
               detail={mdfShareOf(yearMonths)}
             />
             <KpiCard
@@ -292,7 +297,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
               value={cpaText(cpaIn(yearMonths))}
               cur={cpaIn(yearMonths) || null}
               prev={cpaIn(lastYrMonths) || null}
-              cmpLabel="전년 동기"
+              cmpLabel={yearCmp}
               detail={<KpiDetailItems items={[['광고전환', convIn(yearMonths)]]} />}
             />
           </>

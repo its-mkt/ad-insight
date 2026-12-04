@@ -55,6 +55,8 @@ interface SearchViewProps {
   dayCovered?: boolean;
   /** 진행 중인 달 보기의 비교 기준 — 주면 data 의 전달 자리가 전월 동기간 값이고, 증감을 전월 동기간 대비로 표기한다 */
   compare?: MonthToDateCompare;
+  /** 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못해 전년 비교를 숨긴다 (useDayPeriodData) */
+  noYearCompare?: boolean;
   /** compare 가 있을 때 추이 차트를 그릴 원본 월 데이터 (전달도 한 달 전체) */
   monthly?: DashboardData;
   /** 견적 목록을 볼 수 있는 계정인지 (승인된 계정 — 아니면 로그인 안내) */
@@ -93,6 +95,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   dayRange = null,
   dayCovered = false,
   compare,
+  noYearCompare = false,
   monthly,
   isLoggedIn,
   onLogin,
@@ -137,12 +140,13 @@ export const SearchView: React.FC<SearchViewProps> = ({
     () => (query && !allPeriod && !yearTotal ? searchDashboard(monthly ?? data, categoryMap, scopedQuery, chartMonths) : result),
     [data, monthly, categoryMap, query, scopedQuery, allPeriod, yearTotal, chartMonths, result]
   );
-  // 비교 기간: 한 달이면 전월, 연도 합계면 전년 동기, 전체 기간은 비교 없음 (종합 요약 KPI 와 같은 기준)
+  // 비교 기간: 한 달이면 전월, 연도 합계면 전년 동기, 전체 기간은 비교 없음 (종합 요약 KPI 와 같은 기준).
+  // 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못하면 비교하지 않는다 (2026-12-04 사용자 결정)
   const prevResult = useMemo(() => {
-    if (!query || allPeriod || dayRange) return null;
+    if (!query || allPeriod || dayRange || (yearTotal && noYearCompare)) return null;
     const prevMonths = compareMonthsOf({ allPeriod, yearTotal, months: months || [], curM: selectedMonth });
     return searchDashboard(data, categoryMap, scopedQuery, prevMonths);
-  }, [data, categoryMap, query, scopedQuery, allPeriod, dayRange, yearTotal, months, selectedMonth]);
+  }, [data, categoryMap, query, scopedQuery, allPeriod, dayRange, yearTotal, noYearCompare, months, selectedMonth]);
   // 자동 인사이트의 '전체 평균 CPA' — 검색 결과 CPA 와 같은 견적 범위(아이티켓+다른 사이트·전화문의)
   const quoteStats = useQuoteStats(data);
   const [tab, setTab] = useState<SearchTab | null>(initialTab || null);
@@ -363,7 +367,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   };
   const srcShare = sourceScope ? sourceShareIn(months) : null;
   const srcSharePrev =
-    sourceScope && !allPeriod ? sourceShareIn(compareMonthsOf({ allPeriod, yearTotal, months: months || [], curM: selectedMonth })) : null;
+    sourceScope && prevResult ? sourceShareIn(compareMonthsOf({ allPeriod, yearTotal, months: months || [], curM: selectedMonth })) : null;
   const fmtShare = (v: number | null) => (v == null ? '–' : pctLabel(v));
   const topRow = (rows: [string, number][], skip: string) => rows.find(([k]) => k !== skip);
   const topCat = topRow(breakdowns[0].rows, '기타');

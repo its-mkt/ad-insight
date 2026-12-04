@@ -61,6 +61,8 @@ interface OverviewViewProps {
   period?: DayPeriod;
   /** 진행 중인 달 보기의 비교 기준 — 주면 증감을 전월 동기간(전월 1일~같은 날짜)과 비교한 것으로 표기한다 */
   compare?: MonthToDateCompare;
+  /** 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못해 전년 비교를 숨긴다 (useDayPeriodData) */
+  noYearCompare?: boolean;
   /** 진행 중인 달을 전월 같은 날짜와 비교할 때의 기준 */
 }
 
@@ -82,6 +84,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   monthly,
   period,
   compare,
+  noYearCompare = false,
 }) => {
   // 견적은 건수·CPA 모두 아이티켓에 다른 사이트(zbyhp·cadkorea)·전화문의를 더한 값으로 센다 (2026-11-06 사용자 결정)
   const stats = useQuoteStats(data);
@@ -180,6 +183,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
   // 연도 합계: 1월~선택 연도 최신 달을 전년 같은 달들과 비교한다. CPA 는 전체 기간과 같은 기준으로 계산한다
   const lastYrMonths = sameMonthsLastYear(months);
+  // 진행 중인 달을 작년 같은 날짜까지로 자르지 못하면 전년 비교를 숨긴다 (2026-12-04 사용자 결정)
+  const hideYearCmp = yearTotal && noYearCompare;
+  const yearCmp = hideYearCmp ? undefined : '전년 동기';
   const yearLabel = yearRangeLabel(curM);
   const quotesIn = (list: string[]) => sumBy(stats.quotes.filter(inMonths(list)), (r) => r.count);
   const cpaIn = (list: string[]) => cpaInMonths(data.spend, stats.quotes, list, starts.cpaFrom);
@@ -270,13 +276,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   // 유입 매체 비중
   // 월별: 선택한 달 vs 전월 / 연간: 1~선택월 vs 전년 동기 / 전체 기간: 비교 없음
   const srcRaw = stats.quotesRaw || [];
-  const srcCompareLabel = cmpLabelOf({ allPeriod, yearTotal, period: period ?? compare });
+  const srcCompareLabel = hideYearCmp ? undefined : cmpLabelOf({ allPeriod, yearTotal, period: period ?? compare });
   const srcCur = allPeriod
     ? buildSourceShareData(srcRaw, '', stats.quotes)
     : yearTotal
       ? buildSourceShareData(srcRaw, yr, stats.quotes, curM)
       : buildSourceShareData(srcRaw, curM, stats.quotes, curM);
-  const srcPrev = allPeriod
+  const srcPrev = allPeriod || hideYearCmp
     ? undefined
     : yearTotal
       ? buildSourceShareData(srcRaw, String(+yr - 1), stats.quotes, ym(String(+yr - 1), mm))
@@ -286,7 +292,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   // 자동 인사이트: KPI 카드와 같은 합계로 요약하고, CPA 를 낼 수 있는 달만으로 카테고리·키워드 추천을 만든다
   const insightTotals: InsightTotals = allPeriod
     ? { spend: allSpend, prevSpend: null, quotes: allQuotes, prevQuotes: null, cpa: allCpa, prevCpa: null }
-    : yearTotal
+    : hideYearCmp
+      ? { spend: ytdSpend, prevSpend: null, quotes: ytdQuotes, prevQuotes: null, cpa: ytdCpa, prevCpa: null }
+      : yearTotal
       ? {
           spend: ytdSpend,
           prevSpend: lastYrSpend,
@@ -351,7 +359,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               value={`${fmt(ytdSpend)}원`}
               cur={ytdSpend}
               prev={lastYrSpend}
-              cmpLabel="전년 동기"
+              cmpLabel={yearCmp}
               detail={spendMediaDetail(data.spend.filter((r) => r.month >= ym(yr, 1) && r.month <= curM))}
             />
             <KpiCard to="quotes"
@@ -359,7 +367,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               value={<QuoteSalesValue quotes={ytdQuotes} sales={ytdSales} />}
               cur={ytdQuotes}
               prev={quotesIn(lastYrMonths)}
-              cmpLabel="전년 동기"
+              cmpLabel={yearCmp}
               detail={ytdSiteDetail}
             />
             <KpiCard to="cat-efficiency"
@@ -371,10 +379,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               value={ytdCpa ? `${fmt(ytdCpa)}원` : '–'}
               cur={ytdCpa || null}
               prev={lastYrMonths[0] >= starts.cpaFrom ? cpaIn(lastYrMonths) : null}
-              cmpLabel="전년 동기"
+              cmpLabel={yearCmp}
               detail={<KpiSpendQuoteDetail spend={ytdCpaSpend} quotes={ytdAdQuotes} />}
             />
-            {convCard(`${yearLabel} 광고전환`, '전년 동기')}
+            {convCard(`${yearLabel} 광고전환`, yearCmp)}
           </>
         ) : (
           <>
@@ -487,16 +495,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           name="overview-cat"
           id="overview-cat"
           titleId="ttOverviewCat"
-          title={<>카테고리별 소진 ({allPeriod ? '전체 기간' : yearTotal ? `${yearLabel} vs 전년 동기` : `${curCaption} vs ${pvCaption}`})</>}
+          title={<>카테고리별 소진 ({allPeriod ? '전체 기간' : yearTotal ? (hideYearCmp ? yearLabel : `${yearLabel} vs 전년 동기`) : `${curCaption} vs ${pvCaption}`})</>}
         >
           <CategoryBarChart
             id="chOverviewCat"
             list={list}
-            hidePrev={allPeriod}
+            hidePrev={allPeriod || hideYearCmp}
             curLabel={yearTotal ? yearLabel : undefined}
             totalCur={sumBy(fullList, (c) => c.cur)}
             totalPrev={sumBy(fullList, (c) => c.prev)}
-            prevLabel={yearTotal ? '전년 동기' : period || compare ? cmp : undefined}
+            prevLabel={yearTotal ? yearCmp : period || compare ? cmp : undefined}
             emptyMessage="취합된 카테고리 데이터가 없습니다."
             onSelect={onSearchName && ((k) => onSearchName(categoryKeyScope(k)))}
           />
@@ -511,7 +519,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <Card
           name="overview-src"
           id="overview-src"
-          title={`유입 매체 비중${allPeriod ? '' : yearTotal ? ` (${yearLabel} vs 전년 동기)` : ` (${curCaption} vs ${pvCaption})`}`}
+          title={`유입 매체 비중${allPeriod ? '' : yearTotal ? (hideYearCmp ? ` (${yearLabel})` : ` (${yearLabel} vs 전년 동기)`) : ` (${curCaption} vs ${pvCaption})`}`}
         >
           <SourceBarChart
             id="chOverviewSrc"

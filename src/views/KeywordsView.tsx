@@ -50,6 +50,8 @@ interface KeywordsViewProps {
   period?: DayPeriod;
   /** 진행 중인 달 보기의 비교 기준 — 주면 증감을 전월 동기간(전월 1일~같은 날짜)과 비교한 것으로 표기한다 */
   compare?: MonthToDateCompare;
+  /** 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못해 전년 비교를 숨긴다 (useDayPeriodData) */
+  noYearCompare?: boolean;
   /** 진행 중인 달을 전월 같은 날짜와 비교할 때의 기준 */
 }
 
@@ -71,6 +73,7 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
   yearTotal = false,
   period,
   compare,
+  noYearCompare = false,
 }) => {
   const [media, setMedia] = useState<'all' | 'Google' | 'Naver'>('all');
   const [type, setType] = useState<'SA' | 'DA'>('SA');
@@ -132,15 +135,16 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
   const kpiCpc = totalClk > 0 ? Math.round(totalCost / totalClk) : 0;
   const kpiAdCpa = totalConv > 0 ? Math.round(totalCost / totalConv) : 0;
 
-  // 비교 기간 계산 (전월 / 전년 동기)
-  const inPv = inMonths(compareMonthsOf({ allPeriod, yearTotal, months: periodMonths, curM: mo }));
-  const pvRows = allPeriod ? [] : data.spend.filter((r) => inPv(r) && pass(r));
+  // 비교 기간 계산 (전월 / 전년 동기) — 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못하면 비교하지 않는다 (2026-12-04 사용자 결정)
+  const noCmp = allPeriod || (yearTotal && noYearCompare);
+  const inPv = inMonths(compareMonthsOf({ allPeriod: noCmp, yearTotal, months: periodMonths, curM: mo }));
+  const pvRows = noCmp ? [] : data.spend.filter((r) => inPv(r) && pass(r));
   const hasPvData = pvRows.length > 0;
   const pvCost = sumBy(pvRows, (r) => r.cost);
   const pvClk  = sumBy(pvRows, (r) => r.clk);
   const pvConv = sumBy(pvRows, (r) => r.conv);
   const pvCpc  = pvClk > 0 ? Math.round(pvCost / pvClk) : 0;
-  const cmpLabel = cmpLabelOf({ allPeriod, yearTotal, period: period ?? compare });
+  const cmpLabel = cmpLabelOf({ allPeriod: noCmp, yearTotal, period: period ?? compare });
 
   // 매체별 집계
   const naverRows  = rows.filter((r) => r.media === 'Naver');
