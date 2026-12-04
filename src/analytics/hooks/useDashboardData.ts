@@ -62,6 +62,13 @@ function mergeSiteVisitors(prev: SiteVisitors | null | undefined, fresh: SiteVis
   return out;
 }
 
+/** 화면이 그릴 달만 남긴다 — 온코어는 수집 시작 달 이후 세션이 있고 pages 가 있는 달만 (처음 받을 때·주기적으로 다시 받을 때 같게) */
+function siteMonths(site: SiteId | undefined, startMonth: string | undefined, months: Record<string, MonthData>): Record<string, MonthData> {
+  if (site !== 'oncore') return months;
+  const from = startMonth || '0000-00';
+  return Object.fromEntries(Object.entries(months).filter(([m, v]) => m >= from && v.total?.sessions > 0 && !(v as { empty?: boolean }).empty && v.pages));
+}
+
 /**
  * 그 사이트의 대시보드 데이터를 받는다 — 수집기 웹앱에서 전체 달을 받는다 (로그인 없이 공개, 예전에는 빌드가 화면에 심었다).
  * 온코어는 수집 시작 달(startMonth) 이후 세션이 있고 화면이 그릴 수 있는 형식(pages 있음)인 달만 남긴다 (예전 collect.mjs 기준 그대로).
@@ -73,11 +80,7 @@ export async function loadSitePayload(site: SiteId): Promise<{ data?: DashboardP
     const store = await fetchWebapp<WebappStore>(base.liveUrl, '');
     if (store.error) return { error: store.error };
     if (!store.months || wrongSite(base.liveUrl, store)) return { error: 'bad_payload' };
-    let months = store.months;
-    if (site === 'oncore') {
-      const from = base.startMonth || '0000-00';
-      months = Object.fromEntries(Object.entries(months).filter(([m, v]) => m >= from && v.total?.sessions > 0 && !(v as { empty?: boolean }).empty && v.pages));
-    }
+    const months = siteMonths(site, base.startMonth, store.months);
     const signups = store.godoSignups ?? null;
     return {
       data: {
@@ -125,7 +128,7 @@ export function useDashboardData(initial: DashboardPayload) {
       setData((prev) => {
         let changed = false;
         const nextMonths = { ...prev.months };
-        for (const [k, monthVal] of Object.entries(payload.months!)) {
+        for (const [k, monthVal] of Object.entries(siteMonths(prev.site, prev.startMonth, payload.months!))) {
           const old = nextMonths[k];
           if (!old || old.updated !== monthVal.updated) {
             nextMonths[k] = monthVal;
