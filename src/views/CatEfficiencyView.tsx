@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { TabBar, TabButton } from '../components/common/TabButton';
 import type { CategoryMap, DashboardData, SiteId, SyncStatus } from '../types/dashboard';
 import {
   buildCategoryBarItems,
@@ -109,6 +110,8 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
 }) => {
   const catState = useCategoryFilterState();
   const more = useShowMore();
+  // 요약(소진 비교·CPA 순위) / 상세 표 탭 (2026-12-04) — 카테고리 필터는 두 탭에 함께 걸린다
+  const [tab, setTab] = useState<'summary' | 'table'>('summary');
   // 견적은 아이티켓에 다른 사이트(zbyhp·cadkorea)와 전화문의를 더한 값으로 센다 (2026-11-06 사용자 결정: 모든 견적 지표 합산)
   const quoteRows = useQuoteStats(data).quotes;
   // 달별 견적·광고비 행 — 달마다 전체 행을 다시 거르지 않도록 한 번만 나눠 둔다 (달 안의 행 순서는 원본 그대로)
@@ -362,46 +365,55 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
         </ViewNote>
       )}
 
-      <div className="grid">
-        <Card
-          name="cat-spend"
-          id="cat-spend"
-          titleId="ttCatEff"
-          title="카테고리별 광고비 소진 비교"
-          subtitle={allPeriod ? `(${periodLabel})` : `(${periodLabel} vs ${prevLabel})`}
-        >
-          <CategoryBarChart
-            id="chCatEff"
-            list={list}
-            hidePrev={allPeriod}
-            curLabel={yearTotal ? periodLabel : undefined}
-            totalCur={sumBy(fullList, (c) => c.cur)}
-            totalPrev={sumBy(fullList, (c) => c.prev)}
-            prevLabel={yearTotal || period || compare ? prevLabel : undefined}
-            onSelect={onSearchName && ((k) => onSearchName(categoryKeyScope(k)))}
-          />
-          <CompareLegend
-            unit="만원"
-            curLabel={allPeriod || yearTotal || period ? periodLabel : '기준월'}
-            prevLabel={allPeriod ? undefined : yearTotal || period || compare ? prevLabel : '전월'}
-          />
-          <ShowMoreButton {...more.buttonProps(fullList.length)} />
-        </Card>
-        <CpaRankList sortedCats={cpaRank} periodLabel={periodLabel} />
-      </div>
+      <TabBar className="cat-eff-tabs" id="catEffTabs" role="group" aria-label="카테고리 효율 보기">
+        <TabButton className="btn-cat-eff-tab" data-btn="cat-eff-summary" active={tab === 'summary'} label="요약" onClick={() => setTab('summary')} />
+        <TabButton className="btn-cat-eff-tab" data-btn="cat-eff-table" active={tab === 'table'} label="상세 표" onClick={() => setTab('table')} />
+      </TabBar>
 
-      <CatEfficiencyTable
-        catData={catData}
-        periodLabel={periodLabel}
-        totSpend={totSpend}
-        totClk={totClk}
-        totConv={totConv}
-        totQuotes={totQuotes}
-        avgCpa={avgCpa}
-        totAdQuotes={adFrom ? totAdQuotes : undefined}
-        totAdCost={totAdCost}
-        adFrom={adFrom}
-      />
+      {tab === 'summary' && (
+        <div className="grid">
+          <Card
+            name="cat-spend"
+            id="cat-spend"
+            titleId="ttCatEff"
+            title="카테고리별 광고비 소진 비교"
+            subtitle={allPeriod ? `(${periodLabel})` : `(${periodLabel} vs ${prevLabel})`}
+          >
+            <CategoryBarChart
+              id="chCatEff"
+              list={list}
+              hidePrev={allPeriod}
+              curLabel={yearTotal ? periodLabel : undefined}
+              totalCur={sumBy(fullList, (c) => c.cur)}
+              totalPrev={sumBy(fullList, (c) => c.prev)}
+              prevLabel={yearTotal || period || compare ? prevLabel : undefined}
+              onSelect={onSearchName && ((k) => onSearchName(categoryKeyScope(k)))}
+            />
+            <CompareLegend
+              unit="만원"
+              curLabel={allPeriod || yearTotal || period ? periodLabel : '기준월'}
+              prevLabel={allPeriod ? undefined : yearTotal || period || compare ? prevLabel : '전월'}
+            />
+            <ShowMoreButton {...more.buttonProps(fullList.length)} />
+          </Card>
+          <CpaRankList sortedCats={cpaRank} periodLabel={periodLabel} />
+        </div>
+      )}
+
+      {tab === 'table' && (
+        <CatEfficiencyTable
+          catData={catData}
+          periodLabel={periodLabel}
+          totSpend={totSpend}
+          totClk={totClk}
+          totConv={totConv}
+          totQuotes={totQuotes}
+          avgCpa={avgCpa}
+          totAdQuotes={adFrom ? totAdQuotes : undefined}
+          totAdCost={totAdCost}
+          adFrom={adFrom}
+        />
+      )}
       <SecSrc sources={CAT_EFF_SOURCES} />
     </View>
   );

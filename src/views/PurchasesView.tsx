@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { TabBar, TabButton } from '../components/common/TabButton';
 import type { SiteId, SyncStatus } from '../types/dashboard';
 import { MultiChart } from '../components/charts/MultiChart';
 import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCard';
@@ -68,6 +69,8 @@ const peakCard = (months: string[]) => {
 export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMonth, allPeriod = false, yearTotal = false, untilMonth, cutoffDay, site = 'itket' }) => {
   // 판매 건수 추이 그래프 — PC 는 그래프+표, 휴대폰 배치는 표만 (useChartTableMode 의 처음 보기)
   const [trendMode] = useChartTableMode();
+  // 판매 추이 / 구매 제품(제품 표·유입 매체 참고값) 탭 (2026-12-04). 한 달 보기는 추이가 없어 탭 줄을 숨기고 구매 제품만
+  const [tab, setTab] = useState<'trend' | 'goods'>('trend');
   // 최신 GA4 값을 받으면 다시 그린다. 받는 중인지(받은 값이 아직 하나도 없으면 그동안 자리표시)는 답이 왔는지로 본다 — 실패해도 끝난 것으로 본다
   const ga4Done = useAsyncData(() => loadGa4OrderSources(site).catch(() => false), [site]) !== undefined;
   const ga = ga4OrderSourceSet(site);
@@ -90,6 +93,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMo
   const monthCount = countOf(selectedMonth);
   // 그래프·표는 고른 기간의 값만 그린다 (월은 그 달, 연도 전체는 그 해, 전체 기간은 모든 연도)
   const isMonth = !allPeriod && !yearTotal;
+  const shownTab = isMonth ? 'goods' : tab;
 
   const labels = allPeriod ? YEARS.map((y) => `${y}년`) : ytd.map((_, i) => `${i + 1}월`);
   // 수집 전이면 그래프·표에 0 을 그리지 않고 공용 빈 상태로 둔다
@@ -234,6 +238,13 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMo
       <ViewNote>※ 고도몰 쇼핑몰에서 결제된 주문만 집계 (견적 후 계좌이체·세금계산서 등 별도 결제 거래 제외) · 결제완료일 기준 · {hasOrders ? `${GODOMALL_ORDERS_AS_OF} 수집` : '수집 전'}</ViewNote>
 
       {!isMonth && (
+        <TabBar className="purchases-tabs" id="purchasesTabs" role="group" aria-label="구매 보기">
+          <TabButton className="btn-purchases-tab" data-btn="purchases-trend" active={shownTab === 'trend'} label="판매 추이" onClick={() => setTab('trend')} />
+          <TabButton className="btn-purchases-tab" data-btn="purchases-goods" active={shownTab === 'goods'} label="구매 제품" onClick={() => setTab('goods')} />
+        </TabBar>
+      )}
+
+      {shownTab === 'trend' && (
         <>
           {/* 휴대폰 배치에서는 그래프를 빼고 바로 아래 같은 숫자의 표만 둔다 (다른 화면의 "모바일은 표 먼저"와 같은 기준) */}
           {trendMode === 'chart' && <MultiChart id="chPurchases" title={allPeriod ? '연도별 판매 건수' : '월별 판매 건수'} labels={labels} series={series} unit="건" partialLast={isOpenPeriod(allPeriod ? YEARS.at(-1) : ytd.at(-1))} />}
@@ -241,14 +252,18 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMo
         </>
       )}
 
-      <PurchasedGoodsTable months={allPeriod ? ALL_MONTHS : yearTotal ? ytd : [selectedMonth]} periodLabel={allPeriod ? '전체 기간' : yearTotal ? `${yr}년` : `${monthName}${partial ? ` · ${AS_OF_DAY}일까지` : ''}`} />
+      {shownTab === 'goods' && (
+        <>
+          <PurchasedGoodsTable months={allPeriod ? ALL_MONTHS : yearTotal ? ytd : [selectedMonth]} periodLabel={allPeriod ? '전체 기간' : yearTotal ? `${yr}년` : `${monthName}${partial ? ` · ${AS_OF_DAY}일까지` : ''}`} />
 
-      <Card name="purchases-source" id="purchases-source" title="유입 매체별 구매 참고값" subtitle={sourceLoading ? `(${sourcePeriod})` : sourceSubtitle}>
-        {sourceLoading ? <SkelList /> : <SourceBarChart id="chPurchaseSource" countLabel="측정" items={sourceItems} emptyMessage={ga4Closed ? '진행 중인 달의 GA4 주문 완료 값은 달 합계로만 받아서 오늘 값이 섞여 있어, 마감 후 반영합니다.' : ga4NotYet ? '이 기간의 GA4 주문 완료 값을 아직 받지 못했습니다.' : '이 기간은 GA4 주문 완료 값이 측정되지 않았습니다.'} />}
-        <ViewNote>
-          ※ GA4 {purchaseBasis ? '구매 이벤트' : '주문 완료 화면 방문(중복·누락 있음)'} · 판매 고도몰 · {ga.asOf || '–'} 수집
-        </ViewNote>
-      </Card>
+          <Card name="purchases-source" id="purchases-source" title="유입 매체별 구매 참고값" subtitle={sourceLoading ? `(${sourcePeriod})` : sourceSubtitle}>
+            {sourceLoading ? <SkelList /> : <SourceBarChart id="chPurchaseSource" countLabel="측정" items={sourceItems} emptyMessage={ga4Closed ? '진행 중인 달의 GA4 주문 완료 값은 달 합계로만 받아서 오늘 값이 섞여 있어, 마감 후 반영합니다.' : ga4NotYet ? '이 기간의 GA4 주문 완료 값을 아직 받지 못했습니다.' : '이 기간은 GA4 주문 완료 값이 측정되지 않았습니다.'} />}
+            <ViewNote>
+              ※ GA4 {purchaseBasis ? '구매 이벤트' : '주문 완료 화면 방문(중복·누락 있음)'} · 판매 고도몰 · {ga.asOf || '–'} 수집
+            </ViewNote>
+          </Card>
+        </>
+      )}
     </View>
   );
 };
