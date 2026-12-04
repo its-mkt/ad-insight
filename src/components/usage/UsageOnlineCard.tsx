@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Card } from '../common/Card';
 import { SkelTable } from '../common/SkeletonView';
 import { EmptyRow, NumTd, TextTd } from '../common/TableRows';
@@ -10,6 +10,7 @@ import { roleLabelRank } from '../../lib/permissions';
 import { sortLabelOf, sortRows, sortThProps } from '../../utils/sortRows';
 import { loadUsageOnline, USAGE_ONLINE_MINUTES, type UsageByAccount, type UsageOnline } from '../../lib/usage';
 import { agoText, clockText, durationText } from '../../utils/usageFormat';
+import { useVisiblePolling } from '../../hooks/useVisiblePolling';
 
 /** 목록을 다시 받는 간격 — 화면은 보는 동안 1분마다 기록을 보낸다 */
 const REFRESH_MS = 60 * 1000;
@@ -38,28 +39,16 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
   const [now, setNow] = useState(() => Date.now());
   const sort = useSort<keyof typeof ONLINE_SORT>('role');
 
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
+  // 처음 한 번, 그 뒤 REFRESH_MS 마다(숨긴 탭은 건너뜀), 탭으로 돌아오면 바로 받는다
+  useVisiblePolling(
+    () =>
       loadUsageOnline().then((r) => {
-        if (!alive) return;
         setRows(r);
         setNow(Date.now());
-      });
-    load();
-    const timer = window.setInterval(() => {
-      if (!document.hidden) load();
-    }, REFRESH_MS);
-    const onVisible = () => {
-      if (!document.hidden) load();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      alive = false;
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, []);
+      }),
+    REFRESH_MS,
+    { immediate: true }
+  );
 
   // 계정별 표와 같은 계정 정보 (회사·부서·직급·등급은 지금 직원 명단 값)
   const infoOf = (r: UsageOnline) =>

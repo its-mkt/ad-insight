@@ -50,7 +50,8 @@
 | 표 위 필터 한 줄 (검색칸 + 회사·부서·등급 드롭다운 + 초기화) | `FilterBar` (`common/FilterBar`, 검색칸은 `TextInput className="filter-bar-search"`) — 계정 관리 직원 표·이용 현황 계정별·부서별 |
 | 1차·2차 카테고리 필터 | `CategoryFilter` + `useCategoryFilterState`·`buildCategoryFilter`·`matchesCategory` — 자체 필터를 쓰는 표도 이용 현황 기록은 `useTrackCategoryFilter(cat1, cat2)` |
 | 마우스를 올리면 뜨는 설명 (요소 감싸기) | `Tooltip` (`common/Tooltip`, 표 머리글은 `Th` 의 `tip`) |
-| 더보기·접기 | `MoreButton`, `ShowMoreButton` |
+| 더보기·접기 | `MoreButton`, `ShowMoreButton` — 펼침 상태·기간이 바뀌면 다시 접기는 `useShowMore()` (`hooks/useShowMore`, `shown(list)`·`buttonProps(total)`·렌더 중 `resetOn(key)`) |
+| 몇 분마다 다시 받기 (숨긴 탭은 쉬고 돌아오면 바로) | `useVisiblePolling(fn, ms, { enabled, immediate, skipHidden, onVisible })` (`hooks/useVisiblePolling`) — `setInterval`·`visibilitychange` 를 직접 쓰지 않는다 |
 | 펼침 줄 Set 상태 토글 / 비중 % 표기 | `setX((prev) => toggledSet(prev, key))` (`utils/toggleSet`), `pctLabel` (`utils/format`) |
 | 메뉴·목록을 바깥 클릭·Esc 로 닫기 | `useDismiss(ref, open, close)` (`hooks/useDismiss`) |
 | 뱃지 | `StatusBadge`, `MediaPill` |

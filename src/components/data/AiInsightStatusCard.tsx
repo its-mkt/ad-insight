@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { fetchAiInsightStatus, type AiInsightStatus } from '../../lib/aiInsight';
 import { fmt } from '../../utils/format';
 import { Card } from '../common/Card';
@@ -6,6 +6,7 @@ import { KeyValueTable } from '../common/KeyValueTable';
 import { Muted } from '../common/Muted';
 import { Notice } from '../common/Notice';
 import { SkelTableCard } from '../common/SkeletonView';
+import { useVisiblePolling } from '../../hooks/useVisiblePolling';
 
 /** '방금 전' · 'n분 전' · 'n시간 전' · 'n일 전' (없으면 '기록 없음') */
 const ago = (iso: string | null): string => {
@@ -28,19 +29,15 @@ export const AiInsightStatusCard: React.FC = () => {
   const [st, setSt] = useState<AiInsightStatus | null>(null);
   const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
+  // 1분마다 새로 받아 대기 건수·처리 시각을 갱신 — 숨겨 둔 탭에서는 쉬고, 돌아오면 바로 받는다
+  useVisiblePolling(
+    () =>
       fetchAiInsightStatus()
-        .then((s) => alive && (setSt(s), setFailed(false)))
-        .catch(() => alive && setFailed(true));
-    load();
-    const id = window.setInterval(load, 60 * 1000); // 1분마다 새로 받아 대기 건수·처리 시각을 갱신
-    return () => {
-      alive = false;
-      window.clearInterval(id);
-    };
-  }, []);
+        .then((s) => (setSt(s), setFailed(false)))
+        .catch(() => setFailed(true)),
+    60 * 1000,
+    { immediate: true }
+  );
 
   if (!st && !failed) return <SkelTableCard rows={4} />;
 

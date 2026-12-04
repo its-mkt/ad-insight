@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LivePayload } from '../types/analytics';
 import { wrongSite } from '../utils/site';
 import { fetchWebapp } from '../lib/webapp';
+import { useVisiblePolling } from '../../hooks/useVisiblePolling';
 
 const IDLE_MS = 15 * 60 * 1000; // 15 minutes
 const POLL_INTERVAL_MS = 15_000; // 15 seconds
@@ -75,22 +76,17 @@ export function useLivePolling(liveUrl: string) {
     }
   }, [liveUrl]);
 
+  // 실시간 접속은 POLL_INTERVAL_MS 마다 — 숨겨 둔 탭에서는 쉬고, 돌아오면 바로 받는다
+  useVisiblePolling(() => void pollLive(), POLL_INTERVAL_MS, { enabled: !!liveUrl, immediate: true });
+
   useEffect(() => {
     if (!liveUrl) return;
-    pollLive();
 
-    const pollTimer = setInterval(pollLive, POLL_INTERVAL_MS);
     const tickTimer = setInterval(() => {
       const now = Date.now();
       setNowMs(now);
       setDeltaInfo((cur) => (cur && cur.until <= now ? null : cur));
     }, 1000);
-
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        pollLive();
-      }
-    };
 
     const onUserActivity = () => {
       lastActRef.current = Date.now();
@@ -111,15 +107,12 @@ export function useLivePolling(liveUrl: string) {
     activityEvents.forEach((ev) =>
       window.addEventListener(ev, onUserActivity, { passive: true }),
     );
-    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
-      clearInterval(pollTimer);
       clearInterval(tickTimer);
       activityEvents.forEach((ev) =>
         window.removeEventListener(ev, onUserActivity),
       );
-      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [liveUrl, pollLive]);
 

@@ -19,6 +19,7 @@ import { getCfg, webAppUrl } from '../lib/webApp';
 import { usePreviewMode } from '../context/PreviewModeContext';
 import { useAuth } from '../context/AuthContext';
 import { isPreviewDeviceShares, previewPayload, setPreviewRealDevices } from '../data/previewPayload';
+import { useVisiblePolling } from './useVisiblePolling';
 
 // 웹앱 설정(getCfg·siteConnected 등)은 lib/webApp.ts — App 등 기존 import 를 위해 siteConnected 만 다시 내보낸다
 export { siteConnected } from '../lib/webApp';
@@ -34,6 +35,9 @@ export async function fetchDailyHist(months: string[], site: SiteId = 'itket'): 
 }
 
 /** site: 보고 있는 사이트 — 바뀌면 화면 데이터를 비우고 그 사이트의 웹앱에서 다시 받는다 */
+/** 실데이터 다시 받기 주기 */
+const REFRESH_MS = 15 * 60 * 1000;
+
 export function useDashboardData(site: SiteId = 'itket') {
   // 로그인 전 미리보기는 웹앱에 묻지 않고 예시 데이터로 그린다 (캐시에도 남기지 않는다)
   const preview = usePreviewMode();
@@ -168,21 +172,10 @@ export function useDashboardData(site: SiteId = 'itket') {
         await tryLoadStaticFallback();
       }
     });
-
-    // 15분마다 다시 받되, 숨겨 둔 탭에서는 건너뛴다 (웹앱 UrlFetch 한도를 실행 계정끼리 함께 쓴다). 탭으로 돌아왔을 때 15분이 지났으면 바로 받는다
-    const REFRESH_MS = 15 * 60 * 1000;
-    const timer = setInterval(() => {
-      if (document.visibilityState !== 'hidden') load();
-    }, REFRESH_MS);
-    const onVisible = () => {
-      if (document.visibilityState === 'visible' && Date.now() - lastLoadAt.current >= REFRESH_MS) load();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
   }, [site, uid, preview, load, tryLoadStaticFallback]);
+
+  // 15분마다 다시 받되, 숨겨 둔 탭에서는 건너뛴다 (웹앱 UrlFetch 한도를 실행 계정끼리 함께 쓴다). 탭으로 돌아왔을 때 15분이 지났으면 바로 받는다
+  useVisiblePolling(load, REFRESH_MS, { enabled: !preview, onVisible: () => Date.now() - lastLoadAt.current >= REFRESH_MS });
 
   // 로그인·로그아웃하면 그 권한에 맞는 데이터로 다시 받는다 (토큰 갱신처럼 계정이 그대로면 받지 않는다)
   useEffect(() => {

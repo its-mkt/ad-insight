@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { DashboardPayload, GodomallQuotes, GodomallSignups, MonthData, NamesMap, SiteId, SiteVisitors } from '../types/analytics';
 import { analyticsWebappUrl, ANALYTICS_SITES } from '../config';
 import { mergeSignups } from '../utils/metrics';
 import { wrongSite } from '../utils/site';
 import { fetchWebapp } from '../lib/webapp';
+import { useVisiblePolling } from '../../hooks/useVisiblePolling';
 
 const CURRENT_MONTH_POLL_MS = 300_000; // 5 minutes
 
@@ -161,21 +162,8 @@ export function useDashboardData(initial: DashboardPayload) {
     }
   }, [data.liveUrl]);
 
-  useEffect(() => {
-    if (!data.liveUrl) return;
-    pollCur();
-    const timer = setInterval(pollCur, CURRENT_MONTH_POLL_MS);
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        pollCur();
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
-  }, [data.liveUrl, pollCur]);
+  // 이번 달 값은 주기적으로 다시 받는다 — 숨겨 둔 탭에서는 쉬고, 돌아오면 바로 받는다
+  useVisiblePolling(() => void pollCur(), CURRENT_MONTH_POLL_MS, { enabled: !!data.liveUrl, immediate: true });
 
   return { data, keys, years, latestKey, godoQuotesLoading };
 }

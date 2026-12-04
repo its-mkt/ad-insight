@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChartNoAxesCombined, Clock, Layers, Lock, MailCheck, ShieldCheck, ShieldOff } from 'lucide-react';
 import { LiveStatus } from '@its-mkt/its-ui';
 import { useAuth } from '../../context/AuthContext';
@@ -8,6 +8,7 @@ import { Modal } from '../common/Modal';
 import { DevLoginButton, GateError, LoginForm, ProfileFields, SignupForm, SignupSteps } from './LoginForm';
 import { currentAccessToken, fetchAccessRole } from '../../lib/access';
 import { GW_AUTH, GW_LIVE, goGroupwareLogin } from '../../lib/gwAuth';
+import { useVisiblePolling } from '../../hooks/useVisiblePolling';
 
 /** 권한 확인이 이보다 오래 걸리면 새로 고침 안내를 띄운다 */
 const ACCESS_SLOW_MS = 10 * 1000;
@@ -136,23 +137,20 @@ const GateActions: React.FC = () => {
 const PendingWatch: React.FC = () => {
   const { refreshRole } = useAuth();
   const [checkedAt, setCheckedAt] = useState(() => new Date());
+  const alive = useRef(true);
+  // 화면이 닫힌 뒤 도착한 답으로 권한을 다시 확인하지 않게
   useEffect(() => {
-    let alive = true;
-    const check = async () => {
-      const next = await fetchAccessRole(await currentAccessToken());
-      if (!alive) return;
-      setCheckedAt(new Date());
-      if (next && next !== 'pending') refreshRole();
-    };
-    const timer = window.setInterval(() => void check(), PENDING_POLL_MS);
-    const onVisible = () => document.visibilityState === 'visible' && void check();
-    document.addEventListener('visibilitychange', onVisible);
+    alive.current = true;
     return () => {
-      alive = false;
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
+      alive.current = false;
     };
-  }, [refreshRole]);
+  }, []);
+  useVisiblePolling(async () => {
+    const next = await fetchAccessRole(await currentAccessToken());
+    if (!alive.current) return;
+    setCheckedAt(new Date());
+    if (next && next !== 'pending') refreshRole();
+  }, PENDING_POLL_MS);
   const hm = checkedAt.toTimeString().slice(0, 5);
   return (
     <LiveStatus pill>승인 여부를 자동으로 확인하고 있습니다 · {hm} 확인</LiveStatus>

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { LIST_LIMIT, ShowMoreButton } from '../../components/common/MoreButton';
+import { useMemo, type ReactNode } from 'react';
+import { ShowMoreButton } from '../../components/common/MoreButton';
 import type { MonthData, NamesMap, ShopTabKey } from '../types/analytics';
 import { fmt } from '../utils/format';
 import { shopItemName } from '../utils/metrics';
@@ -13,6 +13,7 @@ import { DeltaSpan } from '../../components/charts/KpiCard';
 import { SHOP_PATH, siteHref } from '../utils/pageNames';
 import { SiteLinkTd, SiteLinkTh } from './SiteLink';
 import { Th } from '../../components/common/Th';
+import { useShowMore } from '../../hooks/useShowMore';
 
 const SHOP_NOUNS: Record<ShopTabKey, string> = { goods: '상품', categories: '카테고리', boards: '게시판' };
 
@@ -53,8 +54,8 @@ export function ShopCard({
   }, [list]);
   const label = SHOP_LABELS[shopTab];
   // 처음엔 10개 — '더보기'로 수집본 전체까지. 탭(상품·카테고리·게시판)이나 달을 바꾸면 다시 접는다
-  const [expanded, setExpanded] = useState(false);
-  useEffect(() => setExpanded(false), [monthData.month, shopTab]);
+  const more = useShowMore();
+  more.resetOn(`${monthData.month}|${shopTab}`);
   const prevViews = useMemo(
     () => (prevMonth ? new Map((prevMonth[shopTab] || []).map((r) => [r.id, r.views])) : null),
     [prevMonth, shopTab],
@@ -93,7 +94,7 @@ export function ShopCard({
             </tr>
           </thead>
           <tbody>
-            {list.slice(0, expanded ? undefined : LIST_LIMIT).map((r) => {
+            {more.shown(list).map((r) => {
               const displayName = shopItemName(names, shopTab, r);
               const isGoods = shopTab === 'goods';
               return (
@@ -129,7 +130,7 @@ export function ShopCard({
           </tbody>
         </table>
       </TableWrap>
-      <ShowMoreButton noun={SHOP_NOUNS[shopTab]} total={list.length} expanded={expanded} onToggle={() => setExpanded((v) => !v)} dataBtn="analytics-shop-more" />
+      <ShowMoreButton noun={SHOP_NOUNS[shopTab]} {...more.buttonProps(list.length)} dataBtn="analytics-shop-more" />
       <TableFootnote unit="회·%">
         <span>
           <b>조회수</b> GA4 기준 · <b>명칭</b> 고도몰 매핑 · <b>전월 대비</b> {prevViews ? '지난달 조회수와 비교(지난달 순위 밖은 –)' : '항목별 값은 달 합계라 마감된 달에만'}{shopTab === 'goods' ? ' · 행 클릭 시 상품 분석 서랍' : ''}

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { LIST_LIMIT, ShowMoreButton } from '../../components/common/MoreButton';
+import { useMemo } from 'react';
+import { ShowMoreButton } from '../../components/common/MoreButton';
 import { goodsNoOf, pageLabelOf, SHOP_PATH, siteHref } from '../utils/pageNames';
 import { SiteLinkTd, SiteLinkTh } from './SiteLink';
 import { WEEKDAY_LABELS as WD } from '../../utils/dayRange';
@@ -20,6 +20,7 @@ import { TableWrap } from './TableWrap';
 import { NumTd } from '../../components/common/TableRows';
 import { Muted } from '../../components/common/Muted';
 import { Th } from '../../components/common/Th';
+import { useShowMore } from '../../hooks/useShowMore';
 
 interface ConversionSectionProps {
   monthData: MonthData;
@@ -181,11 +182,10 @@ export function ConversionSection({
   );
 
   // 처음엔 10줄만 — 기준(유입 매체·채널…)이나 달을 바꾸면 다시 접는다. 날짜는 시간 순서라 접지 않는다
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [monthData.month, convBy]);
+  const more = useShowMore();
+  more.resetOn(`${monthData.month}|${convBy}`);
   const foldable = convBy !== 'byDate';
-  const expanded = !foldable || open;
-  const shownRows = expanded ? rows : rows.slice(0, LIST_LIMIT);
+  const shownRows = foldable ? more.shown(rows) : rows;
 
   const mx = useMemo(
     () => Math.max(1, ...rows.map((r) => (isSourceBased ? r.n : r.totalConv))),
@@ -356,9 +356,7 @@ export function ConversionSection({
         {foldable && (
           <ShowMoreButton
             noun={colHeader}
-            total={rows.length}
-            expanded={expanded}
-            onToggle={() => setOpen((v) => !v)}
+            {...more.buttonProps(rows.length)}
             dataBtn="analytics-conversion-more"
           />
         )}
