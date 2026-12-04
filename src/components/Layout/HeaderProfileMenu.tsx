@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { ArrowLeftRight, LogOut, Palette, Settings, User, type LucideIcon } from 'lucide-react';
 import { SkelBar } from '../common/SkeletonView';
 import { Avatar } from '../common/Avatar';
+import { Button } from '../common/Button';
 import { StatusBadge } from '../common/StatusBadge';
 import { RoleName } from '../common/RoleName';
 import { SegmentedControl } from '../common/SegmentedControl';
@@ -70,9 +71,9 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
   return (
     <div ref={containerRef} className="profile-menu">
       {/* 헤더 프로필 트리거 버튼 */}
-      <button
-        type="button"
-        className={`its-btn ic header-profile-btn${isSignedIn ? ' on' : ''}`}
+      <Button
+        iconOnly
+        className={`header-profile-btn${isSignedIn ? ' on' : ''}`}
         id="btn-profile"
         data-btn="profile"
         onClick={() => (isSignedIn ? setOpen((v) => !v) : onLogin())}
@@ -91,7 +92,7 @@ export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, t
             <span>로그인</span>
           </>
         )}
-      </button>
+      </Button>
 
       {/* 계정 메뉴 — 내 정보 · 계정 · 테마 · 로그아웃 (계정 관리는 사이드바 메뉴로만 — 2026-12-02 사용자 결정) */}
       {open && isSignedIn && (

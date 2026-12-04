@@ -4,7 +4,7 @@ import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
 import { ViewNote } from '../components/common/Note';
 import { Notice } from '../components/common/Notice';
-import { SkelKpi, SkelTable } from '../components/common/SkeletonView';
+import { SkelKpi, SkelTableCard } from '../components/common/SkeletonView';
 import { Muted } from '../components/common/Muted';
 import { parseScope, SCOPE_SEP } from '../utils/search';
 import { NumTd, TreeChildRow, TreeParentRow, childLabelOf, EmptyRow, TextTd } from '../components/common/TableRows';
@@ -237,9 +237,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
         </KpiSection>
         {tools}
         {onlineCard}
-        <Card name="usage-loading">
-          <SkelTable rows={6} />
-        </Card>
+        <SkelTableCard rows={6} />
       </>
     );
   } else if ('error' in loaded) {
