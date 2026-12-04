@@ -1,7 +1,8 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { ClipboardList, Lightbulb, RotateCw, Sparkles, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 import type { Insight, InsightTone } from '../../utils/insights';
-import { AI_ERROR_TEXT, AI_PENDING, AiInsightContext, aiSlotKey, cachedAiInsight, requestAiInsight, todayKey, type AiInsightFacts, type AiInsightResult } from '../../lib/aiInsight';
+import { AI_ERROR_TEXT } from '../../lib/aiInsight';
+import { useAiInsight } from '../../hooks/useAiInsight';
 import { Card } from './Card';
 import { Muted } from './Muted';
 import { Button } from './Button';
@@ -56,57 +57,18 @@ const InsightLine: React.FC<{ tone: InsightTone; head: string; target?: React.Re
   );
 };
 
-type AiState = { key: string; result?: AiInsightResult; error?: string; loading?: boolean };
-
 /**
  * KPI 아래의 자동 인사이트 — 핵심 요약 한 단락만 보이고, 추천은 「자세히 보기」로 펼친다.
  * aiPage 를 주면 화면을 열 때 Claude 요약을 받아 핵심 요약 자리에 둔다 (받는 동안·실패하면 규칙 요약).
  * 규칙 문장은 utils/insights 가 만든다.
  */
 export const InsightPanel: React.FC<InsightPanelProps> = ({ name, items, basis, foot, aiPage, aiData, aiClosed, aiScope = '', onSelectCategory, onSelectKeyword }) => {
-  const facts = useMemo<AiInsightFacts | null>(
-    () =>
-      aiPage && items.length
-        ? { page: aiPage, basis, ...(aiClosed ? { 기간상태: '마감' as const } : { today: todayKey() }), insights: items.map((it) => ({ type: it.tone, head: it.head, target: it.target, text: it.text })), ...(aiData && { data: aiData }) }
-        : null,
-    [aiPage, aiData, aiClosed, basis, items]
-  );
-  const { ready, site } = useContext(AiInsightContext);
-  const slot = { site, scope: aiScope };
-  // 답의 자리 — 진행 중인 기간은 하루, 끝난 기간은 계속 같은 답 (서버 저장소와 같은 키라 모두 같은 답을 본다)
-  const slotKey = facts ? aiSlotKey(facts, slot) : '';
-  const [ai, setAi] = useState<AiState>({ key: '' });
+  // Claude 요약 받기·대기 줄 재확인은 훅이 맡고, 카드는 그 상태를 그리기만 한다
+  const { view, pending, retry } = useAiInsight({ page: aiPage, basis, items, data: aiData, closed: aiClosed, scope: aiScope });
   const [open, setOpen] = useState(false);
-
-  const run = (f: AiInsightFacts, key: string) => {
-    setAi({ key, loading: true });
-    requestAiInsight(f, slot)
-      .then((result) => setAi((prev) => (prev.key === key ? { key, result } : prev)))
-      .catch((e: Error) => setAi((prev) => (prev.key === key ? { key, error: e.message } : prev)));
-  };
-
-  // 이 브라우저에 받아 둔 답이 있으면 바로 쓰고, 없으면 서버에 묻는다 (서버가 저장한 답이 있으면 Claude 를 부르지 않는다).
-  // 데이터가 최신이 되기 전(받아 둔 데이터로 먼저 그린 동안·동기화 중)에는 묻지 않는다 — 그날 처음 만드는 답이 옛 숫자로 고정되지 않게
-  useEffect(() => {
-    if (!facts) return;
-    const cached = cachedAiInsight(slotKey);
-    if (cached) setAi({ key: slotKey, result: cached });
-    else if (ready) run(facts, slotKey);
-    // facts 는 slotKey 가 바뀔 때의 값을 쓴다 (같은 자리면 숫자가 바뀌어도 다시 묻지 않는다)
-  }, [slotKey, ready]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // 대기 줄에서 기다리는 중이면 3분마다 다시 확인한다 — PC 가 채우면 이 화면에서 바로 AI 요약으로 바뀐다
-  const waiting = ai.key === slotKey && ai.error === AI_PENDING;
-  useEffect(() => {
-    if (!waiting || !facts) return;
-    const id = window.setInterval(() => run(facts, slotKey), 3 * 60 * 1000);
-    return () => window.clearInterval(id);
-  }, [waiting, slotKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!items.length) return null;
 
-  const view: AiState = ai.key === slotKey ? ai : { key: slotKey, loading: !!facts };
-  const pending = view.error === AI_PENDING;
   const ruleSummary = items.find((it) => it.tone === 'summary');
   // Claude 답이 있으면 추천이 규칙 문장을 이미 반영하므로 규칙 목록은 보여 주지 않는다.
   // 없으면(받는 중·실패·aiPage 없음) 규칙 요약(없으면 첫 줄)을 핵심 요약 자리에 쓰고 나머지를 자세히 보기에 둔다
@@ -157,9 +119,9 @@ export const InsightPanel: React.FC<InsightPanelProps> = ({ name, items, basis, 
       subtitle={`(${basis}${view.result ? ' · Claude 분석' : pending ? ' · 규칙 분석 · Claude 요약 준비 중' : ' · 수집 데이터 규칙 분석'})`}
       // 답을 받으면 다시 묻지 않는다 (같은 날 같은 자료는 같은 답). 실패했을 때만 다시 시도할 수 있게 둔다
       tools={
-        facts &&
+        retry &&
         view.error && (
-          <Button size="xs" icon={RotateCw} onClick={() => run(facts, slotKey)} className="ins-ai-btn">
+          <Button size="xs" icon={RotateCw} onClick={retry} className="ins-ai-btn">
             {pending ? '다시 확인' : '다시 시도'}
           </Button>
         )

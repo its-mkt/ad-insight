@@ -2067,7 +2067,7 @@ td > .its-empty {
   }
 
   .ql-col-date {
-    width: 7rem;
+    width: var(--col-date);
   }
 
   // 로그인 때만 보이는 원본 열
@@ -2096,7 +2096,7 @@ td > .its-empty {
   }
 
   .ql-col-source {
-    width: 10rem;
+    width: var(--col-source-compact);
   }
 
   .ql-nowrap,

@@ -70,7 +70,7 @@
 | 표 줄 끝 설정(톱니) 버튼 + 할 일 메뉴 (승인·해제·삭제 등, 위험 항목은 두 번 눌러 실행) | `ActionMenu` (`items`, `ariaLabel`, `icon`, `align`, 항목 `danger`·`confirmLabel`) — 줄마다 버튼을 늘어놓지 않는다 |
 | 알림 박스 | `Notice` |
 | 화면 하나가 그리다 오류 나도 앱 전체가 흰 화면이 되지 않게 | `ErrorBoundary` (`common/ErrorBoundary`, `resetKey` 가 바뀌면 다시 그림, App 이 화면 영역을 이미 감싸 둠) |
-| KPI 아래 자동 인사이트(요약·확대·축소 추천) | `InsightPanel` (`name`, `items`, `basis`, `foot`, Claude 분석은 `aiPage`, 함께 보낼 화면 수치는 `aiData`, 끝난 기간은 `aiClosed`(`isClosedAiPeriod`)(`utils/aiFacts`, 고객 정보·담당자 이름 금지) — 서버 함수 `supabase/functions/ai-insight`. 2026-12-03 부터 API 크레딧 대신 대기 줄 방식(비밀값 `AI_MODE` 기본 queue, 표 `ai_insight_queue`): 사무실 PC 예약 작업 `scripts/ai-insight-worker.mjs`(Claude Code 구독, 등록 `scripts/setup-ai-worker.ps1`)가 30분마다, PC 가 꺼져 있을 때는 Claude Code 클라우드 예약 작업(trig_01EYnVdVZoLVzdJH6N3HLzFC, 07~21시 매시, Supabase 연결로 DB 함수 `ai_queue_take`·`ai_queue_save`·`ai_queue_fail`)이 채우고, 현황은 데이터 연결의 `AiInsightStatusCard`) — 문장은 `utils/insights` (`summaryInsight`·`categoryInsights`·`keywordInsights`·`mediaInsights`·`quoteInsights`·유입 · 전환 화면 GA4 `gaInsights`), 화면에서 문장을 직접 만들지 않는다 |
+| KPI 아래 자동 인사이트(요약·확대·축소 추천) | `InsightPanel` (`name`, `items`, `basis`, `foot`, Claude 분석은 `aiPage`, 함께 보낼 화면 수치는 `aiData`, 끝난 기간은 `aiClosed`(`isClosedAiPeriod`), 요청·대기 줄 재확인은 `useAiInsight` (`hooks/useAiInsight`, 카드는 그리기만)(`utils/aiFacts`, 고객 정보·담당자 이름 금지) — 서버 함수 `supabase/functions/ai-insight`. 2026-12-03 부터 API 크레딧 대신 대기 줄 방식(비밀값 `AI_MODE` 기본 queue, 표 `ai_insight_queue`): 사무실 PC 예약 작업 `scripts/ai-insight-worker.mjs`(Claude Code 구독, 등록 `scripts/setup-ai-worker.ps1`)가 30분마다, PC 가 꺼져 있을 때는 Claude Code 클라우드 예약 작업(trig_01EYnVdVZoLVzdJH6N3HLzFC, 07~21시 매시, Supabase 연결로 DB 함수 `ai_queue_take`·`ai_queue_save`·`ai_queue_fail`)이 채우고, 현황은 데이터 연결의 `AiInsightStatusCard`) — 문장은 `utils/insights` (`summaryInsight`·`categoryInsights`·`keywordInsights`·`mediaInsights`·`quoteInsights`·유입 · 전환 화면 GA4 `gaInsights`), 화면에서 문장을 직접 만들지 않는다 |
 | 저장·승인 등 결과 알림 (헤더 아래 가운데, 성공은 3초 뒤 자동 닫힘) | `showToast(message, tone)` (`common/Toast`, 자리는 App 의 `ToastHost`) — 계속 보여야 하는 경고는 `Notice` |
 | 화면 위에 띄우는 창 (흐린 바탕·닫기·Esc) | `Modal` (`open`, `onClose`, `labelledBy`, `className`) — 로그인 창·내 계정 설정 |
 | 실행 전에 한 번 더 묻는 창 (되돌리기·등급 바꾸기 등) | `ConfirmDialog` (`common/ConfirmDialog`, `title`·`description`·`confirmLabel`·`danger`, `onConfirm` 이 Promise 면 끝날 때까지 기다림) — 브라우저 `confirm()` 을 쓰지 않는다 |
@@ -91,9 +91,10 @@
 - 유입 · 전환 화면처럼 KPI 가 탭 본문 안에서 그려지는 화면은 머리말 아래 자리(`analytics/components/KpiSlot`)로 옮겨 그린다 (KPI 와 AI 요약은 한 `InKpiSlot` 으로 함께 감싼다)
 
 ### 표 열 너비
-- 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-source`(유입 경로) · `--col-duration`(체류시간)
+- 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-source`(유입 경로, 열 많은 견적 표는 `--col-source-compact`) · `--col-duration`(체류시간)
 - 이름 칸은 너비를 주지 않아 남는 폭을 쓰게 하고, 표 `min-width` 는 숫자 칸 합 + 이름 칸 최소 폭으로 잡는다
 - 새 종류가 필요하면 표마다 rem 을 적지 말고 토큰을 추가한다
+- 버튼·뱃지·태그 높이는 `:root` 의 `--h-12`~`--h-64` 여덟 단계만 쓴다 (`_variables.scss`, 유입 · 전환 화면과 공용)
 
 ### 반응형 기준 폭
 - 기준 폭은 `sm 480 · md 768 · lg 1024 · xl 1280 · xxl 1440` (px) 다섯 개만 쓴다 — `src/styles/_mixins.scss` 의 `$breakpoints`, TS 는 `BREAKPOINTS` (`utils/constants`)
