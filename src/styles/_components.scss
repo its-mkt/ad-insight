@@ -700,8 +700,8 @@ table.kv th {
 // 필터 줄의 초기화 버튼 — 옆 드롭다운과 높이를 맞춘다
 .its-btn.ic.filter-reset {
   flex: none;
-  width: 2rem;
-  height: 2rem;
+  width: var(--h-32);
+  height: var(--h-32);
   padding: 0;
   justify-content: center;
   border: 1px solid var(--line2);
@@ -798,7 +798,7 @@ table.kv th {
     .period-badge-box {
       display: inline-flex;
       align-items: center;
-      height: 2rem;
+      height: var(--h-32);
       padding: 0 0.75rem;
       background: var(--its-accbg);
       color: var(--its-accink);

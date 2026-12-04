@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { TextInput } from '../common/TextInput';
-import { Field } from '../Layout/AccountSettings';
+import { Field } from '../common/Field';
 import { GateError } from '../Layout/LoginForm';
 import { editMember } from '../../hooks/useMembers';
 import { isOrgName, isPersonName, missingProfileText, splitAffiliation } from '../../lib/authErrors';

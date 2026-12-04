@@ -10,7 +10,7 @@ import { SegmentedControl } from '../common/SegmentedControl';
 import { AccountSettings } from './AccountSettings';
 import { GW_AUTH } from '../../lib/gwAuth';
 import { ROLE_LABEL } from '../../lib/permissions';
-import type { ThemeMode } from '../../utils/theme';
+import { systemPrefersDark, type ThemeMode } from '../../utils/theme';
 
 interface HeaderProfileMenuProps {
   /** 미로그인 상태에서 누르면 로그인 모달을 연다 */
@@ -37,7 +37,7 @@ const THEME_OPTIONS: { value: ThemeMode; label: string; title: string }[] = [
 
 /** 아직 고르지 않아 시스템 설정을 따르는 중이면, 지금 보이는 쪽(라이트·다크)을 선택된 것으로 보여 준다 */
 const shownThemeMode = (mode: ThemeMode): ThemeMode =>
-  mode !== 'system' ? mode : window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+  mode !== 'system' ? mode : systemPrefersDark() ? 'dark' : 'light';
 
 export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, themeMode = 'system', onThemeMode }) => {
   const { user, isLoggedIn, role, isSignedIn, loading, logout } = useAuth();
