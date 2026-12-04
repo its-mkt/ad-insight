@@ -29,8 +29,8 @@ function DetailCard({ name, cls, title, isEmpty, empty, children }: DetailCardPr
       className={`card-page-${cls}`}
       id={`cardPage${name}`}
       labelledBy={`headingPage${name}`}
+      title={title}
     >
-      <h2 id={`headingPage${name}`}>{title}</h2>
       <TableWrap isEmpty={isEmpty} empty={empty}>
         {children}
       </TableWrap>

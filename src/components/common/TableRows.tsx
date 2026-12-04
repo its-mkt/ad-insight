@@ -135,3 +135,64 @@ export const EmptyRow: React.FC<EmptyStateProps & {
     </td>
   </tr>
 );
+
+interface ExpandableRowProps extends Omit<React.HTMLAttributes<HTMLTableRowElement>, 'onClick' | 'title'> {
+  /** 펼칠 상세가 있는지 — false 면 누를 수 없는 일반 줄 */
+  canOpen?: boolean;
+  /** 펼쳐져 있는지 */
+  open: boolean;
+  /** 줄을 눌렀을 때 (canOpen 일 때만 붙는다) */
+  onToggle: () => void;
+  /** 줄 기본 클래스 (기본 'cr-row') — 클래스를 아예 빼려면 '' */
+  rowClass?: string;
+}
+
+/**
+ * 줄 전체를 눌러 아래 상세 줄을 펼치는 표 줄 (견적 목록·검색 견적·소재 목록).
+ * 키보드로는 첫 칸의 `ExpandToggle` 버튼을 쓴다 — 버튼 눌림은 줄로 올라가 한 번만 처리된다
+ */
+export const ExpandableRow: React.FC<ExpandableRowProps> = ({ canOpen = true, open, onToggle, rowClass = 'cr-row', className, children, ...rest }) => (
+  <tr
+    {...rest}
+    className={[rowClass, canOpen && 'can-open', open && 'open', className].filter(Boolean).join(' ') || undefined}
+    title={canOpen ? (open ? '클릭하여 상세 접기' : '클릭하여 상세 펼치기') : undefined}
+    onClick={canOpen ? onToggle : undefined}
+  >
+    {children}
+  </tr>
+);
+
+interface ExpandToggleProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'type'> {
+  /** 펼쳐져 있는지 (aria-expanded) */
+  open: boolean;
+  /** 펼쳐지는 상세 줄의 id (aria-controls) */
+  controls: string;
+  /** 앞에 펼침 화살표(›)를 그릴지 (기본 true) */
+  chevron?: boolean;
+}
+
+/** `ExpandableRow` 첫 칸의 키보드용 펼침 버튼 — 누르면 줄의 onClick 이 처리한다 */
+export const ExpandToggle: React.FC<ExpandToggleProps> = ({ open, controls, chevron = true, children, ...rest }) => (
+  <button type="button" {...rest} aria-expanded={open} aria-controls={controls}>
+    {chevron && <AccordionChevron open={open} />}
+    {children}
+  </button>
+);
+
+/** 합계 줄 이름 칸 — "합계(12개 캠페인)" (`TotalRow` 의 label 로 넘긴다) */
+export const TotalCountLabel: React.FC<{
+  /** 합친 항목 수 */
+  count: number;
+  /** 항목 이름 (예: '개 캠페인', '개 그룹') */
+  unit: string;
+}> = ({ count, unit }) => (
+  <>
+    합계<small className="grp-total-cnt">({fmt(count)}{unit})</small>
+  </>
+);
+
+/** 글자 칸 — 값이 없으면 '–', 잘려도 마우스를 올리면 전체 글자가 보이게 title 을 붙인다 (회사·부서 칸 등) */
+export const TextTd: React.FC<{
+  /** 칸에 보일 글자 */
+  value?: string | null;
+}> = ({ value }) => <td title={value || undefined}>{value || '–'}</td>;

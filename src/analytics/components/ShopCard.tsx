@@ -3,7 +3,6 @@ import { LIST_LIMIT, ShowMoreButton } from '../../components/common/MoreButton';
 import type { MonthData, NamesMap, ShopTabKey } from '../types/analytics';
 import { fmt } from '../utils/format';
 import { shopItemName } from '../utils/metrics';
-import { CardHeader } from './CardHeader';
 import { Card } from './Card';
 import { EmptyState } from './EmptyState';
 import { ProgressBar } from './ProgressBar';
@@ -63,8 +62,7 @@ export function ShopCard({
 
   if (!list) {
     return (
-      <Card className="card-shop-empty spaced" id="sectionShopEmpty" labelledBy="headingShopEmpty">
-        <CardHeader id="headingShopEmpty" title="고도몰 인기 항목" actions={actions} />
+      <Card className="card-shop-empty spaced" id="sectionShopEmpty" labelledBy="headingShopEmpty" title="고도몰 인기 항목" tools={actions}>
         <EmptyState>
           이 달은 아직 집계 전입니다. 수집기가 과거 월을 순서대로 채우는 중이면 잠시 후 나타납니다.
         </EmptyState>
@@ -77,13 +75,10 @@ export function ShopCard({
       className="card-shop"
       id="sectionShop"
       labelledBy="headingShop"
+      title="고도몰 인기 항목"
+      sub="쇼핑몰 URL 기준 조회수"
+      tools={actions}
     >
-      <CardHeader
-        id="headingShop"
-        title="고도몰 인기 항목"
-        sub="쇼핑몰 URL 기준 조회수"
-        actions={actions}
-      />
 
       <TableWrap isEmpty={list.length === 0}>
         <table>

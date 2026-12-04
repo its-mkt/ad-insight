@@ -6,7 +6,7 @@ import { EXTERNAL_LINKS, MEDIA_KO } from '../../utils/constants';
 import { useSort } from '../../hooks/useSort';
 import { Card } from '../common/Card';
 import { SortableTh } from '../common/SortableTh';
-import { NumTd, TotalRow, TreeChildRow, TreeParentRow, EmptyRow } from '../common/TableRows';
+import { NumTd, TotalCountLabel, TotalRow, TreeChildRow, TreeParentRow, EmptyRow } from '../common/TableRows';
 import { MediaPill } from '../common/MediaPill';
 import { TableFootnote } from '../common/TableFootnote';
 import { AdApiSource, ExtLink } from '../common/ExtLink';
@@ -469,7 +469,7 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
                   </React.Fragment>
                 );
               })}
-              <TotalRow label={<>합계<small className="grp-total-cnt">({fmt(camps.length)}개 캠페인)</small></>}>
+              <TotalRow label={<TotalCountLabel count={camps.length} unit="개 캠페인" />}>
                 <StatCells s={total} total={total.cost} bold />
                 {withDelta && <NumTd><DeltaSpan a={total.cost} b={prevTotal.cost} /></NumTd>}
               </TotalRow>

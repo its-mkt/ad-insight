@@ -7,7 +7,7 @@ import { Notice } from '../components/common/Notice';
 import { SkelKpi, SkelTable } from '../components/common/SkeletonView';
 import { Muted } from '../components/common/Muted';
 import { parseScope, SCOPE_SEP } from '../utils/search';
-import { NumTd, TreeChildRow, TreeParentRow, childLabelOf, EmptyRow } from '../components/common/TableRows';
+import { NumTd, TreeChildRow, TreeParentRow, childLabelOf, EmptyRow, TextTd } from '../components/common/TableRows';
 import { TabBar, TabButton } from '../components/common/TabButton';
 import { FilterBar } from '../components/common/FilterBar';
 import { FilterReset } from '../components/common/FilterReset';
@@ -553,8 +553,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                             onToggle={() => setOpenAccounts((prev) => toggledSet(prev, a.userId))}
                           >
                             <td title={info.id ? `${info.idTitle} ${info.id}` : undefined}>{info.id || '–'}</td>
-                            <td title={info.company || undefined}>{info.company || '–'}</td>
-                            <td title={info.team || undefined}>{info.team || '–'}</td>
+                            <TextTd value={info.company} />
+                            <TextTd value={info.team} />
                             <td>{info.role ? <RoleName label={info.role} /> : '–'}</td>
                             <NumTd value={a.pageviews} unit="회" bold />
                             <NumTd>{durationText(a.seconds)}</NumTd>

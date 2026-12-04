@@ -12,7 +12,6 @@ import type {
 } from '../types/analytics';
 import { fmt, pct } from '../utils/format';
 import { CONV_BY } from '../utils/metrics';
-import { CardHeader } from './CardHeader';
 import { Card } from './Card';
 import { ProgressBar } from './ProgressBar';
 import { SegmentedControl } from './SegmentedControl';
@@ -258,19 +257,16 @@ export function ConversionSection({
         className="card-conversion"
         id="sectionConversion"
         labelledBy="headingConversion"
+        title="전환 분석"
+        sub="(유입 경로별 추적은 GA4 웹 세션 기준)"
+        tools={
+          <SegmentedControl
+            items={CONV_BY}
+            value={convBy}
+            onChange={onChangeConvBy}
+          />
+        }
       >
-        <CardHeader
-          id="headingConversion"
-          title="전환 분석"
-          sub="(유입 경로별 추적은 GA4 웹 세션 기준)"
-          actions={
-            <SegmentedControl
-              items={CONV_BY}
-              value={convBy}
-              onChange={onChangeConvBy}
-            />
-          }
-        />
 
         <TableWrap
           isEmpty={rows.length === 0}

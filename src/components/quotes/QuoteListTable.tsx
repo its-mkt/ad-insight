@@ -7,7 +7,8 @@ import { QUOTE_SITES } from '../../utils/constants';
 import { CategoryHierarchyContext } from '../../utils/categoryHierarchy';
 import { useAuth } from '../../context/AuthContext';
 import { useSort, type SortOrder } from '../../hooks/useSort';
-import { AccordionChevron } from '../common/AccordionChevron';
+import { ExpandableRow, ExpandToggle } from '../common/TableRows';
+import { FilterBar } from '../common/FilterBar';
 import { Card } from '../common/Card';
 import { useTrackCategoryFilter } from '../common/CategoryFilter';
 import { Dropdown } from '../common/Dropdown';
@@ -190,7 +191,7 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
 
   const content = (
     <>
-      <div className="ql-filters">
+      <FilterBar>
         <Dropdown
           fixedMenu
           aria-label="사이트 필터"
@@ -227,7 +228,7 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
             onChange={setPageSize}
           />
         </div>
-      </div>
+      </FilterBar>
       {filtered.length === 0 ? (
         <EmptyState message="조건에 맞는 견적 접수 내역이 없습니다." />
       ) : (
@@ -268,23 +269,12 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
                   const isOpen = !!renderDetail && openKeys.has(key);
                   return (
                     <React.Fragment key={`${key}-${i}`}>
-                    <tr
-                      className={renderDetail ? `cr-row can-open${isOpen ? ' open' : ''}` : undefined}
-                      title={renderDetail ? (isOpen ? '클릭하여 상세 접기' : '클릭하여 상세 펼치기') : undefined}
-                      onClick={renderDetail ? () => toggleOpen(key) : undefined}
-                    >
+                    <ExpandableRow canOpen={!!renderDetail} open={isOpen} onToggle={() => toggleOpen(key)} rowClass={renderDetail ? 'cr-row' : ''}>
                       <td className="ql-nowrap">
                         {renderDetail ? (
-                          // 행 전체를 눌러 펼치고, 화살표 버튼은 키보드 조작용
-                          <button
-                            type="button"
-                            className="ql-toggle its-icon-label"
-                            aria-expanded={isOpen}
-                            aria-controls={`${tableId}-detail-${key}`}
-                          >
-                            <AccordionChevron open={isOpen} />
+                          <ExpandToggle className="ql-toggle its-icon-label" open={isOpen} controls={`${tableId}-detail-${key}`}>
                             {siteLabelOf(r)}
-                          </button>
+                          </ExpandToggle>
                         ) : (
                           siteLabelOf(r)
                         )}
@@ -304,7 +294,7 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
                         <span style={{ color: `var(${sourceColorVar(sourceOf(r))})` }}>{sourceOf(r)}</span>
                         {r.sourceDetail && <Muted small> {r.sourceDetail}</Muted>}
                       </td>
-                    </tr>
+                    </ExpandableRow>
                     {isOpen && renderDetail?.(r, `${tableId}-detail-${key}`, COL_COUNT)}
                     </React.Fragment>
                   );

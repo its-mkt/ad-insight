@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Card } from '../common/Card';
 import { SkelTable } from '../common/SkeletonView';
-import { EmptyRow, NumTd } from '../common/TableRows';
+import { EmptyRow, NumTd, TextTd } from '../common/TableRows';
 import { Th } from '../common/Th';
 import { SortableTh } from '../common/SortableTh';
 import { RoleName } from '../common/RoleName';
@@ -122,8 +122,8 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
                       {info.position && <small className="tree-row-sub">{info.position}</small>}
                     </td>
                     <td title={`그룹웨어 아이디 ${r.id}`}>{r.id}</td>
-                    <td title={info.company || undefined}>{info.company || '–'}</td>
-                    <td title={info.team || undefined}>{info.team || '–'}</td>
+                    <TextTd value={info.company} />
+                    <TextTd value={info.team} />
                     <td>{info.role ? <RoleName label={info.role} /> : '–'}</td>
                     <NumTd>{clockText(r.firstAt)}</NumTd>
                     <NumTd value={r.todayPageviews} unit="회" />

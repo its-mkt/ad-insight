@@ -15,7 +15,7 @@ import { Th } from '../common/Th';
 import { TabBar, TabButton } from '../common/TabButton';
 import { Card } from '../common/Card';
 import { AdApiSource } from '../common/ExtLink';
-import { NumTd, TotalRow, EmptyRow } from '../common/TableRows';
+import { NumTd, TotalCountLabel, TotalRow, EmptyRow } from '../common/TableRows';
 import { Muted } from '../common/Muted';
 import { GroupAccordionRow, GroupChildRow } from '../common/GroupAccordionRow';
 import { koText, sortRows, sortThProps } from '../../utils/sortRows';
@@ -443,7 +443,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                     </React.Fragment>
                   );
                 })}
-                <TotalRow className="kw-total" label={<>합계<small className="grp-total-cnt">({fmt(totalGroups.length)}개 그룹)</small></>}>
+                <TotalRow className="kw-total" label={<TotalCountLabel count={totalGroups.length} unit="개 그룹" />}>
                   <NumTd value={kwTotal.imp} />
                   <NumTd value={kwTotal.clk} />
                   <NumTd>{ctr(kwTotal.clk, kwTotal.imp)}</NumTd>

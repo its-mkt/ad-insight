@@ -59,7 +59,7 @@
   }
 }
 
-// 카드 기본 모양은 its-ui(.its-card). 여기는 이 대시보드만의 덧입힘 — 제목은 CardHeader 의 h2
+// 카드 기본 모양은 its-ui(.its-card). 여기는 이 대시보드만의 덧입힘 — 제목은 공용 Card 제목(h3), 아래 h2 는 제목을 직접 그리는 카드(페이지 분석 검색·월별 추이)
 .its-card {
   &.spaced {
     margin-top: 1.25rem;
@@ -84,21 +84,6 @@
     }
   }
 
-  // CardHeader — its-ui 카드 제목(h3)과 같은 구성을 h2 로: 제목·보조 글자는 왼쪽에 붙이고 도구만 오른쪽 끝
-  .card-head-bar > h2 {
-    justify-content: flex-start;
-    gap: 0.5rem;
-
-    .its-muted {
-      font-size: 0.75rem;
-      font-weight: 400;
-      letter-spacing: normal;
-    }
-
-    > .its-card-tools {
-      margin-left: auto;
-    }
-  }
 }
 
 .conv-filter-bar {
@@ -595,53 +580,6 @@ td.td-stat {
 }
 
 // 표 카드 — 다른 메뉴 표 카드(its-ui Card + .its-table-wrap)와 같게: 카드 안쪽 여백 안에 제목(h2) → 표 → 각주(공용 TableFootnote)
-.card-conversion,
-.card-shop,
-.card-popular-pages,
-.card-year-summary,
-.card-page-conversions,
-.card-page-monthly,
-.card-page-sources,
-.card-page-devices,
-.card-page-urls,
-.card-page-events {
-  .card-head-bar,
-  > h2 {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0;
-    flex-wrap: wrap;
-    margin: 0 0 0.75rem;
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--ink);
-    letter-spacing: -0.01em;
-
-    .sub-title {
-      font-size: 0.75rem;
-      font-weight: 400;
-      color: var(--sub);
-    }
-  }
-
-  .card-head-bar h2 {
-    margin: 0;
-    padding: 0;
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--ink);
-    letter-spacing: -0.01em;
-    border: 0;
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-}
-
 // 표 맨 끝 '바로가기' 칸의 '새 탭에서 페이지 열기' 버튼 (SiteLink) — 줄을 누르면 서랍, 이 버튼은 실제 페이지
 .th-site-link,
 .td-site-link {

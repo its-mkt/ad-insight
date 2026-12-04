@@ -20,6 +20,7 @@ import { lastAtText } from '../../utils/usageFormat';
 import { loadGwMembers, setGwRole, useGwMembers, type GwMemberRow, type GwRole } from '../../hooks/useGwMembers';
 import { GW_ROLE_ACCESS, GW_ROLE_ORDER, ROLE_DESC, ROLE_TIP, gwRoleLabel, gwRoleTargets } from '../../lib/permissions';
 import { koText, sortRows, sortThProps } from '../../utils/sortRows';
+import { TextTd } from '../common/TableRows';
 
 // 등급 이름·설명·고를 수 있는 순서는 lib/permissions 한곳에서 정한다
 const roleDesc = (role: GwRole) => ROLE_DESC[GW_ROLE_ACCESS[role]] || '';
@@ -144,8 +145,8 @@ export const GwMembers: React.FC = () => {
                     <IconLabel icon={<Avatar name={r.name || r.id} />} title={r.name || r.id} sub={r.position || undefined} />
                   </td>
                   <td title={r.id}>{r.id}</td>
-                  <td title={r.company || undefined}>{r.company || '–'}</td>
-                  <td title={r.team || undefined}>{r.team || '–'}</td>
+                  <TextTd value={r.company} />
+                  <TextTd value={r.team} />
                   <td className="member-at">{r.lastAt ? lastAtText(r.lastAt) : '–'}</td>
                   <td>
                     {canEdit ? (

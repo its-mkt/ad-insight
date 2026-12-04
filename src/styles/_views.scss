@@ -1999,14 +1999,6 @@ td > .its-empty {
 // 견적 상세 — 읽기 전용 접수 목록 (검색 결과 견적 탭에도 카드 없이 들어간다: .ql-embedded)
 .its-card-quote-list,
 .ql-embedded {
-  .ql-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
-  }
-
   // 필터 줄 오른쪽 끝 묶음 — 카드 없이 넣었을 때의 건수 + 한 페이지 줄 수 선택
   .ql-tail {
     display: flex;
