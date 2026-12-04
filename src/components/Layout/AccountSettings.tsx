@@ -7,7 +7,7 @@ import { Avatar } from '../common/Avatar';
 import { Button } from '../common/Button';
 import { Muted } from '../common/Muted';
 import { Notice } from '../common/Notice';
-import { SegmentedControl } from '../common/SegmentedControl';
+import { Tabs } from '../common/TabButton';
 import { TextInput } from '../common/TextInput';
 import { GateError } from './LoginForm';
 import { isOrgName, isPersonName } from '../../lib/authErrors';
@@ -204,15 +204,17 @@ export const AccountSettings: React.FC<AccountSettingsProps> = ({ open, onClose,
   return createPortal(
     <Modal open={open} onClose={onClose} labelledBy="account-settings-title" className="acct-modal">
       <AccountHead roleLabel={roleLabel} />
-      <SegmentedControl<AccountTab>
-        options={[
-          { value: 'profile', label: '기본 정보' },
-          { value: 'password', label: '비밀번호' },
-        ]}
+      {/* 보는 패널이 바뀌므로 구간 선택(Segmented)이 아니라 탭 (2026-12-04 탭·구간 선택 기준) */}
+      <Tabs
+        className="acct-tabs"
+        aria-label="내 계정 설정"
         value={tab}
-        onChange={setTab}
+        onValueChange={(v) => setTab(v as AccountTab)}
+        items={[
+          { value: 'profile', label: '기본 정보', content: <ProfilePanel /> },
+          { value: 'password', label: '비밀번호', content: <PasswordPanel /> },
+        ]}
       />
-      {tab === 'profile' ? <ProfilePanel /> : <PasswordPanel />}
     </Modal>,
     document.body
   );

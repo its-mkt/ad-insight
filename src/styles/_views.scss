@@ -1351,15 +1351,9 @@ tr.kw-more-row td {
     margin: -0.5rem 0 1rem;
   }
 
-  .its-segmented {
-    display: flex;
+  // 기본 정보 · 비밀번호 탭 (its-ui Tabs) — 탭 줄 아래 패널과 간격
+  .acct-tabs > .its-tabs {
     margin-bottom: 1rem;
-
-    .its-segmented-btn {
-      flex: 1;
-      justify-content: center;
-      text-align: center;
-    }
   }
 
   .acct-field {
