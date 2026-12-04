@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import type { SiteId } from '../types/dashboard';
 import { appendQuery, getCfg, webAppUrl } from './webApp';
 import { parseRoute } from '../utils/route';
 import { prefetchJson } from './prefetch';
@@ -44,9 +45,9 @@ export async function fetchAccessRole(token: string): Promise<AccessRole | null>
   }
 }
 
-/** 웹앱에 회원 관련 요청을 보낸다 (가입 요청·명단·승인) */
-export async function postMemberAction<T = Record<string, unknown>>(body: Record<string, unknown>): Promise<T & { error?: string }> {
-  const { url } = getCfg('itket');
+/** 웹앱에 회원 관련 요청을 보낸다 (가입 요청·명단·승인). site 는 그 사이트 웹앱에 보낼 때만 (카테고리 수동 지정 — 사이트마다 시트가 따로다) */
+export async function postMemberAction<T = Record<string, unknown>>(body: Record<string, unknown>, site: SiteId = 'itket'): Promise<T & { error?: string }> {
+  const { url } = getCfg(site);
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) });
   return (await res.json()) as T & { error?: string };
 }
