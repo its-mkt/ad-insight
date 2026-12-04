@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { useStepMore } from '../../hooks/useShowMore';
 import { useDismiss } from '../../hooks/useDismiss';
 import { toggledSet } from '../../utils/toggleSet';
 import type { CampaignKeywordBucket, KeywordGroup, KeywordRow } from '../../types/dashboard';
@@ -127,7 +128,8 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
 }) => {
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const [expandedKwGroups, setExpandedKwGroups] = useState<Set<string>>(new Set());
-  const [visibleCount, setVisibleCount] = useState(10);
+  const groupMore = useStepMore(10);
+  const visibleCount = groupMore.count;
   const [moreOpen, setMoreOpen] = useState(false);
   const tabBarRef = useRef<HTMLDivElement>(null);
   const sort = useSort<SortKey>('cost');
@@ -153,11 +155,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
   const selectedCamp = safeKwIdx > 0 ? campaigns[safeKwIdx - 1] : null;
 
   // 탭 또는 월 변경 시 더보기 리셋
-  const prevKey = useRef(`${month}-${safeKwIdx}`);
-  if (prevKey.current !== `${month}-${safeKwIdx}`) {
-    prevKey.current = `${month}-${safeKwIdx}`;
-    setVisibleCount(10);
-  }
+  groupMore.resetOn(`${month}-${safeKwIdx}`);
 
   // '전체' 탭은 모든 광고그룹을 먼저 정렬한 뒤 더보기 개수만큼 자른다 — 먼저 자르면 광고비 상위 10개 안에서만 순서가 바뀐다
   const sortedGroups = useMemo(() => {
@@ -460,7 +458,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
           <div className="its-more-wrap">
             <MoreButton
               label={`그룹 더보기 (+${Math.min(topGroups.length - visibleCount, 10)}개 · 전체 ${topGroups.length}개)`}
-              onClick={() => setVisibleCount((v) => Math.min(v + 10, topGroups.length))}
+              onClick={() => groupMore.more(topGroups.length)}
             />
           </div>
         )}

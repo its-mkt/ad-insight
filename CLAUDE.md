@@ -51,7 +51,7 @@
 | 표 위 필터 한 줄 (검색칸 + 회사·부서·등급 드롭다운 + 초기화) | 사람 표는 `OrgFilterBar` (`common/FilterBar`, `filter`·`companies`·`teams`·`roles`·`roleLabel`·`searchLabel`·`showReset`·`onReset`), 그 밖의 필터 줄은 `FilterBar` (검색칸은 `TextInput className="filter-bar-search"`) — 계정 관리 직원 표·이용 현황 계정별·부서별 — 검색어·회사→부서 연동·등급 상태는 `useOrgFilter()`, 거르기·선택지는 `orgFilterOf(rows, info, filter)` (`hooks/useOrgFilter`, '' = 전체) |
 | 1차·2차 카테고리 필터 | `CategoryFilter` + `useCategoryFilterState`·`buildCategoryFilter`·`matchesCategory` — 자체 필터를 쓰는 표도 이용 현황 기록은 `useTrackCategoryFilter(cat1, cat2)` |
 | 마우스를 올리면 뜨는 설명 (요소 감싸기) | `Tooltip` (`common/Tooltip`, 표 머리글은 `Th` 의 `tip`) |
-| 더보기·접기 | `MoreButton`, `ShowMoreButton` — 펼침 상태·기간이 바뀌면 다시 접기는 `useShowMore()` (`hooks/useShowMore`, `shown(list)`·`buttonProps(total)`·렌더 중 `resetOn(key)`) |
+| 더보기·접기 | `MoreButton`, `ShowMoreButton` — 펼침 상태·기간이 바뀌면 다시 접기는 `useShowMore()` (`hooks/useShowMore`, `shown(list)`·`buttonProps(total)`·렌더 중 `resetOn(key)`) · 10개씩 늘려 보는 목록(키워드 그룹·소재 광고그룹)은 `useStepMore(step)` (`count`·`shown`·`more(total)`·`reset`·`resetOn`) |
 | 몇 분마다 다시 받기 (숨긴 탭은 쉬고 돌아오면 바로) | `useVisiblePolling(fn, ms, { enabled, immediate, skipHidden, onVisible, restartKey })` (사이트·계정이 바뀌면 `restartKey` 로 다시 걸기) (`hooks/useVisiblePolling`) — `setInterval`·`visibilitychange` 를 직접 쓰지 않는다 |
 | 값 받아 오기 (받는 동안 undefined, 조건이 바뀌면 다시, 늦게 온 옛 답은 버림) | `useAsyncData(load, deps, keep?)` (`hooks/useAsyncData`) — `let alive` + `useEffect` 를 화면마다 복사하지 않는다 |
 | 표 페이지 나누기 (필터·정렬이 바뀌면 첫 페이지) | `usePagedRows(rows, resetKey, pageSize)` (`hooks/usePagedRows`) + `Pagination` — `setPage(1)` 을 손으로 부르지 않는다 |
