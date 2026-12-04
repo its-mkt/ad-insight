@@ -20,7 +20,7 @@ import { Button, ButtonLink } from '../common/Button';
 import { TextInput } from '../common/TextInput';
 import { Pagination } from '../common/Pagination';
 import { Card } from '../common/Card';
-import { TabBar, TabButton } from '../common/TabButton';
+import { SegmentedControl } from '../common/SegmentedControl';
 import { CategoryPicker, CategoryTrace, cat2CountHint } from './CategoryPicker';
 import { koText, sortRows } from '../../utils/sortRows';
 
@@ -327,31 +327,21 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         </div>
       </div>
 
-      {/* 사이트 탭 — 건수는 아래 필터를 적용한 값 */}
-      <TabBar className="qr-site-tabs">
-        <TabButton
-          className="btn-quote-site"
-          data-btn="quote-site-all"
-          active={selectedSite === 'ALL'}
-          label="전체"
-          count={matchedQuotes.length}
-          onClick={() => { setSelectedSite('ALL'); setPage(1); }}
-        />
-        {QUOTE_SITES.map((site) => (
-          <TabButton
-            key={site.id}
-            className="btn-quote-site"
-            data-btn={`quote-site-${site.id}`}
-            active={selectedSite === site.id}
-            label={site.label}
-            count={siteCounts.get(site.id) || 0}
-            onClick={() => { setSelectedSite(site.id); setPage(1); }}
-          />
-        ))}
-      </TabBar>
-
-      {/* 필터 바 */}
+      {/* 필터 바 — 사이트는 같은 원장을 거르는 값이라 탭이 아니라 구간 선택 (2026-12-04 탭·구간 선택 기준).
+          건수는 머리말의 '총 n건 중 m건 표시'와 버튼에 마우스를 올렸을 때. 전화문의에는 사이트가 없어 숨긴다 */}
       <div className="qr-filter">
+        {!isPhone && (
+          <SegmentedControl<string>
+            id="seg-quote-site"
+            className="qr-site-seg"
+            options={[
+              { value: 'ALL', label: '전체', title: `필터에 맞는 ${fmt(matchedQuotes.length)}건` },
+              ...QUOTE_SITES.map((site) => ({ value: site.id, label: site.label, title: `필터에 맞는 ${fmt(siteCounts.get(site.id) || 0)}건` })),
+            ]}
+            value={selectedSite}
+            onChange={(v) => { setSelectedSite(v); setPage(1); }}
+          />
+        )}
         <label className="qr-filter-item">
           <TextInput
             aria-label="검색"
