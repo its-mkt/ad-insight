@@ -135,21 +135,9 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
   useDismiss(tabBarRef, moreOpen, () => setMoreOpen(false));
 
   const toggleGroup = (groupKey: string) => {
-    setOpenGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(groupKey)) {
-        next.delete(groupKey);
-        setExpandedKwGroups((prevKw) => {
-          if (!prevKw.has(groupKey)) return prevKw;
-          const nextKw = new Set(prevKw);
-          nextKw.delete(groupKey);
-          return nextKw;
-        });
-      } else {
-        next.add(groupKey);
-      }
-      return next;
-    });
+    // 그룹을 닫을 때는 그 그룹의 키워드 더보기 펼침도 함께 지운다
+    if (openGroups.has(groupKey)) setExpandedKwGroups((prev) => (prev.has(groupKey) ? toggledSet(prev, groupKey) : prev));
+    setOpenGroups((prev) => toggledSet(prev, groupKey));
   };
 
   const toggleExpandKwGroup = (groupKey: string) => {

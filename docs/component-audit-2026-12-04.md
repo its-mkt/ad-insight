@@ -1,0 +1,92 @@
+# 공용 컴포넌트 활용 전수조사 (2026-12-04)
+
+CLAUDE.md "UI 컴포넌트 재사용 규칙" 기준으로 `src/` 전체(.tsx 144개, SCSS)를 조사했다. 코드는 고치지 않았다.
+
+## 한눈에 보기
+
+| 영역 | 상태 | 주요 문제 |
+|---|---|---|
+| 일반 화면·컴포넌트 (`views/`, `components/*`) | 대체로 잘 씀 | 정렬 직접 구현 9곳, 표 위 필터·펼침 줄·계정 칸 복사, `AdminView` 만 `View` 미사용 |
+| 유입 · 전환 (`src/analytics/`) | 가장 많이 어긋남 | 직접 쓴 `<th>` 약 40개, 자체 Card 제목·TableWrap·EmptyState·Tag·Button·SegmentedControl 래퍼, `target="_blank"` |
+| 공용 라이브러리 (`common/`, `charts/`, hooks, utils) | 구조 문제 일부 | `InsightPanel` 이 서버 요청·3분 재확인을 직접 함, 쓰이지 않는 코드, CLAUDE.md 표 누락(`MultiChart`) |
+| SCSS | 미디어 쿼리·옛 클래스는 깨끗 | `.qr-table .col-date` 7rem·`.col-source` 10rem 이 토큰(6.5·14rem)과 다름, `--h-*` 높이 토큰이 analytics 범위에만 있음 |
+
+지켜지고 있는 것: 숫자 미디어 쿼리 0건, 옛 클래스 `.card`·`.btn`·`.kpi` 0건, `window.confirm` 0건, `<td className="n">`·`<div className="empty">` 0건, `ChevronRight` 직접 사용 0건, `quoteStatsOf` 복사 0건, analytics 부품을 다른 화면에서 가져다 쓴 곳 0건, 화면 배치 순서(머리말 → KPI → AI 요약) 위반 0건.
+
+## 1. 높음 — 규칙 위반이 분명한 것
+
+### 일반 화면
+| 파일:줄 | 내용 | 바꿀 것 |
+|---|---|---|
+| `views/AdminView.tsx:204` | 화면 바깥 틀을 `<div className="admin-view">` 로 직접 만듦 (화면 중 유일) | `View` |
+| `components/Layout/HeaderProfileMenu.tsx:73-93` | `<button className="its-btn …">` 직접 | `Button` |
+| `components/Layout/LoginForm.tsx:454-465` | `<button className="its-btn btn-dev-login">` + 아이콘 직접 | `Button icon` |
+| `components/admin/QuotesRawAdminTable.tsx:454-466` | 빈 표 줄 직접 | `EmptyRow` |
+| `keywords/AdCreativesList.tsx:280,294`, `admin/QuotesRawAdminTable.tsx:530` | `its-skeleton` 클래스 복사 | `SkelBar` |
+| `keywords/AdCreativesList.tsx:373` | `its-badge-sm` 뱃지 직접 | `StatusBadge size="sm"` |
+| `admin/QuotesRawAdminTable.tsx:285` | `its-muted` 직접 | `Muted` |
+| `quotes/QuoteListTable.tsx:122-128`, `keywords/KeywordAccordionTable.tsx:138-152` | Set 토글 직접 | `toggledSet` |
+| `quotes/MonthlyQuotesTable.tsx:140,145` | `month.startsWith` 필터 | `rowsByPeriod` |
+| `GwMembers:76`, `CatEfficiencyTable:95`, `QuotesRawAdminTable:248`, `QuoteListTable:152`, `PurchasedGoodsTable:135`, `MediaStatsTable:394`, `SpendDetailTable:63`, `AdCreativesList:481`, `SearchKeywordTable:46`, `KeywordAccordionTable:176,370` | 정렬을 손으로 구현 (`sortRows` 는 2곳만 사용) | `sortRows` + `sortThProps` |
+
+### 유입 · 전환 (`src/analytics/components/`)
+| 파일:줄 | 내용 | 바꿀 것 |
+|---|---|---|
+| `SourceNotice.tsx:13-33` | `target="_blank"` 직접, `SecSrc` 를 다시 만듦 | `SecSrc` |
+| `ConversionSection:286-299`, `PageAnalysisDetails` 24곳, `PopularPagesCard:70`, `ShopCard:91`, `YearSummaryTable:76`, `WhyCard:24`, `SiteLink:30` | 직접 쓴 `<th>` | `Th` (설명은 `tip`) |
+| `CardHeader.tsx` (사용 6곳), `PageAnalysisDetails:32`, `YearView:158`, `PageSearchCard:33` | Card 제목 줄 직접 | `Card title·subtitle·tools` |
+
+### 공용 라이브러리·SCSS
+| 파일:줄 | 내용 | 바꿀 것 |
+|---|---|---|
+| `components/common/InsightPanel.tsx:67-104` | 공용 카드가 `requestAiInsight` 요청·3분 `setInterval` 재확인을 직접 함 ("공용은 표현만" 위반) | 요청은 `hooks/useAiInsight` 로 분리 |
+| `styles/_components.scss:292,320` | `.qr-table .col-date` 7rem, `.col-source` 10rem — 토큰 이름과 같은데 값이 다름 | `var(--col-date)`·`var(--col-source)` (화면 폭 바뀜 주의) |
+
+## 2. 중간 — 중복이라 공용으로 빼면 좋은 것
+
+- **표 위 필터 줄 복사**: `quotes/QuoteListTable.tsx:196-231` ↔ `admin/QuotesRawAdminTable.tsx:354-428` → `FilterBar` + `CategoryFilter`
+- **펼침 줄 복사 (3곳)**: `QuoteListTable:273`, `search/SearchQuoteTable:109`, `AdCreativesList:378` (같은 `tr.cr-row can-open` + 키보드 버튼 + `AccordionChevron`) → 공용 펼침 줄. `common/TableRows` 의 `TreeParentRow`·`MonthRow` 도 같은 마크업을 따로 씀
+- **계정 칸 묶음 복사 (3곳)**: `usage/UsageOnlineCard:124`, `views/UsageView:555`, `admin/GwMembers:151`
+- **합계 줄 건수 표기 복사 (3곳)**: `MediaStatsTable:476`, `AdCreativesList:549`, `KeywordAccordionTable:463` (`합계<small className="grp-total-cnt">`) → `TotalRow` 에 건수 prop
+- **매체 아이콘 + 이름**: `DevicesView:484`, `SearchKeywordTable:51`, `UsageOnlineCard:120` → `IconLabel`
+- **% 직접 계산**: `MediaStatsTable:108,188`, `CatEfficiencyView:271`, `DevicesView:64`, `AdsView:197,203`, analytics `ShopCard:122`·`SuspiciousPageNote:18` → `pctLabel`·`ctrText` (정수일 때 표기가 달라짐)
+- **창·메뉴 직접 구현**: `AccessGate:80-87` (모달 클래스 복사), `AdCreativesList:63-118` (이미지 확대 portal + Esc), `KeywordAccordionTable:254-298` (+N개 더보기 메뉴) → `Modal`·`Dropdown`
+- **순위 막대 직접**: `cat-efficiency/CpaRankList.tsx:20-37` → `CategoryBarChart`/`RankBars`
+- **Card 제목 직접**: `QuotesRawAdminTable:280-328` → `Card title·tools`
+- **KPI 보조 줄 직접**: `AdsView:197,348` → `KpiDetailItems`
+- **analytics 래퍼 중복**: `Tag`→`StatusBadge`, `EmptyState`→common `EmptyState`, `TableWrap`(7곳)→`Card tableWrap`, `SegmentedControl`·`Button`→common, `PageDrawer` 제목·뱃지→`Modal title`, `LivePanel` `DeltaChip`→`DeltaSpan`, `WhyCard`·`PageAnalysisResult:42` 직접 `its-card`→`Card`, `conv-total-pill`·`rate-badge`·`code-pill`·`goods-tag`→`NumTd bold`/`StatusBadge`/its-ui `Code`
+- **analytics 서랍 배치**: `PageAnalysisResult.tsx:79-95` 알림 4종이 KPI 보다 위
+- **공용 안의 화면 로직**: `CategoryFilter` (상태·이용 기록·계산 함수), `PeriodNav` (전역 저장소·portal, App 만 사용 → `Layout/` 로)
+- **its-ui 와 겹침**: `common/TableRows` `EmptyRow` ↔ its-ui `EmptyRow`, `DeltaSpan`(옛 `.d` 클래스) ↔ its-ui `Delta`
+- **CSS 중복**: `.ql-col-*` (`_views.scss:2058-2099`) 가 `.qr-table .col-*` 와 값까지 같음
+- **높이 토큰 범위**: `--h-12`~`--h-64` 가 `analytics/styles/_variables.scss` 의 `.view-analytics` 안에만 있어 다른 화면은 규칙을 지킬 수 없음 → `:root` 로 이동. 직접 높이 19건·패딩으로 높이 9건
+- **열 너비 rem 직접 약 24곳 (`--col-*` 미사용)**: `_views.scss` `.col-mo-*`·`.col-sq-date`·`.ql-col-*`, analytics `_components.scss` `.td-*`, `CategoryBarChart:61`·`SourceBarChart:60`
+- **CLAUDE.md 표 누락·낡음**: `charts/MultiChart`(9곳 사용) 누락, `PeriodNavSlot` 누락, `TabBar` 설명의 `.kw-tabs` 는 지금 `.its-tabs`, 반응형 예시의 `.kpi .v`·`.btn` 은 옛 이름
+- **JSDoc 없는 공용 props**: `ViewHeader`·`SecSrc`, `PeriodNav`, `MediaPill`, `CategoryBarChart`, `SourceBarChart`, `DeltaSpan`
+- **옛 클래스 이름 잔존**: `gate-*`·`btn-login`(→ its-ui 로그인), `qr-savebar*`(→ its-ui `SaveBar`)
+
+## 3. 낮음 — 정리하면 좋은 것
+
+- **안 쓰는 코드**: `common/SortIcon.tsx`, `hooks/useElementWidth.ts`, `ThLabel`·`dismissToast`·`DEFAULT_DATE_PRESETS`·`LegendItem` 재내보내기, `utils/dayRange` `orderedRange`, analytics `Dropdown.tsx`·`format.ts` `axisC`·`fmtC`·`periodLabel`, 쓰이지 않는 props(`Skeleton` `barCount`·`title`, `DashboardSkeleton` `hasEstimate`)
+- **파일 안에서만 쓰는데 export**: `utils/format` `QUOTE_OTHER`·`standardCategoryOf`·`AD_TO_QUOTE_CAT` 등 약 17개
+- **훅이 아닌 API 함수가 hooks/ 에**: `useMembers`·`useGwMembers` → `lib/`
+- **analytics 빈 값 기호**: `analytics/utils/format.ts` 는 `―`(U+2015), 규칙은 `–`
+- **기타**: `AdReport.tsx:249,252` 툴바 버튼 → `Button`, `UsageView:246` → `SkelTableCard`, `SearchView:708` → `Muted as="p"`, `App.tsx:464` 즐겨찾기 버튼, `SearchQuoteTable:103` `reverse()` 정렬 가정
+
+## 정당한 예외로 본 것
+
+- `report/AdReport.tsx` 의 문서 틀·표 (인쇄용 A4 전용 스타일)
+- `DevicesView`·`PurchasesView` 의 `PENDING = '수집 전'` (로딩이 아니라 미수집 상태)
+- `SurveyView`·`MonthlyQuotesTable:154~184` 의 날짜 필터 (`month` 필드 없음)
+- 펼침 줄의 키보드용 버튼 (접근성)
+- `grp-naver`·`grp-google` (매체 색, 주석으로 의도 명시)
+
+## 권장 진행 순서
+
+1. **기계적 치환 (작음)**: analytics `<th>`→`Th`, `SourceNotice`→`SecSrc`, `toggledSet`·`rowsByPeriod`, `its-skeleton`·`its-badge-sm`·`its-muted` 복사, `AdminView`→`View`, 안 쓰는 코드 삭제, CLAUDE.md 표 갱신
+2. **정렬 통일 (중간)**: 11개 표를 `useSort`·`sortRows`·`sortThProps` 로
+3. **공용 구조 (중간)**: `InsightPanel` 요청 분리, `--h-*` 토큰 `:root` 이동, `.col-date`·`.col-source` 토큰화(폭 변화 확인)
+4. **중복 추출 (중간~큼)**: 펼침 줄·표 위 필터·계정 칸·합계 건수, analytics `CardHeader`·`TableWrap` 를 `Card` 로 바꾸고 삭제
+5. **its-ui 정리 (큼)**: `EmptyRow`·`DeltaSpan` 재내보내기, 범용 부품(`KeyValueTable`·`FilterBar`·`ExportDialog`·`SaveBar`·로그인) its-ui 로
+
+교체할 때마다 기존 DOM·클래스·문구가 바뀌는지 확인한다 (CLAUDE.md 금지 2번). 특히 `SourceNotice`(`<footer>`→`<p>`), `CardHeader`(`.card-head-bar`), `.col-date` 값, `pctLabel` 정수 표기, `DeltaSpan` 클래스는 화면이 달라진다.

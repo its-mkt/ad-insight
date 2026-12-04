@@ -15,6 +15,7 @@ import { DeltaSpan } from '../../components/charts/KpiCard';
 import { pctLabel } from '../../utils/format';
 import { pageLabelOf, siteHref } from '../utils/pageNames';
 import { SiteLinkTd, SiteLinkTh } from './SiteLink';
+import { Th } from '../../components/common/Th';
 
 interface SuspResult {
   list: PageRow[];
@@ -67,12 +68,12 @@ export function PopularPagesCard({
         <table>
           <thead>
             <tr>
-              <th className="th-page">페이지</th>
-              <th className="num th-stat">조회수</th>
-              <th className="num th-stat">비중</th>
-              {prevViews && <th className="num th-stat">전월 대비</th>}
-              <th className="num th-stat">방문자</th>
-              <th className="num hide-mobile th-stat">체류</th>
+              <Th className="th-page">페이지</Th>
+              <Th className="num th-stat">조회수</Th>
+              <Th className="num th-stat">비중</Th>
+              {prevViews && <Th className="num th-stat">전월 대비</Th>}
+              <Th className="num th-stat">방문자</Th>
+              <Th className="num hide-mobile th-stat">체류</Th>
               <SiteLinkTh />
             </tr>
           </thead>

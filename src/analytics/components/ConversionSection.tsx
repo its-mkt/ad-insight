@@ -20,6 +20,7 @@ import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
 import { NumTd } from '../../components/common/TableRows';
 import { Muted } from '../../components/common/Muted';
+import { Th } from '../../components/common/Th';
 
 interface ConversionSectionProps {
   monthData: MonthData;
@@ -283,20 +284,21 @@ export function ConversionSection({
           <table>
             <thead>
               <tr>
-                <th className="th-entity">{colHeader}</th>
-                <th className="num th-stat th-traffic">세션</th>
-                {isSourceBased && <th className="num hide-mobile th-stat th-traffic">방문자</th>}
+                <Th className="th-entity" tip="">{colHeader}</Th>
+                <Th className="num th-stat th-traffic">세션</Th>
+                {isSourceBased && <Th className="num hide-mobile th-stat th-traffic">방문자</Th>}
                 {defs.map((d) => (
-                  <th
+                  <Th
                     key={d.id}
+                    tip=""
                     className="num th-stat th-conv"
                     title={`${d.name} (${d.path})`}
                   >
                     {getDefShortName(d)}
-                  </th>
+                  </Th>
                 ))}
-                <th className="num th-stat th-conv-total">전체 전환</th>
-                <th className="num th-stat th-rate">전환율</th>
+                <Th className="num th-stat th-conv-total">전체 전환</Th>
+                <Th className="num th-stat th-rate">전환율</Th>
                 {hasPage && <SiteLinkTh />}
               </tr>
             </thead>

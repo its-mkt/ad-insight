@@ -9,6 +9,7 @@ import { TableWrap } from './TableWrap';
 import { NumTd } from '../../components/common/TableRows';
 import { Muted } from '../../components/common/Muted';
 import { ga4SourceLabel } from '../../utils/ga4Source';
+import { Th } from '../../components/common/Th';
 
 interface DetailCardProps {
   /** id 접미사 (cardPage{name} / headingPage{name}) */
@@ -66,9 +67,9 @@ export function PageAnalysisDetails({
           <table>
             <thead>
               <tr>
-                <th>월 (누르면 이동)</th>
-                <th className="num">조회수</th>
-                <th className="num">방문자</th>
+                <Th>월 (누르면 이동)</Th>
+                <Th className="num">조회수</Th>
+                <Th className="num">방문자</Th>
               </tr>
             </thead>
             <tbody>
@@ -105,9 +106,9 @@ export function PageAnalysisDetails({
           <table>
             <thead>
               <tr>
-                <th>유입 매체</th>
-                <th className="num">세션</th>
-                <th className="num">조회수</th>
+                <Th>유입 매체</Th>
+                <Th className="num">세션</Th>
+                <Th className="num">조회수</Th>
               </tr>
             </thead>
             <tbody>
@@ -141,10 +142,10 @@ export function PageAnalysisDetails({
           <table>
             <thead>
               <tr>
-                <th>전환</th>
-                <th className="num">전환 세션</th>
-                <th className="num">전환율</th>
-                <th className="hide-mobile">많이 전환한 유입</th>
+                <Th tip="">전환</Th>
+                <Th className="num">전환 세션</Th>
+                <Th className="num">전환율</Th>
+                <Th className="hide-mobile">많이 전환한 유입</Th>
               </tr>
             </thead>
             <tbody>
@@ -176,9 +177,9 @@ export function PageAnalysisDetails({
           <table>
             <thead>
               <tr>
-                <th>기기</th>
-                <th className="num">방문자</th>
-                <th className="num">조회수</th>
+                <Th>기기</Th>
+                <Th className="num">방문자</Th>
+                <Th className="num">조회수</Th>
               </tr>
             </thead>
             <tbody>
@@ -199,9 +200,9 @@ export function PageAnalysisDetails({
           <table>
             <thead>
               <tr>
-                <th>주소(쿼리 포함)</th>
-                <th className="num">조회수</th>
-                <th className="num">방문자</th>
+                <Th>주소(쿼리 포함)</Th>
+                <Th className="num">조회수</Th>
+                <Th className="num">방문자</Th>
               </tr>
             </thead>
             <tbody>
@@ -229,8 +230,8 @@ export function PageAnalysisDetails({
           <table>
             <thead>
               <tr>
-                <th>이벤트</th>
-                <th className="num">횟수</th>
+                <Th>이벤트</Th>
+                <Th className="num">횟수</Th>
               </tr>
             </thead>
             <tbody>

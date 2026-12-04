@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Muted } from '../../components/common/Muted';
 
 interface CardHeaderProps {
   /** 제목 id (카드 section의 aria-labelledby 대상) */
@@ -18,7 +19,7 @@ export function CardHeader({ id, title, sub, actions }: CardHeaderProps) {
     <div className="card-head-bar">
       <h2 id={id}>
         {title}
-        {sub != null && <span className="its-muted">{sub}</span>}
+        {sub != null && <Muted>{sub}</Muted>}
         {actions != null && <div className="its-card-tools">{actions}</div>}
       </h2>
     </div>

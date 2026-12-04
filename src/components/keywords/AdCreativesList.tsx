@@ -9,7 +9,7 @@ import { SortableTh } from '../common/SortableTh';
 import { Card } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
 import { AdApiSource, ExtLink } from '../common/ExtLink';
-import { SkelTable } from '../common/SkeletonView';
+import { SkelBar, SkelTable } from '../common/SkeletonView';
 import { TableFootnote } from '../common/TableFootnote';
 import { Muted } from '../common/Muted';
 import { NumTd, TotalRow } from '../common/TableRows';
@@ -277,7 +277,7 @@ const Metrics: React.FC<{ stat?: AdStat; loading: boolean }> = ({ stat, loading 
       {METRICS.map((m) => (
         <div key={m.key} className={`cr-m cr-m-${m.key}`}>
           <dt>{m.label}</dt>
-          <dd>{stat ? m.value(stat) : <span className="its-skeleton cr-skel" />}</dd>
+          <dd>{stat ? m.value(stat) : <SkelBar className="cr-skel" />}</dd>
         </div>
       ))}
     </dl>
@@ -291,7 +291,7 @@ const MetricCells: React.FC<{ stat?: AdStat; loading: boolean }> = ({ stat, load
     <>
       {METRICS.map((m) => (
         <NumTd key={m.key} className={`cr-m-${m.key}${stat || pending ? '' : ' is-empty'}`} aria-busy={pending || undefined}>
-          {stat ? m.value(stat) : pending ? <span className="its-skeleton cr-skel" /> : '–'}
+          {stat ? m.value(stat) : pending ? <SkelBar className="cr-skel" /> : '–'}
         </NumTd>
       ))}
     </>

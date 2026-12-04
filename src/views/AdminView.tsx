@@ -12,6 +12,7 @@ import { setUnsavedEdits } from '../utils/monthRollover';
 import type { DayRange } from '../utils/dayRange';
 import { showToast } from '../components/common/Toast';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { View } from '../components/common/View';
 
 /** 카테고리 저장 실패 → 알림 문구 */
 const saveErrorText = (error?: string): string =>
@@ -201,7 +202,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
 
   // 로그인한 관리자에게만 그려진다 (App 에서 막는다)
   return (
-    <div className="admin-view">
+    <View name="admin" title="견적 원본 관리" className="admin-view">
       <ViewHeader
         title="견적 원본 관리"
         description="견적 접수 원본 리스트(Google 시트) 및 표준 카테고리 수동 지정 · 데이터 저장 관리"
@@ -243,6 +244,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
         danger
         onConfirm={resetChanges}
       />
-    </div>
+    </View>
   );
 };

@@ -14,6 +14,7 @@ import { Card } from './Card';
 import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
 import { Muted } from '../../components/common/Muted';
+import { Th } from '../../components/common/Th';
 
 interface YearSummaryTableProps {
   year: string;
@@ -73,13 +74,13 @@ export function YearSummaryTable({
         <table className="sticky-col">
           <thead>
             <tr>
-              <th className="th-month">월</th>
-              <th className="num th-stat">방문자(일 합)</th>
-              <th className="num th-stat">세션</th>
-              <th className="num th-stat">페이지뷰</th>
-              <th className="num th-stat">신규 방문자</th>
-              <th className="num th-stat">회원가입</th>
-              {showEst && <th className="num th-stat">견적요청</th>}
+              <Th className="th-month">월</Th>
+              <Th className="num th-stat">방문자(일 합)</Th>
+              <Th className="num th-stat">세션</Th>
+              <Th className="num th-stat">페이지뷰</Th>
+              <Th className="num th-stat">신규 방문자</Th>
+              <Th className="num th-stat">회원가입</Th>
+              {showEst && <Th className="num th-stat">견적요청</Th>}
             </tr>
           </thead>
           <tbody>

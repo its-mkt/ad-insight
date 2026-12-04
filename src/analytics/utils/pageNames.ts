@@ -1,4 +1,5 @@
 import type { NamesMap } from '../types/analytics';
+import type { SourceLinkItem } from '../../components/common/ViewHeader';
 
 /**
  * 쇼핑몰 경로 → 화면에 보일 이름 (2026-12-03).
@@ -98,3 +99,9 @@ export function siteHref(siteUrl: string, path: string): string | null {
   const p = goodsNo ? SHOP_PATH.goods(goodsNo) : path;
   return siteUrl && p.startsWith('/') ? siteUrl.replace(/\/$/, '') + p : null;
 }
+
+/** 출처 줄(SecSrc)의 쇼핑몰 링크 — 보고 있는 사이트(설정의 siteUrl)를 따른다 */
+export const storeSource = (siteUrl: string): SourceLinkItem => ({
+  label: /on-core/.test(siteUrl) ? '온코어 공식 스토어' : '아이티켓 공식 스토어',
+  href: siteUrl,
+});

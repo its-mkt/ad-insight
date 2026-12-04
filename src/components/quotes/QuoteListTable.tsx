@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import type { QuoteRawRow } from '../../types/dashboard';
 import { fmt, parseCatParts, sourceColorVar } from '../../utils/format';
+import { toggledSet } from '../../utils/toggleSet';
 import { originOf, sourceLabel } from '../../utils/quoteOrigin';
 import { QUOTE_SITES } from '../../utils/constants';
 import { CategoryHierarchyContext } from '../../utils/categoryHierarchy';
@@ -119,13 +120,7 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
   const { sortKey, sortOrder, toggleSort } = useSort<SortKey>('date', initialOrder);
   // 펼친 줄 (renderDetail 이 있을 때만 쓴다)
   const [openKeys, setOpenKeys] = useState<Set<string>>(new Set());
-  const toggleOpen = (key: string) =>
-    setOpenKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const toggleOpen = (key: string) => setOpenKeys((prev) => toggledSet(prev, key));
 
   useEffect(() => setPage(1), [resetKey, origin, cat1, cat2, source, rep, sortKey, sortOrder, pageSize]);
   useEffect(() => setOpenKeys(new Set()), [resetKey]);

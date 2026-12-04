@@ -41,9 +41,10 @@
 | 버튼 / 링크 모양 버튼 | `Button`, `ButtonLink` |
 | 새 탭 외부 링크 | `ExtLink` (직접 `target="_blank"` 쓰지 않는다) |
 | 광고 API 출처 각주 | `AdApiSource` + `TableFootnote` |
-| 탭 / 구간 선택 | `TabButton`, `SegmentedControl` — 밑줄 탭 바 틀(`.kw-tabs`)은 `TabBar` (`common/TabButton`, `className`·`id`·`ref`) |
+| 탭 / 구간 선택 | `TabButton`, `SegmentedControl` — 밑줄 탭 바 틀(`.its-tabs`)은 `TabBar` (`common/TabButton`, `className`·`id`·`ref`) |
 | 추이 카드 위 그래프/표 전환 바 | `ChartTableToggle` (`common/SegmentedControl`) — 보기 상태는 `useChartTableMode()` (`hooks/useChartTableMode`, 처음 보기 PC 그래프·휴대폰 배치 표) |
 | 카드 제목 줄의 그래프/표 탭 (표만 있던 카드에 그래프 보기 더하기) | `CardChartTableTabs` (`common/SegmentedControl`, Card 의 `tools`) |
+| 추이 차트 (꺾은선·그룹형 막대·원형 전환 카드) | `MultiChart` (`charts/MultiChart`, its-ui `MultiChart` 그대로 — 기간 칸 툴팁은 App 의 TipHost) |
 | 줄마다 계열 비교 막대 — 비중(100% 누적)·지표 비교(나란히) | `RowBarsChart` (`charts/RowBarsChart`, `mode` share·compare, 미리보기 실제 비중은 `valuesHidden`) |
 | 입력칸 / 필터 초기화 버튼 | `TextInput`, `FilterReset` |
 | 표 위 필터 한 줄 (검색칸 + 회사·부서·등급 드롭다운 + 초기화) | `FilterBar` (`common/FilterBar`, 검색칸은 `TextInput className="filter-bar-search"`) — 계정 관리 직원 표·이용 현황 계정별·부서별 |
@@ -81,6 +82,7 @@
 | 엑셀 내보내기 창 (기간 방식 + 시트 체크 + 내려받기) | `ExportDialog` (`common/ExportDialog`, `periodModes`·`sheets`·`defaultSheets`·`onExport`) — 광고 인사이트 전체(유입 · 전환 GA4 시트 포함)는 헤더 버튼 하나 → `Layout/AdExportDialog` (시트는 `utils/adExport`, GA4 시트는 `analytics/utils/exportExcel` 의 `buildGaSheets`, 화면과 같은 계산·고객 정보 없음, 시트 묶음 구분선은 `group`, 같은 값을 단위만 달리 나눈 시트는 `row` 로 한 줄에 합쳐 단위 단추로 고름) — 화면마다 내보내기 버튼을 따로 두지 않는다. xlsx 파일 쓰기는 `downloadXlsx` (`utils/xlsx`, 라이브러리는 누를 때만 받음). PDF 보고서는 같은 창의 `onExportPdf` → `buildAdReport` (`utils/adReport`, 결론 → 근거 → 제안 순서로 숫자를 골라 둠, 문장은 `utils/insights` + Claude `ai-insight`) → 문서 화면 `report/AdReport` (인쇄용 A4, `styles/_report.scss`, 'PDF로 저장' 은 브라우저 인쇄) — 엑셀 시트를 표로 옮겨 붙이지 않는다 |
 | 드롭다운·월 선택·페이지 | `Dropdown`, `MonthPicker`, `PeriodNav`, `Pagination` |
 | 일 선택·기간 선택 달력 | `DatePicker` (`PeriodNav` 의 `onSelectDayRange` 로 연결) |
+| 화면별 조회 조건(카테고리 필터 등)을 기준월 바 안에 그리기 | `PeriodNavSlot` (`common/PeriodNav`, 선택 상태는 화면이 들고 그리는 자리만 옮김) |
 | 유입 · 전환 화면(GA4 방문·전환·페이지) 화면 | `views/AnalyticsView` + `src/analytics/` (예전 analytics 대시보드, 2026-12-02 합침 — 스타일은 `.view-analytics` 안에만, 탭 주소 `?tab=`는 `analytics/utils/route`·`analyticsHref`). 수집기는 `collectors/analytics/`. 탭은 전환 분석(첫 탭, 일별 추이는 보기 단추 '날짜')·페이지 · 상품·실시간 접속 — GA4 요약 탭은 2026-12-03 없앰. 실시간 접속은 `#analyticsTabs` 의 '실시간 접속 · nn' 탭(`?tab=live`) — 값 받기는 `LiveProvider`, 탭 버튼 `LiveTabButton`, 본문 `LivePanel` (`analytics/components/LivePanel`). 일별·월별 막대 차트는 its-ui `BarSeriesChart` (`analytics/components/BarChart` 변환기). `src/analytics/components` 의 부품은 다른 화면에 끌어 쓰지 말고, 고칠 때 `common/` 것으로 바꿔 간다 |
 
 ### 화면 배치 순서 (2026-12-03 사용자 지시, 예외 없음)
@@ -97,8 +99,8 @@
 - 기준 폭은 `sm 480 · md 768 · lg 1024 · xl 1280 · xxl 1440` (px) 다섯 개만 쓴다 — `src/styles/_mixins.scss` 의 `$breakpoints`, TS 는 `BREAKPOINTS` (`utils/constants`)
 - 미디어 쿼리에 숫자를 직접 쓰지 않는다: `@include mixins.down(md) { … }` (이하) · `mixins.up(md)` (초과) · `mixins.between(lg, xl)` (사이)
 - 휴대폰 배치(서랍 메뉴·2열 KPI 등)는 `@include mixins.mobile { … }` — md 이하 + 휴대폰 가로(lg 이하·높이 500px 이하). TS 는 `MOBILE_LAYOUT_QUERY`
-- 모바일 규칙은 되도록 원래 규칙 안에 함께 둔다 (`.kpi .v { font-size: 1.5rem; @include mixins.mobile { … } }`). `_views.scss` 의 큰 모바일 묶음은 해당 요소를 고칠 때 옮긴다
-- 손가락으로 누르는 버튼은 보이는 크기를 키우지 말고 블록 맨 끝에 `@include mixins.touch-target;` (누르는 영역만 44px, 옆 버튼과 붙은 줄은 `$axis: y`) — `.btn`·탭·드롭다운·기간 조작·페이지·더보기 버튼은 적용돼 있다
+- 모바일 규칙은 되도록 원래 규칙 안에 함께 둔다 (`.its-kpi-card-value { font-size: 1.5rem; @include mixins.mobile { … } }`). `_views.scss` 의 큰 모바일 묶음은 해당 요소를 고칠 때 옮긴다
+- 손가락으로 누르는 버튼은 보이는 크기를 키우지 말고 블록 맨 끝에 `@include mixins.touch-target;` (누르는 영역만 44px, 옆 버튼과 붙은 줄은 `$axis: y`) — `.its-btn`·탭·드롭다운·기간 조작·페이지·더보기 버튼은 적용돼 있다
 - 모바일이라고 글자 기준(`html` font-size)을 줄이지 않는다 — 좁아서 꼭 줄여야 하는 요소만 따로 줄인다
 
 ### 금지
