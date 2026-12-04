@@ -209,16 +209,7 @@ export async function buildAdReport(data: DashboardData, { site, period, categor
   const cpc = cur.clk > 0 ? cur.spend / cur.clk : 0;
   const prevCpc = prev && prev.clk > 0 ? prev.spend / prev.clk : null;
 
-  const chain: AdReportModel['chain'] = {
-    spend: { label: '광고비', value: fmtWon(cur.spend), delta: deltaOf(cur.spend, prev?.spend, cmpLabel, fmtWon), note: '네이버·구글 합계' },
-    clicks: { label: '광고 클릭', value: times(cur.clk), delta: deltaOf(cur.clk, prev?.clk, cmpLabel, times) },
-    quotes: { label: '견적', value: hasQuotes ? cnt(cur.quotes) : '–', delta: hasQuotes ? deltaOf(cur.quotes, prev?.quotes, cmpLabel, cnt) : undefined, note: site === 'itket' ? '다른 사이트·전화 합산' : undefined },
-    sales: { label: '판매', value: cur.sales != null ? cnt(cur.sales) : '–', delta: cur.sales != null ? deltaOf(cur.sales, prev?.sales, cmpLabel, cnt) : undefined, note: '고도몰 결제완료' },
-    cpc: cpc > 0 ? won(cpc) : '–',
-    cpa: cur.cpa > 0 ? won(cur.cpa) : '–',
-  };
-
-  // 매체별 — 광고비 큰 순
+  // 매체별 — 광고비 큰 순 (광고비 칸의 '합계' 설명도 실제로 더한 매체 이름으로)
   const mediaMap = new Map<string, { cost: number; clk: number; conv: number }>();
   spendRows(months).forEach((r) => {
     const m = mediaMap.get(r.media) || { cost: 0, clk: 0, conv: 0 };
@@ -232,6 +223,15 @@ export async function buildAdReport(data: DashboardData, { site, period, categor
     .sort((a, b) => b[1].cost - a[1].cost)
     .map(([k, m]) => ({ name: mediaKo(k), cost: m.cost, share: cur.spend ? (m.cost / cur.spend) * 100 : 0, clk: m.clk, cpc: m.clk ? m.cost / m.clk : null, conv: m.conv, cpConv: m.conv >= 1 ? m.cost / m.conv : null }));
   const conv = sumBy(media, (m) => m.conv);
+
+  const chain: AdReportModel['chain'] = {
+    spend: { label: '광고비', value: fmtWon(cur.spend), delta: deltaOf(cur.spend, prev?.spend, cmpLabel, fmtWon), note: media.length > 1 ? `${media.map((m) => m.name).join('·')} 합계` : undefined },
+    clicks: { label: '광고 클릭', value: times(cur.clk), delta: deltaOf(cur.clk, prev?.clk, cmpLabel, times) },
+    quotes: { label: '견적', value: hasQuotes ? cnt(cur.quotes) : '–', delta: hasQuotes ? deltaOf(cur.quotes, prev?.quotes, cmpLabel, cnt) : undefined, note: site === 'itket' ? '다른 사이트·전화 합산' : undefined },
+    sales: { label: '판매', value: cur.sales != null ? cnt(cur.sales) : '–', delta: cur.sales != null ? deltaOf(cur.sales, prev?.sales, cmpLabel, cnt) : undefined, note: '고도몰 결제완료' },
+    cpc: cpc > 0 ? won(cpc) : '–',
+    cpa: cur.cpa > 0 ? won(cur.cpa) : '–',
+  };
 
   const metrics: ReportMetric[] = [
     { label: '견적당 광고비 (CPA)', value: chain.cpa, delta: cur.cpa > 0 ? deltaOf(cur.cpa, prev?.cpa, cmpLabel, won) : undefined, note: '광고비 ÷ 견적' },
