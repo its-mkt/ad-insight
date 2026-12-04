@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { TabBar, TabButton } from '../components/common/TabButton';
 import { agoText, sourceDelays, type SourceDelay } from '../utils/freshness';
 import type { CategoryMap, DashboardData, SyncStatus } from '../types/dashboard';
 import { DEFAULT_URL, getCfg } from '../lib/webApp';
@@ -35,6 +36,8 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
   const live = status === 'live';
   const cfg = getCfg();
   const audit = useMemo(() => runDataAudit(data, categoryMap), [data, categoryMap]);
+  // 매시간 바뀌는 상태(수집·검증)와 거의 안 바뀌는 안내(연결·정책)는 보는 대상이 달라 탭으로 나눈다 (2026-12-04)
+  const [tab, setTab] = useState<'status' | 'info'>('status');
 
   const googleRows = data.spend.filter((r) => r.media === 'Google');
   const naverSaRows = data.spend.filter((r) => r.media === 'Naver' && r.type === 'SA');
@@ -196,59 +199,72 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
         ※ 1시간마다 자동 동기화 · 무결성 검증은 동기화 때마다 실행 · 카테고리 매칭은 {ymLabel(audit.curMonth)} 기준 · 메타 광고비는 시트에 직접 입력
       </ViewNote>
 
-      {/* 데이터 소스별 실시간 수집 현황 */}
-      <DataSourceTable sourceRows={sourceRows} loading={loading} />
+      <TabBar className="data-tabs" id="dataTabs" role="group" aria-label="데이터 연결 보기">
+        <TabButton className="btn-data-tab" data-btn="data-status" active={tab === 'status'} label="수집 · 검증" onClick={() => setTab('status')} />
+        <TabButton className="btn-data-tab" data-btn="data-info" active={tab === 'info'} label="연결 · 정책" onClick={() => setTab('info')} />
+      </TabBar>
 
-      {/* 실시간 데이터 매칭 · 통계 무결성 자동 검증 섹션 */}
-      <DataAuditTable audit={audit} loading={loading} />
+      {tab === 'status' && (
+        <>
+          {/* 데이터 소스별 실시간 수집 현황 */}
+          <DataSourceTable sourceRows={sourceRows} loading={loading} />
 
-      {/* 카테고리 매칭 실시간 현황 */}
-      <CategoryMappingSection audit={audit} loading={loading} />
+          {/* 실시간 데이터 매칭 · 통계 무결성 자동 검증 섹션 */}
+          <DataAuditTable audit={audit} loading={loading} />
 
-      {/* AI 요약(Claude) 처리 현황 — 대기 줄·PC 마지막 확인·이번 달 건수 */}
-      <AiInsightStatusCard />
+          {/* 카테고리 매칭 실시간 현황 */}
+          <CategoryMappingSection audit={audit} loading={loading} />
 
-      <Card name="connection" id="data-connection" title="연결 정보">
-          <KeyValueTable
-            items={[
-              [
-                '취합 스프레드시트',
-                <ExtLink href={EXTERNAL_LINKS.masterSheet} className="link-acc">
-                  광고비·전환·견적 취합 시트 (1mxrTeh7bo...)
-                  <icons.goTo size="0.75rem" aria-hidden="true" />
-                </ExtLink>,
-              ],
-              [
-                'Apps Script 웹앱',
-                <span className="url-row">
-                  <Code id="dataViewUrl" className="url-code">
-                    {cfg.url || DEFAULT_URL}
-                  </Code>
-                  <CopyButton value={cfg.url || DEFAULT_URL} size="sm" aria-label="웹앱 주소 복사" toast="웹앱 주소를 복사했습니다" data-btn="copy-webapp-url" />
-                </span>,
-              ],
-            ]}
-          />
-      </Card>
+          {/* AI 요약(Claude) 처리 현황 — 대기 줄·PC 마지막 확인·이번 달 건수 */}
+          <AiInsightStatusCard />
+        </>
+      )}
 
-      <div className="grid">
-          <Card name="refresh" id="refresh-policy" title="갱신 주기">
-            <KeyValueTable
-              items={[
-                ['매일 08:00', <>전일 확정 수치 수집 <Muted>(기본)</Muted></>],
-                ['1시간마다', <>당일 비용·클릭 <Muted>— 잠정치로 표시</Muted></>],
-                ['매월 초', <>전월 재수집 <Muted>— 매체 사후 보정 반영</Muted></>],
-              ]}
-            />
+      {tab === 'info' && (
+        <>
+          <Card name="connection" id="data-connection" title="연결 정보">
+              <KeyValueTable
+                items={[
+                  [
+                    '취합 스프레드시트',
+                    <ExtLink href={EXTERNAL_LINKS.masterSheet} className="link-acc">
+                      광고비·전환·견적 취합 시트 (1mxrTeh7bo...)
+                      <icons.goTo size="0.75rem" aria-hidden="true" />
+                    </ExtLink>,
+                  ],
+                  [
+                    'Apps Script 웹앱',
+                    <span className="url-row">
+                      <Code id="dataViewUrl" className="url-code">
+                        {cfg.url || DEFAULT_URL}
+                      </Code>
+                      <CopyButton value={cfg.url || DEFAULT_URL} size="sm" aria-label="웹앱 주소 복사" toast="웹앱 주소를 복사했습니다" data-btn="copy-webapp-url" />
+                    </span>,
+                  ],
+                ]}
+              />
           </Card>
-          <Card name="security" className="warn" id="security-policy" title="보안 정책">
-            <ul>
-              <li>광고비·입찰가·견적 수는 사내 영업 정보 (외부 비공개)</li>
-              <li>API 키는 저장소에 커밋하지 않고 브라우저 로컬 저장소 및 환경변수로 분리</li>
-              <li>사내망 또는 인증 사용자만 열람 가능하도록 보안 유지</li>
-            </ul>
-          </Card>
-        </div>
+
+          <div className="grid">
+              <Card name="refresh" id="refresh-policy" title="갱신 주기">
+                <KeyValueTable
+                  items={[
+                    ['매일 08:00', <>전일 확정 수치 수집 <Muted>(기본)</Muted></>],
+                    ['1시간마다', <>당일 비용·클릭 <Muted>— 잠정치로 표시</Muted></>],
+                    ['매월 초', <>전월 재수집 <Muted>— 매체 사후 보정 반영</Muted></>],
+                  ]}
+                />
+              </Card>
+              <Card name="security" className="warn" id="security-policy" title="보안 정책">
+                <ul>
+                  <li>광고비·입찰가·견적 수는 사내 영업 정보 (외부 비공개)</li>
+                  <li>API 키는 저장소에 커밋하지 않고 브라우저 로컬 저장소 및 환경변수로 분리</li>
+                  <li>사내망 또는 인증 사용자만 열람 가능하도록 보안 유지</li>
+                </ul>
+              </Card>
+            </div>
+        </>
+      )}
     </View>
   );
 };
