@@ -12,7 +12,7 @@ import { AdApiSource, ExtLink } from '../common/ExtLink';
 import { SkelBar, SkelTable } from '../common/SkeletonView';
 import { TableFootnote } from '../common/TableFootnote';
 import { Muted } from '../common/Muted';
-import { NumTd, TotalRow } from '../common/TableRows';
+import { ExpandableRow, ExpandToggle, NumTd, TotalCountLabel, TotalRow } from '../common/TableRows';
 import { AccordionChevron } from '../common/AccordionChevron';
 import { LIST_LIMIT, MoreButton, ShowMoreButton } from '../common/MoreButton';
 import { GoogleLogo, NaverLogo } from '../common/MediaPill';
@@ -377,24 +377,14 @@ const CreativeItem: React.FC<{
 
   return (
     <>
-      <tr
-        className={`cr-row${open ? ' open' : ''}${hasDetail ? ' can-open' : ''}`}
-        title={!hasDetail ? undefined : open ? '클릭하여 상세 접기' : '클릭하여 상세 펼치기'}
-        onClick={hasDetail ? () => setOpen((v) => !v) : undefined}
-      >
+      <ExpandableRow canOpen={hasDetail} open={open} onToggle={() => setOpen((v) => !v)}>
         <td>
           <div className="cr-meta">
             {/* 행 전체를 눌러 펼친다. 제목 버튼은 키보드 조작용 — 눌림은 행으로 올라가 한 번만 처리된다 */}
             {hasDetail ? (
-              <button
-                type="button"
-                className="cr-title cr-title-btn"
-                data-btn="cr-title"
-                aria-expanded={open}
-                aria-controls={detailId}
-              >
+              <ExpandToggle className="cr-title cr-title-btn" data-btn="cr-title" open={open} controls={detailId} chevron={false}>
                 {titleContent}
-              </button>
+              </ExpandToggle>
             ) : (
               <span className="cr-title">{titleContent}</span>
             )}
@@ -413,7 +403,7 @@ const CreativeItem: React.FC<{
           )}
         </td>
         <MetricCells stat={stat} loading={loading} />
-      </tr>
+      </ExpandableRow>
       {hasDetail && (
         <tr className="cr-detail-row" id={detailId} hidden={!open}>
           <td colSpan={COLS}>
@@ -541,7 +531,7 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
                 {shown.map((r) => (
                   <CreativeItem key={r.group.key} row={r} stats={stats} loading={loading} />
                 ))}
-                <TotalRow className="cr-total" label={<>합계<small className="grp-total-cnt">({fmt(rows.length)}개 광고그룹)</small></>}>
+                <TotalRow className="cr-total" label={<TotalCountLabel count={rows.length} unit="개 광고그룹" />}>
                   <td />
                   <MetricCells stat={totalStat} loading={loading} />
                 </TotalRow>

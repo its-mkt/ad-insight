@@ -20,9 +20,10 @@ import { Button, ButtonLink } from '../common/Button';
 import { TextInput } from '../common/TextInput';
 import { Pagination } from '../common/Pagination';
 import { Card } from '../common/Card';
-import { TabBar, TabButton } from '../common/TabButton';
+import { SegmentedControl } from '../common/SegmentedControl';
 import { CategoryPicker, CategoryTrace, cat2CountHint } from './CategoryPicker';
 import { koText, sortRows } from '../../utils/sortRows';
+import { usePagedRows } from '../../hooks/usePagedRows';
 
 interface QuotesRawAdminTableProps {
   quotes: QuoteRawRow[];
@@ -108,8 +109,6 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
   const [selectedSource, setSelectedSource] = useState('ALL');
   // 담당자 없는 행은 빈 문자열 값(미지정)으로 고른다
   const [selectedRep, setSelectedRep] = useState('ALL');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(50);
   const { sortKey, sortOrder, toggleSort } = useSort<SortKey>('date', 'asc');
 
   // 사이트 분류표 (아이티켓 분류표 · 온코어 데이터의 분류) — 필터 목록 순서에 쓴다
@@ -172,13 +171,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
     setSelectedSource('ALL');
     setSelectedRep('ALL');
     setSelectedSite('ALL'); // 전화문의에는 사이트가 없어 사이트 탭이 남아 있으면 목록이 비어 버린다
-    setPage(1);
   }, [channel]);
-
-  // 상단 기간 바에서 기간을 바꾸면 첫 페이지부터 보여 준다
-  useEffect(() => {
-    setPage(1);
-  }, [selectedMonth, allPeriod, yearTotal, dayRange]);
 
   const resetFilters = () => {
     setSearch('');
@@ -186,12 +179,6 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
     setSelectedCat1('ALL');
     setSelectedCat2('ALL');
     setSelectedSource('ALL');
-    setPage(1);
-  };
-
-  const handleSort = (key: SortKey) => {
-    toggleSort(key);
-    setPage(1);
   };
 
   // 사이트 탭을 뺀 나머지 조건으로 거른다 (원래 인덱스를 유지하여 식별) — 탭 옆 건수에 쓴다
@@ -253,13 +240,12 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
     );
   }, [matchedQuotes, selectedSite, sortKey, sortOrder]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredQuotesWithIndex.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-
-  const pageItems = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredQuotesWithIndex.slice(start, start + pageSize);
-  }, [filteredQuotesWithIndex, currentPage, pageSize]);
+  // 문의 종류·기간·필터·검색·정렬·한 페이지 줄 수가 바뀌면 첫 페이지부터
+  const { page: currentPage, setPage, pageSize, setPageSize, totalPages, pageRows: pageItems } = usePagedRows(
+    filteredQuotesWithIndex,
+    [channel, selectedMonth, allPeriod, yearTotal, dayRange ? `${dayRange.from}~${dayRange.to}` : '', selectedSite, search, selectedRep, selectedCat1, selectedCat2, selectedSource, sortKey, sortOrder].join('|'),
+    50
+  );
 
   // CSV 내보내기 (구글 스프레드시트 전체 원본 열 기준 1:1 출력)
   const handleExportCsv = () => {
@@ -327,37 +313,27 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         </div>
       </div>
 
-      {/* 사이트 탭 — 건수는 아래 필터를 적용한 값 */}
-      <TabBar className="qr-site-tabs">
-        <TabButton
-          className="btn-quote-site"
-          data-btn="quote-site-all"
-          active={selectedSite === 'ALL'}
-          label="전체"
-          count={matchedQuotes.length}
-          onClick={() => { setSelectedSite('ALL'); setPage(1); }}
-        />
-        {QUOTE_SITES.map((site) => (
-          <TabButton
-            key={site.id}
-            className="btn-quote-site"
-            data-btn={`quote-site-${site.id}`}
-            active={selectedSite === site.id}
-            label={site.label}
-            count={siteCounts.get(site.id) || 0}
-            onClick={() => { setSelectedSite(site.id); setPage(1); }}
-          />
-        ))}
-      </TabBar>
-
-      {/* 필터 바 */}
+      {/* 필터 바 — 사이트는 같은 원장을 거르는 값이라 탭이 아니라 구간 선택 (2026-12-04 탭·구간 선택 기준).
+          건수는 머리말의 '총 n건 중 m건 표시'와 버튼에 마우스를 올렸을 때. 전화문의에는 사이트가 없어 숨긴다 */}
       <div className="qr-filter">
+        {!isPhone && (
+          <SegmentedControl<string>
+            id="seg-quote-site"
+            className="qr-site-seg"
+            options={[
+              { value: 'ALL', label: '전체', title: `필터에 맞는 ${fmt(matchedQuotes.length)}건` },
+              ...QUOTE_SITES.map((site) => ({ value: site.id, label: site.label, title: `필터에 맞는 ${fmt(siteCounts.get(site.id) || 0)}건` })),
+            ]}
+            value={selectedSite}
+            onChange={setSelectedSite}
+          />
+        )}
         <label className="qr-filter-item">
           <TextInput
             aria-label="검색"
             placeholder={isPhone ? '메모, 고객사, 담당, 전화번호...' : '제목, 회사명, 성명, 카테고리...'}
             value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            onChange={(e) => setSearch(e.target.value)}
           />
         </label>
 
@@ -367,7 +343,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
             aria-label="담당자 필터"
             value={selectedRep}
             options={reps.map((r) => ({ value: r, label: r === 'ALL' ? '담당자 전체' : r || '미지정' }))}
-            onChange={(v) => { setSelectedRep(v); setPage(1); }}
+            onChange={setSelectedRep}
           />
         </div>
 
@@ -381,7 +357,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
               label: c === 'ALL' ? '1차 카테고리 전체' : c,
               hint: cat2CountHint(hierarchy.find((n) => n.cat1 === c)?.cat2.length ?? 0),
             }))}
-            onChange={(v) => { setSelectedCat1(v); setSelectedCat2('ALL'); setPage(1); }}
+            onChange={(v) => { setSelectedCat1(v); setSelectedCat2('ALL'); }}
           />
         </div>
 
@@ -395,7 +371,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
               { value: 'ALL', label: '2차 카테고리 전체' },
               ...cat2List.map((c) => ({ value: c, label: c === NO_CAT2 ? '2차 없음' : c })),
             ]}
-            onChange={(v) => { setSelectedCat2(v); setPage(1); }}
+            onChange={setSelectedCat2}
           />
         </div>
 
@@ -405,7 +381,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
             aria-label={isPhone ? '경로 선택' : '유입경로 선택'}
             value={selectedSource}
             options={sources.map((s) => ({ value: s, label: s === 'ALL' ? (isPhone ? '경로 전체' : '유입경로 전체') : s }))}
-            onChange={(v) => { setSelectedSource(v); setPage(1); }}
+            onChange={setSelectedSource}
           />
         </div>
 
@@ -422,7 +398,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
               { value: 100, label: '100개씩' },
               { value: 200, label: '200개씩' },
             ]}
-            onChange={(v) => { setPageSize(v); setPage(1); }}
+            onChange={setPageSize}
           />
         </div>
       </div>
@@ -431,21 +407,21 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         <table className="tbl its-table-wrap its-table-hover qr-table">
           <thead>
             <tr>
-              {showSiteCol && <SortableTh sortKey="site" activeKey={sortKey} order={sortOrder} onSort={handleSort} className="col-site">사이트</SortableTh>}
-              <SortableTh sortKey="sno" activeKey={sortKey} order={sortOrder} onSort={handleSort} className="col-sno">{isPhone ? '번호' : 'SNO'}</SortableTh>
-              <SortableTh sortKey="date" activeKey={sortKey} order={sortOrder} onSort={handleSort} className={isPhone ? 'col-datetime' : 'col-date'}>{isPhone ? '접수일시' : '접수날짜'}</SortableTh>
-              <SortableTh sortKey="subject" activeKey={sortKey} order={sortOrder} onSort={handleSort} className="col-subject">{isPhone ? '메모' : '제목 (문의 내용)'}</SortableTh>
-              <SortableTh sortKey="company" activeKey={sortKey} order={sortOrder} onSort={handleSort} className="col-company">{isPhone ? '고객사' : '회사명'}</SortableTh>
-              <SortableTh sortKey="name" activeKey={sortKey} order={sortOrder} onSort={handleSort} className="col-name">{isPhone ? '고객사담당' : '작성자'}</SortableTh>
+              {showSiteCol && <SortableTh sortKey="site" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="col-site">사이트</SortableTh>}
+              <SortableTh sortKey="sno" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="col-sno">{isPhone ? '번호' : 'SNO'}</SortableTh>
+              <SortableTh sortKey="date" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className={isPhone ? 'col-datetime' : 'col-date'}>{isPhone ? '접수일시' : '접수날짜'}</SortableTh>
+              <SortableTh sortKey="subject" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="col-subject">{isPhone ? '메모' : '제목 (문의 내용)'}</SortableTh>
+              <SortableTh sortKey="company" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="col-company">{isPhone ? '고객사' : '회사명'}</SortableTh>
+              <SortableTh sortKey="name" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="col-name">{isPhone ? '고객사담당' : '작성자'}</SortableTh>
               {isPhone ? (
-                <SortableTh sortKey="phone" activeKey={sortKey} order={sortOrder} onSort={handleSort} className="col-phone">전화번호</SortableTh>
+                <SortableTh sortKey="phone" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="col-phone">전화번호</SortableTh>
               ) : (
-                <SortableTh sortKey="email" activeKey={sortKey} order={sortOrder} onSort={handleSort} className="col-email">이메일</SortableTh>
+                <SortableTh sortKey="email" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="col-email">이메일</SortableTh>
               )}
-              {!isPhone && <SortableTh sortKey="rep" activeKey={sortKey} order={sortOrder} onSort={handleSort} className="col-sales-rep">영업담당</SortableTh>}
-              <SortableTh sortKey="category" activeKey={sortKey} order={sortOrder} onSort={handleSort} className={isPhone ? 'col-phone-category' : 'col-category'}>{isPhone ? '카테고리' : '표준 카테고리 (수동 지정)'}</SortableTh>
-              <SortableTh sortKey="source" activeKey={sortKey} order={sortOrder} onSort={handleSort} className={isPhone ? 'col-phone-source' : 'col-source'}>{isPhone ? '경로' : '유입경로'}</SortableTh>
-              {isPhone && <SortableTh sortKey="rep" activeKey={sortKey} order={sortOrder} onSort={handleSort} className="col-rep">연결영업대표 · 수신자</SortableTh>}
+              {!isPhone && <SortableTh sortKey="rep" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="col-sales-rep">영업담당</SortableTh>}
+              <SortableTh sortKey="category" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className={isPhone ? 'col-phone-category' : 'col-category'}>{isPhone ? '카테고리' : '표준 카테고리 (수동 지정)'}</SortableTh>
+              <SortableTh sortKey="source" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className={isPhone ? 'col-phone-source' : 'col-source'}>{isPhone ? '경로' : '유입경로'}</SortableTh>
+              {isPhone && <SortableTh sortKey="rep" activeKey={sortKey} order={sortOrder} onSort={toggleSort} className="col-rep">연결영업대표 · 수신자</SortableTh>}
             </tr>
           </thead>
           <tbody>

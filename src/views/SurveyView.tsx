@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { DashboardData, QuoteSurveyRow, SyncStatus } from '../types/dashboard';
 import { fmt, isOpenPeriod, mLabel, pctLabel, prevM } from '../utils/format';
 import { useQuoteStats } from '../hooks/useQuoteStats';
@@ -11,7 +11,6 @@ import {
   isLowResponse,
   overallAvg,
   questionAvg,
-  responseRate,
   scoreShare,
   scoreText,
   SURVEY_LOW_SCORE,
@@ -21,10 +20,10 @@ import { View } from '../components/common/View';
 import { ViewHeader, SecSrc, type SourceLinkItem } from '../components/common/ViewHeader';
 import { ViewNote } from '../components/common/Note';
 import { ChartTableToggle } from '../components/common/SegmentedControl';
+import { TabBar, TabButton } from '../components/common/TabButton';
 import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCard';
 import { SurveyTrendCard } from '../components/survey/SurveyTrendCard';
 import { SurveyScoreCard } from '../components/survey/SurveyScoreCard';
-import { SurveyOpinionsCard } from '../components/survey/SurveyOpinionsCard';
 import { SurveyPeopleCard } from '../components/survey/SurveyPeopleCard';
 import { EXTERNAL_LINKS } from '../utils/constants';
 
@@ -42,6 +41,8 @@ interface SurveyViewProps {
   dayRange?: DayRange | null;
   /** 보여 줄 수 있는 마지막 날 (뷰어는 어제) — 진행 중인 달·연도의 비교 범위를 이 날짜까지로 자른다 */
   lastDay: string;
+  /** 원문 권한 응답(실데이터)을 아직 받는 중이면 true — 의견·응답자 표에 스켈레톤 */
+  rawPending?: boolean;
 }
 
 const SURVEY_SOURCES: SourceLinkItem[] = [
@@ -54,8 +55,34 @@ const SURVEY_SOURCES: SourceLinkItem[] = [
 type DayTest = ((day: string) => boolean) | null;
 
 /** 고객 설문 — 아이티켓 견적 신청서 설문 창의 별점·응답률·개선 의견 */
-export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, dayRange, lastDay }) => {
+/** 화면 탭 — 응답자(기본)·추이와 별점 분포. 주소 ?tab= 에 남긴다 (유입 · 전환 화면과 같은 방식) */
+type SurveyTab = 'people' | 'trend';
+const SURVEY_TABS: { id: SurveyTab; label: string }[] = [
+  { id: 'people', label: '설문 응답자' },
+  { id: 'trend', label: '추이 · 별점 분포' },
+];
+/** 주소의 ?tab= → 탭 (모르는 값·없음은 응답자) */
+const readSurveyTab = (): SurveyTab => (new URLSearchParams(window.location.search).get('tab') === 'trend' ? 'trend' : 'people');
+
+export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, dayRange, lastDay, rawPending = false }) => {
   const [mode, setMode] = useChartTableMode();
+  const [tab, setTab] = useState<SurveyTab>(readSurveyTab);
+  // 뒤로·앞으로 가기로 주소의 탭이 바뀌면 따라간다
+  useEffect(() => {
+    const onPopState = () => setTab(readSurveyTab());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+  /** 탭을 바꾸고 주소에 남긴다 — 기간 매개변수 등 다른 값은 그대로, 기본 탭은 ?tab= 을 뺀다 */
+  const goTab = (next: SurveyTab) => {
+    if (next === tab) return;
+    const q = new URLSearchParams(window.location.search);
+    if (next === 'people') q.delete('tab');
+    else q.set('tab', next);
+    const qs = q.toString();
+    window.history.pushState(null, '', window.location.pathname + (qs ? `?${qs}` : ''));
+    setTab(next);
+  };
   const { quotesRaw } = useQuoteStats(data);
   const canRaw = useAuth().can('raw');
   // 설문 창은 아이티켓 견적 신청서에만 있어 응답률 분모는 아이티켓 접수 건이다 (zbyhp·cadkorea·전화문의 제외)
@@ -98,12 +125,10 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
 
   const curRows = survey.filter((r) => inCur(r.date));
   const prevRows = inPrev ? survey.filter((r) => inPrev(r.date)) : [];
-  const curQuotes = formQuotes.filter((r) => inCur(r.date)).length;
   const curOpinions = opinions.filter((r) => inCur(r.date));
   const curPeople = data.quoteSurveyPeople.filter((r) => inCur(r.date));
   const curOpinionCount = curRows.filter((r) => r.hasOpinion).length;
   const prevOpinionCount = prevRows.filter((r) => r.hasOpinion).length;
-  const curRate = responseRate(curRows.length, curQuotes);
   const curAvg = overallAvg(curRows);
   const curRevisit = questionAvg(curRows, 'revisit');
   const firstDay = survey.reduce((m, r) => (!m || r.date < m ? r.date : m), '');
@@ -117,6 +142,30 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
   const trendLabels = trendKeys.map((k) => (allPeriod ? `${k}년` : mLabel(k)));
   const rowsAt = (key: string): QuoteSurveyRow[] => survey.filter((r) => r.date.startsWith(key));
   const quotesAt = (key: string): number => formQuotes.filter((r) => r.date.startsWith(key)).length;
+
+  // 설문 응답 카드 보조 줄 — 견적 대신 연도 전체 값 (2026-12-04 사용자 지시).
+  // 연도 값은 고른 달과 상관없이 그 해 전체(오늘까지)로 센다 — 달을 바꿔도 같은 값 (2026-12-04 사용자 지시).
+  // 달·기간 보기는 연도 전체와 월평균, 연도 합계는 월평균과 전체 기간, 전체 기간은 월평균과 마지막 연도
+  const monthAvg = (count: number, monthCount: number) => (monthCount ? count / monthCount : null);
+  const avgText = (v: number | null) => (v == null ? '–' : `${v < 10 ? v.toFixed(1) : fmt(Math.round(v))}건`);
+  const yearCount = survey.filter((r) => r.date.startsWith(yr) && r.date <= lastDay).length;
+  // 월평균의 달 수 — 그 해 1월(수집 시작 달이 늦으면 그 달)부터 12월(올해면 이번 달)까지
+  const yearMonths = monthsUpTo(yr < thisMonth.slice(0, 4) ? `${yr}-12` : thisMonth).filter((m) => !firstDay || m >= firstDay.slice(0, 7));
+  const lastYear = lastResponse.slice(0, 4);
+  const responseDetail: [string, string][] = allPeriod
+    ? [
+        ['월평균', avgText(monthAvg(survey.length, new Set(months).size))],
+        [`${lastYear}년`, `${fmt(survey.filter((r) => r.date.startsWith(lastYear)).length)}건`],
+      ]
+    : yearTotal
+      ? [
+          ['월평균', avgText(monthAvg(yearCount, yearMonths.length))],
+          ['전체 기간', `${fmt(survey.length)}건`],
+        ]
+      : [
+          [`${yr}년 전체`, `${fmt(yearCount)}건`],
+          ['월평균', avgText(monthAvg(yearCount, yearMonths.length))],
+        ];
 
   return (
     <View name="survey" title="고객 설문">
@@ -134,7 +183,7 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
           prev={inPrev ? prevRows.length : undefined}
           cmpLabel={cmpLabel}
           sub={allPeriod && firstDay ? `${dotYm(firstDay.slice(0, 7))} ~ ${dotYm(lastResponse.slice(0, 7))}` : undefined}
-          detail={<KpiDetailItems items={[['응답률', curRate == null ? '–' : pctLabel(curRate)], ['아이티켓 견적', `${fmt(curQuotes)}건`]]} />}
+          detail={<KpiDetailItems items={responseDetail} />}
         />
         <KpiCard
           label={`${kpiLabel} 종합 만족도`}
@@ -183,20 +232,29 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
         {firstDay ? ` · ${dotYm(firstDay.slice(0, 7))}부터 수집` : ''}
       </ViewNote>
 
-      <ChartTableToggle value={mode} onChange={setMode} />
+      <TabBar className="survey-tabs" id="surveyTabs" role="group" aria-label="고객 설문 보기">
+        {SURVEY_TABS.map((t) => (
+          <TabButton key={t.id} data-btn={`survey-${t.id}`} active={tab === t.id} label={t.label} count={t.id === 'people' ? curRows.length : undefined} onClick={() => goTab(t.id)} />
+        ))}
+      </TabBar>
 
-      <SurveyTrendCard
-        title={allPeriod ? '연도별 설문 추이' : '월별 설문 추이'}
-        labels={trendLabels}
-        keys={trendKeys}
-        rowsAt={rowsAt}
-        quotesAt={quotesAt}
-        partialLast={isOpenPeriod(trendKeys.at(-1))}
-        viewMode={mode}
-      />
-      <SurveyScoreCard rows={curRows} periodLabel={kpiLabel} viewMode={mode} />
-      <SurveyOpinionsCard opinions={curOpinions} opinionCount={curOpinionCount} periodLabel={kpiLabel} canRaw={canRaw} />
-      <SurveyPeopleCard people={curPeople} responseCount={curRows.length} periodLabel={kpiLabel} canRaw={canRaw} />
+      {tab === 'people' ? (
+        <SurveyPeopleCard people={curPeople} opinions={curOpinions} responseCount={curRows.length} opinionCount={curOpinionCount} periodLabel={kpiLabel} canRaw={canRaw} loading={rawPending} />
+      ) : (
+        <>
+          <ChartTableToggle value={mode} onChange={setMode} />
+          <SurveyTrendCard
+            title={allPeriod ? '연도별 설문 추이' : '월별 설문 추이'}
+            labels={trendLabels}
+            keys={trendKeys}
+            rowsAt={rowsAt}
+            quotesAt={quotesAt}
+            partialLast={isOpenPeriod(trendKeys.at(-1))}
+            viewMode={mode}
+          />
+          <SurveyScoreCard rows={curRows} periodLabel={kpiLabel} viewMode={mode} />
+        </>
+      )}
       <SecSrc sources={SURVEY_SOURCES} />
     </View>
   );

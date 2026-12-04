@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React from 'react';
 import type { CategoryMap, DashboardData, QuoteRawRow, QuoteRow, SpendRow, SyncStatus } from '../types/dashboard';
 import {
   rowsByPeriod,
@@ -34,7 +34,7 @@ import { TrendTable } from '../components/quotes/TrendTable';
 import { CategoryBarChart } from '../components/charts/CategoryBarChart';
 import { SourceBarChart } from '../components/charts/SourceBarChart';
 import { categoryKeyScope, formatSourceScope } from '../utils/search';
-import { LIST_LIMIT, ShowMoreButton } from '../components/common/MoreButton';
+import { ShowMoreButton } from '../components/common/MoreButton';
 import { Card } from '../components/common/Card';
 import { cmpLabelOf, dotYm, firstMonth, inMonths, monthsUpTo, periodStartsOf, sameMonthsLastYear, yearRangeLabel, yearsOf } from '../utils/allPeriod';
 import { quoteSeriesOf, spendSeriesOf } from '../utils/chartSeries';
@@ -42,6 +42,7 @@ import { cpaInMonths, cpaSince } from '../utils/cpa';
 import { cat1Stats, categoryInsights, keywordInsights, summaryInsight, INSIGHT_FOOT_CAT_KW, type InsightTotals } from '../utils/insights';
 import { InsightPanel } from '../components/common/InsightPanel';
 import { isClosedAiPeriod } from '../utils/aiFacts';
+import { useShowMore } from '../hooks/useShowMore';
 
 interface OverviewViewProps {
   data: DashboardData;
@@ -87,9 +88,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const trendStats = useQuoteStats(monthly ?? data);
   const hasSpend = data.spend.length > 0;
   const hasQuotes = data.quotes.length > 0;
-  const [visibleCount, setVisibleCount] = useState(LIST_LIMIT);
+  const more = useShowMore();
   const [trendMode, setTrendMode] = useChartTableMode();
-  const prevMonthRef = useRef('');
 
   if (!hasSpend && !hasQuotes) {
     return (
@@ -263,13 +263,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     Infinity
   );
 
-  // 월 변경 시 visibleCount 리셋
-  const listKey = allPeriod ? 'ALL' : yearTotal ? `Y${curM}` : curM;
-  if (prevMonthRef.current !== listKey) {
-    prevMonthRef.current = listKey;
-    setVisibleCount(LIST_LIMIT);
-  }
-  const list = fullList.slice(0, visibleCount);
+  // 기간을 바꾸면 다시 접는다
+  more.resetOn(allPeriod ? 'ALL' : yearTotal ? `Y${curM}` : curM);
+  const list = more.shown(fullList);
 
   // 유입 매체 비중
   // 월별: 선택한 달 vs 전월 / 연간: 1~선택월 vs 전년 동기 / 전체 기간: 비교 없음
@@ -510,11 +506,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             curLabel={allPeriod ? '전체 기간' : `${yearTotal ? yearLabel : period ? period.label : '기준월'} (굵은 막대)`}
             prevLabel={srcCompareLabel}
           />
-          <ShowMoreButton
-            total={fullList.length}
-            expanded={visibleCount >= fullList.length}
-            onToggle={() => setVisibleCount((v) => (v >= fullList.length ? LIST_LIMIT : fullList.length))}
-          />
+          <ShowMoreButton {...more.buttonProps(fullList.length)} />
         </Card>
         <Card
           name="overview-src"

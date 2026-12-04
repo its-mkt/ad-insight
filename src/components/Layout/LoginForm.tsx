@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { TextInput } from '../common/TextInput';
 import { Button } from '../common/Button';
 import { readJSON, writeJSON } from '../../utils/storage';
+import { useSubmit } from '../../hooks/useSubmit';
 
 /** 인증번호를 다시 보낼 수 있을 때까지 기다리는 초 (Supabase 기본 제한과 같다) */
 const RESEND_SEC = 60;
@@ -155,39 +156,27 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onExistingAccount }) => 
   const [password, setPassword] = useState('');
   const [password2, setPassword2] = useState('');
   const [wait, setWait] = useResendWait();
-  const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const { busy: submitting, error, run, fail, reset } = useSubmit<{ error?: string; registered?: boolean }>();
   const err = error ? ' err' : '';
   const step: 0 | 1 = signupInProgress ? 1 : 0;
 
   const send = async () => {
-    setError('');
     setRegistered(false);
-    setSubmitting(true);
-    const res = await sendEmailCode(email, true);
-    setSubmitting(false);
+    const res = await run(() => sendEmailCode(email, true));
     if (res.registered) setRegistered(true);
-    if (res.error) return setError(res.error);
+    if (res.error) return;
     setSentTo(email.trim());
     setCode('');
     setWait(RESEND_SEC);
   };
 
   const verify = async (value: string) => {
-    setError('');
-    setSubmitting(true);
-    const res = await verifyEmailCode(sentTo, value);
-    setSubmitting(false);
-    if (res.error) setError(res.error);
+    await run(() => verifyEmailCode(sentTo, value));
   };
 
   const complete = async () => {
-    setError('');
-    if (password !== password2) return setError('비밀번호 확인이 일치하지 않습니다.');
-    setSubmitting(true);
-    const res = await completeSignup({ name, company, team, password });
-    setSubmitting(false);
-    if (res.error) setError(res.error);
+    if (password !== password2) return fail('비밀번호 확인이 일치하지 않습니다.');
+    await run(() => completeSignup({ name, company, team, password }));
   };
 
   return (
@@ -241,7 +230,7 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onExistingAccount }) => 
               onResend={() => void send()}
               onChangeEmail={() => {
                 setSentTo('');
-                setError('');
+                reset();
               }}
             />
           ) : (
@@ -256,7 +245,7 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onExistingAccount }) => 
                 setEmail(e.target.value);
                 if (registered) {
                   setRegistered(false);
-                  setError('');
+                  reset();
                 }
               }}
               autoFocus
@@ -295,29 +284,21 @@ export const EmailCodeForm: React.FC<EmailCodeFormProps> = ({ onDone, initialEma
   const [code, setCode] = useState('');
   const [sentTo, setSentTo] = useState('');
   const [wait, setWait] = useResendWait();
-  const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const { busy: submitting, error, run, fail, reset } = useSubmit();
   const err = error ? ' err' : '';
 
   const send = async () => {
-    setError('');
-    setSubmitting(true);
-    const res = await sendEmailCode(email);
-    setSubmitting(false);
-    if (res.error) return setError(res.error);
+    const res = await run(() => sendEmailCode(email));
+    if (res.error) return;
     setSentTo(email.trim());
     setCode('');
     setWait(RESEND_SEC);
   };
 
   const verify = async () => {
-    setError('');
-    if (password !== password2) return setError('새 비밀번호 확인이 일치하지 않습니다.');
-    setSubmitting(true);
-    const res = await resetPasswordWithCode(sentTo, code, password);
-    setSubmitting(false);
-    if (res.error) setError(res.error);
-    else onDone?.(sentTo);
+    if (password !== password2) return fail('새 비밀번호 확인이 일치하지 않습니다.');
+    const res = await run(() => resetPasswordWithCode(sentTo, code, password));
+    if (!res.error) onDone?.(sentTo);
   };
 
   if (!sentTo) {
@@ -356,7 +337,7 @@ export const EmailCodeForm: React.FC<EmailCodeFormProps> = ({ onDone, initialEma
         onResend={() => void send()}
         onChangeEmail={() => {
           setSentTo('');
-          setError('');
+          reset();
         }}
       />
       <TextInput className={`gate-input${err}`} type="password" name="new-password" autoComplete="new-password" placeholder="새 비밀번호 (6자 이상)" value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -374,8 +355,7 @@ const PasswordLoginForm: React.FC<{ initialEmail?: string; onDone?: (email: stri
   const { loginWithPassword } = useAuth();
   const [loginId, setLoginId] = useState(initialEmail);
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const { busy: submitting, error, run } = useSubmit();
   const err = error ? ' err' : '';
 
   return (
@@ -383,12 +363,8 @@ const PasswordLoginForm: React.FC<{ initialEmail?: string; onDone?: (email: stri
       className="gate-form"
       onSubmit={async (e) => {
         e.preventDefault();
-        setError('');
-        setSubmitting(true);
-        const res = await loginWithPassword(loginId, password);
-        setSubmitting(false);
-        if (res.error) setError(res.error);
-        else onDone?.(loginId.trim());
+        const res = await run(() => loginWithPassword(loginId, password));
+        if (!res.error) onDone?.(loginId.trim());
       }}
     >
       <TextInput className={`gate-input${err}`} name="username" autoComplete="username" placeholder="이메일" value={loginId} onChange={(e) => setLoginId(e.target.value)} autoFocus={!initialEmail} />

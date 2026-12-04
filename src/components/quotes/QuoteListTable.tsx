@@ -7,7 +7,8 @@ import { QUOTE_SITES } from '../../utils/constants';
 import { CategoryHierarchyContext } from '../../utils/categoryHierarchy';
 import { useAuth } from '../../context/AuthContext';
 import { useSort, type SortOrder } from '../../hooks/useSort';
-import { AccordionChevron } from '../common/AccordionChevron';
+import { ExpandableRow, ExpandToggle } from '../common/TableRows';
+import { FilterBar } from '../common/FilterBar';
 import { Card } from '../common/Card';
 import { useTrackCategoryFilter } from '../common/CategoryFilter';
 import { Dropdown } from '../common/Dropdown';
@@ -19,6 +20,7 @@ import { SortableTh } from '../common/SortableTh';
 import { TableFootnote } from '../common/TableFootnote';
 import { SkelBar } from '../common/SkeletonView';
 import { koTextNumeric, sortRows, sortThProps } from '../../utils/sortRows';
+import { usePagedRows } from '../../hooks/usePagedRows';
 
 interface QuoteListTableProps {
   /** 선택한 기간의 접수 건 (실제 접수 날짜 그대로) */
@@ -113,8 +115,6 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
   useTrackCategoryFilter(cat1 === ALL ? '' : cat1, cat2 === ALL ? '' : cat2);
   const [source, setSource] = useState(ALL);
   const [rep, setRep] = useState(ALL);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   // 사이트 분류표 (아이티켓 분류표 · 온코어 데이터의 분류) — 필터 목록 순서에 쓴다
   const hierarchy = useContext(CategoryHierarchyContext);
   // 어드민 원본 리스트와 같이 접수날짜 오름차순으로 시작한다
@@ -124,7 +124,6 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
   const [openKeys, setOpenKeys] = useState<Set<string>>(new Set());
   const toggleOpen = (key: string) => setOpenKeys((prev) => toggledSet(prev, key));
 
-  useEffect(() => setPage(1), [resetKey, origin, cat1, cat2, source, rep, sortKey, sortOrder, pageSize]);
   useEffect(() => setOpenKeys(new Set()), [resetKey]);
 
   const resetFilters = () => {
@@ -179,9 +178,12 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
   const repNames = [...new Set(rows.map(repOf))].filter((v) => v !== NO_REP).sort((a, b) => a.localeCompare(b, 'ko'));
   const repValues = rows.some((r) => !r.salesRep) ? [...repNames, NO_REP] : repNames;
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const current = Math.min(page, totalPages);
-  const pageRows = filtered.slice((current - 1) * pageSize, current * pageSize);
+  // 기간·필터·정렬·한 페이지 줄 수가 바뀌면 첫 페이지부터
+  const { page: current, setPage, pageSize, setPageSize, totalPages, pageRows } = usePagedRows(
+    filtered,
+    [resetKey, origin, cat1, cat2, source, rep, sortKey, sortOrder].join('|'),
+    DEFAULT_PAGE_SIZE
+  );
   const th = (key: SortKey, label: string) => (
     <SortableTh sortKey={key} {...sortThProps(sort)}>
       {label}
@@ -190,7 +192,7 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
 
   const content = (
     <>
-      <div className="ql-filters">
+      <FilterBar>
         <Dropdown
           fixedMenu
           aria-label="사이트 필터"
@@ -227,7 +229,7 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
             onChange={setPageSize}
           />
         </div>
-      </div>
+      </FilterBar>
       {filtered.length === 0 ? (
         <EmptyState message="조건에 맞는 견적 접수 내역이 없습니다." />
       ) : (
@@ -268,23 +270,12 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
                   const isOpen = !!renderDetail && openKeys.has(key);
                   return (
                     <React.Fragment key={`${key}-${i}`}>
-                    <tr
-                      className={renderDetail ? `cr-row can-open${isOpen ? ' open' : ''}` : undefined}
-                      title={renderDetail ? (isOpen ? '클릭하여 상세 접기' : '클릭하여 상세 펼치기') : undefined}
-                      onClick={renderDetail ? () => toggleOpen(key) : undefined}
-                    >
+                    <ExpandableRow canOpen={!!renderDetail} open={isOpen} onToggle={() => toggleOpen(key)} rowClass={renderDetail ? 'cr-row' : ''}>
                       <td className="ql-nowrap">
                         {renderDetail ? (
-                          // 행 전체를 눌러 펼치고, 화살표 버튼은 키보드 조작용
-                          <button
-                            type="button"
-                            className="ql-toggle its-icon-label"
-                            aria-expanded={isOpen}
-                            aria-controls={`${tableId}-detail-${key}`}
-                          >
-                            <AccordionChevron open={isOpen} />
+                          <ExpandToggle className="ql-toggle its-icon-label" open={isOpen} controls={`${tableId}-detail-${key}`}>
                             {siteLabelOf(r)}
-                          </button>
+                          </ExpandToggle>
                         ) : (
                           siteLabelOf(r)
                         )}
@@ -304,7 +295,7 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
                         <span style={{ color: `var(${sourceColorVar(sourceOf(r))})` }}>{sourceOf(r)}</span>
                         {r.sourceDetail && <Muted small> {r.sourceDetail}</Muted>}
                       </td>
-                    </tr>
+                    </ExpandableRow>
                     {isOpen && renderDetail?.(r, `${tableId}-detail-${key}`, COL_COUNT)}
                     </React.Fragment>
                   );

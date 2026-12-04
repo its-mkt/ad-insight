@@ -20,6 +20,8 @@ import { lastAtText } from '../../utils/usageFormat';
 import { loadGwMembers, setGwRole, useGwMembers, type GwMemberRow, type GwRole } from '../../hooks/useGwMembers';
 import { GW_ROLE_ACCESS, GW_ROLE_ORDER, ROLE_DESC, ROLE_TIP, gwRoleLabel, gwRoleTargets } from '../../lib/permissions';
 import { koText, sortRows, sortThProps } from '../../utils/sortRows';
+import { TextTd } from '../common/TableRows';
+import { orgFilterOf, useOrgFilter } from '../../hooks/useOrgFilter';
 
 // 등급 이름·설명·고를 수 있는 순서는 lib/permissions 한곳에서 정한다
 const roleDesc = (role: GwRole) => ROLE_DESC[GW_ROLE_ACCESS[role]] || '';
@@ -32,8 +34,6 @@ type SortKey = 'name' | 'id' | 'company' | 'team' | 'lastAt' | 'role';
 const textOf = (r: GwMemberRow, k: SortKey): string => (k === 'role' ? '' : String(r[k] || ''));
 
 /** 필터의 '모두' 값 */
-const ALL = 'ALL';
-
 interface RoleChange {
   row: GwMemberRow;
   to: GwRole;
@@ -50,33 +50,22 @@ export const GwMembers: React.FC = () => {
   const { role: myRole, user } = useAuth();
   // 그룹웨어로 들어온 직원은 'gw:아이디' — 내 줄은 바꾸지 못한다
   const myGwId = user?.id.startsWith('gw:') ? user.id.slice(3) : '';
-  const [query, setQuery] = useState('');
   // 머리글을 눌러 정렬 — 처음은 등급순(관리·전체·차단·일반, 같은 등급은 그룹웨어 순서)
   const sort = useSort<SortKey>('role', 'asc');
   const { sortKey, sortOrder } = sort;
   // 회사·부서·등급 필터 (2026-12-02 사용자 요청 — 따로 두던 '관리자 로그인 계정' 칸 대신 등급 필터로 본다)
-  const [company, setCompany] = useState(ALL);
-  const [team, setTeam] = useState(ALL);
-  const [roleFilter, setRoleFilter] = useState<GwRole | typeof ALL>(ALL);
-  const filtered = company !== ALL || team !== ALL || roleFilter !== ALL;
-  const resetFilters = () => { setCompany(ALL); setTeam(ALL); setRoleFilter(ALL); };
+  // 검색어는 따로 두고, 초기화 버튼은 회사·부서·등급만 푼다
+  const org = useOrgFilter<GwRole>();
+  const { query, filtered } = org;
   // 고를 수 있는 회사·부서 — 명단에 있는 값만 (부서는 고른 회사 안에서)
-  const companies = useMemo(() => [...new Set((rows || []).map((r) => r.company).filter(Boolean))].sort(), [rows]);
-  const teams = useMemo(
-    () => [...new Set((rows || []).filter((r) => company === ALL || r.company === company).map((r) => r.team).filter(Boolean))].sort(),
-    [rows, company],
-  );
+  const { rows: matched, companies, teams } = useMemo(() => orgFilterOf(rows || [], (r) => r, org), [rows, org.query, org.company, org.team, org.role]); // eslint-disable-line react-hooks/exhaustive-deps
   const [change, setChange] = useState<RoleChange | null>(null);
 
   const list = useMemo(() => {
     if (!rows) return null;
-    const q = query.trim().toLowerCase();
-    const list = rows
-      .filter((r) => (company === ALL || r.company === company) && (team === ALL || r.team === team) && (roleFilter === ALL || r.role === roleFilter))
-      .filter((r) => !q || [r.name, r.id, r.team, r.position].some((v) => v.toLowerCase().includes(q)));
     // 빈 칸은 방향과 관계없이 맨 뒤, 같은 값은 원래 순서
-    return sortRows(list, (r) => (sortKey === 'role' ? ROLE_SORT[r.role] : textOf(r, sortKey)), sortOrder, undefined, koText);
-  }, [rows, query, company, team, roleFilter, sortKey, sortOrder]);
+    return sortRows(matched, (r) => (sortKey === 'role' ? ROLE_SORT[r.role] : textOf(r, sortKey)), sortOrder, undefined, koText);
+  }, [rows, matched, sortKey, sortOrder]);
   const count = (role: GwRole) => rows?.filter((r) => r.role === role).length ?? 0;
 
   return (
@@ -93,29 +82,29 @@ export const GwMembers: React.FC = () => {
     >
       {error && <Notice tone="warn">{error}</Notice>}
       <FilterBar>
-        <TextInput className="filter-bar-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label="그룹웨어 직원 검색" />
+        <TextInput className="filter-bar-search" value={query} onChange={(e) => org.setQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label="그룹웨어 직원 검색" />
         <Dropdown<string>
           fixedMenu
           aria-label="회사 필터"
-          value={company}
-          options={[{ value: ALL, label: '회사 전체' }, ...companies.map((c) => ({ value: c, label: c }))]}
-          onChange={(v) => { setCompany(v); setTeam(ALL); }}
+          value={org.company}
+          options={[{ value: '', label: '회사 전체' }, ...companies.map((c) => ({ value: c, label: c }))]}
+          onChange={org.setCompany}
         />
         <Dropdown<string>
           fixedMenu
           aria-label="부서 필터"
-          value={team}
-          options={[{ value: ALL, label: '부서 전체' }, ...teams.map((t) => ({ value: t, label: t }))]}
-          onChange={setTeam}
+          value={org.team}
+          options={[{ value: '', label: '부서 전체' }, ...teams.map((t) => ({ value: t, label: t }))]}
+          onChange={org.setTeam}
         />
-        <Dropdown<GwRole | typeof ALL>
+        <Dropdown<GwRole | ''>
           fixedMenu
           aria-label="등급 필터"
-          value={roleFilter}
-          options={[{ value: ALL, label: '등급 전체' }, ...GW_ROLE_ORDER.map((r) => ({ value: r, label: <RoleName label={gwRoleLabel(r)} /> }))]}
-          onChange={setRoleFilter}
+          value={org.role}
+          options={[{ value: '', label: '등급 전체' }, ...GW_ROLE_ORDER.map((r) => ({ value: r, label: <RoleName label={gwRoleLabel(r)} /> }))]}
+          onChange={org.setRole}
         />
-        {filtered && <FilterReset onClick={resetFilters} />}
+        {filtered && <FilterReset onClick={org.resetFilters} />}
       </FilterBar>
       <table className="its-table-hover member-table gw-member-table">
         <thead>
@@ -144,8 +133,8 @@ export const GwMembers: React.FC = () => {
                     <IconLabel icon={<Avatar name={r.name || r.id} />} title={r.name || r.id} sub={r.position || undefined} />
                   </td>
                   <td title={r.id}>{r.id}</td>
-                  <td title={r.company || undefined}>{r.company || '–'}</td>
-                  <td title={r.team || undefined}>{r.team || '–'}</td>
+                  <TextTd value={r.company} />
+                  <TextTd value={r.team} />
                   <td className="member-at">{r.lastAt ? lastAtText(r.lastAt) : '–'}</td>
                   <td>
                     {canEdit ? (

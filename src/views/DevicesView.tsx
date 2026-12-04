@@ -1,11 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { SiteId, SyncStatus } from '../types/dashboard';
 import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCard';
 import { MultiChart } from '../components/charts/MultiChart';
-import { CardChartTableTabs, ChartTableToggle, type ChartTableMode } from '../components/common/SegmentedControl';
+import { CardChartTableTabs, ChartTableToggle } from '../components/common/SegmentedControl';
 import { useChartTableMode } from '../hooks/useChartTableMode';
 import { RowBarsChart, type RowBarsRow, type RowBarsSeries } from '../components/charts/RowBarsChart';
 import { TrendTable } from '../components/quotes/TrendTable';
+import { TabBar, TabButton } from '../components/common/TabButton';
 import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
 import { MediaPill } from '../components/common/MediaPill';
@@ -39,6 +40,7 @@ import { previewRealDevices } from '../data/previewPayload';
 import { monthsUpTo, sameMonthsLastYear } from '../utils/allPeriod';
 import { toDayKey } from '../utils/dayRange';
 import { ctrText, fmt, isOpenPeriod, mLabel, prevM, sumBy, THIS_M, ym } from '../utils/format';
+import { useAsyncData } from '../hooks/useAsyncData';
 
 interface DevicesViewProps {
   status: SyncStatus;
@@ -98,18 +100,13 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
   // 추이 차트: 전체 기간은 수집된 모든 달, 그 밖에는 그 해 1월~기준월
   const chartMonths = useMemo(() => (allPeriod ? allMonths : monthsUpTo(selectedMonth)), [allPeriod, allMonths, selectedMonth]);
 
-  const [ga4, setGa4] = useState<Record<string, Ga4DeviceMonth> | null>(null);
   const [trendMode, setTrendMode] = useChartTableMode();
-  useEffect(() => {
-    let alive = true;
-    const months = [...new Set([...scope, ...prevScope, ...chartMonths])];
-    // 아직 안 받은 달로 바꾸면 받는 동안 '수집 전' 대신 불러오는 중으로 보여 준다
-    setGa4((g) => (g && months.every((m) => m in g) ? g : null));
-    loadGa4Devices(months, site).then((got) => alive && setGa4(got));
-    return () => {
-      alive = false;
-    };
-  }, [scope, prevScope, chartMonths, site]);
+  // 기기별 추이 — 방문과 전환은 보는 데이터가 달라 한 카드를 탭으로 바꿔 본다 (2026-12-04 탭·구간 선택 기준)
+  const [trendTab, setTrendTab] = useState<'visit' | 'conv'>('visit');
+  // 아직 안 받은 달로 바꾸면 받는 동안 '수집 전' 대신 불러오는 중으로 보여 준다 (이미 받은 달 안이면 이전 값을 그대로 둔다)
+  const ga4Months = [...new Set([...scope, ...prevScope, ...chartMonths])];
+  const ga4: Record<string, Ga4DeviceMonth> | null =
+    useAsyncData(() => loadGa4Devices(ga4Months, site), [scope, prevScope, chartMonths, site], (g) => ga4Months.every((m) => m in g)) ?? null;
 
   const periodLabel = allPeriod ? '전체 기간' : yearTotal ? `${yr}년` : mLabel(selectedMonth);
   const partial = scope.includes(THIS_M);
@@ -264,9 +261,9 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
     { key: 'orders', label: '판매 건수', format: (v) => `${fmt(v)}건`, values: Object.fromEntries(saleKnown.map((r) => [r.label, r.orders])) },
     { key: 'amount', label: '판매 금액', format: (v) => `${fmt(v)}원`, values: Object.fromEntries(saleKnown.map((r) => [r.label, r.amount])) },
   ];
-  const [channelMode, setChannelMode] = useState<ChartTableMode>('table');
-  const [adMode, setAdMode] = useState<ChartTableMode>('table');
-  const [saleMode, setSaleMode] = useState<ChartTableMode>('table');
+  const [channelMode, setChannelMode] = useChartTableMode('table');
+  const [adMode, setAdMode] = useChartTableMode('table');
+  const [saleMode, setSaleMode] = useChartTableMode('table');
 
   return (
     <View name="devices" title={TITLE}>
@@ -325,58 +322,54 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
       </ViewNote>
 
       <ChartTableToggle value={trendMode} onChange={setTrendMode} />
-      {!loading && trendMode === 'table' ? (
-        <>
-          <TrendTable
-            id="tbDeviceVisits"
-            title={allPeriod ? '연도별 기기별 방문' : '월별 기기별 방문'}
-            subtitle="(단위: 회)"
-            nameLabel="기기"
-            labels={visitTrend.labels}
-            series={visitTrend.series}
-            emptyMessage="GA4 방문 값이 없습니다."
-          />
-          <TrendTable
-            id="tbDeviceEstimates"
-            title={`${allPeriod ? '연도별' : '월별'} 기기별 ${convName}`}
-            subtitle="(단위: 회)"
-            nameLabel="기기"
-            labels={convTrend.labels}
-            series={convTrend.series}
-            emptyMessage={estimateUntracked ? `이 기간에 기기별 ${convName}가 없습니다.` : `기기별 ${convName}는 ${PENDING}입니다 (GA4 기기별 전환 수집을 반영하면 채워집니다).`}
-          />
-        </>
-      ) : (
-      <div className="grid">
-        {loading ? (
+      {(() => {
+        // 방문 · 전환 한 카드 — 탭이 그래프·표 보기 모두의 내용을 바꾼다. 건수는 이 기간 합계
+        const span = allPeriod ? '연도별' : '월별';
+        const visitSum = sumBy(visitTrend.series, (x) => sumBy(x.v, (n) => n));
+        const convSum = sumBy(convTrend.series, (x) => sumBy(x.v, (n) => n));
+        const trend =
+          trendTab === 'visit'
+            ? { id: 'DeviceVisits', title: `${span} 기기별 방문`, data: visitTrend, empty: 'GA4 방문 값이 없습니다.' }
+            : {
+                id: 'DeviceEstimates',
+                title: `${span} 기기별 ${convName}`,
+                data: convTrend,
+                empty: estimateUntracked ? `이 기간에 기기별 ${convName}가 없습니다.` : `기기별 ${convName}는 ${PENDING}입니다 (GA4 기기별 전환 수집을 반영하면 채워집니다).`,
+              };
+        return (
           <>
-            <SkelChartCard />
-            <SkelChartCard />
+            <TabBar className="device-trend-tabs" id="deviceTrendTabs" role="group" aria-label="기기별 추이 보기">
+              <TabButton className="btn-device-trend" data-btn="device-trend-visit" active={trendTab === 'visit'} label="방문" count={loading ? undefined : visitSum} onClick={() => setTrendTab('visit')} />
+              <TabButton className="btn-device-trend" data-btn="device-trend-conv" active={trendTab === 'conv'} label={convName} count={loading ? undefined : convSum} onClick={() => setTrendTab('conv')} />
+            </TabBar>
+            {loading ? (
+              <SkelChartCard />
+            ) : trendMode === 'table' ? (
+              <TrendTable
+                key={trend.id}
+                id={`tb${trend.id}`}
+                title={trend.title}
+                subtitle="(단위: 회)"
+                nameLabel="기기"
+                labels={trend.data.labels}
+                series={trend.data.series}
+                emptyMessage={trend.empty}
+              />
+            ) : (
+              <MultiChart
+                key={trend.id}
+                id={`ch${trend.id}`}
+                title={trend.title}
+                labels={trend.data.labels}
+                series={trend.data.series}
+                unit="회"
+                partialLast={trend.data.partialLast}
+                emptyMessage={trend.empty}
+              />
+            )}
           </>
-        ) : (
-          <>
-        <MultiChart
-          id="chDeviceVisits"
-          title={allPeriod ? '연도별 기기별 방문' : '월별 기기별 방문'}
-          labels={visitTrend.labels}
-          series={visitTrend.series}
-          unit="회"
-          partialLast={visitTrend.partialLast}
-          emptyMessage="GA4 방문 값이 없습니다."
-        />
-        <MultiChart
-          id="chDeviceEstimates"
-          title={`${allPeriod ? '연도별' : '월별'} 기기별 ${convName}`}
-          labels={convTrend.labels}
-          series={convTrend.series}
-          unit="회"
-          partialLast={convTrend.partialLast}
-          emptyMessage={estimateUntracked ? `이 기간에 기기별 ${convName}가 없습니다.` : `기기별 ${convName}는 ${PENDING}입니다 (GA4 기기별 전환 수집을 반영하면 채워집니다).`}
-        />
-          </>
-        )}
-      </div>
-      )}
+        );
+      })()}
 
       <Card name="device-channels" id="device-channels" title="기기 × 유입 채널" subtitle={`(${periodLabel}${!loading && coverText(chVisits.measured, scope.length) ? ` · ${liveHidden && !chVisits.measured ? CLOSED : coverText(chVisits.measured, scope.length)}` : ''})`} tableWrap tools={<CardChartTableTabs id="seg-device-channels" value={channelMode} onChange={setChannelMode} />}>
         {loading ? (

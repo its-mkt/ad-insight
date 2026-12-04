@@ -20,6 +20,7 @@ import { RoleChangeModal, type RoleChange } from './RoleChangeModal';
 import { MemberEditModal, type MemberEditTarget } from './MemberEditModal';
 import { decideMember, deleteMember, loadMembers, sendPasswordGuide, useMembers, type MemberRole, type MemberStatus } from '../../hooks/useMembers';
 import { ROLE_LABEL as ROLE_LABEL_ALL, ROLE_TIP } from '../../lib/permissions';
+import { TextTd } from '../common/TableRows';
 
 const STATUS_TEXT: Record<MemberStatus, { label: string; level: StatusLevel }> = {
   pending: { label: '승인 대기', level: 'neutral' },
@@ -116,8 +117,8 @@ export const MemberApprovals: React.FC<MemberApprovalsProps> = ({ title = '가�
                 <td title={r.name || undefined}>
                   <IconLabel icon={<Avatar src={r.email.toLowerCase() === myEmail ? user?.avatarUrl : undefined} name={r.name || r.email} />} title={r.name || '–'} />
                 </td>
-                <td title={org.company || undefined}>{org.company || '–'}</td>
-                <td title={org.team || undefined}>{org.team || '–'}</td>
+                <TextTd value={org.company} />
+                <TextTd value={org.team} />
                 <td title={r.email}>{r.email}</td>
                 <td>
                   {(() => {

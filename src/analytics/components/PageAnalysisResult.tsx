@@ -7,7 +7,6 @@ import { useChartTableMode } from '../../hooks/useChartTableMode';
 import { DailyChart } from './BarChart';
 import { DailyTable } from './DailyTable';
 import { Card } from './Card';
-import { CardHeader } from './CardHeader';
 import { EmptyState } from './EmptyState';
 import { KpiCardsGrid } from './KpiCardsGrid';
 import { Notice } from '../../components/common/Notice';
@@ -101,8 +100,10 @@ export function PageAnalysisResult({
       <Card
         className="card-page-daily-views"
         id="sectionDrawerDailyViews"
+        title="일별 조회수"
+        sub={<>({fetchedSub})</>}
+        tools={dailyModeTabs}
       >
-        <CardHeader title="일별 조회수" sub={<>({fetchedSub})</>} actions={dailyModeTabs} />
         {dailyBody}
       </Card>
 

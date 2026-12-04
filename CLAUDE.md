@@ -41,16 +41,20 @@
 | 버튼 / 링크 모양 버튼 | `Button`, `ButtonLink` |
 | 새 탭 외부 링크 | `ExtLink` (직접 `target="_blank"` 쓰지 않는다) |
 | 광고 API 출처 각주 | `AdApiSource` + `TableFootnote` |
-| 탭 / 구간 선택 | `TabButton`, `SegmentedControl` — 밑줄 탭 바 틀(`.its-tabs`)은 `TabBar` (`common/TabButton`, `className`·`id`·`ref`) |
+| 탭 / 구간 선택 | 고르는 기준은 아래 '탭 · 구간 선택 기준'. 탭은 `TabButton` + 밑줄 탭 바 틀(`.its-tabs`) `TabBar` (`common/TabButton`, `className`·`id`·`ref`), 주소·필터에 묶이지 않은 패널 전환(모달 안 등)은 `Tabs` (`common/TabButton`, 탭과 패널을 aria 로 이음). 구간 선택은 `SegmentedControl` (`.its-segmented`) |
 | 추이 카드 위 그래프/표 전환 바 | `ChartTableToggle` (`common/SegmentedControl`) — 보기 상태는 `useChartTableMode()` (`hooks/useChartTableMode`, 처음 보기 PC 그래프·휴대폰 배치 표) |
 | 카드 제목 줄의 그래프/표 탭 (표만 있던 카드에 그래프 보기 더하기) | `CardChartTableTabs` (`common/SegmentedControl`, Card 의 `tools`) |
 | 추이 차트 (꺾은선·그룹형 막대·원형 전환 카드) | `MultiChart` (`charts/MultiChart`, its-ui `MultiChart` 그대로 — 기간 칸 툴팁은 App 의 TipHost) |
 | 줄마다 계열 비교 막대 — 비중(100% 누적)·지표 비교(나란히) | `RowBarsChart` (`charts/RowBarsChart`, `mode` share·compare, 미리보기 실제 비중은 `valuesHidden`) |
 | 입력칸 / 필터 초기화 버튼 | `TextInput`, `FilterReset` |
-| 표 위 필터 한 줄 (검색칸 + 회사·부서·등급 드롭다운 + 초기화) | `FilterBar` (`common/FilterBar`, 검색칸은 `TextInput className="filter-bar-search"`) — 계정 관리 직원 표·이용 현황 계정별·부서별 |
+| 표 위 필터 한 줄 (검색칸 + 회사·부서·등급 드롭다운 + 초기화) | `FilterBar` (`common/FilterBar`, 검색칸은 `TextInput className="filter-bar-search"`) — 계정 관리 직원 표·이용 현황 계정별·부서별 — 검색어·회사→부서 연동·등급 상태는 `useOrgFilter()`, 거르기·선택지는 `orgFilterOf(rows, info, filter)` (`hooks/useOrgFilter`, '' = 전체) |
 | 1차·2차 카테고리 필터 | `CategoryFilter` + `useCategoryFilterState`·`buildCategoryFilter`·`matchesCategory` — 자체 필터를 쓰는 표도 이용 현황 기록은 `useTrackCategoryFilter(cat1, cat2)` |
 | 마우스를 올리면 뜨는 설명 (요소 감싸기) | `Tooltip` (`common/Tooltip`, 표 머리글은 `Th` 의 `tip`) |
-| 더보기·접기 | `MoreButton`, `ShowMoreButton` |
+| 더보기·접기 | `MoreButton`, `ShowMoreButton` — 펼침 상태·기간이 바뀌면 다시 접기는 `useShowMore()` (`hooks/useShowMore`, `shown(list)`·`buttonProps(total)`·렌더 중 `resetOn(key)`) |
+| 몇 분마다 다시 받기 (숨긴 탭은 쉬고 돌아오면 바로) | `useVisiblePolling(fn, ms, { enabled, immediate, skipHidden, onVisible })` (`hooks/useVisiblePolling`) — `setInterval`·`visibilitychange` 를 직접 쓰지 않는다 |
+| 값 받아 오기 (받는 동안 undefined, 조건이 바뀌면 다시, 늦게 온 옛 답은 버림) | `useAsyncData(load, deps, keep?)` (`hooks/useAsyncData`) — `let alive` + `useEffect` 를 화면마다 복사하지 않는다 |
+| 표 페이지 나누기 (필터·정렬이 바뀌면 첫 페이지) | `usePagedRows(rows, resetKey, pageSize)` (`hooks/usePagedRows`) + `Pagination` — `setPage(1)` 을 손으로 부르지 않는다 |
+| 저장·요청 버튼의 누르는 중·오류 (로그인·가입·계정 설정·등급 이전 등) | `useSubmit<R>()` (`hooks/useSubmit`, `busy`·`result`·`error`·`run(fn)`·보내기 전 확인 실패 `fail(msg)`·`reset()`) |
 | 펼침 줄 Set 상태 토글 / 비중 % 표기 | `setX((prev) => toggledSet(prev, key))` (`utils/toggleSet`), `pctLabel` (`utils/format`) |
 | 메뉴·목록을 바깥 클릭·Esc 로 닫기 | `useDismiss(ref, open, close)` (`hooks/useDismiss`) |
 | 뱃지 | `StatusBadge`, `MediaPill` |
@@ -59,7 +63,9 @@
 | 차트 범례 / 기준·비교 범례 | `Legend`+`LegendItem`, `CompareLegend` |
 | 표 머리글 (정렬 없음/있음) | `Th`, `SortableTh` — 정렬 상태는 `useSort`, 머리글 props 는 `sortThProps(sort)`, 줄 정렬은 `sortRows(rows, 값, 방향, 같을 때)`(값 없는 줄은 맨 뒤), 카드 제목 정렬 설명은 `sortLabelOf` (`utils/sortRows`) |
 | 표 숫자 칸 (오른쪽 정렬, 단위, 굵게, 빈 값 `–`) | `NumTd` |
-| 표 합계 줄 | `TotalRow` (`label`, 추가 클래스 `className`) |
+| 표 글자 칸 (빈 값 `–`, 잘려도 마우스를 올리면 전체 — 회사·부서 등) | `TextTd` (`value`, `common/TableRows`) |
+| 표 합계 줄 | `TotalRow` (`label`, 추가 클래스 `className`) — 이름 칸 "합계(N개 캠페인)" 은 `TotalCountLabel` (`count`, `unit`) |
+| 줄 전체를 눌러 아래 상세 줄을 펼치는 표 줄 (견적 목록·검색 견적·소재 목록) | `ExpandableRow` (`canOpen`, `open`, `onToggle`, `rowClass`) + 첫 칸 키보드용 버튼 `ExpandToggle` (`open`, `controls`, `chevron`) (`common/TableRows`) |
 | 1차 > 2차 펼침 줄 | `TreeParentRow` (이름 뒤 흐린 보조 글자는 `sub`), `TreeChildRow`, `childLabelOf` |
 | 강조색 그룹 펼침 줄 (키워드 표 광고그룹·구매 제품) | `GroupAccordionRow` (`title`, `icon`, `count`, `open`, `canOpen`, `tone`, `plain`), 하위 줄 `GroupChildRow` |
 | 아이콘 + 굵은 이름 + 흐린 보조 글자 한 줄 (매체 이름 칸 등) | `IconLabel` (`icon`, `title`, `sub`, `lead`) — 펼침 줄이면 `GroupAccordionRow` |
@@ -85,6 +91,21 @@
 | 화면별 조회 조건(카테고리 필터 등)을 기준월 바 안에 그리기 | `PeriodNavSlot` (`common/PeriodNav`, 선택 상태는 화면이 들고 그리는 자리만 옮김) |
 | 유입 · 전환 화면(GA4 방문·전환·페이지) 화면 | `views/AnalyticsView` + `src/analytics/` (예전 analytics 대시보드, 2026-12-02 합침 — 스타일은 `.view-analytics` 안에만, 탭 주소 `?tab=`는 `analytics/utils/route`·`analyticsHref`). 수집기는 `collectors/analytics/`. 탭은 전환 분석(첫 탭, 일별 추이는 보기 단추 '날짜')·페이지 · 상품·실시간 접속 — GA4 요약 탭은 2026-12-03 없앰. 실시간 접속은 `#analyticsTabs` 의 '실시간 접속 · nn' 탭(`?tab=live`) — 값 받기는 `LiveProvider`, 탭 버튼 `LiveTabButton`, 본문 `LivePanel` (`analytics/components/LivePanel`). 일별·월별 막대 차트는 its-ui `BarSeriesChart` (`analytics/components/BarChart` 변환기). `src/analytics/components` 의 부품은 다른 화면에 끌어 쓰지 말고, 고칠 때 `common/` 것으로 바꿔 간다 |
 
+### 탭 · 구간 선택 기준 (2026-12-04, 이 서비스 기준)
+바꾸면 **보는 대상**이 바뀌면 탭(`.its-tabs`), 같은 데이터의 **보는 방식·거르는 값**만 바뀌면 구간 선택(`.its-segmented`).
+
+| | 탭 (`TabBar`·`TabButton`, `Tabs`) | 구간 선택 (`SegmentedControl`) |
+|---|---|---|
+| 바뀌는 것 | 다른 표·다른 묶음·다른 패널 | 그래프/표, SA/DA, 매체, 기간 범위, 단위, 묶는 방식 |
+| 개수 | 제한 없음, 데이터에서 만들어져 늘고 줄 수 있음 | 고정 2~4개, 짧은 이름 |
+| 건수 | 붙일 수 있음 (`count`) | 붙이지 않음 — 필요하면 카드 부제에 |
+| 자리 | 내용 바로 위 가로줄 | 카드 제목 줄 오른쪽(`Card` 의 `tools`)·툴바 안 |
+| 지금 쓰는 곳 | 유입 · 전환 화면 탭, 키워드 캠페인 탭, 검색 카테고리·일치 항목, 견적 원본 관리 문의 종류(견적문의·전화문의), 기기별 추이(방문·견적 완료), 매체별 성과(검색광고·쇼핑검색, 매체), 이용 현황 상세, 내 계정 설정(기본 정보·비밀번호) | 그래프/표 전환, SA/DA, 매체(전체·Google·Naver), 매체별/합계·비교, 견적 그래프 누적 범위, 견적 원본 사이트(필터 줄), 전환 분석 기준, 연간 지표, 검색창 찾는 방식, 사이트 전환, 테마 |
+
+- 탭 안에서 또 나눌 때는 구간 선택을 쓴다 — 탭 줄을 두 겹으로 두지 않는다 (예: 유입 · 전환 '페이지 · 상품' 탭 안의 볼 표 고르기)
+- 고를 것이 하나뿐인 때(전체 기간 보기 등)는 구간 선택을 숨긴다 — 버튼 하나짜리 묶음을 두지 않는다
+- 값을 저장하는 입력(가입 승인 상태 등)은 화면 전환이 아니므로 이 기준과 별개로 `SegmentedControl` 을 그대로 쓴다
+
 ### 화면 배치 순서 (2026-12-03 사용자 지시, 예외 없음)
 - KPI 묶음(`KpiSection`)은 **반드시 화면 머리말(`ViewHeader`, `.its-heading-text`) 바로 아래**에 둔다. 기준 안내(`ViewNote`)·탭·필터·실시간 접속 등은 모두 KPI 아래
 - AI 요약(`InsightPanel`)이 있는 화면은 **반드시 KPI 바로 아래**에 둔다 (2026-12-03, 예외 없음) — 순서는 머리말 → KPI → AI 요약 → 나머지
@@ -93,6 +114,7 @@
 ### 표 열 너비
 - 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-source`(유입 경로, 열 많은 견적 표는 `--col-source-compact`) · `--col-duration`(체류시간)
 - 이름 칸은 너비를 주지 않아 남는 폭을 쓰게 하고, 표 `min-width` 는 숫자 칸 합 + 이름 칸 최소 폭으로 잡는다
+- 표 글자 칸은 줄을 바꾸지 않고 칸을 넘으면 말줄임(…)이 기본이다 (2026-12-04, `_components.scss` 의 `:where(td…)` 규칙 · 줄어드는 최소 폭 `--col-text-max`). 잘린 칸은 마우스를 올리면 전체 글자가 뜬다(`useCellOverflowTitle`, App 에서 한 번) — 표마다 `white-space: nowrap`·`text-overflow` 를 다시 적지 않는다. 숫자·가운데 칸·`colSpan` 상세 줄·드롭다운이 든 칸·PDF 보고서는 제외, 일부러 줄을 바꿔야 하는 칸만 그 표에서 `white-space: normal`
 - 새 종류가 필요하면 표마다 rem 을 적지 말고 토큰을 추가한다
 - 버튼·뱃지·태그 높이는 `:root` 의 `--h-12`~`--h-64` 여덟 단계만 쓴다 (`_variables.scss`, 유입 · 전환 화면과 공용)
 

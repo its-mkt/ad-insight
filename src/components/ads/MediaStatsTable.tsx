@@ -6,18 +6,19 @@ import { EXTERNAL_LINKS, MEDIA_KO } from '../../utils/constants';
 import { useSort } from '../../hooks/useSort';
 import { Card } from '../common/Card';
 import { SortableTh } from '../common/SortableTh';
-import { NumTd, TotalRow, TreeChildRow, TreeParentRow, EmptyRow } from '../common/TableRows';
+import { NumTd, TotalCountLabel, TotalRow, TreeChildRow, TreeParentRow, EmptyRow } from '../common/TableRows';
 import { MediaPill } from '../common/MediaPill';
 import { TableFootnote } from '../common/TableFootnote';
 import { AdApiSource, ExtLink } from '../common/ExtLink';
 import { Th } from '../common/Th';
 import { DeltaSpan } from '../charts/KpiCard';
 import { TabBar, TabButton } from '../common/TabButton';
-import { CardChartTableTabs, SegmentedControl, type ChartTableMode } from '../common/SegmentedControl';
+import { CardChartTableTabs, SegmentedControl } from '../common/SegmentedControl';
 import { RowBarsChart, type RowBarsRow } from '../charts/RowBarsChart';
 import { GroupAccordionRow, GroupChildRow } from '../common/GroupAccordionRow';
 import { LIST_LIMIT, ShowMoreButton } from '../common/MoreButton';
 import { koText, sortRows, sortThProps } from '../../utils/sortRows';
+import { useChartTableMode } from '../../hooks/useChartTableMode';
 
 /** 광고 구분 — 키워드 검색광고(SA, 쇼핑검색 제외) · 네이버 쇼핑검색(SA) · 디스플레이(DA) */
 export type SaSegment = 'search' | 'shopping' | 'display';
@@ -177,7 +178,7 @@ export const MediaCompareTable: React.FC<CompareProps> = ({ rows, prevRows, cmpL
   const [tab, setTab] = useState<SaSegment>('search');
   const showShop = hasShop && tab === 'shopping';
   // 그래프 보기 — 지표마다 네이버·구글 막대를 그 지표의 큰 값에 맞춰 나란히 (사용자 요청 2026-11-19). 쇼핑검색 탭은 매체가 하나라 표만, 처음에는 표 (지표마다 단위가 달라 숫자 비교가 먼저)
-  const [mode, setMode] = useState<ChartTableMode>('table');
+  const [mode, setMode] = useChartTableMode('table');
   const showChart = mode === 'chart' && !showShop;
   const won = (v: number) => `${fmt(v)}원`;
   const cnt = (v: number) => `${fmt(v)}회`;
@@ -469,7 +470,7 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
                   </React.Fragment>
                 );
               })}
-              <TotalRow label={<>합계<small className="grp-total-cnt">({fmt(camps.length)}개 캠페인)</small></>}>
+              <TotalRow label={<TotalCountLabel count={camps.length} unit="개 캠페인" />}>
                 <StatCells s={total} total={total.cost} bold />
                 {withDelta && <NumTd><DeltaSpan a={total.cost} b={prevTotal.cost} /></NumTd>}
               </TotalRow>

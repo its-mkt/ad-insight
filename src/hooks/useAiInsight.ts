@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
 import type { Insight } from '../utils/insights';
 import { AI_PENDING, AiInsightContext, aiSlotKey, cachedAiInsight, requestAiInsight, todayKey, type AiInsightFacts, type AiInsightResult } from '../lib/aiInsight';
+import { useVisiblePolling } from './useVisiblePolling';
 
 /** 화면에 보일 Claude 요약 상태 — result(받은 답)·error(실패 코드, AI_PENDING 이면 대기 줄)·loading(받는 중) */
 export type AiInsightView = { key: string; result?: AiInsightResult; error?: string; loading?: boolean };
@@ -57,12 +58,9 @@ export function useAiInsight({ page, basis, items, data, closed, scope = '' }: U
   }, [slotKey, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 대기 줄에서 기다리는 중이면 3분마다 다시 확인한다 — PC 가 채우면 이 화면에서 바로 AI 요약으로 바뀐다
+  // 숨겨 둔 탭에서는 쉬고, 탭으로 돌아올 때는 다시 묻지 않는다 (다음 주기에 확인)
   const waiting = ai.key === slotKey && ai.error === AI_PENDING;
-  useEffect(() => {
-    if (!waiting || !facts) return;
-    const id = window.setInterval(() => run(facts, slotKey), 3 * 60 * 1000);
-    return () => window.clearInterval(id);
-  }, [waiting, slotKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useVisiblePolling(() => facts && run(facts, slotKey), 3 * 60 * 1000, { enabled: waiting && !!facts, onVisible: false });
 
   const view: AiInsightView = ai.key === slotKey ? ai : { key: slotKey, loading: !!facts };
   return { view, pending: view.error === AI_PENDING, retry: facts ? () => run(facts, slotKey) : undefined };

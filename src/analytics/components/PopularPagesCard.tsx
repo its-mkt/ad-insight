@@ -3,7 +3,6 @@ import { LIST_LIMIT, ShowMoreButton } from '../../components/common/MoreButton';
 import { AlertTriangle } from 'lucide-react';
 import type { NamesMap, PageRow } from '../types/analytics';
 import { dur, fmt } from '../utils/format';
-import { CardHeader } from './CardHeader';
 import { Card } from './Card';
 import { ProgressBar } from './ProgressBar';
 import { SuspiciousPageNote } from './SuspiciousPageNote';
@@ -62,8 +61,9 @@ export function PopularPagesCard({
       className="card-popular-pages"
       id="sectionPopularPages"
       labelledBy="headingPopularPages"
+      title="인기 페이지"
+      tools={actions}
     >
-      <CardHeader id="headingPopularPages" title="인기 페이지" actions={actions} />
       <TableWrap isEmpty={pages.length === 0}>
         <table>
           <thead>

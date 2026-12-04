@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo } from 'react';
 import type { CategoryMap, DashboardData, SiteId, SyncStatus } from '../types/dashboard';
 import {
   buildCategoryBarItems,
@@ -31,7 +31,7 @@ import {
 import { PeriodNavSlot } from '../components/common/PeriodNav';
 import { CpaRankList } from '../components/cat-efficiency/CpaRankList';
 import { CatEfficiencyTable } from '../components/cat-efficiency/CatEfficiencyTable';
-import { LIST_LIMIT, ShowMoreButton } from '../components/common/MoreButton';
+import { ShowMoreButton } from '../components/common/MoreButton';
 import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
 import { cmpLabelOf, compareMonthsOf, dotYm, inMonths, monthsUpTo, periodStartsOf, yearRangeLabel } from '../utils/allPeriod';
@@ -41,6 +41,7 @@ import { InsightPanel } from '../components/common/InsightPanel';
 import { isClosedAiPeriod } from '../utils/aiFacts';
 import { categoryInsights, groupCat1, INSIGHT_FOOT_CAT, MIN_QUOTES_FOR_SCALE } from '../utils/insights';
 import { categoryKeyScope } from '../utils/search';
+import { useShowMore } from '../hooks/useShowMore';
 
 interface CatEfficiencyViewProps {
   /** 이름(카테고리·키워드·캠페인)을 누르면 그 이름으로 검색 결과를 연다 — App 의 searchFromName */
@@ -107,8 +108,7 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
   compare,
 }) => {
   const catState = useCategoryFilterState();
-  const [visibleCount, setVisibleCount] = useState(LIST_LIMIT);
-  const prevFilterKey = useRef('');
+  const more = useShowMore();
   // 견적은 아이티켓에 다른 사이트(zbyhp·cadkorea)와 전화문의를 더한 값으로 센다 (2026-11-06 사용자 결정: 모든 견적 지표 합산)
   const quoteRows = useQuoteStats(data).quotes;
   // 달별 견적·광고비 행 — 달마다 전체 행을 다시 거르지 않도록 한 번만 나눠 둔다 (달 안의 행 순서는 원본 그대로)
@@ -279,13 +279,9 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
     Infinity
   );
 
-  // 필터·월 변경 시 visibleCount 리셋
-  const filterKey = `${allPeriod ? 'ALL' : yearTotal ? `Y${curM}` : curM}|${catFilter.cat1}|${catFilter.cat2}`;
-  if (prevFilterKey.current !== filterKey) {
-    prevFilterKey.current = filterKey;
-    setVisibleCount(LIST_LIMIT);
-  }
-  const list = fullList.slice(0, visibleCount);
+  // 기간·카테고리 필터를 바꾸면 다시 접는다
+  more.resetOn(`${allPeriod ? 'ALL' : yearTotal ? `Y${curM}` : curM}|${catFilter.cat1}|${catFilter.cat2}`);
+  const list = more.shown(fullList);
 
   const totClk = isFiltered ? sumBy(catKeys, (k) => catClk[k] || 0) : sumBy(rowsCur, (r) => r.clk);
   const totConv = isFiltered ? sumBy(catKeys, (k) => catConv[k] || 0) : sumBy(rowsCur, (r) => r.conv);
@@ -389,11 +385,7 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
             curLabel={allPeriod || yearTotal || period ? periodLabel : '기준월'}
             prevLabel={allPeriod ? undefined : yearTotal || period || compare ? prevLabel : '전월'}
           />
-          <ShowMoreButton
-            total={fullList.length}
-            expanded={visibleCount >= fullList.length}
-            onToggle={() => setVisibleCount((v) => (v >= fullList.length ? LIST_LIMIT : fullList.length))}
-          />
+          <ShowMoreButton {...more.buttonProps(fullList.length)} />
         </Card>
         <CpaRankList sortedCats={cpaRank} periodLabel={periodLabel} />
       </div>

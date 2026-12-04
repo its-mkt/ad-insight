@@ -592,6 +592,16 @@ table.data-tbl-map .col-d-name {
   width: auto;
 }
 
+// 표 글자 칸 — 줄을 바꾸지 않고 칸을 넘으면 말줄임(…) (2026-12-04 사용자 지시). 전체 글자는 마우스를 올리면 title 로 (App 의 useCellOverflowTitle).
+// 숫자·가운데 칸은 내용 폭을 지키고, 여러 칸을 합친 상세·빈 줄과 드롭다운·입력이 든 칸(펼친 목록이 잘림)은 뺀다.
+// :where 로 우선순위를 0 으로 둬서, 일부러 줄을 바꾸는 표(휴대폰 카드 배치·뱃지 묶음 등)의 기존 규칙이 그대로 이긴다
+:where(td:not(.its-num, .its-center, [colspan]):not(:has(.its-dropdown, input, textarea, select))) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: var(--col-text-max);
+}
+
 // 행 호버 강조 — 접힌 줄과 일반 줄에만. 펼친 줄(.open)·그 상세 행(.cr-detail-row)·펼쳐진 하위 목록(.kw-cat-child, its-ui GroupChildRow)은 색을 바꾸지 않는다
 table.its-table-hover tbody tr:not(.its-total-row):not(.kw-more-row):not(.open):not(.cr-detail-row):not(.kw-cat-child):not(.its-group-child-row):hover td {
   background: color-mix(in srgb, var(--ink) 2.5%, transparent);
@@ -685,10 +695,6 @@ table.kv th {
   display: flex;
   flex-direction: column;
   gap: 1.25rem; // 실제 KPI 높이(약 117px)에 맞춤
-}
-
-.seg-src-platform {
-  margin-bottom: 0.75rem;
 }
 
 // 필터 줄의 초기화 버튼 — 옆 드롭다운과 높이를 맞춘다

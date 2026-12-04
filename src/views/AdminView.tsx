@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import type { DashboardData, QuoteRawRow } from '../types/dashboard';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { QuotesRawAdminTable, type QuoteChannel } from '../components/admin/QuotesRawAdminTable';
-import { SegmentedControl } from '../components/common/SegmentedControl';
+import { TabBar, TabButton } from '../components/common/TabButton';
 import { quoteDetailsPending } from '../utils/quoteStats';
 import { getCfg } from '../lib/webApp';
 import { useAuth } from '../context/AuthContext';
@@ -209,10 +209,12 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
         status="live"
       />
 
-      {/* 아래 카드 전체(제목·열·필터)가 바뀌는 전환이라 카드 밖 머리말 아래에 둔다 */}
-      <div className="admin-channel">
-        <SegmentedControl<QuoteChannel> id="seg-quote-channel" options={CHANNEL_OPTIONS} value={channel} onChange={setChannel} />
-      </div>
+      {/* 아래 카드 전체(제목·열·필터)가 바뀌는 전환 — 보는 대상이 바뀌므로 탭 (2026-12-04 탭·구간 선택 기준), 카드 밖 머리말 아래 */}
+      <TabBar className="admin-channel" id="admin-channel-tabs" role="group" aria-label="문의 종류">
+        {CHANNEL_OPTIONS.map((o) => (
+          <TabButton key={o.value} className="btn-quote-channel" data-btn={`quote-channel-${o.value}`} active={channel === o.value} label={o.label} onClick={() => setChannel(o.value)} />
+        ))}
+      </TabBar>
 
       {/* 견적 원본 스프레드시트 관리 테이블 */}
       <div className="admin-body">

@@ -7,6 +7,7 @@ import { Notice } from '../common/Notice';
 import { TextInput } from '../common/TextInput';
 import { Field } from '../Layout/AccountSettings';
 import { GateError } from '../Layout/LoginForm';
+import { useSubmit } from '../../hooks/useSubmit';
 
 interface OwnerTransferModalProps {
   /** 소유자 권한을 받을 운영자 — null 이면 창을 닫는다 */
@@ -28,28 +29,23 @@ export const OwnerTransferModal: React.FC<OwnerTransferModalProps> = ({ target, 
   const [step, setStep] = useState<Step>('notice');
   const [confirm, setConfirm] = useState('');
   const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, run, reset } = useSubmit<{ error?: string; step?: Step }>();
 
   // 다른 사람을 고르면 처음 단계부터
   useEffect(() => {
     setStep('notice');
     setConfirm('');
     setPassword('');
-    setError('');
-  }, [target?.email]);
+    reset();
+  }, [target?.email]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!target) return null;
   const who = target.name ? `${target.name} 님(${target.email})` : target.email;
   const confirmOk = confirm.trim().toLowerCase() === target.email.toLowerCase();
 
   const submit = async () => {
-    setBusy(true);
-    setError('');
-    const res = await transferOwner(target.email, confirm, password, user);
-    setBusy(false);
+    const res = await run(() => transferOwner(target.email, confirm, password, user));
     if (res.error) {
-      setError(res.error);
       if (res.step) setStep(res.step);
       return;
     }

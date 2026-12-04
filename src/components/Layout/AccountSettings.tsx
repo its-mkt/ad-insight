@@ -11,6 +11,7 @@ import { Tabs } from '../common/TabButton';
 import { TextInput } from '../common/TextInput';
 import { GateError } from './LoginForm';
 import { isOrgName, isPersonName } from '../../lib/authErrors';
+import { useSubmit } from '../../hooks/useSubmit';
 
 /** 설정 창 탭 — 기본 정보 · 비밀번호 */
 type AccountTab = 'profile' | 'password';
@@ -40,17 +41,12 @@ const ProfilePanel: React.FC = () => {
   const [name, setName] = useState(user?.name || '');
   const [company, setCompany] = useState(user?.company || '');
   const [team, setTeam] = useState(user?.team || '');
-  const [saving, setSaving] = useState(false);
-  const [result, setResult] = useState<AccountResult | null>(null);
+  const { busy: saving, result, run } = useSubmit<AccountResult>();
   const dirty = name.trim() !== (user?.name || '') || company.trim() !== (user?.company || '') || team.trim() !== (user?.team || '');
   // 저장에 실패했을 때 비어 있거나 규칙에 맞지 않는 칸만 붉게 (이름은 isPersonName, 회사·팀은 isOrgName)
   const err = (v: string, ok = isOrgName) => (result?.error && (!v.trim() || !ok(v)) ? ' err' : '');
 
-  const save = async () => {
-    setSaving(true);
-    setResult(await updateProfile({ name, company, team }));
-    setSaving(false);
-  };
+  const save = () => run(() => updateProfile({ name, company, team }));
 
   return (
     <form
@@ -86,19 +82,12 @@ const PasswordPanel: React.FC = () => {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [next2, setNext2] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [result, setResult] = useState<AccountResult | null>(null);
+  const { busy: saving, result, run, fail } = useSubmit<AccountResult>();
   const err = result?.error ? ' err' : '';
 
   const save = async () => {
-    if (next !== next2) {
-      setResult({ error: '새 비밀번호와 확인이 서로 다릅니다.' });
-      return;
-    }
-    setSaving(true);
-    const r = await changePassword(current, next);
-    setSaving(false);
-    setResult(r);
+    if (next !== next2) return fail('새 비밀번호와 확인이 서로 다릅니다.');
+    const r = await run(() => changePassword(current, next));
     if (!r.error) {
       setCurrent('');
       setNext('');
@@ -135,17 +124,12 @@ const PasswordPanel: React.FC = () => {
 const AccountHead: React.FC<{ roleLabel: string }> = ({ roleLabel }) => {
   const { user, updateAvatar } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<AccountResult | null>(null);
+  const submit = useSubmit<AccountResult>();
+  const { busy, result } = submit;
 
   const run = async (file: Blob | null) => {
-    if (file && file.size > MAX_PHOTO_BYTES) {
-      setResult({ error: '10MB 이하 사진을 골라 주세요.' });
-      return;
-    }
-    setBusy(true);
-    setResult(await updateAvatar(file));
-    setBusy(false);
+    if (file && file.size > MAX_PHOTO_BYTES) return submit.fail('10MB 이하 사진을 골라 주세요.');
+    await submit.run(() => updateAvatar(file));
   };
 
   return (

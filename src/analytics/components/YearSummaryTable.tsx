@@ -9,7 +9,6 @@ import { NumTd, TotalRow } from '../../components/common/TableRows';
 import { fmt } from '../utils/format';
 import { quoteSourceText } from '../utils/siteQuotes';
 import { isGap, metricOf, okM, tracksEstimate } from '../utils/metrics';
-import { CardHeader } from './CardHeader';
 import { Card } from './Card';
 import { TableFootnote } from '../../components/common/TableFootnote';
 import { TableWrap } from './TableWrap';
@@ -62,13 +61,10 @@ export function YearSummaryTable({
       className="card-year-summary"
       id="sectionYearSummary"
       labelledBy="headingYearSummary"
+      title="월별 요약"
+      sub="행을 누르면 해당 월 상세 분석으로 이동"
+      tools={tools}
     >
-      <CardHeader
-        id="headingYearSummary"
-        title="월별 요약"
-        sub="행을 누르면 해당 월 상세 분석으로 이동"
-        actions={tools}
-      />
 
       <TableWrap>
         <table className="sticky-col">

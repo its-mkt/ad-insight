@@ -1,7 +1,7 @@
 import React from 'react';
 import type { QuoteRawRow } from '../../types/dashboard';
 import type { SortOrder } from '../../hooks/useSort';
-import { AccordionChevron } from '../common/AccordionChevron';
+import { ExpandableRow, ExpandToggle } from '../common/TableRows';
 import { SortableTh } from '../common/SortableTh';
 import { Th } from '../common/Th';
 import { CUSTOMER_FALLBACK, QUOTE_CHIP_LABELS, QUOTE_WIDE_LABEL, quoteDetails } from './searchHelpers';
@@ -106,28 +106,18 @@ export const SearchQuoteTable: React.FC<SearchQuoteTableProps> = ({ quotes, limi
           return (
             <React.Fragment key={key}>
               {/* 소재 표(.cr-row)와 같은 방식: 행 전체를 눌러 펼치고, 화살표 버튼은 키보드 조작용 */}
-              <tr
-                className={`cr-row can-open${isOpen ? ' open' : ''}`}
-                title={isOpen ? '클릭하여 상세 접기' : '클릭하여 상세 펼치기'}
-                onClick={() => toggleQuote(key)}
-              >
+              <ExpandableRow open={isOpen} onToggle={() => toggleQuote(key)}>
                 <td className="search-nowrap">
-                  <button
-                    type="button"
-                    className="search-q-toggle its-icon-label"
-                    aria-expanded={isOpen}
-                    aria-controls={`search-q-detail-${key}`}
-                  >
-                    <AccordionChevron open={isOpen} />
+                  <ExpandToggle className="search-q-toggle its-icon-label" open={isOpen} controls={`search-q-detail-${key}`}>
                     {r.date.slice(0, 10)}
-                  </button>
+                  </ExpandToggle>
                 </td>
                 <td className="search-ellipsis" title={r.subject}>{r.subject || CUSTOMER_FALLBACK}</td>
                 <td className="search-ellipsis">{[r.company, r.name].filter(Boolean).join(' · ') || CUSTOMER_FALLBACK}</td>
                 <td className="search-ellipsis">{r.category || CUSTOMER_FALLBACK}</td>
                 <td className="search-ellipsis">{r.inquiryType || sourceLabel(r.source)}</td>
                 <td className="search-ellipsis">{r.salesRep || CUSTOMER_FALLBACK}</td>
-              </tr>
+              </ExpandableRow>
               {isOpen && (
                 <SearchQuoteDetailRow quote={r} rowKey={key} />
               )}

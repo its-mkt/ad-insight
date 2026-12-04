@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import type { SiteId, SyncStatus } from '../types/dashboard';
 import { MultiChart } from '../components/charts/MultiChart';
 import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCard';
@@ -18,6 +18,7 @@ import { GODOMALL_DAILY, GODOMALL_ORDERS, GODOMALL_ORDERS_AS_OF, goodsInMonth, g
 import { daysOfMonth, lastYearDay, sameRangeLastMonth } from '../utils/dayRange';
 import { fmt, isOpenPeriod, mLabel, prevM, sumBy, THIS_M, ym } from '../utils/format';
 import { lastYearMonth, monthsUpTo, ymLabel } from '../utils/allPeriod';
+import { useAsyncData } from '../hooks/useAsyncData';
 
 interface PurchasesViewProps {
   status: SyncStatus;
@@ -67,23 +68,8 @@ const peakCard = (months: string[]) => {
 export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMonth, allPeriod = false, yearTotal = false, untilMonth, cutoffDay, site = 'itket' }) => {
   // 판매 건수 추이 그래프 — PC 는 그래프+표, 휴대폰 배치는 표만 (useChartTableMode 의 처음 보기)
   const [trendMode] = useChartTableMode();
-  // 최신 GA4 값을 받으면 다시 그린다
-  const [, setGa4Loaded] = useState(0);
-  // GA4 값을 받는 중인지 — 받은 값이 아직 하나도 없으면 그동안 자리표시를 보여 준다
-  const [ga4Done, setGa4Done] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    setGa4Done(false);
-    loadGa4OrderSources(site)
-      .then((changed) => {
-        if (changed && alive) setGa4Loaded((n) => n + 1);
-      })
-      .catch(() => undefined)
-      .finally(() => alive && setGa4Done(true));
-    return () => {
-      alive = false;
-    };
-  }, [site]);
+  // 최신 GA4 값을 받으면 다시 그린다. 받는 중인지(받은 값이 아직 하나도 없으면 그동안 자리표시)는 답이 왔는지로 본다 — 실패해도 끝난 것으로 본다
+  const ga4Done = useAsyncData(() => loadGa4OrderSources(site).catch(() => false), [site]) !== undefined;
   const ga = ga4OrderSourceSet(site);
 
   // 시트 값을 받으면 달·기준일이 바뀌므로 그릴 때마다 읽는다

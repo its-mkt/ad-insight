@@ -23,6 +23,7 @@ import { baseData, loadSitePayload, useDashboardData } from '../analytics/hooks/
 import { ANALYTICS_TABS, readAnalyticsRoute, type AnalyticsRoute } from '../analytics/utils/route';
 import { VIEW_DESC, VIEW_TITLES as TAB_TITLES, yearDesc } from '../analytics/utils/views';
 import type { ConvByKey, DashboardPayload, MetricKey, ContentTabKey } from '../analytics/types/analytics';
+import { useAsyncData } from '../hooks/useAsyncData';
 
 const TITLE = VIEW_TITLES.analytics;
 
@@ -49,7 +50,6 @@ const NO_QUOTES = { quotes: [], quotesRaw: [], quotesExtra: [] };
  * 탭·URL 분석 검색어는 주소 파라미터(?tab=…&q=…)로 남는다 (analytics/utils/route).
  */
 export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMonth, yearTotal, dayRange, onSelectMonth, adData }) => {
-  const [state, setState] = useState<{ data?: DashboardPayload; error?: string }>({});
   const [tick, setTick] = useState(0);
   const [route, setRoute] = useState<AnalyticsRoute>(readAnalyticsRoute);
   // KPI 자리 — 탭 본문의 KPI 묶음이 머리말 바로 아래 이 자리로 옮겨 그린다 (KpiSlot)
@@ -57,14 +57,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ site, selectedMont
   // 실시간 접속 — 탭과 상관없이 15초마다 받아 탭 이름 숫자와 '실시간 접속' 탭 본문이 함께 쓴다 (LiveProvider)
   const liveUrl = baseData(site).liveUrl;
 
-  useEffect(() => {
-    let alive = true;
-    setState({});
-    loadSitePayload(site).then((res) => alive && setState(res));
-    return () => {
-      alive = false;
-    };
-  }, [site, tick]);
+  // 사이트를 바꾸거나 다시 시도하면 받는 동안 비워 두고 새로 받는다
+  const state: { data?: DashboardPayload; error?: string } = useAsyncData(() => loadSitePayload(site), [site, tick]) ?? {};
 
   // 뒤로·앞으로 가기로 주소의 탭이 바뀌면 따라간다
   useEffect(() => {

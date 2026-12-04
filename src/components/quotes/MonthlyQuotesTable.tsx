@@ -15,7 +15,7 @@ import { DeltaSpan } from '../charts/KpiCard';
 import { SourceBarChart } from '../charts/SourceBarChart';
 import { SourceShareTable } from './SourceShareTable';
 import { TableFootnote } from '../common/TableFootnote';
-import { TabBar, TabButton } from '../common/TabButton';
+import { SegmentedControl } from '../common/SegmentedControl';
 import { LIST_LIMIT, ShowMoreButton } from '../common/MoreButton';
 import { Card } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
@@ -225,40 +225,28 @@ export const MonthlyQuotesTable: React.FC<MonthlyQuotesTableProps> = ({
       id={`quotes-${group}`}
       title={`${groupNoun}별 접수 현황`}
       subtitle={`(${showsAllMonths ? '전체 기간' : periodLabel} · ${fmt(countIn(showsAllMonths ? dataMonths : months))}건)`}
+      // 같은 그래프의 기간 범위만 바꾸므로 탭이 아니라 구간 선택 — 건수는 부제에 (2026-12-04 탭·구간 선택 기준).
+      // 전체 기간을 보는 중에는 고를 범위가 하나뿐이라 숨긴다
+      tools={
+        viewMode === 'chart' &&
+        !single &&
+        !allPeriod && (
+          <SegmentedControl<'ytd' | 'all'>
+            size="sm"
+            id={`seg-quote-scope-${group}`}
+            options={[
+              { value: 'ytd', label: `${yr}년 누적` },
+              { value: 'all', label: '전체 누적', title: dataMonths.length ? `${dataMonths[0]} ~ ${dataMonths[dataMonths.length - 1]}` : undefined },
+            ]}
+            value={scope === 'all' ? 'all' : 'ytd'}
+            onChange={setTimeScope}
+          />
+        )
+      }
     >
 
       {viewMode === 'chart' ? (
         <div className="quote-chart-view">
-          {!single && (
-            <TabBar className="seg-src-platform">
-              {!allPeriod && (
-                <>
-                  <TabButton
-                    className="btn-scope"
-                    id={`scope-ytd-${group}`}
-                    data-btn="ytd"
-                    active={scope === 'ytd'}
-                    label={`${yr}년 누적`}
-                    count={countIn(months)}
-                    onClick={() => setTimeScope('ytd')}
-                  />
-                </>
-              )}
-              <TabButton
-                className="btn-scope"
-                id={`scope-all-${group}`}
-                data-btn="all"
-                active={scope === 'all'}
-                label="전체 누적"
-                count={countIn(dataMonths)}
-                title={dataMonths.length ? `${dataMonths[0]} ~ ${dataMonths[dataMonths.length - 1]}` : undefined}
-                onClick={() => {
-                  // 전체 기간 선택 중에는 이 탭만 보인다. 월로 돌아갔을 때 보던 범위를 유지한다
-                  if (!allPeriod) setTimeScope('all');
-                }}
-              />
-            </TabBar>
-          )}
 
           {chartData.items.length ? (
             <>
