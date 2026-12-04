@@ -1037,6 +1037,11 @@ tr.kw-more-row td {
   position: relative;
 }
 
+// 고객 설문 응답자 / 추이 · 별점 분포 탭 — 기준 안내와 카드 사이
+.survey-tabs {
+  margin-bottom: 1rem;
+}
+
 // 견적문의/전화문의 전환 — 머리말과 카드 사이
 .admin-channel {
   margin-bottom: 1rem;
@@ -2801,20 +2806,10 @@ td > .its-empty {
   }
 }
 
-// 고객 설문 — 개선 의견 표 (날짜·별점 세 칸은 고정 폭, 의견은 남는 폭에서 줄바꿈)
-#survey-opinions,
+// 고객 설문 — 설문 응답자 표. 연락처·이메일·의견 전문은 줄을 펼친 상세 패널에
 #survey-people {
-  #tbSurveyOpinions {
-    min-width: calc(var(--col-date) + var(--col-count) * 3 + 16rem);
-  }
-
   .survey-date {
-    width: var(--col-date);
     white-space: nowrap;
-  }
-
-  .survey-score {
-    width: var(--col-count);
   }
 
   // 3점 이하 별점은 눈에 띄게
@@ -2823,18 +2818,82 @@ td > .its-empty {
     font-weight: 600;
   }
 
+  // 열 너비 — 날짜(+펼침 화살표)·업체명·이름·마케팅·별점은 고정, 맨 끝 개선 의견이 남는 폭을 쓴다. 긴 글자는 한 줄로 자른다 (전체 글은 칸 title)
   #tbSurveyPeople {
-    min-width: calc(var(--col-date) + var(--col-count) * 3 + 40rem);
+    table-layout: fixed;
+    width: 100%;
+    min-width: calc(var(--col-date) + 1.5rem + 14rem + 10rem + 6.5rem + var(--col-rate) * 3 + 12rem);
   }
 
-  .survey-phone,
+  #tbSurveyPeople .survey-date {
+    width: calc(var(--col-date) + 1.5rem);
+  }
+
+  .survey-score {
+    width: var(--col-rate);
+  }
+
+  .survey-company {
+    width: 14rem;
+  }
+
+  .survey-name {
+    width: 10rem;
+  }
+
+  .survey-company,
+  .survey-name,
+  .survey-has-opinion {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // 개선 의견 — 오른쪽 맞춤 별점 칸 바로 뒤라 띄운다 (너비는 남는 폭)
+  .survey-has-opinion {
+    padding-left: 1.5rem;
+  }
+
   .survey-marketing {
+    width: 6.5rem;
     white-space: nowrap;
   }
 
   .survey-agreed {
     color: var(--acc);
     font-weight: 600;
+  }
+
+  // 펼침 버튼(화살표 + 날짜) — 키보드로도 펼칠 수 있게 버튼이고, 모양은 일반 글자와 같다
+  .survey-toggle {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  // 펼친 줄: 연락처·이메일을 "이름 위, 값 아래"로 나란히, 의견 전문은 한 줄 전체
+  .survey-detail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2.5rem;
+    margin: 0;
+    padding-block: 0.75rem;
+
+    dt {
+      font-size: 0.8125rem;
+      color: var(--ink2);
+    }
+
+    dd {
+      margin: 0.125rem 0 0;
+    }
+
+    .wide {
+      flex-basis: 100%;
+    }
   }
 
   .survey-opinion {
