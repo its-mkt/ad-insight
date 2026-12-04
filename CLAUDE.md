@@ -41,7 +41,7 @@
 | 버튼 / 링크 모양 버튼 | `Button`, `ButtonLink` |
 | 새 탭 외부 링크 | `ExtLink` (직접 `target="_blank"` 쓰지 않는다) |
 | 광고 API 출처 각주 | `AdApiSource` + `TableFootnote` |
-| 탭 / 구간 선택 | `TabButton`, `SegmentedControl` — 밑줄 탭 바 틀(`.its-tabs`)은 `TabBar` (`common/TabButton`, `className`·`id`·`ref`) |
+| 탭 / 구간 선택 | 고르는 기준은 아래 '탭 · 구간 선택 기준'. 탭은 `TabButton` + 밑줄 탭 바 틀(`.its-tabs`) `TabBar` (`common/TabButton`, `className`·`id`·`ref`), 주소·필터에 묶이지 않은 패널 전환(모달 안 등)은 `Tabs` (`common/TabButton`, 탭과 패널을 aria 로 이음). 구간 선택은 `SegmentedControl` (`.its-segmented`) |
 | 추이 카드 위 그래프/표 전환 바 | `ChartTableToggle` (`common/SegmentedControl`) — 보기 상태는 `useChartTableMode()` (`hooks/useChartTableMode`, 처음 보기 PC 그래프·휴대폰 배치 표) |
 | 카드 제목 줄의 그래프/표 탭 (표만 있던 카드에 그래프 보기 더하기) | `CardChartTableTabs` (`common/SegmentedControl`, Card 의 `tools`) |
 | 추이 차트 (꺾은선·그룹형 막대·원형 전환 카드) | `MultiChart` (`charts/MultiChart`, its-ui `MultiChart` 그대로 — 기간 칸 툴팁은 App 의 TipHost) |
@@ -84,6 +84,21 @@
 | 일 선택·기간 선택 달력 | `DatePicker` (`PeriodNav` 의 `onSelectDayRange` 로 연결) |
 | 화면별 조회 조건(카테고리 필터 등)을 기준월 바 안에 그리기 | `PeriodNavSlot` (`common/PeriodNav`, 선택 상태는 화면이 들고 그리는 자리만 옮김) |
 | 유입 · 전환 화면(GA4 방문·전환·페이지) 화면 | `views/AnalyticsView` + `src/analytics/` (예전 analytics 대시보드, 2026-12-02 합침 — 스타일은 `.view-analytics` 안에만, 탭 주소 `?tab=`는 `analytics/utils/route`·`analyticsHref`). 수집기는 `collectors/analytics/`. 탭은 전환 분석(첫 탭, 일별 추이는 보기 단추 '날짜')·페이지 · 상품·실시간 접속 — GA4 요약 탭은 2026-12-03 없앰. 실시간 접속은 `#analyticsTabs` 의 '실시간 접속 · nn' 탭(`?tab=live`) — 값 받기는 `LiveProvider`, 탭 버튼 `LiveTabButton`, 본문 `LivePanel` (`analytics/components/LivePanel`). 일별·월별 막대 차트는 its-ui `BarSeriesChart` (`analytics/components/BarChart` 변환기). `src/analytics/components` 의 부품은 다른 화면에 끌어 쓰지 말고, 고칠 때 `common/` 것으로 바꿔 간다 |
+
+### 탭 · 구간 선택 기준 (2026-12-04, 이 서비스 기준)
+바꾸면 **보는 대상**이 바뀌면 탭(`.its-tabs`), 같은 데이터의 **보는 방식·거르는 값**만 바뀌면 구간 선택(`.its-segmented`).
+
+| | 탭 (`TabBar`·`TabButton`, `Tabs`) | 구간 선택 (`SegmentedControl`) |
+|---|---|---|
+| 바뀌는 것 | 다른 표·다른 묶음·다른 패널 | 그래프/표, SA/DA, 매체, 기간 범위, 단위, 묶는 방식 |
+| 개수 | 제한 없음, 데이터에서 만들어져 늘고 줄 수 있음 | 고정 2~4개, 짧은 이름 |
+| 건수 | 붙일 수 있음 (`count`) | 붙이지 않음 — 필요하면 카드 부제에 |
+| 자리 | 내용 바로 위 가로줄 | 카드 제목 줄 오른쪽(`Card` 의 `tools`)·툴바 안 |
+| 지금 쓰는 곳 | 유입 · 전환 화면 탭, 키워드 캠페인 탭, 검색 카테고리, 견적 원문 사이트, 매체별 성과(검색광고·쇼핑검색, 매체), 이용 현황, 내 계정 설정(기본 정보·비밀번호) | 그래프/표 전환, SA/DA, 매체(전체·Google·Naver), 매체별/합계·비교, 견적 그래프 누적 범위, 사이트 전환, 테마 |
+
+- 탭 안에서 또 나눌 때는 구간 선택을 쓴다 — 탭 줄을 두 겹으로 두지 않는다 (예: 유입 · 전환 '페이지 · 상품' 탭 안의 볼 표 고르기)
+- 고를 것이 하나뿐인 때(전체 기간 보기 등)는 구간 선택을 숨긴다 — 버튼 하나짜리 묶음을 두지 않는다
+- 값을 저장하는 입력(가입 승인 상태 등)은 화면 전환이 아니므로 이 기준과 별개로 `SegmentedControl` 을 그대로 쓴다
 
 ### 화면 배치 순서 (2026-12-03 사용자 지시, 예외 없음)
 - KPI 묶음(`KpiSection`)은 **반드시 화면 머리말(`ViewHeader`, `.its-heading-text`) 바로 아래**에 둔다. 기준 안내(`ViewNote`)·탭·필터·실시간 접속 등은 모두 KPI 아래
