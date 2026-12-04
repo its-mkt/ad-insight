@@ -6,6 +6,7 @@ import { Card } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
 import { ShowMoreButton } from '../common/MoreButton';
 import { Muted } from '../common/Muted';
+import { SkelTable } from '../common/SkeletonView';
 import { NumTd } from '../common/TableRows';
 import { Th } from '../common/Th';
 
@@ -21,14 +22,18 @@ interface SurveyOpinionsCardProps {
   periodLabel: string;
   /** 원문 권한(매니저 이상)이 있으면 true — 없으면 안내만 */
   canRaw: boolean;
+  /** 원문 권한 응답(실데이터)을 아직 받는 중이면 true — 그동안 표 자리에 스켈레톤 */
+  loading?: boolean;
 }
 
 /** 개선 의견 원문 — 최신순, 같은 응답의 별점과 함께. 원문 권한이 없으면 건수만 */
-export const SurveyOpinionsCard: React.FC<SurveyOpinionsCardProps> = ({ opinions, opinionCount, periodLabel, canRaw }) => {
+export const SurveyOpinionsCard: React.FC<SurveyOpinionsCardProps> = ({ opinions, opinionCount, periodLabel, canRaw, loading = false }) => {
   const [expanded, setExpanded] = useState(false);
   const sorted = [...opinions].sort((a, b) => b.at.localeCompare(a.at));
   // 권한은 있는데 받은 줄이 없으면 아직 수집 전(웹앱이 이 시트를 내보내기 전)이다
   const locked = opinionCount > 0 && !opinions.length;
+  // 캐시로 먼저 그린 화면엔 원문이 없다 — 실데이터가 오기 전까지는 '아직 못 받음' 대신 자리표시
+  const pending = locked && canRaw && loading;
 
   return (
     <Card
@@ -40,6 +45,8 @@ export const SurveyOpinionsCard: React.FC<SurveyOpinionsCardProps> = ({ opinions
     >
       {!opinionCount ? (
         <EmptyState message="선택한 기간에 남긴 개선 의견이 없습니다." />
+      ) : pending ? (
+        <SkelTable rows={5} />
       ) : locked ? (
         <Muted as="p" small>
           {canRaw

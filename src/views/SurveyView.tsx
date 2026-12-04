@@ -42,6 +42,8 @@ interface SurveyViewProps {
   dayRange?: DayRange | null;
   /** 보여 줄 수 있는 마지막 날 (뷰어는 어제) — 진행 중인 달·연도의 비교 범위를 이 날짜까지로 자른다 */
   lastDay: string;
+  /** 원문 권한 응답(실데이터)을 아직 받는 중이면 true — 의견·응답자 표에 스켈레톤 */
+  rawPending?: boolean;
 }
 
 const SURVEY_SOURCES: SourceLinkItem[] = [
@@ -54,7 +56,7 @@ const SURVEY_SOURCES: SourceLinkItem[] = [
 type DayTest = ((day: string) => boolean) | null;
 
 /** 고객 설문 — 아이티켓 견적 신청서 설문 창의 별점·응답률·개선 의견 */
-export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, dayRange, lastDay }) => {
+export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, dayRange, lastDay, rawPending = false }) => {
   const [mode, setMode] = useChartTableMode();
   const { quotesRaw } = useQuoteStats(data);
   const canRaw = useAuth().can('raw');
@@ -195,8 +197,8 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
         viewMode={mode}
       />
       <SurveyScoreCard rows={curRows} periodLabel={kpiLabel} viewMode={mode} />
-      <SurveyOpinionsCard opinions={curOpinions} opinionCount={curOpinionCount} periodLabel={kpiLabel} canRaw={canRaw} />
-      <SurveyPeopleCard people={curPeople} responseCount={curRows.length} periodLabel={kpiLabel} canRaw={canRaw} />
+      <SurveyOpinionsCard opinions={curOpinions} opinionCount={curOpinionCount} periodLabel={kpiLabel} canRaw={canRaw} loading={rawPending} />
+      <SurveyPeopleCard people={curPeople} responseCount={curRows.length} periodLabel={kpiLabel} canRaw={canRaw} loading={rawPending} />
       <SecSrc sources={SURVEY_SOURCES} />
     </View>
   );
