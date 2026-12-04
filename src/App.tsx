@@ -36,12 +36,12 @@ import { MembersView } from './views/MembersView';
 import { applyThemeMode, getThemeMode, type ThemeMode } from './utils/theme';
 import { useViewUsage } from './hooks/useViewUsage';
 import { LoginModal } from './components/Layout/LoginModal';
-import { ToastHost } from './components/common/Toast';
+import { showToast, ToastHost } from './components/common/Toast';
 import { SearchDialog } from './components/Layout/SearchDialog';
 import { isPermissionView, VIEW_PERMISSION } from './lib/permissions';
 import { useAuth } from './context/AuthContext';
 import { openPreviewLogin, usePreviewMode } from './context/PreviewModeContext';
-import { rangeDays, rangeLabel, sameRangeLastMonth, type DayRange } from './utils/dayRange';
+import { MAX_RANGE_DAYS, rangeDays, rangeLabel, sameRangeLastMonth, type DayRange } from './utils/dayRange';
 import { useAvailableMonths } from './hooks/useAvailableMonths';
 import { useDayPeriodData } from './hooks/useDayPeriodData';
 import { clipForGuest, guestLastDay, todayKey } from './utils/guestCutoff';
@@ -223,6 +223,11 @@ export const App: React.FC = () => {
 
   // 일·기간 선택 — 기간 선택 바의 달력 (모든 메뉴가 함께 쓴다)
   const selectDayRange = (r: DayRange | null) => {
+    // 31일이 넘는 기간은 적용하지 않는다 — 비교 구간(전월 같은 날짜)이 겹치고 날짜가 밀린다 (2026-12-04 사용자 결정). 더 긴 기간은 월·연도 합계로
+    if (r && rangeDays(r) > MAX_RANGE_DAYS) {
+      showToast(`기간은 ${MAX_RANGE_DAYS}일까지 고를 수 있습니다. 더 긴 기간은 월·연도 합계로 보세요.`, 'warn');
+      return;
+    }
     setSearchDay(r);
     if (!r) return;
     const month = r.to.slice(0, 7);

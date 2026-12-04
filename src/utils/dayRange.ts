@@ -4,6 +4,15 @@ import { ym, addDays, rangeDays, rangeLabel, type DayRange } from '@its-mkt/its-
 // 이 파일에는 its-ui 가 내보내지 않는 것(달 마지막 날·날짜 목록 등)과 비교 기간 계산(서비스 규칙)만 둔다
 export { toDayKey, fromDayKey, addDays, dayLabel, rangeLabel, rangeDays, type DayRange } from '@its-mkt/its-ui';
 
+/**
+ * 일·기간으로 고를 수 있는 가장 긴 일수 (2026-12-04 사용자 결정). 비교 구간은 '전월 같은 날짜'라
+ * 한 달이 넘으면 비교 구간이 겹치고 날짜가 끝 달로 밀린다 — 더 긴 기간은 월·연도 합계로 본다
+ */
+export const MAX_RANGE_DAYS = 31;
+
+/** 가장 긴 일수를 넘는 범위는 종료일 기준으로 MAX_RANGE_DAYS 일까지 줄인다 (주소로 들어온 기간 — 기준월은 종료일의 달이라 끝을 남긴다) */
+export const clampRange = (r: DayRange): DayRange => (rangeDays(r) > MAX_RANGE_DAYS ? { from: addDays(r.to, -(MAX_RANGE_DAYS - 1)), to: r.to } : r);
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** 그 달의 날짜 수 ('2026-11' → 30) */

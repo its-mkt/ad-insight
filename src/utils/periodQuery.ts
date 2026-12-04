@@ -1,4 +1,4 @@
-import type { DayRange } from './dayRange';
+import { clampRange, type DayRange } from './dayRange';
 
 /**
  * 기간 선택을 주소 끝 매개변수로 남긴다 — 새로고침·링크 공유·뒤로 가기에도 같은 기간이 열린다.
@@ -25,7 +25,8 @@ export function readPeriodQuery(search: string): PeriodQuery {
   const m = p.get('m') || '';
   const from = p.get('from') || '';
   const to = p.get('to') || from;
-  const range = DAY_RE.test(from) && DAY_RE.test(to) ? (from <= to ? { from, to } : { from: to, to: from }) : null;
+  // 31일이 넘는 기간은 끝에서 31일로 줄인다 (고를 수 있는 가장 긴 기간 — dayRange MAX_RANGE_DAYS)
+  const range = DAY_RE.test(from) && DAY_RE.test(to) ? clampRange(from <= to ? { from, to } : { from: to, to: from }) : null;
   return {
     // 일·기간이 있으면 기준월은 종료일이 속한 달 — 기간을 고를 때(App selectDayRange)와 같다. m 이 빠진 링크도 그 기간을 보여 준다
     month: range ? range.to.slice(0, 7) : MONTH_RE.test(m) ? m : undefined,
