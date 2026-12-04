@@ -15,7 +15,7 @@ import { agoText, sourceDelays } from './utils/freshness';
 import { PeriodNav } from './components/common/PeriodNav';
 import { lastMonthOfYear, TOTAL_PERIOD_VIEWS } from './utils/allPeriod';
 
-import { categoryOfQuery, usageSearchTerm, type SearchTab } from './utils/search';
+import type { SearchTab } from './utils/search';
 import { addRecentSearch, clearRecentSearches, loadFavoriteSearches, sameSearch, toggleFavoriteSearch } from './utils/recentSearches';
 import { Star } from 'lucide-react';
 import { SkeletonView } from './components/common/SkeletonView';
@@ -34,7 +34,7 @@ import { AdminView } from './views/AdminView';
 import { UsageView } from './views/UsageView';
 import { MembersView } from './views/MembersView';
 import { applyThemeMode, getThemeMode, type ThemeMode } from './utils/theme';
-import { trackCategoryOpen, trackPageview, trackSearch } from './lib/usage';
+import { useViewUsage } from './hooks/useViewUsage';
 import { LoginModal } from './components/Layout/LoginModal';
 import { ToastHost } from './components/common/Toast';
 import { SearchDialog } from './components/Layout/SearchDialog';
@@ -266,25 +266,8 @@ export const App: React.FC = () => {
     document.title = `${currentView === 'search' && searchQuery ? `"${searchQuery}" ` : ''}${VIEW_TITLES[currentView]} · ${APP_TITLE}`;
   }, [currentView, searchQuery]);
 
-  // 이용 현황 기록 — 화면(검색은 검색어)이 바뀔 때마다 페이지뷰 1회. 방문은 서버에서 기기당 하루 1회로 센다
-  useEffect(() => {
-    trackPageview(currentView);
-    // 카테고리로 연 검색(검색창 카테고리 필터·종합 요약 카테고리 이름·카테고리 이름 입력)도 카테고리를 고른 것으로 1회 센다
-    const category = currentView === 'search' ? categoryOfQuery(searchQuery) : null;
-    if (category) trackCategoryOpen(category);
-  }, [currentView, currentView === 'search' ? searchQuery : '']);
-
-  // 이용 현황 '검색어별' — 검색 결과를 열 때마다 1회. 이름과 맞는지 보려면 자료가 있어야 하므로 자료를 받은 뒤에 센다
-  const trackedSearch = useRef('');
-  useEffect(() => {
-    if (currentView !== 'search') {
-      trackedSearch.current = '';
-      return;
-    }
-    if (!searchQuery || !hasData || trackedSearch.current === searchQuery) return;
-    trackedSearch.current = searchQuery;
-    trackSearch(usageSearchTerm(searchQuery, data, categoryMap));
-  }, [currentView, searchQuery, hasData, data, categoryMap]);
+  // 이용 현황 기록 (화면 페이지뷰·카테고리·검색어) — hooks/useViewUsage
+  useViewUsage({ currentView, searchQuery, hasData, data, categoryMap });
 
   // 설정·연동(데이터 연결·어드민 관리·이용 현황)은 로그인한 관리자만. 로그아웃하면 종합 요약으로, 로그인 없이 주소(#data·#admin)로 들어오면 종합 요약 + 로그인 모달
   useEffect(() => {

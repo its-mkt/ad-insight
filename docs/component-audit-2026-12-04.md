@@ -96,7 +96,7 @@ CLAUDE.md "UI 컴포넌트 재사용 규칙" 기준으로 `src/` 전체(.tsx 144
 - 훅 7순위 — `useOrgFilter`+`orgFilterOf` 2곳(계정 관리 직원 표·이용 현황 계정별·부서별). 직원 표 회사·부서 선택지는 가나다순(ko)으로 맞춤
 - 기존 훅 미사용 정리 — `useChartTableMode('table')` 4칸(매체 광고비 1·기기별 3)
 - 남은 것 (다음 후보): `App.tsx` 쪼개기(6순위, 큼), 견적 표 2곳 → `useCategoryFilterState`(두 표의 '전체' 값이 `ALL` 이라 선택지 계산까지 바꿔야 해 보류), 소재 이미지 확대 → `Modal`(스크롤 잠금·포커스 가두기, 모양 확인 필요), `useProfileForm`(이름·회사·팀 입력 3곳)
-- 훅 6순위 1단계 — `App.tsx` 713→623줄: 달 목록 `useAvailableMonths`, 일·기간 자료·일별 과거분 받기·전월/전년 동기간 `useDayPeriodData`. 남은 것: 주소 동기화·검색·화면 이용 기록
+- 훅 6순위 1단계 — `App.tsx` 713→623줄: 달 목록 `useAvailableMonths`, 일·기간 자료·일별 과거분 받기·전월/전년 동기간 `useDayPeriodData`. 2단계 — 이용 현황 기록 `useViewUsage`(로컬은 기록을 보내지 않아 요청은 미확인). 남은 것: 기간 상태·주소 동기화(뒤로 가기·권한 넘김과 얽혀 있어 보류)
 
 ## 훅으로 뺄 만한 것 (2026-12-04 추가 분석)
 
