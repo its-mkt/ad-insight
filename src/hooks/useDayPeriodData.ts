@@ -71,8 +71,10 @@ export function useDayPeriodData({ baseData, site, currentView, searchDay, allPe
       })
       .catch((err) => {
         console.warn('일별 과거분 불러오기 실패', err);
+        // 사이트를 바꾼 뒤 늦게 실패한 이전 사이트 요청은 새 사이트의 그 달 받기를 막지 않게 버린다
+        if (!alive) return;
         need.forEach((m) => dailyFailed.current.add(m));
-        if (alive) setDailyLoading(false);
+        setDailyLoading(false);
       });
     return () => {
       alive = false;

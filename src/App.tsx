@@ -94,11 +94,18 @@ export const App: React.FC = () => {
     normalizeRoutePath();
   }, []);
   // 사이트를 바꿔도 보던 화면은 그대로 두고 주소 앞부분만 바꾼다 (뒤로 가기로 돌아갈 수 있게 기록을 남긴다)
+  // 기록을 남겨 주소를 바꾼다 — 지금 고른 기간(m·yt·all·from·to)을 함께 남겨, 같은 메뉴를 다시 눌러도 뒤로 가기·새로고침에서 기간이 풀리지 않게
+  const pushRoute = (path: string, replace = false) => {
+    const [base, q = ''] = path.split('?');
+    const url = base + withPeriodQuery(q, readPeriodQuery(window.location.search));
+    if (replace) window.history.replaceState(null, '', url);
+    else window.history.pushState(null, '', url);
+  };
   const changeSite = (next: SiteId) => {
     if (next === site) return;
     setSite(next);
     // 화면별 통계는 보던 탭(?tab=…)도 그대로 둔다
-    window.history.pushState(null, '', routePath(next, currentView, currentView === 'analytics' ? parseRoute().query : searchQuery));
+    pushRoute(routePath(next, currentView, currentView === 'analytics' ? parseRoute().query : searchQuery));
   };
   // 등급별로 여는 설정·운영 화면 (데이터 연결·견적 원본 관리·계정 관리·이용 현황) — 권한 표는 lib/permissions
   const loginOnlyView = isPermissionView(currentView);
@@ -172,6 +179,10 @@ export const App: React.FC = () => {
   const guestCutDay = guest ? guestLastDay() : undefined;
   // 헤더 엑셀 내보내기 — 대시보드 화면에서만 (설정·운영 화면과 로그인 전 미리보기는 두지 않는다). 집계 숫자뿐이라 열람 등급이면 모두 받는다
   const canExport = canView && !preview && hasData && EXPORT_VIEWS.includes(currentView);
+  // 창이 열린 채 내보내기가 없는 화면으로 가면 닫힌 것으로 둔다 — 돌아왔을 때 저절로 다시 뜨지 않게
+  useEffect(() => {
+    if (!canExport) setExportOpen(false);
+  }, [canExport]);
   // 수집 지연 — 매시간 수집이 몇 시간째 멈춘 매체를 대시보드·데이터 연결 화면 위에 알린다 (화면별 통계는 GA4 라 이 수집과 무관해 뺀다)
   // 실데이터를 받은 뒤에만 판단한다 — 저장해 둔 지난 응답으로 먼저 그리는 동안은 그 응답의 수집 시각이 오래돼 보여 잘못 알린다
   const syncDelays =
@@ -234,13 +245,14 @@ export const App: React.FC = () => {
   useSearchHotkey(() => setSearchOpen(true));
   useCellOverflowTitle(); // 말줄임으로 잘린 표 칸 — 마우스를 올리면 전체 글자
 
-  const handleNavigate = (view: ViewId) => {
+  /** replace: 기록을 남기지 않고 지금 주소를 바꾼다 — 권한 없는 화면에서 돌려보낼 때 (뒤로 가기가 다시 그 화면으로 가서 튕기지 않게) */
+  const handleNavigate = (view: ViewId, replace = false) => {
     const target = VALID_VIEWS.includes(view) ? view : 'overview';
     setCurrentView(target);
     closeDrawer();
     document.title = `${VIEW_TITLES[target]} · ${APP_TITLE}`;
     // 기록을 남겨 브라우저 뒤로 가기로 이전 메뉴로 돌아갈 수 있게 한다 (사이트 변경·검색과 같게)
-    window.history.pushState(null, '', routePath(site, target));
+    pushRoute(routePath(site, target), replace);
     window.scrollTo({ top: 0 });
   };
 
@@ -255,7 +267,7 @@ export const App: React.FC = () => {
     setSearchOpen(false);
     setCurrentView('search');
     closeDrawer();
-    window.history.pushState(null, '', routePath(site, 'search', query));
+    pushRoute(routePath(site, 'search', query));
     window.scrollTo({ top: 0 });
   };
 
@@ -273,16 +285,16 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (authLoading) return;
     if (loginOnlyView && !isLoggedIn) {
-      handleNavigate('overview');
+      handleNavigate('overview', true);
       // 로그인 전 미리보기에는 로그인 카드가 이미 떠 있으므로 관리자 로그인 창을 겹쳐 띄우지 않는다
       if (!wasLoggedIn.current && !preview) setLoginOpen(true);
     }
     // 등급에 없는 화면(예: 전체 등급의 계정 관리, 관리 등급의 견적 원본 관리)을 주소로 들어오면 종합 요약으로
-    else if (!canOpenView) handleNavigate('overview');
+    else if (!canOpenView) handleNavigate('overview', true);
     // 온코어는 승인된 계정(등급 무관)과 로그인 전 미리보기(예시 데이터)에서 볼 수 있다. 그 밖에는 아이티켓으로 + 로그인 모달
     if (site === 'oncore' && !canView && !preview) {
       setSite('itket');
-      window.history.replaceState(null, '', routePath('itket', loginOnlyView ? 'overview' : currentView, searchQuery));
+      pushRoute(routePath('itket', loginOnlyView ? 'overview' : currentView, searchQuery), true);
       if (!wasLoggedIn.current && !preview) setLoginOpen(true);
     }
     // 관리자가 찾은 고객사 이름이 로그아웃 상태 화면에 남지 않게 한다
@@ -305,6 +317,8 @@ export const App: React.FC = () => {
       setYearTotalOn(!!period.year);
       setAllPeriodOn(!!period.all);
       setSearchDay(period.range ?? null);
+      // 검색 결과의 묶음 탭은 그 검색을 연 방법에 딸린 값이라 주소로 되돌아오면 처음 탭으로
+      setSearchTab(undefined);
     };
     window.addEventListener('popstate', onRouteChange);
     window.addEventListener('hashchange', onRouteChange);
@@ -342,7 +356,7 @@ export const App: React.FC = () => {
           sources={data.sources}
           isSyncing={isSyncing}
           syncFailed={syncFailed}
-          onNavigate={handleNavigate}
+          onNavigate={(v) => handleNavigate(v)}
           onReload={load}
           site={site}
           onSiteChange={changeSite}
@@ -553,7 +567,7 @@ export const App: React.FC = () => {
               {/* 로그인 세션을 확인하는 동안은 표 자리표시, 로그인한 경우에만 어드민 화면 */}
               {currentView === 'admin' && authLoading && <SkeletonView title={VIEW_TITLES.admin} variant="table" />}
               {currentView === 'admin' && can('sources') && (
-                <AdminView data={data} isSyncing={isSyncing || status === 'init'} selectedMonth={viewMonth} allPeriod={allPeriod} yearTotal={yearTotal} dayRange={searchDay} onUpdateQuotesRaw={updateQuotesRaw} onUpdateQuotesSites={updateQuotesSites} onReload={load} />
+                <AdminView key={site} data={data} isSyncing={isSyncing || status === 'init'} selectedMonth={viewMonth} allPeriod={allPeriod} yearTotal={yearTotal} dayRange={searchDay} onUpdateQuotesRaw={updateQuotesRaw} onUpdateQuotesSites={updateQuotesSites} onReload={load} />
               )}
               {currentView === 'members' && authLoading && <SkeletonView title={VIEW_TITLES.members} variant="table" />}
               {currentView === 'members' && can('members') && <MembersView />}
@@ -587,7 +601,8 @@ export const App: React.FC = () => {
       )}
       {searchOpen && (
         <SearchDialog
-          data={data}
+          // 화면과 같은 값 — 뷰어는 진행 중인 달을 어제까지로 자른 값 (검색 결과 화면·내보내기와 같게)
+          data={baseData}
           categoryMap={categoryMap}
           categoryHierarchy={categoryHierarchy}
           site={site}

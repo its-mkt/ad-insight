@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { ACCESS_CHANGED_EVENT, type AccessRole, canViewRole, postAuthedAction, postMemberAction } from '../lib/access';
@@ -22,6 +22,8 @@ import { clearCachedPayloads } from '../utils/payloadCache';
 import { squareJpeg } from '../utils/image';
 import { readString, removeKey, writeJSON, writeString } from '../utils/storage';
 import { GW_AUTH, GW_LIVE, GW_LOGOUT_URL, goGroupwareLogin, gwSession } from '../lib/gwAuth';
+import { resetMembers } from '../hooks/useMembers';
+import { resetGwMembers } from '../hooks/useGwMembers';
 
 export interface AuthUser {
   id: string;
@@ -214,6 +216,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // 3. 계정이 바뀌거나 다시 확인을 요청하면 열람 권한을 웹앱에 묻는다 (기억한 권한이 있으면 바로 열고 뒤에서 다시 확인 — useAccessRole)
   const userKey = user ? `${user.id}|${user.isDevAdmin ? 'dev' : ''}` : '';
   const { role, roleLoading } = useAccessRole(sessionLoading, userKey, roleTick);
+  // 계정이 바뀌면(로그아웃·다른 계정 로그인·그룹웨어 계정 전환) 모듈에 받아 둔 명단을 버린다 — 처음 정해질 때는 그대로
+  const namedUserKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (sessionLoading) return;
+    if (namedUserKey.current !== null && namedUserKey.current !== userKey) {
+      resetMembers();
+      resetGwMembers();
+    }
+    namedUserKey.current = userKey;
+  }, [sessionLoading, userKey]);
 
   // 로그인한 계정이 볼 권한이 없다고 확인되면(승인 대기·거절·해제 등) 이 브라우저에 남은 지난 응답도 지운다.
   // 로그아웃(guest)은 지우지 않는다 — 같은 계정이 다시 로그인하면 그 응답으로 바로 그린다 (계정별 저장, utils/payloadCache)

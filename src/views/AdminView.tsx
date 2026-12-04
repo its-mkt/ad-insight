@@ -68,12 +68,13 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
   const baseQuotes = React.useRef<QuoteRawRow[]>(data.quotesRaw || []);
   const baseSites = React.useRef<QuoteRawRow[]>(data.quotesSites || []);
 
-  // 저장해 둔 이전 데이터로 먼저 그린 뒤 실데이터가 오면 바꿔 끼운다 (수정 중이면 그대로 둔다)
+  // 저장해 둔 이전 데이터로 먼저 그린 뒤 실데이터가 오면 바꿔 끼운다 (수정 중이면 그대로 둔다).
+  // 빈 원장도 그대로 따른다 — 사이트를 바꾸면 비운 뒤 다시 받으므로, 받는 동안 이전 사이트 견적이 남지 않게
   React.useEffect(() => {
-    if (!isDirty && data.quotesRaw?.length) {
-      baseQuotes.current = data.quotesRaw;
+    if (!isDirty) {
+      baseQuotes.current = data.quotesRaw || [];
       baseSites.current = data.quotesSites || [];
-      setLocalQuotes(toAdminRows(data.quotesRaw, data.quotesSites || []));
+      setLocalQuotes(toAdminRows(data.quotesRaw || [], data.quotesSites || []));
     }
   }, [data.quotesRaw, data.quotesSites, isDirty]);
 

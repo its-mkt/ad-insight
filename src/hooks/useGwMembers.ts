@@ -155,6 +155,12 @@ export async function setGwRole(row: Pick<GwMemberRow, 'id' | 'name'>, role: GwR
   setState({ rows: state.rows?.map((r) => (r.id === row.id ? { ...r, role } : r)) ?? null });
 }
 
+/** 계정이 바뀌면 받아 둔 직원 명단을 버린다 (AuthContext) — 이전 계정 권한으로 받은 명단을 다음 계정이 쓰지 않게 */
+export function resetGwMembers(): void {
+  loading = null;
+  setState({ rows: null, error: '', busy: '', refreshing: false, checkedAt: '' });
+}
+
 /** 그룹웨어 직원 명단 상태 — 처음 쓸 때 한 번 받는다 (enabled 가 false 면 받지 않는다). cafe24 밖에서는 등급을 정한 직원만 (회사·부서·직급 없이) */
 export function useGwMembers(enabled = true): GwMembersState {
   const snap = useSyncExternalStore(subscribe, () => state);
