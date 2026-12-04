@@ -14,7 +14,7 @@
     "siteUrl": "https://on-core.co.kr",
     "startMonth": "2026-10",
     "internalFilter": {
-      "state": "pending",
+      "state": "testing",
       "since": null
     }
   }

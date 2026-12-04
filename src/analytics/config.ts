@@ -35,7 +35,7 @@ export const ANALYTICS_SITES: Record<SiteId, AnalyticsSiteConfig> = {
     title: '온코어 애널리틱스',
     siteUrl: 'https://on-core.co.kr',
     startMonth: '2026-10',
-    internal: { state: 'pending', since: null },
+    internal: { state: 'testing', since: null }, // 2026-12-04 내부 트래픽 규칙(106.254.237.34/32) 추가, 데이터 필터는 테스트 — 활성화하면 { state: 'active', since: 'YYYY-MM-DD' }
     names: namesOncore as NamesMap,
   },
 };
