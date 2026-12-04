@@ -63,8 +63,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
   // 저장 전 변경의 원래 값 (quoteKey → 처음 바꾸기 전 카테고리) — 표에 '이전: ○○' 흔적으로 보여 준다
   const [originals, setOriginals] = useState<Map<string, string>>(new Map());
   const { user, can } = useAuth();
-  // 카테고리 수동 지정은 아이티켓 웹앱의 manual_categories 에 저장한다 — 온코어 수집기에는 저장 동작이 없고,
-  // 아이티켓 웹앱으로 보내면 온코어 견적 번호가 같은 번호의 아이티켓 견적 분류를 바꾸므로 온코어에서는 보기만 한다
+  // 카테고리 수동 지정은 아이티켓 웹앱(postMemberAction)의 manual_categories 에 저장된다 — 온코어 견적은 'oncore:번호' 로 쌓이기만 하고
+  // 온코어 통계는 온코어 웹앱이 자기 시트로 계산하므로 반영되지 않는다(11-19 저장 3건이 그 상태). 온코어 웹앱으로 보내도록 고치기 전까지 보기만 한다
   const categoryStore = (data.site || 'itket') === 'itket';
   const canEditCategory = can('categories') && categoryStore;
 
