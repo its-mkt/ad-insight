@@ -38,7 +38,7 @@ import { SourceBarChart } from '../components/charts/SourceBarChart';
 import { MonthlyQuotesTable } from '../components/quotes/MonthlyQuotesTable';
 import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
-import { dotYm, inMonths, monthsUpTo, periodStartsOf, sameMonthsLastYear, yearsOf } from '../utils/allPeriod';
+import { dotYm, inMonths, monthsAfter, monthsUpTo, periodStartsOf, sameMonthsLastYear, yearsOf } from '../utils/allPeriod';
 import { quoteSeriesOf } from '../utils/chartSeries';
 import { cpaInMonths, cpaSince } from '../utils/cpa';
 
@@ -129,6 +129,8 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
   // 전체 기간이면 달 대신 연도 단위로 본다
   const labels = allPeriod ? years.map((y) => `${y}년`) : Array.from({ length: mm }, (_, i) => `${i + 1}월`);
   const axisKeys = allPeriod ? years : monthsUpTo(last);
+  // 월별 표는 기준월 뒤 남은 달(그해 12월까지)도 `–` 열로 (2026-12-04 사용자 요청, 그래프는 그대로)
+  const restLabels = allPeriod ? [] : monthsAfter(curM).map((m) => `${+m.slice(5, 7)}월`);
   const months = axisKeys;
   const allMonths = allPeriod ? years : Array.from({ length: 12 }, (_, i) => ym(yr, i + 1));
   const firstM = allAvailable[0] || '';
@@ -431,7 +433,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
           {showTrendChart && (mode === 'chart' ? (
             <MultiChart id="chQuote" title={trendTitle} labels={labels} series={series} unit="건" partialLast={isOpenPeriod(axisKeys.at(-1))} />
           ) : (
-            <TrendTable id="quotes-trend" title={trendTitle} nameLabel="카테고리" labels={labels} series={trendTableSeries} />
+            <TrendTable id="quotes-trend" title={trendTitle} nameLabel="카테고리" labels={labels} series={trendTableSeries} restLabels={restLabels} />
           ))}
 
           <div className="grid grid-4">

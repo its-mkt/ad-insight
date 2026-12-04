@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { toggledSet } from '../utils/toggleSet';
 import type { CategoryMap, DashboardData, QuoteRawRow, QuoteRow, SyncStatus } from '../types/dashboard';
 import { rowsByPeriod, cat1Of, pctLabel, ctrText, fmt, fmtWon, isOpenPeriod, mLabel, sourceColorVar, sumBy } from '../utils/format';
-import { compareMonthsOf, dotYm, monthsUpTo, periodStartsOf, yearRangeLabel, yearsOf, ymLabel } from '../utils/allPeriod';
+import { compareMonthsOf, dotYm, monthsAfter, monthsUpTo, periodStartsOf, yearRangeLabel, yearsOf, ymLabel } from '../utils/allPeriod';
 import { quoteSeriesOf, spendSeriesOf } from '../utils/chartSeries';
 import { activeMonthsOf, monthOfDay, monthsOfRange, rangeLabel, type DayRange, type MonthToDateCompare } from '../utils/dayRange';
 import { parseScope, refineQueryByCategory, resultAdGroups, searchDashboard, type SearchTab } from '../utils/search';
@@ -320,6 +320,8 @@ export const SearchView: React.FC<SearchViewProps> = ({
     ? yearsOf([...chartSpend.map((r) => r.month), ...chartQuotes.map((r) => r.month)])
     : monthsUpTo(selectedMonth);
   const axisLabels = axis.map((key) => (allPeriod ? `${key}년` : mLabel(key)));
+  // 월별 표는 기준월 뒤 남은 달(그해 12월까지)도 `–` 열로 (2026-12-04 사용자 요청, 그래프는 그대로)
+  const restLabels = allPeriod ? [] : monthsAfter(selectedMonth).map(mLabel);
   // 표 보기에서 옅은 바탕으로 강조할 열 — 기간 바로 고른 달
   const activeColumns = activeMonthsOf({ allPeriod, yearTotal, period: dayRange ? { range: dayRange } : null, curM: selectedMonth }).map((m) => axis.indexOf(m)).filter((i) => i >= 0);
   const chartSpendAt = rowsByPeriod(chartSpend);
@@ -557,6 +559,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               labels={axisLabels}
               activeColumns={activeColumns}
               series={[{ k: sourceScope, c: sourceColorVar(sourceScope), v: monthlyTotal }].filter((s) => s.v.some((x) => x))}
+              restLabels={restLabels}
               emptyMessage="일치하는 견적이 없습니다."
             />
           ) : (
@@ -568,6 +571,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               labels={axisLabels}
               activeColumns={activeColumns}
               series={spendSeries.map((s) => ({ k: s.k, c: s.c, v: s.raw }))}
+              restLabels={restLabels}
               emptyMessage="일치하는 광고비가 없습니다."
             />
           )}
@@ -579,6 +583,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             labels={axisLabels}
             activeColumns={activeColumns}
             series={quoteSeries}
+            restLabels={restLabels}
             emptyMessage="일치하는 견적이 없습니다."
           />
         </>
