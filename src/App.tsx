@@ -4,7 +4,7 @@ import { VALID_VIEWS, VIEW_TITLES } from './utils/constants';
 import { normalizeRoutePath, parseRoute, routePath, SITES } from './utils/route';
 import { readPeriodQuery, withPeriodQuery } from './utils/periodQuery';
 import { prevM, THIS_M, THIS_Y } from './utils/format';
-import { fetchDailyHist, siteConnected, useDashboardData } from './hooks/useDashboardData';
+import { siteConnected, useDashboardData } from './hooks/useDashboardData';
 import { useCellOverflowTitle } from './hooks/useCellOverflowTitle';
 import { Sidebar } from './components/Layout/Sidebar';
 import { Header } from './components/Layout/Header';
@@ -15,8 +15,6 @@ import { agoText, sourceDelays } from './utils/freshness';
 import { PeriodNav } from './components/common/PeriodNav';
 import { lastMonthOfYear, TOTAL_PERIOD_VIEWS } from './utils/allPeriod';
 
-/** 진행 중인 달을 전월 동기간과 비교하는 화면 (광고비·견적 증감을 보여 주는 화면) */
-const MTD_COMPARE_VIEWS = ['overview', 'ads', 'cat-efficiency', 'keywords', 'quotes', 'search'];
 import { categoryOfQuery, usageSearchTerm, type SearchTab } from './utils/search';
 import { addRecentSearch, clearRecentSearches, loadFavoriteSearches, sameSearch, toggleFavoriteSearch } from './utils/recentSearches';
 import { Star } from 'lucide-react';
@@ -43,9 +41,9 @@ import { SearchDialog } from './components/Layout/SearchDialog';
 import { isPermissionView, VIEW_PERMISSION } from './lib/permissions';
 import { useAuth } from './context/AuthContext';
 import { openPreviewLogin, usePreviewMode } from './context/PreviewModeContext';
-import { dayPeriodOf, lastDataDay, lastYearDay, monthToDateCompareOf, rangeDays, rangeLabel, sameRangeLastMonth, type DayRange } from './utils/dayRange';
-import { applyDayRange, dailyMonthsToLoad, rangeCovered, withDailyHist, withPrevSamePeriod } from './utils/dayData';
-import type { SpendDailyRow } from './types/dashboard';
+import { rangeDays, rangeLabel, sameRangeLastMonth, type DayRange } from './utils/dayRange';
+import { useAvailableMonths } from './hooks/useAvailableMonths';
+import { useDayPeriodData } from './hooks/useDayPeriodData';
 import { clipForGuest, guestLastDay, todayKey } from './utils/guestCutoff';
 import { setSalesCutoff } from './data/godomallOrders';
 import { AiInsightContext } from './lib/aiInsight';
@@ -124,40 +122,7 @@ export const App: React.FC = () => {
   // 데이터 화면을 그릴 수 있는 상태 (첫 동기화 스켈레톤·온코어 연결 전 안내가 아닐 때)
   const viewReady = !isLoading && !oncorePending;
 
-  const allMonths = useMemo(() => {
-    return [
-      ...new Set([
-        ...(baseData.spend || []).map((r) => r.month),
-        ...(baseData.quotes || []).map((r) => r.month),
-      ]),
-    ]
-      .filter(Boolean)
-      .sort();
-  }, [baseData.spend, baseData.quotes]);
-
-  const maxAvailableMonth = useMemo(() => {
-    return (
-      allMonths.filter((m) => m <= THIS_M).pop() ||
-      allMonths[allMonths.length - 1] ||
-      THIS_M
-    );
-  }, [allMonths]);
-
-  // 기준월 선택에서 데이터가 없는 이른 달(예: 2021년 1~11월)은 고를 수 없게 한다
-  const minAvailableMonth = useMemo(
-    () => allMonths.find((m) => /^\d{4}-\d{2}$/.test(m)) || maxAvailableMonth,
-    [allMonths, maxAvailableMonth]
-  );
-
-  const availableYears = useMemo(() => {
-    const yrs = [...new Set(allMonths.map((m) => m.slice(0, 4)))].sort((a, b) =>
-      b.localeCompare(a)
-    );
-    if (!yrs.includes(String(THIS_Y))) {
-      yrs.unshift(String(THIS_Y));
-    }
-    return yrs.length > 0 ? yrs : [String(THIS_Y)];
-  }, [allMonths]);
+  const { maxAvailableMonth, minAvailableMonth, availableYears } = useAvailableMonths(baseData);
 
   // 처음 기간은 주소의 기간 매개변수(m·yt·all·from·to)를 따른다 — 새로고침·공유한 링크도 같은 기간으로 연다 (2026-12-03)
   const [initialPeriod] = useState(() => readPeriodQuery(window.location.search));
@@ -184,63 +149,8 @@ export const App: React.FC = () => {
     const next = withPeriodQuery(search, { month: selectedMonth !== THIS_M ? selectedMonth : undefined, year: yearTotalOn, all: allPeriodOn, range: searchDay });
     if (next !== search) window.history.replaceState(window.history.state, '', pathname + next + hash);
   }, [selectedMonth, yearTotalOn, allPeriodOn, searchDay, currentView, site, searchQuery]);
-  // 일·기간 — 일별 광고비 구간 안이면 그 기간의 광고비·견적으로 다시 모은 자료를 화면에 준다 (구간 밖이면 월 단위)
-  // 최근 구간보다 앞선 날짜를 고르면 그 달의 일별 광고비를 추가로 받아 합친다
-  const [dailyHist, setDailyHist] = useState<{ rows: SpendDailyRow[]; months: string[] }>({ rows: [], months: [] });
-  const [dailyLoading, setDailyLoading] = useState(false);
-  const dailyFailed = useRef(new Set<string>());
-  const fullData = useMemo(() => withDailyHist(baseData, dailyHist.rows, dailyHist.months), [baseData, dailyHist]);
-  // 사이트가 바뀌면 받아 둔 일별 과거분도 버린다
-  useEffect(() => {
-    setDailyHist({ rows: [], months: [] });
-    dailyFailed.current.clear();
-  }, [site]);
-  // 진행 중인 달 보기 — 당월 1일~마지막 자료 날짜를 전월 같은 날짜와 비교한다 (2026-11-19 사용자 요청, 전월 전체와 비교하면 늘 하락으로 보임).
-  // 마지막 자료 날짜는 일별 광고비·견적 중 늦은 날 (뷰어는 웹앱이 어제까지만 보내므로 저절로 어제가 된다)
-  const mtdTo = useMemo(() => {
-    if (searchDay || allPeriod || yearTotal || viewMonth !== THIS_M || !MTD_COMPARE_VIEWS.includes(currentView)) return null;
-    return lastDataDay(fullData.spendDaily, fullData.quotesRaw, THIS_M) || null;
-  }, [searchDay, allPeriod, yearTotal, viewMonth, currentView, fullData]);
-  const mtdPrevRange = useMemo(() => (mtdTo ? monthToDateCompareOf(mtdTo).prevRange : null), [mtdTo]);
-  // 연도 합계에 진행 중인 달이 들어 있으면 작년 같은 달도 1일~같은 날짜까지만 센다 (2026-12-03 사용자 결정 — 작년 달 전체와 비교하면 늘 하락으로 보임).
-  // 전월 동기간과 같은 방식으로 작년 그 달 자리만 그 구간 값으로 바꾼다. 일별 광고비가 그 구간을 덮지 못하면 예전처럼 달 전체끼리 비교한다
-  const ytdPrevRange = useMemo((): DayRange | null => {
-    if (searchDay || allPeriod || !yearTotal || viewMonth !== THIS_M || !MTD_COMPARE_VIEWS.includes(currentView)) return null;
-    const to = lastDataDay(fullData.spendDaily, fullData.quotesRaw, THIS_M);
-    return to ? { from: `${lastYearDay(to).slice(0, 7)}-01`, to: lastYearDay(to) } : null;
-  }, [searchDay, allPeriod, yearTotal, viewMonth, currentView, fullData]);
-  const samePeriodRange = mtdPrevRange ?? ytdPrevRange;
-  useEffect(() => {
-    const range = searchDay ?? samePeriodRange;
-    const need = range ? dailyMonthsToLoad(fullData, range).filter((m) => !dailyFailed.current.has(m)).slice(0, 48) : [];
-    if (!need.length) {
-      setDailyLoading(false);
-      return;
-    }
-    let alive = true;
-    setDailyLoading(true);
-    fetchDailyHist(need, site)
-      .then((rows) => {
-        if (alive) setDailyHist((p) => ({ rows: [...p.rows, ...rows], months: [...p.months, ...need] }));
-      })
-      .catch((err) => {
-        console.warn('일별 과거분 불러오기 실패', err);
-        need.forEach((m) => dailyFailed.current.add(m));
-        if (alive) setDailyLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [searchDay, samePeriodRange, fullData]);
-  const dayCovered = !!searchDay && rangeCovered(fullData, searchDay);
-  // 진행 중인 달은 전월 동기간(전월 1일~같은 날짜)과 비교한다 — 전달 자리만 그 구간 값으로 바꾸고, 추이 그래프는 월 합계(monthly)로 그린다
-  const mtdData = useMemo(() => (samePeriodRange ? withPrevSamePeriod(fullData, samePeriodRange) : null), [fullData, samePeriodRange]);
-  const mtdCompare = useMemo(() => (mtdData && mtdTo ? monthToDateCompareOf(mtdTo) : undefined), [mtdData, mtdTo]);
-  const viewData = useMemo(
-    () => (searchDay && currentView !== 'admin' && currentView !== 'data' ? applyDayRange(fullData, searchDay, { quotes: currentView !== 'search' }) : mtdData ?? baseData),
-    [baseData, fullData, searchDay, currentView, mtdData]
-  );
-  const period = useMemo(() => (searchDay && dayCovered ? dayPeriodOf(searchDay) : undefined), [searchDay, dayCovered]);
+  // 일·기간 자료(일별 과거분 받기 포함)·진행 중인 달의 전월 동기간 비교 — hooks/useDayPeriodData
+  const { fullData, dailyLoading, dayCovered, mtdData, mtdCompare, viewData, period } = useDayPeriodData({ baseData, site, currentView, searchDay, allPeriod, yearTotal, viewMonth });
 
   useEffect(() => {
     if (maxAvailableMonth) {
