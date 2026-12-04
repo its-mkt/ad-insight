@@ -66,8 +66,8 @@ const ADS_SOURCES: SourceLinkItem[] = [
   SOURCE_LINKS.masterSheet,
 ];
 
-/** 매체 광고비 아래 내용 탭 — 집행 추이 / 매체 비교(SA 비교·광고 유입 견적) / 캠페인 성과 */
-type AdsTab = 'trend' | 'compare' | 'campaign';
+/** 매체 광고비 아래 내용 탭 — 집행 · 매체 비교(추이·SA 비교·광고 유입 견적) / 캠페인 성과 */
+type AdsTab = 'trend' | 'campaign';
 
 export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, onSearchName }) => {
   const [mode, setMode] = useChartTableMode();
@@ -386,8 +386,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
 
       {/* 보는 대상이 다른 묶음 → 탭. 집행 추이의 그래프/표는 탭 안의 구간 선택 */}
       <TabBar className="ads-tabs" id="adsTabs" role="group" aria-label="매체 광고비 보기">
-        <TabButton className="btn-ads-tab" data-btn="ads-trend" active={tab === 'trend'} label="집행 추이" onClick={() => setTab('trend')} />
-        <TabButton className="btn-ads-tab" data-btn="ads-compare" active={tab === 'compare'} label="매체 비교" onClick={() => setTab('compare')} />
+        <TabButton className="btn-ads-tab" data-btn="ads-trend" active={tab === 'trend'} label="집행 · 매체 비교" onClick={() => setTab('trend')} />
         <TabButton className="btn-ads-tab" data-btn="ads-campaign" active={tab === 'campaign'} label="캠페인 성과" onClick={() => setTab('campaign')} />
       </TabBar>
 
@@ -429,11 +428,6 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
               colLabel={colLabel}
             />
           )}
-        </>
-      )}
-
-      {tab === 'compare' && (
-        <>
           <MediaCompareTable rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />
           <AdQuoteCpaTable spend={statsRows} quotes={statsQuotes} prevSpend={statsPrev} prevQuotes={statsPrevQuotes} cmpLabel={statsCmp} periodLabel={statsLabel} trackedFrom={adQuoteFrom} />
         </>

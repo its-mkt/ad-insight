@@ -84,8 +84,8 @@ const addDevices = (acc: Map<string, number>, v: Partial<Record<DeviceKey, numbe
 /** 표 제목 옆 보조 글자 — 고른 기간 중 일부 달만 수집됐으면 몇 달인지 밝힌다 */
 const coverText = (measured: number, total: number) => (measured === 0 ? PENDING : measured < total ? `${total}개월 중 ${measured}개월 수집` : '');
 
-/** 기기별 통계 화면 탭 */
-type DeviceTab = 'trend' | 'channel' | 'ad' | 'sale';
+/** 기기별 통계 화면 탭 — 방문 · 전환(GA4: 추이·유입 채널) / 광고 · 판매(매체 API·고도몰) */
+type DeviceTab = 'visit' | 'sales';
 
 export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth, allPeriod = false, yearTotal = false, untilMonth, cutoffDay, site = 'itket' }) => {
   // 로그인 전 미리보기 — 기기 비중만 실제 값이라 광고·판매 표의 비중 칸만 흐림 없이 보여 준다 (절대값 칸은 예시 숫자라 흐리게)
@@ -104,8 +104,8 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
   const chartMonths = useMemo(() => (allPeriod ? allMonths : monthsUpTo(selectedMonth)), [allPeriod, allMonths, selectedMonth]);
 
   const [trendMode, setTrendMode] = useChartTableMode();
-  // 화면 탭 — 추이 / 유입 채널 / 광고 성과 / 판매 (보는 대상별, 2026-12-04 탭·구간 선택 기준). 기간을 바꿔도 고른 탭은 그대로
-  const [pageTab, setPageTab] = useState<DeviceTab>('trend');
+  // 화면 탭 — 방문 · 전환 / 광고 · 판매 (보는 대상별, 탭은 꼭 필요한 만큼만 — 2026-12-04 사용자 지시). 기간을 바꿔도 고른 탭은 그대로
+  const [pageTab, setPageTab] = useState<DeviceTab>('visit');
   // 추이 카드 안 방문·전환 전환 — 탭 안에서 또 나누는 것이라 카드 제목 줄의 구간 선택
   const [trendTab, setTrendTab] = useState<'visit' | 'conv'>('visit');
   // 아직 안 받은 달로 바꾸면 받는 동안 '수집 전' 대신 불러오는 중으로 보여 준다 (이미 받은 달 안이면 이전 값을 그대로 둔다)
@@ -328,14 +328,12 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
 
       {/* 보는 대상별 탭 — 각 카드의 그래프/표·방문/전환 전환은 탭 안의 구간 선택 */}
       <TabBar className="device-tabs" id="deviceTabs" role="group" aria-label="기기별 통계 보기">
-        <TabButton className="btn-device-tab" data-btn="device-trend" active={pageTab === 'trend'} label="추이" onClick={() => setPageTab('trend')} />
-        <TabButton className="btn-device-tab" data-btn="device-channel" active={pageTab === 'channel'} label="유입 채널" onClick={() => setPageTab('channel')} />
-        <TabButton className="btn-device-tab" data-btn="device-ad" active={pageTab === 'ad'} label="광고 성과" onClick={() => setPageTab('ad')} />
-        <TabButton className="btn-device-tab" data-btn="device-sale" active={pageTab === 'sale'} label="판매" onClick={() => setPageTab('sale')} />
+        <TabButton className="btn-device-tab" data-btn="device-visit" active={pageTab === 'visit'} label="방문 · 전환" onClick={() => setPageTab('visit')} />
+        <TabButton className="btn-device-tab" data-btn="device-sales" active={pageTab === 'sales'} label="광고 · 판매" onClick={() => setPageTab('sales')} />
       </TabBar>
 
-      {pageTab === 'trend' && <ChartTableToggle value={trendMode} onChange={setTrendMode} />}
-      {pageTab === 'trend' && (() => {
+      {pageTab === 'visit' && <ChartTableToggle value={trendMode} onChange={setTrendMode} />}
+      {pageTab === 'visit' && (() => {
         // 방문 · 전환 한 카드 — 카드 제목 줄의 구간 선택이 그래프·표 보기 모두의 내용을 바꾼다
         const span = allPeriod ? '연도별' : '월별';
         const trend =
@@ -392,7 +390,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
         );
       })()}
 
-      {pageTab === 'channel' && (
+      {pageTab === 'visit' && (
         <Card name="device-channels" id="device-channels" title="기기 × 유입 채널" subtitle={`(${periodLabel}${!loading && coverText(chVisits.measured, scope.length) ? ` · ${liveHidden && !chVisits.measured ? CLOSED : coverText(chVisits.measured, scope.length)}` : ''})`} tableWrap tools={<CardChartTableTabs id="seg-device-channels" value={channelMode} onChange={setChannelMode} />}>
           {loading ? (
             <SkelTable rows={5} />
@@ -468,7 +466,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
         </Card>
       )}
 
-      {pageTab === 'ad' && (
+      {pageTab === 'sales' && (
         <Card key={reveal ? 'ads-real' : 'ads'} name="device-ads" id="device-ads" className={reveal ? 'preview-real' : undefined} title="기기별 광고 성과" subtitle={`(${periodLabel} · ${adCover})`} tableWrap tools={<CardChartTableTabs id="seg-device-ads" value={adMode} onChange={setAdMode} />}>
           {adRows.length && adMode === 'chart' ? (
             <RowBarsChart id="chDeviceAds" mode="share" series={deviceSeries(adDevices)} rows={adChartRows} unit="%" valuesHidden={reveal} />
@@ -545,7 +543,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
         </Card>
       )}
 
-      {pageTab === 'sale' && (
+      {pageTab === 'sales' && (
         <Card key={reveal ? 'sales-real' : 'sales'} name="device-sales" id="device-sales" className={reveal ? 'preview-real' : undefined} title="기기별 판매 (고도몰)" subtitle={`(${periodLabel}${saleCollected || noSales ? '' : ` · 기기 ${PENDING}`})`} tableWrap tools={<CardChartTableTabs id="seg-device-sales" value={saleMode} onChange={setSaleMode} />}>
           {saleCollected && saleMode === 'chart' ? (
             <RowBarsChart id="chDeviceSales" mode="share" series={saleSeries} rows={saleChartRows} unit="%" valuesHidden={reveal} />
