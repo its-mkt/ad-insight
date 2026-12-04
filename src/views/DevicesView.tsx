@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import type { SiteId, SyncStatus } from '../types/dashboard';
 import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCard';
 import { MultiChart } from '../components/charts/MultiChart';
-import { CardChartTableTabs, ChartTableToggle, type ChartTableMode } from '../components/common/SegmentedControl';
+import { CardChartTableTabs, ChartTableToggle } from '../components/common/SegmentedControl';
 import { useChartTableMode } from '../hooks/useChartTableMode';
 import { RowBarsChart, type RowBarsRow, type RowBarsSeries } from '../components/charts/RowBarsChart';
 import { TrendTable } from '../components/quotes/TrendTable';
@@ -261,9 +261,9 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
     { key: 'orders', label: '판매 건수', format: (v) => `${fmt(v)}건`, values: Object.fromEntries(saleKnown.map((r) => [r.label, r.orders])) },
     { key: 'amount', label: '판매 금액', format: (v) => `${fmt(v)}원`, values: Object.fromEntries(saleKnown.map((r) => [r.label, r.amount])) },
   ];
-  const [channelMode, setChannelMode] = useState<ChartTableMode>('table');
-  const [adMode, setAdMode] = useState<ChartTableMode>('table');
-  const [saleMode, setSaleMode] = useState<ChartTableMode>('table');
+  const [channelMode, setChannelMode] = useChartTableMode('table');
+  const [adMode, setAdMode] = useChartTableMode('table');
+  const [saleMode, setSaleMode] = useChartTableMode('table');
 
   return (
     <View name="devices" title={TITLE}>
