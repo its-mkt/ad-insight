@@ -25,14 +25,17 @@ interface SurveyPeopleCardProps {
   responseCount: number;
   /** 카드 부제의 기간 글자 */
   periodLabel: string;
+  /** 원문 권한(매니저 이상)이 있으면 true — 없으면 안내만 */
+  canRaw: boolean;
 }
 
 /** 설문 응답자 — 최신순, 이름·업체·연락처·마케팅 동의와 별점. 원문 권한이 없으면 안내만 */
-export const SurveyPeopleCard: React.FC<SurveyPeopleCardProps> = ({ people, responseCount, periodLabel }) => {
+export const SurveyPeopleCard: React.FC<SurveyPeopleCardProps> = ({ people, responseCount, periodLabel, canRaw }) => {
   const [expanded, setExpanded] = useState(false);
   const [filter, setFilter] = useState<PeopleFilter>('all');
   const sorted = [...people].sort((a, b) => b.at.localeCompare(a.at));
   const shown = filter === 'marketing' ? sorted.filter(agreed) : filter === 'low' ? sorted.filter(isLowResponse) : sorted;
+  // 권한은 있는데 받은 줄이 없으면 아직 수집 전(웹앱이 이 시트를 내보내기 전)이다
   const locked = responseCount > 0 && !people.length;
   const cols = SURVEY_QUESTIONS.length + 6;
 
@@ -65,7 +68,11 @@ export const SurveyPeopleCard: React.FC<SurveyPeopleCardProps> = ({ people, resp
       {!responseCount ? (
         <EmptyState message="선택한 기간의 설문 응답이 없습니다." />
       ) : locked ? (
-        <Muted as="p" small>응답자 {fmt(responseCount)}명 — 이름·연락처는 매니저 등급부터 볼 수 있습니다.</Muted>
+        <Muted as="p" small>
+          {canRaw
+            ? `응답자 ${fmt(responseCount)}명 — 응답자 정보를 아직 받지 못했습니다. 다음 수집 뒤에 보입니다.`
+            : `응답자 ${fmt(responseCount)}명 — 이름·연락처는 매니저 등급부터 볼 수 있습니다.`}
+        </Muted>
       ) : (
         <>
           <table className="its-table-hover" id="tbSurveyPeople">
