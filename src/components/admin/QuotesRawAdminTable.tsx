@@ -6,7 +6,7 @@ import { sourceLabel } from '../../utils/quoteOrigin';
 import { downloadCsv, toCsv } from '../../utils/csv';
 import { inDayRange, type DayRange } from '../../utils/dayRange';
 import { QUOTE_PHONE_SHEET, QUOTE_SITES } from '../../utils/constants';
-import { CategoryHierarchyContext } from '../../utils/categoryHierarchy';
+import { CategoryHierarchyContext, categoryFilterOptions } from '../../utils/categoryHierarchy';
 import { SkelBar, SkelRows } from '../common/SkeletonView';
 import { Muted } from '../common/Muted';
 import { Dropdown } from '../common/Dropdown';
@@ -114,24 +114,12 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
   // 사이트 분류표 (아이티켓 분류표 · 온코어 데이터의 분류) — 필터 목록 순서에 쓴다
   const hierarchy = useContext(CategoryHierarchyContext);
   // 필터 목록: 실제 견적에 붙은 값만 (분류표 순서, 분류표 밖 값은 뒤에). 표에서 분류를 바꿔 값이 사라져도 고른 값은 목록에 남긴다
-  const cat1List = useMemo(() => {
-    const used = new Set(quotes.map((q) => parseCatParts(q.category || '').cat1).filter(Boolean));
-    if (selectedCat1 !== 'ALL') used.add(selectedCat1);
-    const known = hierarchy.map((n) => n.cat1);
-    return ['ALL', ...known.filter((c) => used.has(c)), ...[...used].filter((c) => !known.includes(c))];
-  }, [quotes, selectedCat1, hierarchy]);
-
-  const cat2List = useMemo(() => {
-    if (selectedCat1 === 'ALL') return [];
-    const parts = quotes.map((q) => parseCatParts(q.category || '')).filter((p) => p.cat1 === selectedCat1);
-    const used = new Set(parts.map((p) => p.cat2).filter(Boolean));
-    if (selectedCat2 !== 'ALL' && selectedCat2 !== NO_CAT2) used.add(selectedCat2);
-    const known = hierarchy.find((n) => n.cat1 === selectedCat1)?.cat2 ?? [];
-    const list = [...known.filter((c) => used.has(c)), ...[...used].filter((c) => !known.includes(c))];
-    // 2차가 있는 1차에서만 '2차 없음'이 의미가 있다
-    const hasNone = parts.some((p) => !p.cat2) || selectedCat2 === NO_CAT2;
-    return list.length ? [...list, ...(hasNone ? [NO_CAT2] : [])] : [];
-  }, [quotes, selectedCat1, selectedCat2, hierarchy]);
+  const catOptions = useMemo(
+    () => categoryFilterOptions(quotes.map((q) => parseCatParts(q.category || '')), hierarchy, { cat1: selectedCat1, cat2: selectedCat2 }, { all: 'ALL', none: NO_CAT2 }),
+    [quotes, selectedCat1, selectedCat2, hierarchy]
+  );
+  const cat1List = ['ALL', ...catOptions.cat1Values];
+  const cat2List = catOptions.cat2Values;
 
   const sources = useMemo(() => {
     return ['ALL', ...Array.from(new Set(quotes.map((q) => q.source).filter(Boolean)))];

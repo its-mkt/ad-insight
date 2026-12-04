@@ -4,7 +4,7 @@ import { fmt, parseCatParts, sourceColorVar } from '../../utils/format';
 import { toggledSet } from '../../utils/toggleSet';
 import { originOf, sourceLabel } from '../../utils/quoteOrigin';
 import { QUOTE_SITES } from '../../utils/constants';
-import { CategoryHierarchyContext } from '../../utils/categoryHierarchy';
+import { CategoryHierarchyContext, categoryFilterOptions } from '../../utils/categoryHierarchy';
 import { useAuth } from '../../context/AuthContext';
 import { useSort, type SortOrder } from '../../hooks/useSort';
 import { ExpandableRow, ExpandToggle } from '../common/TableRows';
@@ -85,11 +85,6 @@ const optionsOf = (values: string[], allLabel: string, selected: string = ALL) =
   ...[...new Set(keepSelected(values, selected))].map((v) => ({ value: v, label: v })),
 ];
 
-/** 어드민 필터와 같은 순서 — 분류표 순서로, 분류표 밖 값은 뒤에 */
-const inHierarchyOrder = (used: string[], known: string[]): string[] => [
-  ...known.filter((c) => used.includes(c)),
-  ...[...new Set(used)].filter((c) => !known.includes(c)),
-];
 
 /**
  * 견적 접수 목록 (읽기 전용) — 어드민 '견적 접수 원본 리스트'와 같은 열·순서·너비로 보여 준다.
@@ -152,12 +147,7 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
   }, [rows, origin, cat1, cat2, source, rep, sortKey, sortOrder]);
 
   // 어드민 필터와 같은 순서 — 카테고리는 사이트 분류표 순서, 담당자는 가나다순에 미지정을 맨 뒤로
-  const cat1Values = inHierarchyOrder(rows.map((r) => catsOf(r).cat1), hierarchy.map((n) => n.cat1));
-  const cat2Parts = cat1 === ALL ? [] : rows.filter((r) => catsOf(r).cat1 === cat1).map((r) => catsOf(r).cat2);
-  const cat2Values = [
-    ...inHierarchyOrder(cat2Parts.filter(Boolean), hierarchy.find((n) => n.cat1 === cat1)?.cat2 ?? []),
-    ...(cat2Parts.some((c) => !c) && cat2Parts.some(Boolean) ? [NO_CAT2] : []),
-  ];
+  const { cat1Values, cat2Values } = categoryFilterOptions(rows.map(catsOf), hierarchy, { cat1, cat2 }, { all: ALL, none: NO_CAT2 });
   // 1차 목록 뒤에 붙는 2차 개수 — 이 기간에 실제로 고를 수 있는 2차만 센다 ('전체'·'2차 없음' 제외). 없으면 표시하지 않는다
   // 1차 옵션마다 행 전체를 다시 훑지 않게 1차별 2차 목록을 한 번에 모아 둔다
   const cat2ByCat1 = useMemo(() => {

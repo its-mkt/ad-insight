@@ -26,6 +26,31 @@ export function categoryHierarchyOf(site: string, data: DashboardData): CatHiera
   return [...merged.filter((n) => n.cat1 !== '기타'), ...extras.filter((n) => n.cat1 !== '기타'), ...etc];
 }
 
+/**
+ * 표 위 1차·2차 카테고리 필터의 선택지 — 실제 행에 붙은 값만, 분류표 순서로(분류표 밖 값은 뒤에). 고른 값은 목록에서 빠져도 남긴다.
+ * 2차는 1차를 골랐을 때만, 그 1차에 2차가 있는 행이 있을 때만 주고, 2차가 빈 행이 있거나 '2차 없음'을 골랐으면 none 을 맨 뒤에 붙인다.
+ * all·none 은 표마다 쓰는 '전체'·'2차 없음' 값 (견적 목록·견적 원본 관리)
+ */
+export function categoryFilterOptions(
+  parts: { cat1: string; cat2: string }[],
+  hierarchy: CatHierarchyNode[],
+  selected: { cat1: string; cat2: string },
+  keys: { all: string; none: string }
+): { cat1Values: string[]; cat2Values: string[] } {
+  const ordered = (used: Set<string>, known: string[]) => [...known.filter((c) => used.has(c)), ...[...used].filter((c) => !known.includes(c))];
+  const used1 = new Set(parts.map((p) => p.cat1).filter(Boolean));
+  if (selected.cat1 !== keys.all) used1.add(selected.cat1);
+  const cat1Values = ordered(used1, hierarchy.map((n) => n.cat1));
+  if (selected.cat1 === keys.all) return { cat1Values, cat2Values: [] };
+  const inCat1 = parts.filter((p) => p.cat1 === selected.cat1);
+  const used2 = new Set(inCat1.map((p) => p.cat2).filter(Boolean));
+  if (selected.cat2 !== keys.all && selected.cat2 !== keys.none) used2.add(selected.cat2);
+  const list = ordered(used2, hierarchy.find((n) => n.cat1 === selected.cat1)?.cat2 ?? []);
+  // 2차가 있는 1차에서만 '2차 없음'이 의미가 있다
+  const hasNone = inCat1.some((p) => !p.cat2) || selected.cat2 === keys.none;
+  return { cat1Values, cat2Values: list.length ? [...list, ...(hasNone ? [keys.none] : [])] : [] };
+}
+
 /** 데이터(광고그룹 매핑·견적)에 쓰인 분류를 많이 쓰인 순서로 — '기타'는 맨 뒤 */
 function usedHierarchyOf(data: DashboardData): CatHierarchyNode[] {
   const count = new Map<string, number>();
