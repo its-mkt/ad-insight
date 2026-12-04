@@ -235,9 +235,10 @@ export function fromApi(j: RawApiPayload): DashboardData {
   const upd = (rows?: RawMetaApiRow[]) =>
     (rows || []).find((r) => r.key === 'updated')?.value || '';
 
-  const candidates = [j.served, upd(j.g_meta), upd(j.n_meta), upd(j.q_meta)]
-    .map((v) => String(v || '').trim())
-    .filter(Boolean);
+  // '마지막 수집'은 수집기가 시트에 쓴 시각으로 — 응답 시각(served)은 늘 지금이라 스냅숏이 늦어도 최신처럼 보였다.
+  // 수집 시각이 하나도 없을 때만 응답 시각을 쓴다 (2026-12-04 데이터 전수 점검)
+  const metaTimes = [upd(j.g_meta), upd(j.n_meta), upd(j.q_meta)].map((v) => String(v || '').trim()).filter(Boolean);
+  const candidates = metaTimes.length ? metaTimes : [String(j.served || '').trim()].filter(Boolean);
   const precise = candidates.filter((s) => s.length >= 10);
   const rawUpdated = precise.length ? precise.sort().pop()! : candidates.sort().pop() || '';
 
