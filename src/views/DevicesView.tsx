@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import type { SiteId, SyncStatus } from '../types/dashboard';
 import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCard';
 import { MultiChart } from '../components/charts/MultiChart';
-import { CardChartTableTabs, ChartTableToggle } from '../components/common/SegmentedControl';
+import { CardChartTableTabs, ChartTableToggle, SegmentedControl } from '../components/common/SegmentedControl';
 import { useChartTableMode } from '../hooks/useChartTableMode';
 import { RowBarsChart, type RowBarsRow, type RowBarsSeries } from '../components/charts/RowBarsChart';
 import { TrendTable } from '../components/quotes/TrendTable';
@@ -84,6 +84,9 @@ const addDevices = (acc: Map<string, number>, v: Partial<Record<DeviceKey, numbe
 /** 표 제목 옆 보조 글자 — 고른 기간 중 일부 달만 수집됐으면 몇 달인지 밝힌다 */
 const coverText = (measured: number, total: number) => (measured === 0 ? PENDING : measured < total ? `${total}개월 중 ${measured}개월 수집` : '');
 
+/** 기기별 통계 화면 탭 */
+type DeviceTab = 'trend' | 'channel' | 'ad' | 'sale';
+
 export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth, allPeriod = false, yearTotal = false, untilMonth, cutoffDay, site = 'itket' }) => {
   // 로그인 전 미리보기 — 기기 비중만 실제 값이라 광고·판매 표의 비중 칸만 흐림 없이 보여 준다 (절대값 칸은 예시 숫자라 흐리게)
   const reveal = usePreviewMode() && previewRealDevices();
@@ -101,7 +104,9 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
   const chartMonths = useMemo(() => (allPeriod ? allMonths : monthsUpTo(selectedMonth)), [allPeriod, allMonths, selectedMonth]);
 
   const [trendMode, setTrendMode] = useChartTableMode();
-  // 기기별 추이 — 방문과 전환은 보는 데이터가 달라 한 카드를 탭으로 바꿔 본다 (2026-12-04 탭·구간 선택 기준)
+  // 화면 탭 — 추이 / 유입 채널 / 광고 성과 / 판매 (보는 대상별, 2026-12-04 탭·구간 선택 기준). 기간을 바꿔도 고른 탭은 그대로
+  const [pageTab, setPageTab] = useState<DeviceTab>('trend');
+  // 추이 카드 안 방문·전환 전환 — 탭 안에서 또 나누는 것이라 카드 제목 줄의 구간 선택
   const [trendTab, setTrendTab] = useState<'visit' | 'conv'>('visit');
   // 아직 안 받은 달로 바꾸면 받는 동안 '수집 전' 대신 불러오는 중으로 보여 준다 (이미 받은 달 안이면 이전 값을 그대로 둔다)
   const ga4Months = [...new Set([...scope, ...prevScope, ...chartMonths])];
@@ -321,12 +326,18 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
         {estimateUntracked && ' · 전환은 주문 완료 기준'}
       </ViewNote>
 
-      <ChartTableToggle value={trendMode} onChange={setTrendMode} />
-      {(() => {
-        // 방문 · 전환 한 카드 — 탭이 그래프·표 보기 모두의 내용을 바꾼다. 건수는 이 기간 합계
+      {/* 보는 대상별 탭 — 각 카드의 그래프/표·방문/전환 전환은 탭 안의 구간 선택 */}
+      <TabBar className="device-tabs" id="deviceTabs" role="group" aria-label="기기별 통계 보기">
+        <TabButton className="btn-device-tab" data-btn="device-trend" active={pageTab === 'trend'} label="추이" onClick={() => setPageTab('trend')} />
+        <TabButton className="btn-device-tab" data-btn="device-channel" active={pageTab === 'channel'} label="유입 채널" onClick={() => setPageTab('channel')} />
+        <TabButton className="btn-device-tab" data-btn="device-ad" active={pageTab === 'ad'} label="광고 성과" onClick={() => setPageTab('ad')} />
+        <TabButton className="btn-device-tab" data-btn="device-sale" active={pageTab === 'sale'} label="판매" onClick={() => setPageTab('sale')} />
+      </TabBar>
+
+      {pageTab === 'trend' && <ChartTableToggle value={trendMode} onChange={setTrendMode} />}
+      {pageTab === 'trend' && (() => {
+        // 방문 · 전환 한 카드 — 카드 제목 줄의 구간 선택이 그래프·표 보기 모두의 내용을 바꾼다
         const span = allPeriod ? '연도별' : '월별';
-        const visitSum = sumBy(visitTrend.series, (x) => sumBy(x.v, (n) => n));
-        const convSum = sumBy(convTrend.series, (x) => sumBy(x.v, (n) => n));
         const trend =
           trendTab === 'visit'
             ? { id: 'DeviceVisits', title: `${span} 기기별 방문`, data: visitTrend, empty: 'GA4 방문 값이 없습니다.' }
@@ -336,12 +347,20 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
                 data: convTrend,
                 empty: estimateUntracked ? `이 기간에 기기별 ${convName}가 없습니다.` : `기기별 ${convName}는 ${PENDING}입니다 (GA4 기기별 전환 수집을 반영하면 채워집니다).`,
               };
+        const tools = (
+          <SegmentedControl<'visit' | 'conv'>
+            size="sm"
+            id="seg-device-trend"
+            options={[
+              { value: 'visit', label: '방문' },
+              { value: 'conv', label: convName },
+            ]}
+            value={trendTab}
+            onChange={setTrendTab}
+          />
+        );
         return (
           <>
-            <TabBar className="device-trend-tabs" id="deviceTrendTabs" role="group" aria-label="기기별 추이 보기">
-              <TabButton className="btn-device-trend" data-btn="device-trend-visit" active={trendTab === 'visit'} label="방문" count={loading ? undefined : visitSum} onClick={() => setTrendTab('visit')} />
-              <TabButton className="btn-device-trend" data-btn="device-trend-conv" active={trendTab === 'conv'} label={convName} count={loading ? undefined : convSum} onClick={() => setTrendTab('conv')} />
-            </TabBar>
             {loading ? (
               <SkelChartCard />
             ) : trendMode === 'table' ? (
@@ -354,6 +373,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
                 labels={trend.data.labels}
                 series={trend.data.series}
                 emptyMessage={trend.empty}
+                tools={tools}
               />
             ) : (
               <MultiChart
@@ -365,205 +385,212 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
                 unit="회"
                 partialLast={trend.data.partialLast}
                 emptyMessage={trend.empty}
+                tools={tools}
               />
             )}
           </>
         );
       })()}
 
-      <Card name="device-channels" id="device-channels" title="기기 × 유입 채널" subtitle={`(${periodLabel}${!loading && coverText(chVisits.measured, scope.length) ? ` · ${liveHidden && !chVisits.measured ? CLOSED : coverText(chVisits.measured, scope.length)}` : ''})`} tableWrap tools={<CardChartTableTabs id="seg-device-channels" value={channelMode} onChange={setChannelMode} />}>
-        {loading ? (
-          <SkelTable rows={5} />
-        ) : chVisits.measured && channelMode === 'chart' ? (
-          <RowBarsChart id="chDeviceChannels" mode="share" series={deviceSeries(tableDevices)} rows={channelChartRows} unit="%" />
-        ) : chVisits.measured ? (
-          <table className="its-table-hover" id="tbDeviceChannels">
-            <colgroup>
-              <col />
-              {tableDevices.map((d) => (
-                <React.Fragment key={d}>
-                  <col className="col-dev-count" />
-                  <col className="col-dev-count" />
-                  <col className="col-dev-rate" />
-                </React.Fragment>
-              ))}
-            </colgroup>
-            <thead>
-              <tr>
-                <Th rowSpan={2}>채널</Th>
-                {tableDevices.map((d) => (
-                  <Th key={d} colSpan={3} className="its-center">{DEVICE_LABELS[d]}</Th>
-                ))}
-              </tr>
-              <tr>
+      {pageTab === 'channel' && (
+        <Card name="device-channels" id="device-channels" title="기기 × 유입 채널" subtitle={`(${periodLabel}${!loading && coverText(chVisits.measured, scope.length) ? ` · ${liveHidden && !chVisits.measured ? CLOSED : coverText(chVisits.measured, scope.length)}` : ''})`} tableWrap tools={<CardChartTableTabs id="seg-device-channels" value={channelMode} onChange={setChannelMode} />}>
+          {loading ? (
+            <SkelTable rows={5} />
+          ) : chVisits.measured && channelMode === 'chart' ? (
+            <RowBarsChart id="chDeviceChannels" mode="share" series={deviceSeries(tableDevices)} rows={channelChartRows} unit="%" />
+          ) : chVisits.measured ? (
+            <table className="its-table-hover" id="tbDeviceChannels">
+              <colgroup>
+                <col />
                 {tableDevices.map((d) => (
                   <React.Fragment key={d}>
-                    <Th className="its-num">방문</Th>
-                    <Th className="its-num">{convName}</Th>
-                    <Th className="its-num">전환율</Th>
+                    <col className="col-dev-count" />
+                    <col className="col-dev-count" />
+                    <col className="col-dev-rate" />
                   </React.Fragment>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {channelNames.map((ch) => (
-                <tr key={ch}>
-                  <td title={`GA4 채널: ${ch}`}>{channelLabelOf(ch)}</td>
+              </colgroup>
+              <thead>
+                <tr>
+                  <Th rowSpan={2}>채널</Th>
+                  {tableDevices.map((d) => (
+                    <Th key={d} colSpan={3} className="its-center">{DEVICE_LABELS[d]}</Th>
+                  ))}
+                </tr>
+                <tr>
+                  {tableDevices.map((d) => (
+                    <React.Fragment key={d}>
+                      <Th className="its-num">방문</Th>
+                      <Th className="its-num">{convName}</Th>
+                      <Th className="its-num">전환율</Th>
+                    </React.Fragment>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {channelNames.map((ch) => (
+                  <tr key={ch}>
+                    <td title={`GA4 채널: ${ch}`}>{channelLabelOf(ch)}</td>
+                    {tableDevices.map((d) => {
+                      const v = chVisits.acc.get(`${d}|${ch}`) ?? 0;
+                      const e = chEst.measured ? chEst.acc.get(`${d}|${ch}`) ?? 0 : null;
+                      return (
+                        <React.Fragment key={d}>
+                          <NumTd value={v} />
+                          <NumTd value={e} fallback={gaWait} />
+                          <NumTd>{e === null ? '–' : pctText(share(e, chVisitsForEst.acc.get(`${d}|${ch}`) ?? 0))}</NumTd>
+                        </React.Fragment>
+                      );
+                    })}
+                  </tr>
+                ))}
+                <TotalRow>
                   {tableDevices.map((d) => {
-                    const v = chVisits.acc.get(`${d}|${ch}`) ?? 0;
-                    const e = chEst.measured ? chEst.acc.get(`${d}|${ch}`) ?? 0 : null;
+                    const v = sumBy(channelNames, (ch) => chVisits.acc.get(`${d}|${ch}`) ?? 0);
+                    const e = chEst.measured ? sumBy(channelNames, (ch) => chEst.acc.get(`${d}|${ch}`) ?? 0) : null;
                     return (
                       <React.Fragment key={d}>
-                        <NumTd value={v} />
-                        <NumTd value={e} fallback={gaWait} />
-                        <NumTd>{e === null ? '–' : pctText(share(e, chVisitsForEst.acc.get(`${d}|${ch}`) ?? 0))}</NumTd>
+                        <NumTd value={v} bold />
+                        <NumTd value={e} fallback={gaWait} bold />
+                        <NumTd bold>{e === null ? '–' : pctText(share(e, sumBy(channelNames, (ch) => chVisitsForEst.acc.get(`${d}|${ch}`) ?? 0)))}</NumTd>
                       </React.Fragment>
                     );
                   })}
-                </tr>
-              ))}
-              <TotalRow>
-                {tableDevices.map((d) => {
-                  const v = sumBy(channelNames, (ch) => chVisits.acc.get(`${d}|${ch}`) ?? 0);
-                  const e = chEst.measured ? sumBy(channelNames, (ch) => chEst.acc.get(`${d}|${ch}`) ?? 0) : null;
-                  return (
-                    <React.Fragment key={d}>
-                      <NumTd value={v} bold />
-                      <NumTd value={e} fallback={gaWait} bold />
-                      <NumTd bold>{e === null ? '–' : pctText(share(e, sumBy(channelNames, (ch) => chVisitsForEst.acc.get(`${d}|${ch}`) ?? 0)))}</NumTd>
-                    </React.Fragment>
-                  );
-                })}
-              </TotalRow>
-            </tbody>
-          </table>
-        ) : liveHidden ? (
-          <EmptyState message="진행 중인 달의 GA4 값은 달 합계로만 받아서 오늘 값이 섞여 있어, 마감 후 반영합니다." />
-        ) : (
-          <EmptyState message={`기기 × 채널 유입은 ${PENDING}입니다.`} description="GA4 수집기에 기기별 유입·전환 수집을 반영하면 지난 달까지 채워집니다." />
-        )}
-        <TableFootnote unit="회" basis={`산출 근거: GA4 세션 · ${convName} = ${CONV_BASIS[mainConv]} · 전환율 = ${convName} ÷ 방문`} sources={['출처: GA4 (itket-analytics 수집)']} />
-      </Card>
-
-      <Card key={reveal ? 'ads-real' : 'ads'} name="device-ads" id="device-ads" className={reveal ? 'preview-real' : undefined} title="기기별 광고 성과" subtitle={`(${periodLabel} · ${adCover})`} tableWrap tools={<CardChartTableTabs id="seg-device-ads" value={adMode} onChange={setAdMode} />}>
-        {adRows.length && adMode === 'chart' ? (
-          <RowBarsChart id="chDeviceAds" mode="share" series={deviceSeries(adDevices)} rows={adChartRows} unit="%" valuesHidden={reveal} />
-        ) : adRows.length ? (
-          <table className="its-table-hover" id="tbDeviceAds">
-            <colgroup>
-              <col />
-              <col className="col-dev-count" />
-              <col className="col-dev-count" />
-              <col className="col-dev-rate" />
-              <col className="col-dev-count" />
-              <col className="col-dev-unit" />
-              <col className="col-dev-amount" />
-            </colgroup>
-            <thead>
-              <tr>
-                <Th>매체 · 기기</Th>
-                <Th className="its-num">{reveal ? '노출 비중' : '노출'}</Th>
-                <Th className="its-num">{reveal ? '클릭 비중' : '클릭'}</Th>
-                <Th className="its-num">CTR</Th>
-                <Th className="its-num">{reveal ? '광고전환 비중' : '광고전환'}</Th>
-                <Th className="its-num">평균 CPC</Th>
-                <Th className="its-num">{reveal ? '광고비 비중' : '광고비'}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {adRows.map((r) => (
-                <tr key={`${r.media}|${r.device}`}>
-                  <td>
-                    <span className="s-media-row">
-                      <MediaPill media={r.media} iconOnly size="0.875rem" />
-                      {DEVICE_LABELS[r.device]}
-                    </span>
-                  </td>
-                  {reveal ? (
-                    <>
-                      <NumTd className="reveal">{pctText(share(r.imp, adMediaTotal(r.media, 'imp')))}</NumTd>
-                      <NumTd className="reveal">{pctText(share(r.clk, adMediaTotal(r.media, 'clk')))}</NumTd>
-                      <NumTd>{ctrText(r.clk, r.imp)}</NumTd>
-                      <NumTd className="reveal">{pctText(share(r.conv, adMediaTotal(r.media, 'conv')))}</NumTd>
-                      <NumTd value={r.clk > 0 ? r.cost / r.clk : null} unit="원" />
-                      <NumTd className="reveal">{pctText(share(r.cost, adMediaTotal(r.media, 'cost')))}</NumTd>
-                    </>
-                  ) : (
-                    <>
-                      <NumTd value={r.imp} />
-                      <NumTd value={r.clk} />
-                      <NumTd>{ctrText(r.clk, r.imp)}</NumTd>
-                      <NumTd value={r.conv} />
-                      <NumTd value={r.clk > 0 ? r.cost / r.clk : null} unit="원" />
-                      <NumTd value={r.cost} unit="원" />
-                    </>
-                  )}
-                </tr>
-              ))}
-              <TotalRow>
-                <NumTd value={adTotal.imp} bold />
-                <NumTd value={adTotal.clk} bold />
-                <NumTd bold>{ctrText(adTotal.clk, adTotal.imp)}</NumTd>
-                <NumTd value={adTotal.conv} bold />
-                <NumTd value={adTotal.clk > 0 ? adTotal.cost / adTotal.clk : null} unit="원" bold />
-                <NumTd value={adTotal.cost} unit="원" bold />
-              </TotalRow>
-            </tbody>
-          </table>
-        ) : (
-          <EmptyState message={googleClosed ? `진행 중인 달의 구글 기기별 광고는 ${CLOSED}합니다.` : `기기별 광고 성과는 ${PENDING}입니다.`} description="구글 광고 스크립트와 네이버 수집에 기기별 수집을 반영하면 채워집니다." />
-        )}
-        <TableFootnote
-          unit="원·회"
-          basis="산출 근거: 매체 API 기기별 실적 · 네이버는 태블릿을 모바일에 포함하고, 기기 구분을 최근 7일만 조회할 수 있어 2026-11부터 날마다 쌓은 값 · 광고전환은 매체가 집계한 전환"
-          sources={[<AdApiSource key="src" prefix="출처:" suffix="API" />]}
-        />
-      </Card>
-
-      <Card key={reveal ? 'sales-real' : 'sales'} name="device-sales" id="device-sales" className={reveal ? 'preview-real' : undefined} title="기기별 판매 (고도몰)" subtitle={`(${periodLabel}${saleCollected || noSales ? '' : ` · 기기 ${PENDING}`})`} tableWrap tools={<CardChartTableTabs id="seg-device-sales" value={saleMode} onChange={setSaleMode} />}>
-        {saleCollected && saleMode === 'chart' ? (
-          <RowBarsChart id="chDeviceSales" mode="share" series={saleSeries} rows={saleChartRows} unit="%" valuesHidden={reveal} />
-        ) : saleCollected ? (
-          <table className="its-table-hover" id="tbDeviceSales">
-            <colgroup>
-              <col />
-              <col className="col-dev-count" />
-              <col className="col-dev-rate" />
-              <col className="col-dev-amount" />
-            </colgroup>
-            <thead>
-              <tr>
-                <Th>주문 형태</Th>
-                <Th className="its-num">판매 건수</Th>
-                <Th className="its-num">비중</Th>
-                <Th className="its-num">판매 금액</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {saleRows.map((r) => (
-                <tr key={r.label}>
-                  <td>{r.label}</td>
-                  <NumTd value={r.orders} unit="건" />
-                  <NumTd className="reveal">{pctText(share(r.orders, saleTotal))}</NumTd>
-                  <NumTd value={r.amount} unit="원" />
-                </tr>
-              ))}
-              <TotalRow>
-                <NumTd value={saleTotal} unit="건" bold />
-                <NumTd className="reveal" bold>100%</NumTd>
-                <NumTd value={sumBy(saleRows, (r) => r.amount)} unit="원" bold />
-              </TotalRow>
-            </tbody>
-          </table>
-        ) : (
-          noSales ? (
-            <EmptyState message="이 기간에 결제된 고도몰 주문이 없습니다." />
+                </TotalRow>
+              </tbody>
+            </table>
+          ) : liveHidden ? (
+            <EmptyState message="진행 중인 달의 GA4 값은 달 합계로만 받아서 오늘 값이 섞여 있어, 마감 후 반영합니다." />
           ) : (
-            <EmptyState message={noOrders ? `고도몰 판매는 ${PENDING}입니다.` : `판매 ${fmt(saleTotal)}건의 기기 구분은 ${PENDING}입니다.`} description="고도몰 주문 수집에 주문 형태(PC·모바일)를 반영한 뒤 주문 줄을 다시 만들면 지난 주문까지 채워집니다." />
-          )
-        )}
-        <TableFootnote unit="건·원" basis="산출 근거: 고도몰 결제완료 주문 (주문 1건에 제품이 여럿이어도 1건) · 수기 주문은 관리자가 직접 넣은 주문" sources={['출처: 고도몰 주문 API']} />
-      </Card>
+            <EmptyState message={`기기 × 채널 유입은 ${PENDING}입니다.`} description="GA4 수집기에 기기별 유입·전환 수집을 반영하면 지난 달까지 채워집니다." />
+          )}
+          <TableFootnote unit="회" basis={`산출 근거: GA4 세션 · ${convName} = ${CONV_BASIS[mainConv]} · 전환율 = ${convName} ÷ 방문`} sources={['출처: GA4 (itket-analytics 수집)']} />
+        </Card>
+      )}
+
+      {pageTab === 'ad' && (
+        <Card key={reveal ? 'ads-real' : 'ads'} name="device-ads" id="device-ads" className={reveal ? 'preview-real' : undefined} title="기기별 광고 성과" subtitle={`(${periodLabel} · ${adCover})`} tableWrap tools={<CardChartTableTabs id="seg-device-ads" value={adMode} onChange={setAdMode} />}>
+          {adRows.length && adMode === 'chart' ? (
+            <RowBarsChart id="chDeviceAds" mode="share" series={deviceSeries(adDevices)} rows={adChartRows} unit="%" valuesHidden={reveal} />
+          ) : adRows.length ? (
+            <table className="its-table-hover" id="tbDeviceAds">
+              <colgroup>
+                <col />
+                <col className="col-dev-count" />
+                <col className="col-dev-count" />
+                <col className="col-dev-rate" />
+                <col className="col-dev-count" />
+                <col className="col-dev-unit" />
+                <col className="col-dev-amount" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <Th>매체 · 기기</Th>
+                  <Th className="its-num">{reveal ? '노출 비중' : '노출'}</Th>
+                  <Th className="its-num">{reveal ? '클릭 비중' : '클릭'}</Th>
+                  <Th className="its-num">CTR</Th>
+                  <Th className="its-num">{reveal ? '광고전환 비중' : '광고전환'}</Th>
+                  <Th className="its-num">평균 CPC</Th>
+                  <Th className="its-num">{reveal ? '광고비 비중' : '광고비'}</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {adRows.map((r) => (
+                  <tr key={`${r.media}|${r.device}`}>
+                    <td>
+                      <span className="s-media-row">
+                        <MediaPill media={r.media} iconOnly size="0.875rem" />
+                        {DEVICE_LABELS[r.device]}
+                      </span>
+                    </td>
+                    {reveal ? (
+                      <>
+                        <NumTd className="reveal">{pctText(share(r.imp, adMediaTotal(r.media, 'imp')))}</NumTd>
+                        <NumTd className="reveal">{pctText(share(r.clk, adMediaTotal(r.media, 'clk')))}</NumTd>
+                        <NumTd>{ctrText(r.clk, r.imp)}</NumTd>
+                        <NumTd className="reveal">{pctText(share(r.conv, adMediaTotal(r.media, 'conv')))}</NumTd>
+                        <NumTd value={r.clk > 0 ? r.cost / r.clk : null} unit="원" />
+                        <NumTd className="reveal">{pctText(share(r.cost, adMediaTotal(r.media, 'cost')))}</NumTd>
+                      </>
+                    ) : (
+                      <>
+                        <NumTd value={r.imp} />
+                        <NumTd value={r.clk} />
+                        <NumTd>{ctrText(r.clk, r.imp)}</NumTd>
+                        <NumTd value={r.conv} />
+                        <NumTd value={r.clk > 0 ? r.cost / r.clk : null} unit="원" />
+                        <NumTd value={r.cost} unit="원" />
+                      </>
+                    )}
+                  </tr>
+                ))}
+                <TotalRow>
+                  <NumTd value={adTotal.imp} bold />
+                  <NumTd value={adTotal.clk} bold />
+                  <NumTd bold>{ctrText(adTotal.clk, adTotal.imp)}</NumTd>
+                  <NumTd value={adTotal.conv} bold />
+                  <NumTd value={adTotal.clk > 0 ? adTotal.cost / adTotal.clk : null} unit="원" bold />
+                  <NumTd value={adTotal.cost} unit="원" bold />
+                </TotalRow>
+              </tbody>
+            </table>
+          ) : (
+            <EmptyState message={googleClosed ? `진행 중인 달의 구글 기기별 광고는 ${CLOSED}합니다.` : `기기별 광고 성과는 ${PENDING}입니다.`} description="구글 광고 스크립트와 네이버 수집에 기기별 수집을 반영하면 채워집니다." />
+          )}
+          <TableFootnote
+            unit="원·회"
+            basis="산출 근거: 매체 API 기기별 실적 · 네이버는 태블릿을 모바일에 포함하고, 기기 구분을 최근 7일만 조회할 수 있어 2026-11부터 날마다 쌓은 값 · 광고전환은 매체가 집계한 전환"
+            sources={[<AdApiSource key="src" prefix="출처:" suffix="API" />]}
+          />
+        </Card>
+      )}
+
+      {pageTab === 'sale' && (
+        <Card key={reveal ? 'sales-real' : 'sales'} name="device-sales" id="device-sales" className={reveal ? 'preview-real' : undefined} title="기기별 판매 (고도몰)" subtitle={`(${periodLabel}${saleCollected || noSales ? '' : ` · 기기 ${PENDING}`})`} tableWrap tools={<CardChartTableTabs id="seg-device-sales" value={saleMode} onChange={setSaleMode} />}>
+          {saleCollected && saleMode === 'chart' ? (
+            <RowBarsChart id="chDeviceSales" mode="share" series={saleSeries} rows={saleChartRows} unit="%" valuesHidden={reveal} />
+          ) : saleCollected ? (
+            <table className="its-table-hover" id="tbDeviceSales">
+              <colgroup>
+                <col />
+                <col className="col-dev-count" />
+                <col className="col-dev-rate" />
+                <col className="col-dev-amount" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <Th>주문 형태</Th>
+                  <Th className="its-num">판매 건수</Th>
+                  <Th className="its-num">비중</Th>
+                  <Th className="its-num">판매 금액</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {saleRows.map((r) => (
+                  <tr key={r.label}>
+                    <td>{r.label}</td>
+                    <NumTd value={r.orders} unit="건" />
+                    <NumTd className="reveal">{pctText(share(r.orders, saleTotal))}</NumTd>
+                    <NumTd value={r.amount} unit="원" />
+                  </tr>
+                ))}
+                <TotalRow>
+                  <NumTd value={saleTotal} unit="건" bold />
+                  <NumTd className="reveal" bold>100%</NumTd>
+                  <NumTd value={sumBy(saleRows, (r) => r.amount)} unit="원" bold />
+                </TotalRow>
+              </tbody>
+            </table>
+          ) : (
+            noSales ? (
+              <EmptyState message="이 기간에 결제된 고도몰 주문이 없습니다." />
+            ) : (
+              <EmptyState message={noOrders ? `고도몰 판매는 ${PENDING}입니다.` : `판매 ${fmt(saleTotal)}건의 기기 구분은 ${PENDING}입니다.`} description="고도몰 주문 수집에 주문 형태(PC·모바일)를 반영한 뒤 주문 줄을 다시 만들면 지난 주문까지 채워집니다." />
+            )
+          )}
+          <TableFootnote unit="건·원" basis="산출 근거: 고도몰 결제완료 주문 (주문 1건에 제품이 여럿이어도 1건) · 수기 주문은 관리자가 직접 넣은 주문" sources={['출처: 고도몰 주문 API']} />
+        </Card>
+      )}
     </View>
   );
 };

@@ -21,10 +21,12 @@ interface TrendTableProps {
   emptyMessage?: string;
   /** 아직 오지 않은 칸인지 (열 순번, 줄 이름 — 머리글·합계 줄은 null) — 해당 칸은 `–` 로 흐리게 표시한다 */
   isFuture?: (index: number, row: string | null) => boolean;
+  /** 카드 제목 줄 오른쪽 끝에 놓을 도구 (보는 값 전환 등) */
+  tools?: React.ReactNode;
 }
 
 /** 추이 차트(MultiChart)의 표 보기 — 같은 labels·series 를 행·열로 펼친다 */
-export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, totalRow = true, nameLabel, labels, series, emptyMessage = '표시할 데이터가 없습니다.', isFuture }) => {
+export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, totalRow = true, nameLabel, labels, series, emptyMessage = '표시할 데이터가 없습니다.', isFuture, tools }) => {
   const [showAll, setShowAll] = useState(false);
   const columns = labels.map((_, i) => String(i));
   // 합계 줄은 접힌 행까지 포함한 전체 합계다
@@ -32,7 +34,7 @@ export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, tot
   const futureOf = (row: string | null) => (isFuture ? (key: string) => isFuture(+key, row) : undefined);
   const cell = (row: string | null, key: string, n: number) => (isFuture?.(+key, row) ? '–' : n);
   return (
-    <Card name={id} id={id} title={title} subtitle={subtitle}>
+    <Card name={id} id={id} title={title} subtitle={subtitle} tools={tools}>
       {series.length && labels.length ? (
         <div className="its-table-wrap">
           <table className="its-table-hover trend-tbl">
