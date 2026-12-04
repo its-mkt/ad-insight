@@ -90,6 +90,8 @@ CLAUDE.md "UI 컴포넌트 재사용 규칙" 기준으로 `src/` 전체(.tsx 144
 - 4단계 중복 추출 — a597284: `ExpandableRow`·`ExpandToggle`·`TotalCountLabel`·`TextTd`, 견적 목록 필터 → `FilterBar`, analytics `CardHeader` 삭제(제목 h2 → h3, 위치·크기 측정값 같음)
   - 남긴 것: analytics `TableWrap` (공용 `Card tableWrap` 은 카드 전체가 가로 스크롤돼 모양이 달라짐), 견적 원본 `.qr-filter` (테두리·바탕이 있는 다른 모양), `.ql-col-*` ↔ `.qr-table .col-*` 값 중복
 
+- 훅 1·2순위 — 4442546: `useVisiblePolling` 7곳(AI 분석 현황 카드 숨긴 탭 호출 고침), `useShowMore` 4곳. 남은 것: 키워드 표(10개씩 늘림)·`showAll` 만 쓰는 약 12곳은 그대로
+
 ## 훅으로 뺄 만한 것 (2026-12-04 추가 분석)
 
 효과 큰 순. 위치는 직접 열어 확인했다.
