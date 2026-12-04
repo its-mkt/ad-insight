@@ -219,8 +219,9 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
   const elapsedDays = (mo: string) => (mo === THIS_M ? thisMonthDays : daysOfMonth(mo));
   const dailySpend = (mo: string) => tot(mo) / (period ? (mo === pv ? period.prevDays : period.days) : compare && mo === pv ? compare.prevDays : elapsedDays(mo));
   // 수동 입력 MDF 는 달 전체 금액이다. 이번 달도 수동 입력이면 달 전체끼리 비교하고,
-  // 이번 달이 API 값(1일~마지막 자료 날짜)이면 전월 수동 금액은 전월 동기간 일수 비율만큼만 쓴다
-  const pvMdf = compare && !period && !man(curM, 'MDF') && man(pv, 'MDF') ? (man(pv, 'MDF') * compare.prevDays) / daysOfMonth(pv) : mdfCost(pv);
+  // 이번 달이 API 값(1일~마지막 자료 날짜)인데 전월이 수동 금액이면 전월 동기간으로 자를 수 없어 비교하지 않는다
+  // (예전에는 일수 비율로 나눈 추정치와 비교 — 실제 수집값만 쓴다, 2026-12-04 사용자 결정)
+  const mdfNoCmp = !!compare && !period && !man(curM, 'MDF') && !!man(pv, 'MDF');
   const missing = uncollectedMedia(data.spend, [curM]).map((m): [string, string] => [m, '미수집']);
   // 매체별 성과 표 — 위 KPI 와 같은 기간 (전체 / 연도 합계 / 선택한 달·일 기간)
   const statsRows = allPeriod ? data.spend : data.spend.filter((r) => (yearTotal ? yearMonths : [curM]).includes(r.month));
@@ -343,7 +344,6 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
               items={[
                 ...(curM === THIS_M && !period
                   ? ([
-                      ['월말 예상', fmtWon(dailySpend(curM) * daysOfMonth(curM))],
                       ['경과', `${elapsedDays(curM)}/${daysOfMonth(curM)}일`],
                     ] as [string, string][])
                   : ([['기간', `${period ? period.days : daysOfMonth(curM)}일`]] as [string, string][])),
@@ -355,8 +355,8 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
           label={`${curCaption} MDF 소진`}
           value={`${fmt(mdfCost(curM))}원`}
           cur={mdfCost(curM)}
-          prev={pvMdf}
-          cmpLabel={cmp}
+          prev={mdfCost(pv)}
+          cmpLabel={mdfNoCmp ? undefined : cmp}
           detail={mdfRatioPct ? <p>광고비 대비 <b>{mdfRatioPct}%</b></p> : <p>광고비 대비 <b>0%</b></p>}
         />
         <KpiCard

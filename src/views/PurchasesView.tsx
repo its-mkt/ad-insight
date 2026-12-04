@@ -213,7 +213,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMo
                 <KpiDetailItems
                   items={
                     partial
-                      ? [['월말 예상', `${Math.round((monthCount / AS_OF_DAY) * daysOfMonth(selectedMonth))}건`], ['경과', `${AS_OF_DAY}/${daysOfMonth(selectedMonth)}일`]]
+                      ? [['경과', `${AS_OF_DAY}/${daysOfMonth(selectedMonth)}일`]]
                       : [['기간', `${daysOfMonth(selectedMonth)}일`]]
                   }
                 />
