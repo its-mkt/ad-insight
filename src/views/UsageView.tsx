@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCard';
 import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
@@ -140,6 +141,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   const [openCampaigns, setOpenCampaigns] = useState<Set<string>>(new Set());
   // 처음에는 계정별 — 누가 쓰는지가 가장 먼저 궁금하다 (2026-11-19 사용자 결정). 계정별 기록이 없으면 첫 탭(화면별)
   const [tab, setTab] = useState<UsageTab>('accounts');
+  // 계정별 표의 내 줄 — 옅은 바탕 (is-mine, 계정 관리와 같은 표시)
+  const { user: me } = useAuth();
   // 계정별·부서별 표 필터 — 계정 관리 직원 표와 같은 검색·회사·부서·등급 (2026-12-03 사용자 요청). '' 는 전체
   const acc = useOrgFilter();
   const accFiltered = acc.active;
@@ -503,6 +506,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       return (
                         <React.Fragment key={a.userId}>
                           <TreeParentRow
+                            className={me && a.userId === me.id ? 'is-mine' : undefined}
                             label={info.name}
                             sub={info.position || undefined}
                             childCount={a.views.length}

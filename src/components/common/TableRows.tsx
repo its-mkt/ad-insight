@@ -19,16 +19,18 @@ interface TreeParentRowProps {
   showCount?: boolean;
   /** 이름·하위 항목 수 뒤에 구분선과 함께 붙는 흐린 보조 글자 (예: 기록된 화면 이름) */
   sub?: React.ReactNode;
+  /** 줄에 덧붙일 클래스 (내 계정 줄 is-mine 등) */
+  className?: string;
   /** 나머지 칸 */
   children: React.ReactNode;
 }
 
 /** 1차 항목 줄 — 하위 항목이 있으면 눌러서 펼친다 */
-export const TreeParentRow: React.FC<TreeParentRowProps> = ({ label, childCount = 0, open = false, onToggle, countUnit = '개', showCount = true, sub, children }) => {
+export const TreeParentRow: React.FC<TreeParentRowProps> = ({ label, childCount = 0, open = false, onToggle, countUnit = '개', showCount = true, sub, className, children }) => {
   const expandable = childCount > 0;
   return (
     <tr
-      className={expandable ? `kw-cat-parent${open ? ' open' : ''}` : undefined}
+      className={[expandable && `kw-cat-parent${open ? ' open' : ''}`, className].filter(Boolean).join(' ') || undefined}
       onClick={expandable ? onToggle : undefined}
       style={expandable ? { cursor: 'pointer' } : undefined}
     >

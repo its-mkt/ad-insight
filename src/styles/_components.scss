@@ -603,7 +603,15 @@ table.data-tbl-map .col-d-name {
 }
 
 // 행 호버 강조 — 접힌 줄과 일반 줄에만. 펼친 줄(.open)·그 상세 행(.cr-detail-row)·펼쳐진 하위 목록(.kw-cat-child, its-ui GroupChildRow)은 색을 바꾸지 않는다
-table.its-table-hover tbody tr:not(.its-total-row):not(.kw-more-row):not(.open):not(.cr-detail-row):not(.kw-cat-child):not(.its-group-child-row):hover td {
+// 내 계정 줄(계정 관리·이용 현황) — 옅은 강조색 바탕, 마우스를 올리면 조금만 진하게 (2026-12-04 사용자 요청: 예전 accbg 는 너무 진함)
+table tbody tr.is-mine td {
+  background: color-mix(in srgb, var(--acc) 5%, var(--card));
+}
+table tbody tr.is-mine:hover td {
+  background: color-mix(in srgb, var(--acc) 9%, var(--card));
+}
+
+table.its-table-hover tbody tr:not(.its-total-row):not(.kw-more-row):not(.open):not(.cr-detail-row):not(.kw-cat-child):not(.its-group-child-row):not(.is-mine):hover td {
   background: color-mix(in srgb, var(--ink) 2.5%, transparent);
 }
 
