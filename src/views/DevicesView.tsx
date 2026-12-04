@@ -38,7 +38,7 @@ import { GODOMALL_ORDER_LINES, GODOMALL_ORDERS, lineInCutoff } from '../data/god
 import { usePreviewMode } from '../context/PreviewModeContext';
 import { previewRealDevices } from '../data/previewPayload';
 import { compareMonthsOf, monthsUpTo, periodMonthsOf } from '../utils/allPeriod';
-import { toDayKey } from '../utils/dayRange';
+import { activeMonthsOf, toDayKey } from '../utils/dayRange';
 import { ctrText, fmt, isOpenPeriod, mLabel, sumBy, THIS_M, ym } from '../utils/format';
 import { useAsyncData } from '../hooks/useAsyncData';
 
@@ -216,6 +216,8 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
     const keys = axis.filter((key) => chartMonths.some((m) => inKey(m, key) && g[m] && pick(g[m])));
     return {
       labels: keys.map((k) => (allPeriod ? `${k}년` : mLabel(k))),
+      // 표 보기에서 옅은 바탕으로 강조할 열 — 기간 바로 고른 달
+      activeColumns: activeMonthsOf({ allPeriod, yearTotal, curM: selectedMonth }).map((m) => keys.indexOf(m)).filter((i) => i >= 0),
       partialLast: isOpenPeriod(keys.at(-1)),
       series: KPI_DEVICES.map((d) => ({
         k: DEVICE_LABELS[d],
@@ -369,6 +371,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
                 subtitle="(단위: 회)"
                 nameLabel="기기"
                 labels={trend.data.labels}
+                activeColumns={trend.data.activeColumns}
                 series={trend.data.series}
                 emptyMessage={trend.empty}
                 tools={tools}
