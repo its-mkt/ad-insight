@@ -32,6 +32,7 @@ import { toggledSet } from '../utils/toggleSet';
 import { dayWithWeekday, durationText, lastAtText, monthText, viewTitle } from '../utils/usageFormat';
 import { usagePeriodOf } from '../utils/usagePeriod';
 import { useAsyncData } from '../hooks/useAsyncData';
+import { orgFilterOf, useOrgFilter } from '../hooks/useOrgFilter';
 
 const TITLE = '이용 현황';
 
@@ -143,12 +144,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
   // 처음에는 계정별 — 누가 쓰는지가 가장 먼저 궁금하다 (2026-11-19 사용자 결정). 계정별 기록이 없으면 첫 탭(화면별)
   const [tab, setTab] = useState<UsageTab>('accounts');
   // 계정별·부서별 표 필터 — 계정 관리 직원 표와 같은 검색·회사·부서·등급 (2026-12-03 사용자 요청). '' 는 전체
-  const [accQuery, setAccQuery] = useState('');
-  const [accCompany, setAccCompany] = useState('');
-  const [accTeam, setAccTeam] = useState('');
-  const [accRole, setAccRole] = useState('');
-  const accFiltered = !!(accQuery.trim() || accCompany || accTeam || accRole);
-  const resetAccFilters = () => { setAccQuery(''); setAccCompany(''); setAccTeam(''); setAccRole(''); };
+  const acc = useOrgFilter();
+  const accFiltered = acc.active;
   // 계정별 표의 회사·부서·직급·등급 — 그룹웨어 직원 명단(cafe24)과 가입 계정 명단에서 지금 값을 가져온다
   const gw = useGwMembers();
   const members = useMembers();
@@ -287,18 +284,8 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
 
     // 계정별·부서별 표에 쓰는 계정 — 필터를 거친 것만. 필터 선택지는 이 기간 전체 계정에서
     const accountRows = (Array.isArray(cur.accounts) ? cur.accounts : []).map((acc) => ({ a: acc, info: accountInfo(acc) }));
-    const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'ko'));
-    const companyOpts = uniq(accountRows.map((r) => r.info.company));
-    const teamOpts = uniq(accountRows.filter((r) => !accCompany || r.info.company === accCompany).map((r) => r.info.team));
+    const { rows: shownAccounts, companies: companyOpts, teams: teamOpts } = orgFilterOf(accountRows, (r) => r.info, acc);
     const roleOpts = [...new Set(accountRows.map((r) => r.info.role).filter(Boolean))].sort((x, y) => roleLabelRank(y) - roleLabelRank(x));
-    const accQ = accQuery.trim().toLowerCase();
-    const shownAccounts = accountRows.filter(
-      ({ info }) =>
-        (!accCompany || info.company === accCompany) &&
-        (!accTeam || info.team === accTeam) &&
-        (!accRole || info.role === accRole) &&
-        (!accQ || [info.name, info.id, info.team, info.position].some((v) => v.toLowerCase().includes(accQ)))
-    );
 
     // 부서별 — 계정별 기록을 부서 이름으로 묶는다 (회사가 달라도 같은 부서 이름은 한 줄, 2026-12-03 사용자 요청 — 회사는 보조 글자로 모두). 부서·회사는 계정별 표와 같은 지금 값(accountInfo)
     const teams = Array.isArray(cur.accounts)
@@ -424,29 +411,29 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
           </TabBar>
           {(activeTab === 'accounts' || activeTab === 'teams') && accountRows.length > 0 && (
             <FilterBar>
-              <TextInput className="filter-bar-search" value={accQuery} onChange={(e) => setAccQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label="계정 검색" />
+              <TextInput className="filter-bar-search" value={acc.query} onChange={(e) => acc.setQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label="계정 검색" />
               <Dropdown<string>
                 fixedMenu
                 aria-label="회사 필터"
-                value={accCompany}
+                value={acc.company}
                 options={[{ value: '', label: '회사 전체' }, ...companyOpts.map((c) => ({ value: c, label: c }))]}
-                onChange={(v) => { setAccCompany(v); setAccTeam(''); }}
+                onChange={acc.setCompany}
               />
               <Dropdown<string>
                 fixedMenu
                 aria-label="부서 필터"
-                value={accTeam}
+                value={acc.team}
                 options={[{ value: '', label: '부서 전체' }, ...teamOpts.map((t) => ({ value: t, label: t }))]}
-                onChange={setAccTeam}
+                onChange={acc.setTeam}
               />
               <Dropdown<string>
                 fixedMenu
                 aria-label="등급 필터"
-                value={accRole}
+                value={acc.role}
                 options={[{ value: '', label: '등급 전체' }, ...roleOpts.map((r) => ({ value: r, label: <RoleName label={r} /> }))]}
-                onChange={setAccRole}
+                onChange={acc.setRole}
               />
-              {accFiltered && <FilterReset onClick={resetAccFilters} />}
+              {accFiltered && <FilterReset onClick={acc.resetAll} />}
             </FilterBar>
           )}
           {activeTab === 'views' && (

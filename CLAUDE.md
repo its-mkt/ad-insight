@@ -47,7 +47,7 @@
 | 추이 차트 (꺾은선·그룹형 막대·원형 전환 카드) | `MultiChart` (`charts/MultiChart`, its-ui `MultiChart` 그대로 — 기간 칸 툴팁은 App 의 TipHost) |
 | 줄마다 계열 비교 막대 — 비중(100% 누적)·지표 비교(나란히) | `RowBarsChart` (`charts/RowBarsChart`, `mode` share·compare, 미리보기 실제 비중은 `valuesHidden`) |
 | 입력칸 / 필터 초기화 버튼 | `TextInput`, `FilterReset` |
-| 표 위 필터 한 줄 (검색칸 + 회사·부서·등급 드롭다운 + 초기화) | `FilterBar` (`common/FilterBar`, 검색칸은 `TextInput className="filter-bar-search"`) — 계정 관리 직원 표·이용 현황 계정별·부서별 |
+| 표 위 필터 한 줄 (검색칸 + 회사·부서·등급 드롭다운 + 초기화) | `FilterBar` (`common/FilterBar`, 검색칸은 `TextInput className="filter-bar-search"`) — 계정 관리 직원 표·이용 현황 계정별·부서별 — 검색어·회사→부서 연동·등급 상태는 `useOrgFilter()`, 거르기·선택지는 `orgFilterOf(rows, info, filter)` (`hooks/useOrgFilter`, '' = 전체) |
 | 1차·2차 카테고리 필터 | `CategoryFilter` + `useCategoryFilterState`·`buildCategoryFilter`·`matchesCategory` — 자체 필터를 쓰는 표도 이용 현황 기록은 `useTrackCategoryFilter(cat1, cat2)` |
 | 마우스를 올리면 뜨는 설명 (요소 감싸기) | `Tooltip` (`common/Tooltip`, 표 머리글은 `Th` 의 `tip`) |
 | 더보기·접기 | `MoreButton`, `ShowMoreButton` — 펼침 상태·기간이 바뀌면 다시 접기는 `useShowMore()` (`hooks/useShowMore`, `shown(list)`·`buttonProps(total)`·렌더 중 `resetOn(key)`) |
