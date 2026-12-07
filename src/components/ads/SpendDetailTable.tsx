@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import type { SpendRow } from '../../types/dashboard';
-import { mLabel, sumBy } from '../../utils/format';
+import { mLabel, sumBy, THIS_M } from '../../utils/format';
 import { EXTERNAL_LINKS } from '../../utils/constants';
 import { DeltaSpan } from '../charts/KpiCard';
 import { TableFootnote } from '../common/TableFootnote';
 import { useSort } from '../../hooks/useSort';
 import { SortableTh } from '../common/SortableTh';
 import { Card } from '../common/Card';
-import { ActiveMonthsContext, MonthHeadCells, MonthRow, NumWithShare } from '../common/TableRows';
+import { ActiveMonthsContext, MonthHeadCells, MonthRow, NumWithShare, PendingMonthsContext } from '../common/TableRows';
 import { ExtLink } from '../common/ExtLink';
 import { koText, sortRows, sortThProps } from '../../utils/sortRows';
 import { isMdfRow, isStoreRow, SpendMonthTable, type SpendMonthTableProps } from './SpendMonthTable';
@@ -99,6 +99,8 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
           <SpendMonthTable series={series} {...month} />
         ) : (
         <ActiveMonthsContext.Provider value={activeMonths}>
+        {/* 진행 중인 달(오늘이 속한 달) 열은 흐리게 — 수집 시점까지라 작아 보인다. 합계 칸은 그대로 (2026-12-07) */}
+        <PendingMonthsContext.Provider value={allMonths12.includes(THIS_M) ? [THIS_M] : []}>
         <table className="its-table-hover" id="tbSpendDetail" style={allPeriod ? { minWidth: 'auto' } : undefined}>
           <colgroup>
             <col className="col-mo-label" />
@@ -175,6 +177,7 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
             )}
           </tbody>
         </table>
+        </PendingMonthsContext.Provider>
         </ActiveMonthsContext.Provider>
         )}
         <TableFootnote

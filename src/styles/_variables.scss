@@ -49,11 +49,13 @@
   // 표 열 너비 — 같은 종류의 칸은 어느 표에서든 같은 너비 (머리글+정렬 아이콘과 전체 기간 최댓값이 들어가는 폭)
   --col-date: 6.5rem; // 날짜 (2026-11-04 · 26.11.04)
   --col-count: 7rem; // 건수·수량·노출·클릭·전환 ("총 접수 견적" 머리글)
+  --col-count-compact: 5rem; // 짧은 건수 칸 — 머리글이 짧고 값이 몇 자리인 표 (판매 제품 표의 판매 건수·수량, "판매 건수" + 정렬 아이콘)
   --col-rate: 6.5rem; // 비율 (CTR·클릭률·견적전환율)
   --col-unit-price: 7rem; // 단가 (평균 CPC·CPA — 머리글 "평균 CPC" + 정렬 아이콘)
   --col-amount-share: 11.5rem; // 금액 + 흐린 비중(%) (NumShareTd)
   --col-count-share: 10rem; // 건수 + 흐린 비중(%) (NumShareTd)
   --col-amount: 8rem; // 금액 (광고비·판매 금액, 9자리 + "원")
+  --col-member: 7rem; // 회원 구분 — 가운데 정렬 짧은 값 (일반회원 · "회원 2 · 비회원 1")
   --col-source: 14rem; // 유입 경로
   --col-source-compact: 10rem; // 유입 경로 — 열이 많은 견적 목록·견적 원본 표 (광고 이름은 줄여 보이고 마우스를 올리면 전체)
   --col-name-short: 6.5rem; // 추이 표 이름 칸 — 이름이 짧은 표(기기: PC·모바일·태블릿)

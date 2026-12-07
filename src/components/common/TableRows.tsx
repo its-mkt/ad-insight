@@ -28,6 +28,8 @@ export interface NumShareTdProps {
   bold?: boolean;
   /** 비중 글자에 마우스를 올리면 보일 설명 (예: '전체 광고비 중 비중') */
   shareTitle?: string;
+  /** 비중 글자 없이 자리만 비운다 — 출처가 달라 비중을 붙이지 않는 하위 줄도 숫자 끝을 위 줄과 맞춘다 (2026-12-07) */
+  blankShare?: boolean;
 }
 
 /** 숫자 뒤에 붙이는 흐린 비중(%) 글자만 — NumTd 를 쓰지 않는 칸(MonthRow 합계 칸 등)에 직접 넣는다. 분모가 없으면 그리지 않는다 */
@@ -68,8 +70,17 @@ export const NumWithShare: React.FC<{
 );
 
 /** 표 숫자 칸 + 오른쪽 흐린 비중(%) — 전체를 나눠 갖는 금액·건수 칸 (카테고리 효율·키워드·판매 제품 표, 2026-12-04) */
-export const NumShareTd: React.FC<NumShareTdProps> = ({ value, unit = '', total, bold, shareTitle }) => {
+export const NumShareTd: React.FC<NumShareTdProps> = ({ value, unit = '', total, bold, shareTitle, blankShare }) => {
   if (value == null) return <NumTd value={null} bold={bold} />;
+  if (blankShare) {
+    return (
+      <NumTd bold={bold}>
+        {fmt(value)}
+        {unit}
+        <small className="its-num-share" aria-hidden />
+      </NumTd>
+    );
+  }
   return (
     <NumTd bold={bold}>
       <NumWithShare value={value} unit={unit} total={total} title={shareTitle} />
@@ -137,6 +148,12 @@ export const childLabelOf = (key: string, parentKey: string): string => key.slic
  */
 export const ActiveMonthsContext = createContext<readonly string[]>([]);
 const activeClass = (active: readonly string[], key: string) => (active.includes(key) ? ' month-active' : '');
+/**
+ * 월별 표에서 아직 진행 중인 달의 열 키 — 표를 이것으로 감싸면 그 열의 머리글·값 칸에 month-pending 을 붙여 흐리게 한다 (합계 칸은 그대로).
+ * 기준은 고른 달이 아니라 오늘이 속한 달 (2026-12-07 사용자 결정, 매체 광고비 연간 추이)
+ */
+export const PendingMonthsContext = createContext<readonly string[]>([]);
+const pendingClass = (pending: readonly string[], key: string) => (pending.includes(key) ? ' month-pending' : '');
 
 /** 월(또는 연도) 열 머리글 한 줄 — 아직 오지 않은 기간은 future 로 흐리게 */
 export const MonthHeadCells: React.FC<{
@@ -145,10 +162,11 @@ export const MonthHeadCells: React.FC<{
   isFuture?: (key: string) => boolean;
 }> = ({ columns, label, isFuture }) => {
   const active = useContext(ActiveMonthsContext);
+  const pending = useContext(PendingMonthsContext);
   return (
     <>
       {columns.map((mo) => (
-        <th key={mo} className={`its-num${isFuture?.(mo) ? ' its-future' : ''}${activeClass(active, mo)}`}>
+        <th key={mo} className={`its-num${isFuture?.(mo) ? ' its-future' : ''}${activeClass(active, mo)}${pendingClass(pending, mo)}`} title={pending.includes(mo) ? '진행 중 — 수집 시점까지의 값' : undefined}>
           {label(mo)}
         </th>
       ))}
@@ -187,6 +205,7 @@ const cellOf = (v: CellValue) => (typeof v === 'number' ? fmt(v) : v);
 /** 월별 표의 한 줄 — 라벨 + 월별 숫자 칸 + 합계 칸 */
 export const MonthRow: React.FC<MonthRowProps> = ({ label, columns, value, total, totalBold, isFuture, sub, grp, onToggle, open = false, child }) => {
   const active = useContext(ActiveMonthsContext);
+  const pending = useContext(PendingMonthsContext);
   return (
   <tr
     className={grp ? 'its-total-row' : onToggle ? `kw-cat-parent${open ? ' open' : ''}` : child ? 'kw-cat-child' : undefined}
@@ -198,7 +217,7 @@ export const MonthRow: React.FC<MonthRowProps> = ({ label, columns, value, total
       {label}
     </td>
     {columns.map((mo) => (
-      <td key={mo} className={`its-num${sub ? ' its-sub' : ''}${isFuture?.(mo) ? ' its-future' : ''}${activeClass(active, mo)}`}>
+      <td key={mo} className={`its-num${sub ? ' its-sub' : ''}${isFuture?.(mo) ? ' its-future' : ''}${activeClass(active, mo)}${pendingClass(pending, mo)}`}>
         {cellOf(value(mo))}
       </td>
     ))}

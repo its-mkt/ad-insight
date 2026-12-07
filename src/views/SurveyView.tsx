@@ -257,7 +257,7 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
       />
 
       <ViewNote>
-        ※ 아이티켓 견적 신청서를 낸 고객이 설문 창에 남긴 응답 (5점 만점) · 응답률 = 응답 ÷ 아이티켓 견적 신청서 접수
+        ※ 견적 신청서 설문 응답 · 5점 만점 · 응답률 = 응답 ÷ 견적 신청
         {firstDay ? ` · ${dotYm(firstDay.slice(0, 7))}부터 수집` : ''}
       </ViewNote>
 
