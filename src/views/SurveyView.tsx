@@ -172,8 +172,8 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
           [`${yr}년 전체`, `${fmt(yearCount)}건`],
           ['월평균', avgText(monthAvg(yearCount, yearMonths.length))],
         ];
-  // 같은 기간 아이티켓 견적 신청서 건수를 덧붙인다 — 응답 수를 견적 수와 함께 읽게 (2026-12-04 사용자 요청, 연도 값은 그대로 둔다)
-  responseDetail.push(['견적', `${fmt(curQuotes)}건`]);
+  // 같은 기간 응답률(응답 ÷ 아이티켓 견적 신청서 접수)을 덧붙인다 — 견적 건수 대신 (2026-12-07 사용자 요청, 연도 값은 그대로 둔다)
+  responseDetail.push(['응답률', curQuotes ? pctLabel(Math.round((curRows.length / curQuotes) * 1000) / 10) : '–']);
 
   // AI 요약 — 규칙 문장 + Claude 에 보낼 집계 (의견 원문·응답자 정보는 보내지 않는다)
   const insightCur = { rows: curRows, quotes: curQuotes };
