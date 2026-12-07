@@ -12,7 +12,8 @@
  *
  * 사이트별 프로젝트: 같은 Code.gs 를 사이트마다 따로 만든 Apps Script 프로젝트에 붙여넣는다.
  *  - 아이티켓: 스크립트 속성 없이 그대로 (기본값)
- *  - 온코어  : 스크립트 속성 SITE=oncore · SHEET_ID=<온코어 데이터 시트 ID> · QUOTE_SHEET_ID=<온코어 견적요청 DB 시트 ID>
+ *  - 온코어  : 스크립트 속성 SITE=oncore · SHEET_ID=<ad-insight DB 시트 ID> · QUOTE_SHEET_ID=<온코어 견적요청 DB 시트 ID>
+ *              데이터 시트는 아이티켓과 같은 파일(ad-insight DB)을 쓰고, 탭 이름 앞에 'oncore_' 가 붙는다 (siteSheet_).
  *              온코어는 견적·네이버 검색광고와, 고도몰 키(GODO_PARTNER_KEY·GODO_USER_KEY)가 있으면 온코어 고도몰 주문을 수집한다
  *              (GFA·커머스·다른 사이트 견적·전화문의·GA4 purchase 전송은 아이티켓 전용).
  *              네이버 키(NAVER_*)가 없으면 네이버 수집은 건너뛴다.
@@ -20,6 +21,10 @@
 const PROPS = PropertiesService.getScriptProperties();
 const SITE = PROPS.getProperty('SITE') || 'itket'; // 이 프로젝트가 수집하는 사이트 (itket · oncore)
 const IS_ITKET = SITE === 'itket';
+// 데이터 시트 탭 이름 앞에 붙는 사이트 이름. 여러 사이트가 ad-insight DB 파일 하나를 함께 쓰므로 탭 이름이 겹치지 않게 한다.
+// 아이티켓은 아직 접두어 없이 쓴다 — 나중에 'itket_' 로 바꿀 때는 스크립트 속성 TAB_PREFIX=itket_ 와 Google Ads 스크립트·GA4 수집기를 함께 바꾼다.
+// 로그인·직원 등급 탭(members·gw_roles·admins·owner_log)은 모든 사이트가 함께 쓰는 탭이라 authSheet_ 로 접두어 없이 연다.
+const TAB_PREFIX = PROPS.getProperty('TAB_PREFIX') || (IS_ITKET ? '' : SITE + '_');
 const CFG = {
   SHEET_ID: PROPS.getProperty('SHEET_ID') || '1mxrTeh7bo50RTz_2_UNyQxtQrljoEK4-xgPy9fr8nIg', // 데이터 시트 (주소의 /d/ 와 /edit 사이). 기본값은 아이티켓
   FROM_YEAR: new Date().getFullYear() - 1,   // 전년 1월부터
@@ -59,7 +64,7 @@ const STAT_FIELDS = '["impCnt","clkCnt","salesAmt","ccnt"]';
 
 /* ── 처음 한 번 ── */
 function setup() {
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   if (!ss.getSheetByName('mapping')) put_(ss, 'mapping', [['media', 'campaign', 'ad_group', 'category', 'ratio']]);
   if (!ss.getSheetByName('manual')) put_(ss, 'manual', [['month', 'item', 'amount', 'memo'], ['2026-01', 'MDF', 0, '예시 — MDF / META / STORE 중 하나']]);
   if (!ss.getSheetByName('quotes_raw')) put_(ss, 'quotes_raw', [['date', 'site', 'subject', 'category', 'source', 'created_at']]);
@@ -126,7 +131,7 @@ function syncAllBody_(t0) {
   }
   // 일별 과거분은 시트를 많이 건드리므로 견적 등 다른 수집이 모두 끝난 뒤에 받는다
   // 전용 채우기(fillNaverDailyHist)가 도는 중이면 겹치지 않게 건너뛴다
-  if (pendingNaverHist_ && Date.now() - Number(PROPS.getProperty('NAVER_HIST_FILLING') || 0) > 15 * 60 * 1000) collectNaverDailyHist_(SpreadsheetApp.openById(CFG.SHEET_ID), t0, pendingNaverHist_.groups, pendingNaverHist_.gById);
+  if (pendingNaverHist_ && Date.now() - Number(PROPS.getProperty('NAVER_HIST_FILLING') || 0) > 15 * 60 * 1000) collectNaverDailyHist_(siteSheet_(), t0, pendingNaverHist_.groups, pendingNaverHist_.gById);
   console.log('=== [its-ad-insight] 전체 매체 통합 동기화 완료 (' + Math.round((Date.now() - t0) / 1000) + '초 소요) ===');
 }
 
@@ -135,7 +140,7 @@ function syncAllBody_(t0) {
  * n_idx_* 는 성과 수집(collectNaverStats)이 API 를 다시 부르지 않고 ID 를 꺼내 쓰는 색인이다 (대시보드로는 내보내지 않는다). */
 function collectNaver() {
   checkNaverKeys_();
-  const t0 = Date.now(), ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const t0 = Date.now(), ss = siteSheet_();
   const camps = api_('GET', '/ncc/campaigns');
   // 확장소재 이미지는 이미지 없는 소재가 나올 때만 조회한다 (광고그룹 단위 우선, 없으면 캠페인 단위 상속).
   // 이미지형 서브링크처럼 한 확장소재에 이미지가 여러 장이면 모두 모은다.
@@ -222,7 +227,7 @@ function collectNaver() {
  * withKeywords 가 아니면(정기 실행) 키워드는 당월·전월을 건너뛰고 비어 있는 과거 달만 채운다 — 다 채워지면 키워드 호출은 0회. */
 function collectNaverStats() {
   checkNaverKeys_();
-  collectNaverStats_(SpreadsheetApp.openById(CFG.SHEET_ID), Date.now(), false);
+  collectNaverStats_(siteSheet_(), Date.now(), false);
 }
 function collectNaverStats_(ss, t0, withKeywords) {
   const groups = read_(ss, 'n_idx_groups');
@@ -436,7 +441,7 @@ function fillNaverDailyHist() {
     PROPS.deleteProperty('NAVER_HIST_FILLING');
     return;
   }
-  const t0 = Date.now(), ss = SpreadsheetApp.openById(CFG.SHEET_ID), groups = read_(ss, 'n_idx_groups');
+  const t0 = Date.now(), ss = siteSheet_(), groups = read_(ss, 'n_idx_groups');
   if (!groups.length) throw new Error('n_idx_groups 가 비어 있습니다');
   PROPS.setProperty('NAVER_HIST_FILLING', String(t0));
   let left = -1;
@@ -499,7 +504,7 @@ function dailyHistResponse_(ss, param, out) {
 function collectNaverAdStats() {
   checkNaverKeys_();
   const thisM = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM');
-  const ok = collectNaverAdStats_(SpreadsheetApp.openById(CFG.SHEET_ID), Date.now(), [thisM, addMonth_(thisM, -1)], (ms) => ms.sort().reverse().slice(0, CFG.BACKFILL_MONTHS));
+  const ok = collectNaverAdStats_(siteSheet_(), Date.now(), [thisM, addMonth_(thisM, -1)], (ms) => ms.sort().reverse().slice(0, CFG.BACKFILL_MONTHS));
   if (ok) PROPS.setProperty('NAVER_AD_STATS_DAY', Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd'));
   saveApiCount_();
   console.log('소재 성과 수집 ' + (ok ? '완료' : '일부만 (시간 부족)') + ' — API ' + apiCalls_ + '회');
@@ -537,14 +542,14 @@ function collectNaverAdStats_(ss, t0, fresh, back) {
 /** 수동 실행용: 오늘 네이버 기기별 수집 표시를 지우고 7일 전~어제를 다시 받는다 */
 function retryNaverDevice() {
   checkNaverKeys_();
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   const groups = read_(ss, 'n_idx_groups');
   PROPS.deleteProperty('NAVER_DEVICE_DAY');
   try { collectNaverDevice_(ss, Date.now(), groups, Object.fromEntries(groups.map((g) => [String(g.id), g]))); } finally { saveApiCount_(); }
 }
 /** 수동 실행용: 네이버 기기별 /stats 응답 모양을 로그로 본다 (어제, 광고그룹 앞 50개). 기기 코드가 바뀌었을 때 확인한다 */
 function debugNaverDevice() {
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   const ids = read_(ss, 'n_idx_groups').map((g) => String(g.id)).slice(0, CFG.CHUNK);
   const d = Utilities.formatDate(new Date(Date.now() - 864e5), 'Asia/Seoul', 'yyyy-MM-dd');
   const r = api_('GET', '/stats', { ids: ids, fields: STAT_FIELDS, timeRange: JSON.stringify({ since: d, until: d }), breakdown: 'pcMblTp' });
@@ -559,7 +564,7 @@ function debugNaverDevice() {
  * 과거 달 키워드 성과가 비는 원인(키워드 재등록 / 조회 기간 제한)을 가린다. API 약 50회. */
 function debugKeywordHistory() {
   checkNaverKeys_();
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   const groups = read_(ss, 'n_idx_groups'), kws = read_(ss, 'n_idx_keywords');
   // 광고비가 가장 큰 광고그룹 5개와 그 키워드만 표본으로 쓴다
   const thisM = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM');
@@ -787,7 +792,7 @@ function syncMapping_(ss) {
  * 사용자가 엑셀을 내려받거나 업로드할 필요가 없다.
  * 스크립트 속성: GFA_EMAIL_QUERY (옵션, 기본값: 'subject:(성과형 OR GFA OR "디스플레이 광고") has:attachment filename:csv') */
 function collectGfaEmail() {
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   const q = PROPS.getProperty('GFA_EMAIL_QUERY') || 'subject:(성과형 OR GFA OR "디스플레이 광고") has:attachment filename:csv';
   const threads = GmailApp.search(q, 0, 10);
   if (!threads.length) {
@@ -876,7 +881,7 @@ function collectGfaEmail() {
  * 패스키·OAuth 스크립트 승인 팝업 없이 100% 무인 작동한다.
  * 스크립트 속성: GADS_EMAIL_QUERY (옵션, 기본값: 'subject:("its-ad-insight" OR "통합 로우 데이터 추출") has:attachment filename:csv') */
 function collectGoogleAdsEmail() {
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   const q = PROPS.getProperty('GADS_EMAIL_QUERY') || 'subject:("its-ad-insight" OR "통합 로우 데이터 추출" OR "월별실적") has:attachment filename:csv';
   const threads = GmailApp.search(q, 0, 10);
   if (!threads.length) {
@@ -1023,7 +1028,7 @@ function collectQuotes() {
   const { v, c } = readQuoteSheet_(id, PROPS.getProperty('QUOTE_SHEET_TAB') || '견적문의');
 
   // 어드민에서 수동 지정한 카테고리 오버라이드 로드 (sno → category)
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   const overrideMap = loadManualCategories_(ss);
 
   const agg = {};
@@ -1069,7 +1074,7 @@ function recollectManual_(overrides) {
  * sno 는 사이트마다 따로 매겨지므로 수동 지정은 "사이트:sno" (예: zbyhp:12) 로 구분한다.
  * 한 시트를 못 읽어도 다른 시트는 갱신하고, 못 읽은 시트는 지난번 값을 유지한다. */
 function collectQuoteSites() {
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   const overrideMap = loadManualCategories_(ss);
   const prev = read_(ss, 'quotes_raw_sites');
   const head = ['site'].concat(QUOTE_RAW_HEAD);
@@ -1116,7 +1121,7 @@ function collectQuotePhone() {
       text(r[c.category]), text(r[c.rep]), text(r[c.receiver]), at,
       text(r[c.memo])]);
   });
-  put_(SpreadsheetApp.openById(CFG.SHEET_ID), 'quotes_phone', rows);
+  put_(siteSheet_(), 'quotes_phone', rows);
 }
 /* ── 고객 설문 (견적 신청서 설문 창) ──
  * 설문 시트 '시트1' 에서 응답 시각·별점 3개만 quote_survey 에 옮긴다 (공개 응답에 나가므로 이름·연락처·회사명·마케팅 동의는 넣지 않는다).
@@ -1159,7 +1164,7 @@ function collectQuoteSurvey() {
   });
   // 시트는 응답 순서가 뒤섞인 구간이 있어 시각순으로 맞춘다
   const byAt = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   put_(ss, 'quote_survey', [QUOTE_SURVEY_HEAD].concat(rows.sort(byAt)));
   put_(ss, 'quote_survey_opinions', [QUOTE_SURVEY_OPINION_HEAD].concat(opinions.sort(byAt)));
   put_(ss, 'quote_survey_people', [QUOTE_SURVEY_PEOPLE_HEAD].concat(people.sort(byAt)));
@@ -1186,7 +1191,7 @@ function surveyTime_(x) {
  * CPA·견적전환율은 quotes_monthly(아이티켓) 기준이라 여기 값이 들어가지 않는다. */
 const QUOTE_STATS_EXTRA_HEAD = ['date', 'origin', 'category', 'source', 'sales_rep', 'sno'];
 function collectQuoteStatsExtra() {
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   const day = (x) => (x instanceof Date ? Utilities.formatDate(x, 'Asia/Seoul', 'yyyy-MM-dd') : String(x == null ? '' : x).trim().slice(0, 10));
   const rows = [QUOTE_STATS_EXTRA_HEAD];
   read_(ss, 'quotes_raw_sites').forEach((r) => {
@@ -1369,7 +1374,7 @@ function doGet(e) {
   if (!canDo_(acc.role, 'view')) return json_({ error: 'login_required', role: acc.role });
   const out = { served: Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm') };
   // 시트는 일별 기록 요청에서만 연다 — 스냅숏 응답은 캐시만 읽으므로 열 필요가 없다 (요청마다 0.3~1초)
-  if (p.daily) return json_(dailyHistResponse_(SpreadsheetApp.openById(CFG.SHEET_ID), p.daily, out));
+  if (p.daily) return json_(dailyHistResponse_(siteSheet_(), p.daily, out));
   const isAdmin = canDo_(acc.role, 'raw'); // 소유·관리·전체는 원문(가리지 않은 값)을 받는다 (2026-11-19·12-02 사용자 결정)
   // 응답 본문은 미리 만들어 둔 스냅숏으로 돌려준다 (시트 30여 개를 요청마다 읽으면 20초 넘게 걸린다)
   return ContentService.createTextOutput('{"served":' + JSON.stringify(out.served) + ',' + apiSnapshot_(isAdmin))
@@ -1384,7 +1389,7 @@ function previewDeviceShares_() {
   const cache = CacheService.getScriptCache(), key = 'preview:devices:' + (PROPS.getProperty('API_CACHE_V') || '0');
   const hit = cache.get(key);
   if (hit) return JSON.parse(hit);
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   const r4 = (n) => Math.round(n * 10000) / 10000;
   const devOf = (v) => { const s = String(v || '').trim().toLowerCase(); return s === 'desktop' || s === 'mobile' || s === 'tablet' ? s : 'other'; };
   const sum = {}; // 달 → 매체 → 기기 → 합계
@@ -1438,7 +1443,7 @@ function apiSnapshot_(isAdmin) {
 }
 /** 시트를 한 번 읽어 관리자용·공개용 본문을 만들고 캐시에 둔다 */
 function buildApiSnapshots_() {
-  const admin = apiPayload_(SpreadsheetApp.openById(CFG.SHEET_ID));
+  const admin = apiPayload_(siteSheet_());
   const bodies = { admin: JSON.stringify(admin).slice(1), public: JSON.stringify(publicPayloadOf_(admin)).slice(1) };
   cachePutText_(apiSnapshotKey_(true), bodies.admin, API_SNAPSHOT_TTL_SEC);
   cachePutText_(apiSnapshotKey_(false), bodies.public, API_SNAPSHOT_TTL_SEC);
@@ -2174,7 +2179,7 @@ function saveOrderInflow_(data) {
   const no = String(data.orderNo || '').trim();
   if (!/^\d{10,20}$/.test(no)) return { error: 'bad_order_no' };
   const inflow = String(data.inflow || '').replace(/[\r\n\t]/g, ' ').slice(0, 100) || '직접 방문';
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   let sh = ss.getSheetByName('order_inflow');
   if (!sh) {
     sh = ss.insertSheet('order_inflow');
@@ -2264,7 +2269,7 @@ function doPostBody_(e) {
     const token = PROPS.getProperty('API_TOKEN');
     if (data.action !== 'saveManualCategories' && (!token || data.key !== token)) return json_({ error: 'unauthorized' });
 
-    const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+    const ss = siteSheet_();
 
     // [A] GFA 백그라운드 무인 스케줄러(Playwright) 데이터 수신
     if (data.action === 'syncGfa' && Array.isArray(data.rows)) {
@@ -2352,7 +2357,7 @@ function doPostBody_(e) {
     // body: { key, action: 'saveManualCategories', overrides: [{sno, category}, ...], by: '저장한 관리자' }
     if (data.action === 'saveManualCategories' && Array.isArray(data.overrides)) {
       if (!canDo_(accessOf_(data.access_token).role, 'categories')) return json_({ error: 'forbidden' }); // 소유·관리 (2026-12-02, 전체는 불가)
-      const ss2 = SpreadsheetApp.openById(CFG.SHEET_ID);
+      const ss2 = siteSheet_();
       let shOv = ss2.getSheetByName('manual_categories');
       if (!shOv) {
         shOv = ss2.insertSheet('manual_categories');
@@ -2447,7 +2452,7 @@ function collectCommerce() {
     return { skipped: true, reason: 'missing_credentials' };
   }
 
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   let token = tokenProp;
   if (!token && clientId && clientSecret) {
     token = getCommerceToken_(clientId, clientSecret);
@@ -2623,6 +2628,16 @@ function cachePutText_(base, text, ttlSec) {
 }
 /** 시트를 새로 썼을 때 호출 — 이전 캐시 키는 쓰이지 않고 TTL 로 사라진다 */
 function bumpApiCache_() { PROPS.setProperty('API_CACHE_V', String(Date.now())); }
+/** 이 사이트의 데이터 시트. 탭 이름은 접두어 없이 부르면(read_(ss, 'n_keywords')) 실제 탭(oncore_n_keywords)을 연다.
+ *  수집 코드는 시트 파일에서 getSheetByName·insertSheet 만 쓴다 — 다른 메서드가 필요하면 여기에 함께 넣는다. */
+function siteSheet_() {
+  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  if (!TAB_PREFIX) return ss;
+  return {
+    getSheetByName: (name) => ss.getSheetByName(TAB_PREFIX + name),
+    insertSheet: (name) => ss.insertSheet(TAB_PREFIX + name),
+  };
+}
 function read_(ss, name) {
   const sh = ss.getSheetByName(name);
   if (!sh || sh.getLastRow() < 2) return [];
@@ -2774,7 +2789,7 @@ function findUrlInObj_(o) {
 function debugNaverAdExtensions() {
   checkNaverKeys_();
   const owners = api_('GET', '/ncc/campaigns').map((c) => ({ id: c.nccCampaignId, name: '캠페인 ' + c.name }));
-  read_(SpreadsheetApp.openById(CFG.SHEET_ID), 'n_idx_groups').slice(0, 20).forEach((g) => owners.push({ id: String(g.id), name: '그룹 ' + g.campaign + ' › ' + g.name }));
+  read_(siteSheet_(), 'n_idx_groups').slice(0, 20).forEach((g) => owners.push({ id: String(g.id), name: '그룹 ' + g.campaign + ' › ' + g.name }));
   const byType = {};
   owners.forEach((o) => {
     (api_('GET', '/ncc/ad-extensions', { ownerId: o.id }) || []).forEach((ex) => {
@@ -2865,7 +2880,7 @@ function godoOrdersBetween_(start, end) {
  * 처음에는 전체 기간, 이후에는 최근 석 달만 다시 센다.
  */
 function collectGodoOrders() {
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   const old = read_(ss, 'godo_orders_monthly');
   const thisM = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM');
   const keepFrom = addMonth_(thisM, -2);
@@ -3075,7 +3090,7 @@ function godoOrderLineRows_(orders, inflowRows, fromMonth) {
 }
 /** 구매 제품 펼침용 주문 줄·주문자 시트를 2022-01 부터 다시 만든다 (시트를 새로 만들었거나 기준을 바꿨을 때 한 번 실행). 평소에는 collectGodoOrders 가 최근 석 달만 고친다 */
 function rebuildOrderLines() {
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   const orders = godoOrdersBetween_('2022-01-01', Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd'));
   const rows = godoOrderLineRows_(orders, read_(ss, 'order_inflow'), '2022-01');
   put_(ss, 'godo_order_lines', [['month', 'key', 'goods_no', 'placed', 'paid', 'status', 'settle', 'member', 'qty', 'amount', 'source', 'basis', 'detail', 'device']].concat(rows.lines));
@@ -3083,7 +3098,7 @@ function rebuildOrderLines() {
 }
 /** 구매 제품별 유입 경로 시트를 2025-01 부터 다시 만든다 (추정값을 바꿨을 때 한 번 실행). 평소에는 collectGodoOrders 가 최근 석 달만 고친다 */
 function rebuildGoodsInflow() {
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
+  const ss = siteSheet_();
   const orders = godoOrdersBetween_('2025-01-01', Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd'));
   put_(ss, 'godo_goods_inflow_monthly', [['month', 'goods_no', 'source', 'orders']].concat(godoGoodsInflowRows_(orders, read_(ss, 'order_inflow'), '2025-01')));
 }
@@ -3094,7 +3109,7 @@ function rebuildGoodsInflow() {
  */
 function backfillNaverHistory() {
   checkNaverKeys_();
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID), t0 = Date.now();
+  const ss = siteSheet_(), t0 = Date.now();
   const groups = read_(ss, 'n_idx_groups');
   if (!groups.length) throw new Error('n_idx_groups 가 비어 있습니다 — collectNaver 를 먼저 한 번 실행하세요');
   const gById = Object.fromEntries(groups.map((g) => [String(g.id), g]));
