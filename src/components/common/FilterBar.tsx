@@ -9,11 +9,16 @@ export interface FilterBarProps {
   children: React.ReactNode;
   /** 이 화면에만 필요한 덮어쓰기 클래스 */
   className?: string;
+  /** 줄 오른쪽 끝에 붙일 도구 (페이지당 개수 등) — 좁아서 줄이 바뀌면 다음 줄 오른쪽 */
+  end?: React.ReactNode;
 }
 
-/** 표 위 필터 한 줄 — 검색칸 + 드롭다운 필터 + 초기화 버튼 (좁으면 다음 줄로). 계정 관리 직원 표·이용 현황 계정별 표 */
-export const FilterBar: React.FC<FilterBarProps> = ({ children, className }) => (
-  <div className={className ? `filter-bar ${className}` : 'filter-bar'}>{children}</div>
+/** 표 위 필터 한 줄 — 검색칸 + 드롭다운 필터 + 초기화 버튼 (좁으면 다음 줄로). 계정 관리 직원 표·이용 현황 계정별 표·견적 원본 관리 */
+export const FilterBar: React.FC<FilterBarProps> = ({ children, className, end }) => (
+  <div className={className ? `filter-bar ${className}` : 'filter-bar'}>
+    {children}
+    {end != null && <div className="filter-bar-end">{end}</div>}
+  </div>
 );
 
 /** OrgFilterBar 가 그리는 필터 값과 바꾸는 함수 ('' = 전체) — useOrgFilter() 의 반환값을 그대로 넘기면 된다 */

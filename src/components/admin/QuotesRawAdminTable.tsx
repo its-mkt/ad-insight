@@ -11,6 +11,7 @@ import { SkelBar, SkelRows } from '../common/SkeletonView';
 import { Muted } from '../common/Muted';
 import { Dropdown } from '../common/Dropdown';
 import { FilterReset } from '../common/FilterReset';
+import { FilterBar } from '../common/FilterBar';
 import { Tooltip } from '../common/Tooltip';
 import { Download, ExternalLink, Save } from 'lucide-react';
 import { useSort } from '../../hooks/useSort';
@@ -20,7 +21,6 @@ import { Button, ButtonLink } from '../common/Button';
 import { TextInput } from '../common/TextInput';
 import { Pagination } from '../common/Pagination';
 import { Card } from '../common/Card';
-import { SegmentedControl } from '../common/SegmentedControl';
 import { CategoryPicker, CategoryTrace, cat2CountHint } from './CategoryPicker';
 import { koText, sortRows } from '../../utils/sortRows';
 import { usePagedRows } from '../../hooks/usePagedRows';
@@ -167,6 +167,7 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
     setSelectedCat1('ALL');
     setSelectedCat2('ALL');
     setSelectedSource('ALL');
+    setSelectedSite('ALL');
     // 필터가 이미 모두 풀려 있어 조건이 그대로여도 첫 페이지로
     setPage(1);
   };
@@ -218,6 +219,8 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
     [quotes, selectedSite]
   );
   const siteInfo = QUOTE_SITES.find((s) => s.id === selectedSite);
+  // 다른 사이트·전화문의를 아직 받는 중이면 건수는 모자란 값이다 — 숫자 대신 자리표시 (전화문의 '총 0건'·견적 '다른 사이트 빠진 총 건수'가 실제 값처럼 보이지 않게, 2026-12-04)
+  const countPending = detailsPending || (loading && (isPhone ? phoneQuotes.length === 0 : quotes.length === 0));
 
   // 사이트 탭까지 적용해 정렬
   const filteredQuotesWithIndex = useMemo(() => {
@@ -259,7 +262,13 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
           <h3 className="qr-title">
             {isPhone ? '전화문의 원본 리스트' : '견적 접수 원본 리스트'} (Google 스프레드시트 연동)
             <Muted className="qr-count">
-              (총 <b>{fmt(siteTotal)}</b>건 중 <b>{fmt(filteredQuotesWithIndex.length)}</b>건 표시)
+              {countPending ? (
+                <SkelBar width="8rem" />
+              ) : (
+                <>
+                  (총 <b>{fmt(siteTotal)}</b>건 중 <b>{fmt(filteredQuotesWithIndex.length)}</b>건 표시)
+                </>
+              )}
             </Muted>
           </h3>
           <p className="qr-sheet-info">
@@ -303,81 +312,10 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
         </div>
       </div>
 
-      {/* 필터 바 — 사이트는 같은 원장을 거르는 값이라 탭이 아니라 구간 선택 (2026-12-04 탭·구간 선택 기준).
-          건수는 머리말의 '총 n건 중 m건 표시'와 버튼에 마우스를 올렸을 때. 전화문의에는 사이트가 없어 숨긴다 */}
-      <div className="qr-filter">
-        {!isPhone && (
-          <SegmentedControl<string>
-            id="seg-quote-site"
-            className="qr-site-seg"
-            options={[
-              { value: 'ALL', label: '전체', title: `필터에 맞는 ${fmt(matchedQuotes.length)}건` },
-              ...QUOTE_SITES.map((site) => ({ value: site.id, label: site.label, title: `필터에 맞는 ${fmt(siteCounts.get(site.id) || 0)}건` })),
-            ]}
-            value={selectedSite}
-            onChange={setSelectedSite}
-          />
-        )}
-        <label className="qr-filter-item">
-          <TextInput
-            aria-label="검색"
-            placeholder={isPhone ? '메모, 고객사, 담당, 전화번호...' : '제목, 회사명, 성명, 카테고리...'}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-
-        <div className="qr-filter-item">
-          <Dropdown
-            fixedMenu
-            aria-label="담당자 필터"
-            value={selectedRep}
-            options={reps.map((r) => ({ value: r, label: r === 'ALL' ? '담당자 전체' : r || '미지정' }))}
-            onChange={setSelectedRep}
-          />
-        </div>
-
-        <div className="qr-filter-item">
-          <Dropdown
-            fixedMenu
-            aria-label="1차 카테고리 필터"
-            value={selectedCat1}
-            options={cat1List.map((c) => ({
-              value: c,
-              label: c === 'ALL' ? '1차 카테고리 전체' : c,
-              hint: cat2CountHint(hierarchy.find((n) => n.cat1 === c)?.cat2.length ?? 0),
-            }))}
-            onChange={(v) => { setSelectedCat1(v); setSelectedCat2('ALL'); }}
-          />
-        </div>
-
-        <div className="qr-filter-item">
-          <Dropdown
-            fixedMenu
-            aria-label="2차 카테고리 필터"
-            value={selectedCat2}
-            disabled={cat2List.length === 0}
-            options={[
-              { value: 'ALL', label: '2차 카테고리 전체' },
-              ...cat2List.map((c) => ({ value: c, label: c === NO_CAT2 ? '2차 없음' : c })),
-            ]}
-            onChange={setSelectedCat2}
-          />
-        </div>
-
-        <div className="qr-filter-item">
-          <Dropdown
-            fixedMenu
-            aria-label={isPhone ? '경로 선택' : '유입경로 선택'}
-            value={selectedSource}
-            options={sources.map((s) => ({ value: s, label: s === 'ALL' ? (isPhone ? '경로 전체' : '유입경로 전체') : s }))}
-            onChange={setSelectedSource}
-          />
-        </div>
-
-        {(search || selectedRep !== 'ALL' || selectedCat1 !== 'ALL' || selectedSource !== 'ALL') && <FilterReset onClick={resetFilters} />}
-
-        <div className="qr-filter-item ml-auto">
+      {/* 필터 바 — 공용 FilterBar (2026-12-04 사용자 지시). 사이트도 다른 거르기처럼 선택 박스.
+          건수는 선택지 오른쪽 흐린 글자. 전화문의에는 사이트가 없어 숨긴다 */}
+      <FilterBar
+        end={
           <Dropdown
             fixedMenu
             aria-label="페이지당 표시 개수"
@@ -390,8 +328,67 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
             ]}
             onChange={setPageSize}
           />
-        </div>
-      </div>
+        }
+      >
+        {!isPhone && (
+          <Dropdown<string>
+            fixedMenu
+            id="dd-quote-site"
+            aria-label="사이트 필터"
+            value={selectedSite}
+            options={[
+              { value: 'ALL', label: '사이트 전체', hint: `${fmt(matchedQuotes.length)}건` },
+              ...QUOTE_SITES.map((site) => ({ value: site.id, label: site.label, hint: `${fmt(siteCounts.get(site.id) || 0)}건` })),
+            ]}
+            onChange={setSelectedSite}
+          />
+        )}
+        <TextInput
+          className="filter-bar-search"
+          aria-label="검색"
+          placeholder={isPhone ? '메모, 고객사, 담당, 전화번호...' : '제목, 회사명, 성명, 카테고리...'}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <Dropdown
+          fixedMenu
+          aria-label="담당자 필터"
+          value={selectedRep}
+          options={reps.map((r) => ({ value: r, label: r === 'ALL' ? '담당자 전체' : r || '미지정' }))}
+          onChange={setSelectedRep}
+        />
+        <Dropdown
+          fixedMenu
+          aria-label="1차 카테고리 필터"
+          value={selectedCat1}
+          options={cat1List.map((c) => ({
+            value: c,
+            label: c === 'ALL' ? '1차 카테고리 전체' : c,
+            hint: cat2CountHint(hierarchy.find((n) => n.cat1 === c)?.cat2.length ?? 0),
+          }))}
+          onChange={(v) => { setSelectedCat1(v); setSelectedCat2('ALL'); }}
+        />
+        <Dropdown
+          fixedMenu
+          aria-label="2차 카테고리 필터"
+          value={selectedCat2}
+          disabled={cat2List.length === 0}
+          options={[
+            { value: 'ALL', label: '2차 카테고리 전체' },
+            ...cat2List.map((c) => ({ value: c, label: c === NO_CAT2 ? '2차 없음' : c })),
+          ]}
+          onChange={setSelectedCat2}
+        />
+        <Dropdown
+          fixedMenu
+          aria-label={isPhone ? '경로 선택' : '유입경로 선택'}
+          value={selectedSource}
+          options={sources.map((s) => ({ value: s, label: s === 'ALL' ? (isPhone ? '경로 전체' : '유입경로 전체') : s }))}
+          onChange={setSelectedSource}
+        />
+
+        {(search || selectedRep !== 'ALL' || selectedCat1 !== 'ALL' || selectedSource !== 'ALL' || selectedSite !== 'ALL') && <FilterReset onClick={resetFilters} />}
+      </FilterBar>
 
       <div className="qr-table-wrap">
         <table className="tbl its-table-wrap its-table-hover qr-table">
@@ -513,7 +510,9 @@ export const QuotesRawAdminTable: React.FC<QuotesRawAdminTableProps> = ({
       {/* 페이지네이션 */}
       <div className="qr-pagination">
         <span className="qr-pagination-info">
-          {filteredQuotesWithIndex.length > 0
+          {countPending
+            ? <SkelBar width="8rem" />
+            : filteredQuotesWithIndex.length > 0
             ? `${fmt((currentPage - 1) * pageSize + 1)} ~ ${fmt(Math.min(currentPage * pageSize, filteredQuotesWithIndex.length))}건 (전체 ${fmt(filteredQuotesWithIndex.length)}건)`
             : '0건'}
         </span>
