@@ -345,7 +345,7 @@ tr.kw-cat-child {
   color: var(--sub);
 }
 
-// 구매 상세 표 — 기간을 바꿔도 내용 길이에 따라 열 너비가 달라지지 않게 고정한다
+// 판매 현황 표 — 기간을 바꿔도 내용 길이에 따라 열 너비가 달라지지 않게 고정한다
 #tbPurchasesGoods {
   table-layout: fixed;
   width: 100%;
@@ -1444,7 +1444,7 @@ tr.kw-more-row td {
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  // 견적 상세 막대 목록 4장은 태블릿 폭에서도 2열 — 1열이면 짧은 목록이 화면 폭 끝까지 늘어나 길게만 쌓인다 (휴대폰은 아래에서 1열)
+  // 견적 현황 막대 목록 4장은 태블릿 폭에서도 2열 — 1열이면 짧은 목록이 화면 폭 끝까지 늘어나 길게만 쌓인다 (휴대폰은 아래에서 1열)
   .grid.grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2005,7 +2005,7 @@ td > .its-empty {
   cursor: pointer;
 }
 
-// 견적 상세 — 읽기 전용 접수 목록 (검색 결과 견적 탭에도 카드 없이 들어간다: .ql-embedded)
+// 견적 현황 — 읽기 전용 접수 목록 (검색 결과 견적 탭에도 카드 없이 들어간다: .ql-embedded)
 .its-card-quote-list,
 .ql-embedded {
   // 필터 줄 오른쪽 끝 묶음 — 카드 없이 넣었을 때의 건수 + 한 페이지 줄 수 선택
@@ -2102,7 +2102,7 @@ td > .its-empty {
   }
 }
 
-// 기기별 통계 — 숫자 칸은 공통 너비 토큰, 이름 칸은 남는 폭
+// 기기별 현황 — 숫자 칸은 공통 너비 토큰, 이름 칸은 남는 폭
 #tbDeviceChannels,
 #tbDeviceAds,
 #tbDeviceSales {

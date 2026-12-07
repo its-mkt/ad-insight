@@ -75,7 +75,7 @@ export function applyGodoGoodsInflow(rows: { month?: unknown; goods_no?: unknown
   });
 }
 
-/** 구매 제품 표 펼침용 주문 줄 (주문 × 제품). 시트 godo_order_lines 에서 받는다. 고객 정보는 없다 */
+/** 판매 제품 표 펼침용 주문 줄 (주문 × 제품). 시트 godo_order_lines 에서 받는다. 고객 정보는 없다 */
 export interface GodoOrderLine {
   /** 결제 달 'YYYY-MM' */
   month: string;

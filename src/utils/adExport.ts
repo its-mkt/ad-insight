@@ -10,7 +10,7 @@ import { downloadXlsx, type XlsxSheet } from './xlsx';
 
 /**
  * 광고 인사이트 엑셀 내보내기 — 화면과 같은 계산(견적은 다른 사이트·전화 합산, CPA 는 cpaFrom 부터)으로 월 단위 시트를 만든다.
- * 고객 정보(견적 원문)는 넣지 않는다 — 원문은 견적 원본 관리(관리·전체 등급)의 CSV 로만 받는다.
+ * 고객 정보(견적 원문)는 넣지 않는다 — 원문은 견적 데이터 관리(관리·전체 등급)의 CSV 로만 받는다.
  * data 는 화면이 받은 값(뷰어는 이미 어제까지로 자른 값)을 그대로 받는다.
  */
 
@@ -28,7 +28,7 @@ export const AD_EXPORT_SHEETS = [
   { key: 'catEff', group: AD_GROUP, name: '카테고리 효율', unit: '카테고리', desc: '광고비, 클릭, 전환, 견적, CPA (광고비는 대시보드와 같은 비율로 카테고리에 나눔)' },
   { key: 'quotes', group: AD_GROUP, row: '견적', name: '견적 접수처', unit: '접수처', desc: '견적 건수 (아이티켓, zbyhp, cadkorea, 전화 합산)' },
   { key: 'quoteCats', group: AD_GROUP, row: '견적', name: '견적 카테고리 · 유입', unit: '카테고리·유입 경로', desc: '카테고리 × 유입 경로별 견적 건수' },
-  { key: 'goods', group: AD_GROUP, name: '구매 제품', unit: '제품', desc: '주문 수, 수량, 결제 금액 (고도몰 결제완료 기준)' },
+  { key: 'goods', group: AD_GROUP, name: '판매 제품', unit: '제품', desc: '주문 수, 수량, 결제 금액 (고도몰 결제완료 기준)' },
   { key: 'gaKpi', group: GA_GROUP, row: '방문 요약', name: 'GA4 방문 요약', unit: '월 합계', desc: '방문자(신규 포함), 세션, 페이지뷰, 회원가입, 견적 요청, 체류 시간' },
   { key: 'gaDaily', group: GA_GROUP, row: '방문 요약', name: 'GA4 일별 추이', unit: '일별', desc: '날짜별 방문자(신규 포함), 세션, 페이지뷰, 회원가입, 견적 요청, 체류 시간' },
   { key: 'gaConv', group: GA_GROUP, name: '소스/매체별 전환', unit: '소스/매체', desc: '세션, 방문자, 전환(견적·가입·주문), 전환율' },
@@ -130,7 +130,7 @@ export function buildAdSheets(data: DashboardData, { site, period, sheets, cutof
       ['미수집', "'미수집'은 그 매체의 광고비를 아직 모으지 않은 기간, 빈칸은 계산할 수 없거나 모으기 전인 값 (추정치로 채우지 않음)"],
       ['단위', '금액 원, CTR %, CPC 원 (반올림). 전환은 구글 부분 전환 때문에 소수가 있어 소수 둘째 자리까지 (화면은 정수로 반올림)'],
       ...(sheets.includes('catEff') ? [['카테고리 효율', '광고비는 캠페인 → 카테고리 배분표(비율)로 나눈 값, 옛 견적 분류(서버·워크스테이션 등)는 화면처럼 광고비 비율로 나눠 셈 — 카테고리 효율 화면과 같은 값']] : []),
-      ...(sheets.some((k) => k.startsWith('ga')) ? [['GA4 시트', '유입 · 전환, 기기별 통계 화면과 같은 수집값. 아이티켓 견적요청은 위 견적 기준과 같은 합산값. 진행 중인 달을 뷰어가 받으면 일별 값만 어제까지 넣고, 달 합계로만 받는 값(유입·페이지·상품·기기)은 마감 후 반영']] : []),
+      ...(sheets.some((k) => k.startsWith('ga')) ? [['GA4 시트', '유입 · 전환, 기기별 현황 화면과 같은 수집값. 아이티켓 견적요청은 위 견적 기준과 같은 합산값. 진행 중인 달을 뷰어가 받으면 일별 값만 어제까지 넣고, 달 합계로만 받는 값(유입·페이지·상품·기기)은 마감 후 반영']] : []),
     ],
   });
 
@@ -238,7 +238,7 @@ export function buildAdSheets(data: DashboardData, { site, period, sheets, cutof
   }
 
   if (sheets.includes('goods')) {
-    // 구매 상세 화면과 같은 값 — 뷰어의 진행 중인 달은 어제 결제분까지 (goodsInMonth 가 자른다)
+    // 판매 현황 화면과 같은 값 — 뷰어의 진행 중인 달은 어제 결제분까지 (goodsInMonth 가 자른다)
     const rows: XlsxSheet['rows'] = [['월', '제품명', '제품번호', '주문', '수량', '금액']];
     months.forEach((mo) => {
       (goodsInMonth(mo) || [])
@@ -246,7 +246,7 @@ export function buildAdSheets(data: DashboardData, { site, period, sheets, cutof
         .sort((a, b) => b.amount - a.amount || b.orders - a.orders)
         .forEach((g) => rows.push([ymLabel(mo), g.name, g.no, g.orders, g.qty, g.amount]));
     });
-    out.push({ name: '구매 제품', rows });
+    out.push({ name: '판매 제품', rows });
   }
 
   return out;
@@ -255,7 +255,7 @@ export function buildAdSheets(data: DashboardData, { site, period, sheets, cutof
 /** 기기별 광고·GA4 기기별 시트 — 기기 자료 모듈은 누를 때 받는다 */
 async function buildDeviceSheets(months: string[], { site, sheets, cutoffDay }: AdExportOptions): Promise<XlsxSheet[]> {
   const { AD_DEVICE_ROWS, DEVICE_KEYS, DEVICE_LABELS, loadGa4Devices } = await import('../data/deviceStats');
-  // 달 합계로만 받는 값(구글 기기별 광고·GA4)은 뷰어가 받으면 진행 중인 달을 뺀다 — 네이버 기기별 광고는 어제까지 일별로 쌓아 그대로 쓴다 (기기별 통계 화면과 같음)
+  // 달 합계로만 받는 값(구글 기기별 광고·GA4)은 뷰어가 받으면 진행 중인 달을 뺀다 — 네이버 기기별 광고는 어제까지 일별로 쌓아 그대로 쓴다 (기기별 현황 화면과 같음)
   const live = (mo: string) => !!cutoffDay && mo === THIS_M;
   const out: XlsxSheet[] = [];
   if (sheets.includes('devicesAd')) {

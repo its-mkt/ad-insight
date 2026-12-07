@@ -11,7 +11,7 @@ import type { AccessRole } from './access';
  * usage   이용 현황 화면
  * members 계정 관리 화면 (직원 등급 지정·차단)
  * data    데이터 연결 화면
- * sources 견적 원본 관리 화면
+ * sources 견적 데이터 관리 화면
  * categories 견적 원본의 표준 카테고리 수정·저장
  */
 export type Permission = 'raw' | 'usage' | 'members' | 'data' | 'sources' | 'categories';

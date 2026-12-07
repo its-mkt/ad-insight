@@ -160,7 +160,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
   const curAdQuotes = totQuotes(stats.quotes, curM);
   const pvAdQuotes = totQuotes(stats.quotes, pv);
-  // CPA 는 광고비와 견적이 모두 있는 달(cpaFrom)부터만 계산한다 — 견적 상세 화면과 같은 기준
+  // CPA 는 광고비와 견적이 모두 있는 달(cpaFrom)부터만 계산한다 — 견적 현황 화면과 같은 기준
   const starts = periodStartsOf(data);
   const curCpa = curM >= starts.cpaFrom && curAdQuotes > 0 ? curSpendTot / curAdQuotes : 0;
   const pvCpa = pv >= starts.cpaFrom && pvAdQuotes > 0 ? pvSpendTot / pvAdQuotes : 0;
@@ -199,7 +199,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const ytdCpaSpend = sumBy(data.spend.filter(inMonths(ytdValidMonths)), (r) => r.cost);
   const ytdAdQuotes = sumBy(stats.quotes.filter(inMonths(ytdValidMonths)), (r) => r.count);
 
-  // 견적 카드에 함께 보여 줄 고도몰 판매 건수 (구매 상세와 같은 결제완료 기준). 수집 범위 밖의 달은 '–'
+  // 견적 카드에 함께 보여 줄 고도몰 판매 건수 (판매 현황와 같은 결제완료 기준). 수집 범위 밖의 달은 '–'
   // 일·기간을 고르면 견적도 그 기간만 세므로 판매도 일별 값으로 센다
   const curSales = period ? salesInRange(period.range.from, period.range.to) : salesInMonths([curM]);
   const ytdSales = salesInMonths(months);

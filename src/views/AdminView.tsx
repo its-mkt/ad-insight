@@ -208,9 +208,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
 
   // 로그인한 관리자에게만 그려진다 (App 에서 막는다)
   return (
-    <View name="admin" title="견적 원본 관리" className="admin-view">
+    <View name="admin" title="견적 데이터 관리" className="admin-view">
       <ViewHeader
-        title="견적 원본 관리"
+        title="견적 데이터 관리"
         description="견적 접수 원본 리스트(Google 시트) 및 표준 카테고리 수동 지정 · 데이터 저장 관리"
         status="live"
       />

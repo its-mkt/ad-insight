@@ -11,7 +11,7 @@ export const quoteSourceText = (q?: GodomallQuotes | null): string =>
   q?.source === SITE_QUOTES_SOURCE ? SITE_QUOTES_SOURCE : '아이티켓 견적문의 시트 (아이티켓 단독)';
 
 /**
- * 화면별 통계의 견적 건수 — 종합 요약·견적 상세와 같은 값(아이티켓 + zbyhp·cadkorea + 전화문의 합산, 2026-12-02 사용자 요청).
+ * 화면별 통계의 견적 건수 — 종합 요약·견적 현황와 같은 값(아이티켓 + zbyhp·cadkorea + 전화문의 합산, 2026-12-02 사용자 요청).
  * 월 합계는 견적 통계(quotes), 일별·접수처별은 견적 원본(quotesRaw)에서 센다. asOf 는 자료가 있는 마지막 날 (진행 중인 달의 전월 동기간 비교 기준)
  */
 export function siteQuotesOf(quotes: QuoteRow[], quotesRaw: QuoteRawRow[], asOf: string): GodomallQuotes {

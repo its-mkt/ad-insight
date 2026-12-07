@@ -13,7 +13,7 @@ export interface FilterBarProps {
   end?: React.ReactNode;
 }
 
-/** 표 위 필터 한 줄 — 검색칸 + 드롭다운 필터 + 초기화 버튼 (좁으면 다음 줄로). 계정 관리 직원 표·이용 현황 계정별 표·견적 원본 관리 */
+/** 표 위 필터 한 줄 — 검색칸 + 드롭다운 필터 + 초기화 버튼 (좁으면 다음 줄로). 계정 관리 직원 표·이용 현황 계정별 표·견적 데이터 관리 */
 export const FilterBar: React.FC<FilterBarProps> = ({ children, className, end }) => (
   <div className={className ? `filter-bar ${className}` : 'filter-bar'}>
     {children}

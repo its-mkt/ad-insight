@@ -107,7 +107,7 @@ export const App: React.FC = () => {
     // 화면별 통계는 보던 탭(?tab=…)도 그대로 둔다
     pushRoute(routePath(next, currentView, currentView === 'analytics' ? parseRoute().query : searchQuery));
   };
-  // 등급별로 여는 설정·운영 화면 (데이터 연결·견적 원본 관리·계정 관리·이용 현황) — 권한 표는 lib/permissions
+  // 등급별로 여는 설정·운영 화면 (데이터 연결·견적 데이터 관리·계정 관리·이용 현황) — 권한 표는 lib/permissions
   const loginOnlyView = isPermissionView(currentView);
   const canOpenView = !isPermissionView(currentView) || can(VIEW_PERMISSION[currentView]);
   // 수집기 웹앱이 아직 연결되지 않은 사이트는 데이터 화면 대신 안내만 보여 준다 (데이터 연결·어드민·이용 현황은 사이트와 상관없다)
@@ -296,7 +296,7 @@ export const App: React.FC = () => {
       // 로그인 전 미리보기에는 로그인 카드가 이미 떠 있으므로 관리자 로그인 창을 겹쳐 띄우지 않는다
       if (!wasLoggedIn.current && !preview) setLoginOpen(true);
     }
-    // 등급에 없는 화면(예: 전체 등급의 계정 관리, 관리 등급의 견적 원본 관리)을 주소로 들어오면 종합 요약으로
+    // 등급에 없는 화면(예: 전체 등급의 계정 관리, 관리 등급의 견적 데이터 관리)을 주소로 들어오면 종합 요약으로
     else if (!canOpenView) handleNavigate('overview', true);
     // 온코어는 승인된 계정(등급 무관)과 로그인 전 미리보기(예시 데이터)에서 볼 수 있다. 그 밖에는 아이티켓으로 + 로그인 모달
     if (site === 'oncore' && !canView && !preview) {
@@ -522,7 +522,7 @@ export const App: React.FC = () => {
               {viewShown && currentView === 'survey' && (
                 <SurveyView data={baseData} status={status} selectedMonth={viewMonth} allPeriod={allPeriod} yearTotal={yearTotal} dayRange={searchDay} lastDay={guestCutDay ?? todayKey()} rawPending={!fresh && !syncFailed /* 캐시엔 원문이 없어 실데이터가 올 때까지 자리표시 (실패하면 안내로) */} />
               )}
-              {/* 구매 상세·기기별 통계는 사이트마다 그 사이트의 고도몰 주문·GA4(온코어는 itket-analytics 의 온코어 수집)로 그린다 */}
+              {/* 판매 현황·기기별 현황는 사이트마다 그 사이트의 고도몰 주문·GA4(온코어는 itket-analytics 의 온코어 수집)로 그린다 */}
               {viewShown && currentView === 'purchases' && <PurchasesView status={status} selectedMonth={monthlyViewMonth} allPeriod={allPeriod} yearTotal={yearTotal} untilMonth={guestUntil} cutoffDay={guestCutDay} site={site} />}
               {viewShown && currentView === 'devices' && <DevicesView status={status} selectedMonth={monthlyViewMonth} allPeriod={allPeriod} yearTotal={yearTotal} untilMonth={guestUntil} cutoffDay={guestCutDay} site={site} />}
               {currentView === 'analytics' && (

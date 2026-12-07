@@ -67,7 +67,7 @@ export const NumWithShare: React.FC<{
   </>
 );
 
-/** 표 숫자 칸 + 오른쪽 흐린 비중(%) — 전체를 나눠 갖는 금액·건수 칸 (카테고리 효율·키워드·구매 제품 표, 2026-12-04) */
+/** 표 숫자 칸 + 오른쪽 흐린 비중(%) — 전체를 나눠 갖는 금액·건수 칸 (카테고리 효율·키워드·판매 제품 표, 2026-12-04) */
 export const NumShareTd: React.FC<NumShareTdProps> = ({ value, unit = '', total, bold, shareTitle }) => {
   if (value == null) return <NumTd value={null} bold={bold} />;
   return (

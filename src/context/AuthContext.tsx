@@ -69,7 +69,7 @@ interface AuthContextType {
   isLoggedIn: boolean;
   /** 지금 등급이 이 권한을 갖는지 — 등급별 권한 표는 lib/permissions */
   can: (perm: Permission) => boolean;
-  /** 최고 관리자인지 — 견적 원본 관리 화면·계정 등급 변경·계정 삭제 */
+  /** 최고 관리자인지 — 견적 데이터 관리 화면·계정 등급 변경·계정 삭제 */
   isSuperAdmin: boolean;
   /** 로그인했는지 (권한과 상관없이) */
   isSignedIn: boolean;

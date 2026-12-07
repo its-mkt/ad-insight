@@ -129,7 +129,7 @@ export function buildPageKpis(result: PageAnalysisResult): KpiItem[] {
       label: name('처음 들어온 방문'),
       value: entry.sessions,
       unit: '회',
-      // 일·기간·마감된 달은 비교 조회 값과 비교, 진행 중인 달은 같은 날짜까지 자를 수 없어 비교하지 않는다 (기기별 통계와 같은 규칙)
+      // 일·기간·마감된 달은 비교 조회 값과 비교, 진행 중인 달은 같은 날짜까지 자를 수 없어 비교하지 않는다 (기기별 현황와 같은 규칙)
       cur: entry.sessions,
       prev: mtd ? null : ps?.entrySessions ?? null,
       cmpLabel: mtd ? undefined : cmpLabel,

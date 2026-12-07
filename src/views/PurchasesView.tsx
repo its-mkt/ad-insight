@@ -34,7 +34,7 @@ interface PurchasesViewProps {
   site?: SiteId;
 }
 
-const TITLE = '구매 상세';
+const TITLE = '판매 현황';
 
 /** 수집 범위 밖의 달은 비교하지 않는다. 판매를 세는 마지막 날이 있으면(비로그인) 그 달은 1일~그날만 센다 */
 const known = (month: string) => salesInMonths([month]);
@@ -69,7 +69,7 @@ const peakCard = (months: string[]) => {
 export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMonth, allPeriod = false, yearTotal = false, untilMonth, cutoffDay, site = 'itket' }) => {
   // 판매 건수 추이 그래프 — PC 는 그래프+표, 휴대폰 배치는 표만 (useChartTableMode 의 처음 보기)
   const [trendMode] = useChartTableMode();
-  // 판매 추이 / 구매 제품(제품 표·유입 매체 참고값) 탭 (2026-12-04). 한 달 보기는 추이가 없어 탭 줄을 숨기고 구매 제품만
+  // 판매 추이 / 판매 제품(제품 표·유입 매체 참고값) 탭 (2026-12-04). 한 달 보기는 추이가 없어 탭 줄을 숨기고 판매 제품만
   const [tab, setTab] = useState<'trend' | 'goods'>('trend');
   // 최신 GA4 값을 받으면 다시 그린다. 받는 중인지(받은 값이 아직 하나도 없으면 그동안 자리표시)는 답이 왔는지로 본다 — 실패해도 끝난 것으로 본다
   const ga4Done = useAsyncData(() => loadGa4OrderSources(site).catch(() => false), [site]) !== undefined;
@@ -139,7 +139,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMo
   const monthCompare = (cur: number | null, prev: number | null, pvSame: number | null | undefined) =>
     !partial ? { cur, prev, cmpLabel: '전월' } : pvSame == null ? { sub: `${AS_OF_DAY}일까지 집계` } : { cur, prev: pvSame, cmpLabel: '전월 동기간' };
 
-  // 유입 매체별 구매 참고값 — GA4 가 실제로 측정한 '주문 완료' 화면 방문 수를 그대로 그린다 (추정·보정 없음).
+  // 유입 매체별 판매 참고값 — GA4 가 실제로 측정한 '주문 완료' 화면 방문 수를 그대로 그린다 (추정·보정 없음).
   // 판매는 비교용으로 GA4 가 측정한 기간에 결제된 건수만 센다. 측정 시작일이 있는 달은 고도몰 일별 실측값으로 그 날부터 센다
   const scopeMonths = allPeriod ? ALL_MONTHS : yearTotal ? ytd : [selectedMonth];
   // GA4 는 달 합계로만 받아 진행 중인 달에는 오늘 값이 섞여 있다 — 마지막 날이 있으면(비로그인) 그 달은 마감 후 반영
@@ -228,7 +228,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMo
               detail={<KpiDetailItems items={[['주문 1건당', curAmount !== null && monthCount > 0 ? wonText(curAmount / monthCount) : '–']]} />}
             />
             <KpiCard
-              label={<>{monthName} 구매 개수{partial && <PendingTag />}</>}
+              label={<>{monthName} 판매 개수{partial && <PendingTag />}</>}
               value={hasOrders ? orDash(curQty, qtyText) : PENDING}
               {...monthCompare(curQty, qtyOf(pv), pvSameGoods?.qty)}
               detail={<KpiDetailItems items={[['주문 1건당', curQty !== null && monthCount > 0 ? `${(curQty / monthCount).toFixed(1)}개` : '–']]} />}
@@ -240,9 +240,9 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMo
       <ViewNote>※ 고도몰 쇼핑몰에서 결제된 주문만 집계 (견적 후 계좌이체·세금계산서 등 별도 결제 거래 제외) · 결제완료일 기준 · {hasOrders ? `${GODOMALL_ORDERS_AS_OF} 수집` : '수집 전'}</ViewNote>
 
       {!isMonth && (
-        <TabBar className="purchases-tabs" id="purchasesTabs" role="group" aria-label="구매 보기">
+        <TabBar className="purchases-tabs" id="purchasesTabs" role="group" aria-label="판매 현황 보기">
           <TabButton className="btn-purchases-tab" data-btn="purchases-trend" active={shownTab === 'trend'} label="판매 추이" onClick={() => setTab('trend')} />
-          <TabButton className="btn-purchases-tab" data-btn="purchases-goods" active={shownTab === 'goods'} label="구매 제품" onClick={() => setTab('goods')} />
+          <TabButton className="btn-purchases-tab" data-btn="purchases-goods" active={shownTab === 'goods'} label="판매 제품" onClick={() => setTab('goods')} />
         </TabBar>
       )}
 
@@ -258,7 +258,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMo
         <>
           <PurchasedGoodsTable months={allPeriod ? ALL_MONTHS : yearTotal ? ytd : [selectedMonth]} periodLabel={allPeriod ? '전체 기간' : yearTotal ? `${yr}년` : `${monthName}${partial ? ` · ${AS_OF_DAY}일까지` : ''}`} />
 
-          <Card name="purchases-source" id="purchases-source" title="유입 매체별 구매 참고값" subtitle={sourceLoading ? `(${sourcePeriod})` : sourceSubtitle}>
+          <Card name="purchases-source" id="purchases-source" title="유입 매체별 판매 참고값" subtitle={sourceLoading ? `(${sourcePeriod})` : sourceSubtitle}>
             {sourceLoading ? <SkelList /> : <SourceBarChart id="chPurchaseSource" countLabel="측정" items={sourceItems} emptyMessage={ga4Closed ? '진행 중인 달의 GA4 주문 완료 값은 달 합계로만 받아서 오늘 값이 섞여 있어, 마감 후 반영합니다.' : ga4NotYet ? '이 기간의 GA4 주문 완료 값을 아직 받지 못했습니다.' : '이 기간은 GA4 주문 완료 값이 측정되지 않았습니다.'} />}
             <ViewNote>
               ※ GA4 {purchaseBasis ? '구매 이벤트' : '주문 완료 화면 방문(중복·누락 있음)'} · 판매 고도몰{sourceLoading ? '' : ` · ${ga.asOf || '–'} 수집`}
