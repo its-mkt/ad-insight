@@ -3,7 +3,7 @@ import type { AccessRole } from './access';
 /**
  * 등급별 권한 — 화면이 "무엇을 열어 줄지"는 모두 이 표를 본다 (2026-12-02 사용자 결정: 4단계 + 차단).
  * 화면 이름은 2026-12-03 사용자 결정으로 뷰어 · 매니저 · 에디터 · 마스터, 이름 앞 아이콘은 common/RoleName (내부 값 member · full · manager · admin 은 그대로 — 예전 이름 일반 · 전체 · 관리 · 소유).
- * 뷰어(member, 일반 직원): 대시보드만(설정 · 연동 메뉴 없음) · 매니저(full, 임원·직책자): 설정 · 연동을 보지만 표준 카테고리는 못 고치고, 직원 등급은 뷰어→매니저 승급과 뷰어 차단·해제만
+ * 뷰어(member, 일반 직원): 대시보드만(운영 · 관리 메뉴 없음) · 매니저(full, 임원·직책자): 운영 · 관리를 보지만 표준 카테고리는 못 고치고, 직원 등급은 뷰어→매니저 승급과 뷰어 차단·해제만
  * · 에디터(manager, 마케팅팀): 마스터 넘기기·에디터 지정 외 모두 · 마스터(admin): 모두 (계정 하나)
  * 권한을 바꾸려면 이 표와 수집기 웹앱(apps-script/Code.gs 의 ROLE_PERMS_), 서버 함수(usage-gw·ai-insight)의 등급 목록을 함께 고친다.
  *
@@ -41,7 +41,7 @@ export const roleLabelRank = (label: string): number => ({ [ROLE_LABEL.admin!]: 
 /** 등급 한 줄 설명 (등급 옆 ⓘ) */
 export const ROLE_DESC: Partial<Record<AccessRole, string>> = {
   member: '대시보드만 보기 (고객 정보 가림, 진행 중인 달은 어제까지)',
-  full: '임원·직책자 — 설정 · 연동까지 보기 (표준 카테고리 수정 불가, 등급은 뷰어 승급·차단만)',
+  full: '임원·직책자 — 운영 · 관리까지 보기 (표준 카테고리 수정 불가, 등급은 뷰어 승급·차단만)',
   manager: '마케팅팀 — 모든 기능 (에디터 지정과 마스터 넘기기는 불가)',
   admin: '계정 하나 — 모든 기능',
   revoked: '열람 불가',
@@ -50,7 +50,7 @@ export const ROLE_DESC: Partial<Record<AccessRole, string>> = {
 /** ⓘ 설명 — 등급마다 한 줄 "뷰어: …" (2026-12-03 사용자 요청: 한 덩어리는 읽기 어려움). 말풍선 설명은 줄바꿈을 그대로 보인다 */
 export const ROLE_TIP = (['member', 'full', 'manager', 'admin', 'revoked'] as const).map((r) => `${ROLE_LABEL[r]}: ${ROLE_DESC[r]}`).join('\n');
 
-/** 설정·운영 화면 → 그 화면을 여는 권한 (사이드바 '설정 · 연동' 과 주소로 들어올 때 막기에 함께 쓴다) */
+/** 설정·운영 화면 → 그 화면을 여는 권한 (사이드바 '운영 · 관리' 와 주소로 들어올 때 막기에 함께 쓴다) */
 export const VIEW_PERMISSION = { data: 'data', admin: 'sources', members: 'members', usage: 'usage' } as const satisfies Record<string, Permission>;
 export type PermissionViewId = keyof typeof VIEW_PERMISSION;
 export const isPermissionView = (view: string): view is PermissionViewId => view in VIEW_PERMISSION;

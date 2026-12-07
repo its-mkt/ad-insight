@@ -4,6 +4,15 @@ import { ym, addDays, rangeDays, rangeLabel, type DayRange } from '@its-mkt/its-
 // 이 파일에는 its-ui 가 내보내지 않는 것(달 마지막 날·날짜 목록 등)과 비교 기간 계산(서비스 규칙)만 둔다
 export { toDayKey, fromDayKey, addDays, dayLabel, rangeLabel, rangeDays, type DayRange } from '@its-mkt/its-ui';
 
+/**
+ * 일·기간으로 고를 수 있는 가장 긴 일수 (2026-12-04 사용자 결정). 비교 구간은 '전월 같은 날짜'라
+ * 한 달이 넘으면 비교 구간이 겹치고 날짜가 끝 달로 밀린다 — 더 긴 기간은 월·연도 합계로 본다
+ */
+export const MAX_RANGE_DAYS = 31;
+
+/** 가장 긴 일수를 넘는 범위는 종료일 기준으로 MAX_RANGE_DAYS 일까지 줄인다 (주소로 들어온 기간 — 기준월은 종료일의 달이라 끝을 남긴다) */
+export const clampRange = (r: DayRange): DayRange => (rangeDays(r) > MAX_RANGE_DAYS ? { from: addDays(r.to, -(MAX_RANGE_DAYS - 1)), to: r.to } : r);
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** 그 달의 날짜 수 ('2026-11' → 30) */
@@ -73,6 +82,13 @@ export const sameRangeLastMonth = (r: DayRange): DayRange => {
 };
 
 /** 일·기간 보기에서 화면 문구와 계산에 쓰는 값 */
+/**
+ * 월별 표에서 강조할 달 — 기간 바로 고른 한 달(일·기간 선택이면 그 범위가 걸친 달). 연도 합계·전체 기간은 모든 열이 기간이라 강조하지 않는다
+ * (MonthHeadCells·MonthRow 의 ActiveMonthsContext 에 넘긴다)
+ */
+export const activeMonthsOf = ({ allPeriod, yearTotal, period, curM }: { allPeriod?: boolean; yearTotal?: boolean; period?: { range: DayRange } | null; curM: string }): string[] =>
+  allPeriod || yearTotal ? [] : period ? monthsOfRange(period.range) : [curM];
+
 export interface DayPeriod {
   /** 카드 제목에 붙는 기간 — '11.01~11.08', 하루면 '11.03' */
   label: string;

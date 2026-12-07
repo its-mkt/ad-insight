@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import type { QuoteSurveyOpinionRow, QuoteSurveyPersonRow } from '../../types/dashboard';
 import { fmt } from '../../utils/format';
 import { SURVEY_LOW_SCORE, SURVEY_QUESTIONS, SURVEY_SCORES, type SurveyQuestionKey } from '../../utils/surveyStats';
-import { toggledSet } from '../../utils/toggleSet';
 import { koText, sortRows, sortThProps, type SortValue } from '../../utils/sortRows';
 import { useSort } from '../../hooks/useSort';
 import { Card } from '../common/Card';
@@ -14,11 +13,11 @@ import { FilterBar } from '../common/FilterBar';
 import { FilterReset } from '../common/FilterReset';
 import { TextInput } from '../common/TextInput';
 import { SkelTable } from '../common/SkeletonView';
-import { EmptyRow, ExpandableRow, ExpandToggle, NumTd, TextTd } from '../common/TableRows';
+import { EmptyRow, NumTd, TextTd } from '../common/TableRows';
 import { SortableTh } from '../common/SortableTh';
 
-/** 정렬 기준 — 날짜(응답 시각)·업체·이름·별점 세 문항·의견·마케팅 */
-type PeopleSortKey = 'at' | 'company' | 'name' | SurveyQuestionKey | 'opinion' | 'marketing';
+/** 정렬 기준 — 날짜(응답 시각)·업체·이름·이메일·연락처·별점 세 문항·의견·마케팅 */
+type PeopleSortKey = 'at' | 'company' | 'name' | 'email' | 'phone' | SurveyQuestionKey | 'opinion' | 'marketing';
 
 /** 접었을 때 보이는 응답자 수 */
 const PEOPLE_LIMIT = 10;
@@ -73,11 +72,9 @@ interface SurveyPeopleCardProps {
   loading?: boolean;
 }
 
-/** 설문 응답자 — 최신순, 업체·이름·별점·개선 의견·마케팅 동의. 연락처·이메일(과 의견 전문)은 줄을 눌러 펼친다. 원문 권한이 없으면 안내만 */
+/** 설문 응답자 — 최신순, 업체·이름·이메일·연락처·마케팅 동의·별점·개선 의견(길면 한 줄로 자르고 마우스를 올리면 전문). 원문 권한이 없으면 안내만 */
 export const SurveyPeopleCard: React.FC<SurveyPeopleCardProps> = ({ people, opinions, responseCount, opinionCount, periodLabel, canRaw, loading = false }) => {
   const [expanded, setExpanded] = useState(false);
-  // 펼친 줄 — 응답으로 기억한다 (거르기·검색을 바꿔도 같은 응답이 펼친 채로 남게)
-  const [openKeys, setOpenKeys] = useState<Set<string>>(() => new Set());
   const [query, setQuery] = useState('');
   const [opinionF, setOpinionF] = useState<OpinionFilter>(ALL);
   const [marketingF, setMarketingF] = useState<MarketingFilter>(ALL);
@@ -100,6 +97,8 @@ export const SurveyPeopleCard: React.FC<SurveyPeopleCardProps> = ({ people, opin
         return r.at;
       case 'company':
       case 'name':
+      case 'email':
+      case 'phone':
       case 'opinion':
         return r[sort.sortKey];
       case 'marketing':
@@ -126,7 +125,7 @@ export const SurveyPeopleCard: React.FC<SurveyPeopleCardProps> = ({ people, opin
   const locked = responseCount > 0 && !people.length;
   // 캐시로 먼저 그린 화면엔 원문이 없다 — 실데이터가 오기 전까지는 '아직 못 받음' 대신 자리표시
   const pending = locked && canRaw && loading;
-  const cols = SURVEY_QUESTIONS.length + 5;
+  const cols = SURVEY_QUESTIONS.length + 7;
 
   return (
     <Card
@@ -193,18 +192,20 @@ export const SurveyPeopleCard: React.FC<SurveyPeopleCardProps> = ({ people, opin
             <thead>
               <tr>
                 <SortableTh<PeopleSortKey> sortKey="at" {...sortThProps(sort)} className="survey-date">날짜</SortableTh>
-                {/* 누가(업체·이름·마케팅 동의) → 몇 점 → 의견 글(남는 폭). 연락처·이메일은 펼친 줄에 (2026-12-04 사용자 지시) */}
+                {/* 누가(업체·이름·이메일·연락처·마케팅 동의) → 몇 점 → 의견 글(남는 폭) (2026-12-04 사용자 지시) */}
                 <SortableTh<PeopleSortKey> sortKey="company" {...sortThProps(sort)} className="survey-company">업체명</SortableTh>
                 <SortableTh<PeopleSortKey> sortKey="name" {...sortThProps(sort)} className="survey-name">이름</SortableTh>
-                <SortableTh<PeopleSortKey> sortKey="marketing" {...sortThProps(sort)} className="survey-marketing" tip="마케팅 정보 수신 동의 — 설문 시트 값 그대로">
+                <SortableTh<PeopleSortKey> sortKey="email" {...sortThProps(sort)} className="survey-email">이메일</SortableTh>
+                <SortableTh<PeopleSortKey> sortKey="phone" {...sortThProps(sort)} className="survey-phone">연락처</SortableTh>
+                <SortableTh<PeopleSortKey> sortKey="marketing" {...sortThProps(sort)} className="its-center survey-marketing" tip="마케팅 정보 수신 동의 — 설문 시트 값 그대로">
                   마케팅
                 </SortableTh>
                 {SURVEY_QUESTIONS.map((q) => (
-                  <SortableTh<PeopleSortKey> key={q.k} sortKey={q.k} {...sortThProps(sort)} className="its-num survey-score">
+                  <SortableTh<PeopleSortKey> key={q.k} sortKey={q.k} {...sortThProps(sort)} className="its-center survey-score">
                     {q.short}
                   </SortableTh>
                 ))}
-                <SortableTh<PeopleSortKey> sortKey="opinion" {...sortThProps(sort)} className="survey-has-opinion" tip="길면 한 줄로 자르고, 줄을 펼치면 전문이 보입니다">
+                <SortableTh<PeopleSortKey> sortKey="opinion" {...sortThProps(sort)} className="survey-has-opinion" tip="길면 한 줄로 자르고, 마우스를 올리면 전문이 보입니다">
                   개선 의견
                 </SortableTh>
               </tr>
@@ -213,50 +214,20 @@ export const SurveyPeopleCard: React.FC<SurveyPeopleCardProps> = ({ people, opin
               {!shown.length ? (
                 <EmptyRow colSpan={cols} message="조건에 맞는 응답자가 없습니다." />
               ) : (
-                (expanded ? shown : shown.slice(0, PEOPLE_LIMIT)).map((p, i) => {
-                  const key = responseKey(p);
-                  const open = openKeys.has(key);
-                  const detailId = `survey-person-${i}`;
-                  return (
-                    <React.Fragment key={`${key}|${i}`}>
-                      <ExpandableRow open={open} onToggle={() => setOpenKeys((prev) => toggledSet(prev, key))}>
-                        <td className="survey-date">
-                          <ExpandToggle className="survey-toggle its-icon-label" open={open} controls={detailId}>
-                            {p.date}
-                          </ExpandToggle>
-                        </td>
-                        <TextTd className="survey-company" value={p.company} />
-                        <TextTd className="survey-name" value={p.name} />
-                        <td className={agreed(p) ? 'survey-marketing survey-agreed' : 'survey-marketing'}>{p.marketing || '–'}</td>
-                        {SURVEY_QUESTIONS.map((q) => (
-                          <NumTd key={q.k} className={p[q.k] != null && (p[q.k] as number) <= SURVEY_LOW_SCORE ? 'survey-low' : undefined} value={p[q.k]} unit="점" />
-                        ))}
-                        <TextTd className="survey-has-opinion" value={p.opinion} />
-                      </ExpandableRow>
-                      <tr className="cr-detail-row" id={detailId} hidden={!open}>
-                        <td colSpan={cols}>
-                          <dl className="cr-detail survey-detail">
-                            <div>
-                              <dt>연락처</dt>
-                              <dd>{p.phone || '–'}</dd>
-                            </div>
-                            <div>
-                              <dt>이메일</dt>
-                              <dd>{p.email || '–'}</dd>
-                            </div>
-                            {/* 표 칸에서는 한 줄로 잘리므로 전문을 함께 보여 준다 */}
-                            {p.opinion && (
-                              <div className="wide">
-                                <dt>개선 의견</dt>
-                                <dd className="survey-opinion">{p.opinion}</dd>
-                              </div>
-                            )}
-                          </dl>
-                        </td>
-                      </tr>
-                    </React.Fragment>
-                  );
-                })
+                (expanded ? shown : shown.slice(0, PEOPLE_LIMIT)).map((p, i) => (
+                  <tr key={`${responseKey(p)}|${i}`}>
+                    <td className="survey-date">{p.date}</td>
+                    <TextTd className="survey-company" value={p.company} />
+                    <TextTd className="survey-name" value={p.name} />
+                    <TextTd className="survey-email" value={p.email} />
+                    <TextTd className="survey-phone" value={p.phone} />
+                    <td className={agreed(p) ? 'its-center survey-marketing survey-agreed' : 'its-center survey-marketing'}>{p.marketing || '–'}</td>
+                    {SURVEY_QUESTIONS.map((q) => (
+                      <NumTd key={q.k} className={p[q.k] != null && (p[q.k] as number) <= SURVEY_LOW_SCORE ? 'survey-score survey-low' : 'survey-score'} value={p[q.k]} unit="점" />
+                    ))}
+                    <TextTd className="survey-has-opinion" value={p.opinion} />
+                  </tr>
+                ))
               )}
             </tbody>
           </table>

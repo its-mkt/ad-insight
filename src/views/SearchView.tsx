@@ -2,9 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { toggledSet } from '../utils/toggleSet';
 import type { CategoryMap, DashboardData, QuoteRawRow, QuoteRow, SyncStatus } from '../types/dashboard';
 import { rowsByPeriod, cat1Of, pctLabel, ctrText, fmt, fmtWon, isOpenPeriod, mLabel, sourceColorVar, sumBy } from '../utils/format';
-import { compareMonthsOf, dotYm, monthsUpTo, periodStartsOf, yearRangeLabel, yearsOf, ymLabel } from '../utils/allPeriod';
+import { compareMonthsOf, dotYm, monthsAfter, monthsUpTo, periodStartsOf, yearRangeLabel, yearsOf, ymLabel } from '../utils/allPeriod';
 import { quoteSeriesOf, spendSeriesOf } from '../utils/chartSeries';
-import { monthOfDay, monthsOfRange, rangeLabel, type DayRange, type MonthToDateCompare } from '../utils/dayRange';
+import { activeMonthsOf, monthOfDay, monthsOfRange, rangeLabel, type DayRange, type MonthToDateCompare } from '../utils/dayRange';
 import { parseScope, refineQueryByCategory, resultAdGroups, searchDashboard, type SearchTab } from '../utils/search';
 import { campaignBuckets } from '../utils/keywordGroups';
 import { mediaKo } from '../utils/constants';
@@ -55,6 +55,8 @@ interface SearchViewProps {
   dayCovered?: boolean;
   /** 진행 중인 달 보기의 비교 기준 — 주면 data 의 전달 자리가 전월 동기간 값이고, 증감을 전월 동기간 대비로 표기한다 */
   compare?: MonthToDateCompare;
+  /** 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못해 전년 비교를 숨긴다 (useDayPeriodData) */
+  noYearCompare?: boolean;
   /** compare 가 있을 때 추이 차트를 그릴 원본 월 데이터 (전달도 한 달 전체) */
   monthly?: DashboardData;
   /** 견적 목록을 볼 수 있는 계정인지 (승인된 계정 — 아니면 로그인 안내) */
@@ -93,6 +95,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   dayRange = null,
   dayCovered = false,
   compare,
+  noYearCompare = false,
   monthly,
   isLoggedIn,
   onLogin,
@@ -137,12 +140,13 @@ export const SearchView: React.FC<SearchViewProps> = ({
     () => (query && !allPeriod && !yearTotal ? searchDashboard(monthly ?? data, categoryMap, scopedQuery, chartMonths) : result),
     [data, monthly, categoryMap, query, scopedQuery, allPeriod, yearTotal, chartMonths, result]
   );
-  // 비교 기간: 한 달이면 전월, 연도 합계면 전년 동기, 전체 기간은 비교 없음 (종합 요약 KPI 와 같은 기준)
+  // 비교 기간: 한 달이면 전월, 연도 합계면 전년 동기, 전체 기간은 비교 없음 (종합 요약 KPI 와 같은 기준).
+  // 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못하면 비교하지 않는다 (2026-12-04 사용자 결정)
   const prevResult = useMemo(() => {
-    if (!query || allPeriod || dayRange) return null;
+    if (!query || allPeriod || dayRange || (yearTotal && noYearCompare)) return null;
     const prevMonths = compareMonthsOf({ allPeriod, yearTotal, months: months || [], curM: selectedMonth });
     return searchDashboard(data, categoryMap, scopedQuery, prevMonths);
-  }, [data, categoryMap, query, scopedQuery, allPeriod, dayRange, yearTotal, months, selectedMonth]);
+  }, [data, categoryMap, query, scopedQuery, allPeriod, dayRange, yearTotal, noYearCompare, months, selectedMonth]);
   // 자동 인사이트의 '전체 평균 CPA' — 검색 결과 CPA 와 같은 견적 범위(아이티켓+다른 사이트·전화문의)
   const quoteStats = useQuoteStats(data);
   const [tab, setTab] = useState<SearchTab | null>(initialTab || null);
@@ -316,6 +320,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
     ? yearsOf([...chartSpend.map((r) => r.month), ...chartQuotes.map((r) => r.month)])
     : monthsUpTo(selectedMonth);
   const axisLabels = axis.map((key) => (allPeriod ? `${key}년` : mLabel(key)));
+  // 월별 표는 기준월 뒤 남은 달(그해 12월까지)도 `–` 열로 (2026-12-04 사용자 요청, 그래프는 그대로)
+  const restLabels = allPeriod ? [] : monthsAfter(selectedMonth).map(mLabel);
+  // 표 보기에서 옅은 바탕으로 강조할 열 — 기간 바로 고른 달
+  const activeColumns = activeMonthsOf({ allPeriod, yearTotal, period: dayRange ? { range: dayRange } : null, curM: selectedMonth }).map((m) => axis.indexOf(m)).filter((i) => i >= 0);
   const chartSpendAt = rowsByPeriod(chartSpend);
   const chartQuotesAt = rowsByPeriod(chartQuotes);
   const spendSeries = spendSeriesOf(chartSpendAt, axis);
@@ -363,7 +371,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   };
   const srcShare = sourceScope ? sourceShareIn(months) : null;
   const srcSharePrev =
-    sourceScope && !allPeriod ? sourceShareIn(compareMonthsOf({ allPeriod, yearTotal, months: months || [], curM: selectedMonth })) : null;
+    sourceScope && prevResult ? sourceShareIn(compareMonthsOf({ allPeriod, yearTotal, months: months || [], curM: selectedMonth })) : null;
   const fmtShare = (v: number | null) => (v == null ? '–' : pctLabel(v));
   const topRow = (rows: [string, number][], skip: string) => rows.find(([k]) => k !== skip);
   const topCat = topRow(breakdowns[0].rows, '기타');
@@ -471,7 +479,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
           cur={result.cost}
           prev={prevResult?.cost}
           cmpLabel={cmpLabel}
-          sub={`광고그룹 ${fmt(result.groups.length)}개${result.keywordOnlyGroups ? ` · 키워드만 일치 ${fmt(result.keywordOnlyGroups)}개 그룹` : ''}`}
+          sub={`광고그룹 ${fmt(result.groups.length)}개${result.keywordOnlyGroups ? ` · 키워드만 일치 ${fmt(result.keywordOnlyGroups)}개 그룹${result.keywordSpendOmitted ? '(월 단위라 기간 합계에서 뺌)' : ''}` : ''}`}
           detail={mediaCost.length ? <KpiDetailItems items={mediaCost} /> : `광고그룹 ${fmt(result.groups.length)}개`}
         />
         <KpiCard
@@ -549,7 +557,9 @@ export const SearchView: React.FC<SearchViewProps> = ({
               subtitle="(단위: 건)"
               nameLabel="유입 매체"
               labels={axisLabels}
+              activeColumns={activeColumns}
               series={[{ k: sourceScope, c: sourceColorVar(sourceScope), v: monthlyTotal }].filter((s) => s.v.some((x) => x))}
+              restLabels={restLabels}
               emptyMessage="일치하는 견적이 없습니다."
             />
           ) : (
@@ -559,7 +569,9 @@ export const SearchView: React.FC<SearchViewProps> = ({
               subtitle="(단위: 원)"
               nameLabel="매체"
               labels={axisLabels}
+              activeColumns={activeColumns}
               series={spendSeries.map((s) => ({ k: s.k, c: s.c, v: s.raw }))}
+              restLabels={restLabels}
               emptyMessage="일치하는 광고비가 없습니다."
             />
           )}
@@ -569,7 +581,9 @@ export const SearchView: React.FC<SearchViewProps> = ({
             subtitle="(단위: 건)"
             nameLabel="카테고리"
             labels={axisLabels}
+            activeColumns={activeColumns}
             series={quoteSeries}
+            restLabels={restLabels}
             emptyMessage="일치하는 견적이 없습니다."
           />
         </>

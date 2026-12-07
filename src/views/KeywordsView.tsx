@@ -13,6 +13,7 @@ import { View } from '../components/common/View';
 import { ViewNote } from '../components/common/Note';
 import { ViewHeader, SecSrc, type SourceLinkItem } from '../components/common/ViewHeader';
 import { SegmentedControl } from '../components/common/SegmentedControl';
+import { TabBar, TabButton } from '../components/common/TabButton';
 import {
   CategoryFilter,
   buildCategoryFilter,
@@ -49,6 +50,8 @@ interface KeywordsViewProps {
   period?: DayPeriod;
   /** 진행 중인 달 보기의 비교 기준 — 주면 증감을 전월 동기간(전월 1일~같은 날짜)과 비교한 것으로 표기한다 */
   compare?: MonthToDateCompare;
+  /** 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못해 전년 비교를 숨긴다 (useDayPeriodData) */
+  noYearCompare?: boolean;
   /** 진행 중인 달을 전월 같은 날짜와 비교할 때의 기준 */
 }
 
@@ -70,10 +73,14 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
   yearTotal = false,
   period,
   compare,
+  noYearCompare = false,
 }) => {
   const [media, setMedia] = useState<'all' | 'Google' | 'Naver'>('all');
   const [type, setType] = useState<'SA' | 'DA'>('SA');
   const [kwTabIdx, setKwTabIdx] = useState<number>(0);
+  // 키워드 표와 소재 목록은 보는 대상이 달라 탭으로 나눈다 (2026-12-04 탭·구간 선택 기준). DA 는 키워드 표가 없어 소재만 — 탭 줄도 숨긴다
+  const [view, setView] = useState<'keyword' | 'creative'>('keyword');
+  const shownView = type === 'DA' ? 'creative' : view;
   const catState = useCategoryFilterState();
 
   const pass = (r: { media: string; type: string }) =>
@@ -128,15 +135,16 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
   const kpiCpc = totalClk > 0 ? Math.round(totalCost / totalClk) : 0;
   const kpiAdCpa = totalConv > 0 ? Math.round(totalCost / totalConv) : 0;
 
-  // 비교 기간 계산 (전월 / 전년 동기)
-  const inPv = inMonths(compareMonthsOf({ allPeriod, yearTotal, months: periodMonths, curM: mo }));
-  const pvRows = allPeriod ? [] : data.spend.filter((r) => inPv(r) && pass(r));
+  // 비교 기간 계산 (전월 / 전년 동기) — 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못하면 비교하지 않는다 (2026-12-04 사용자 결정)
+  const noCmp = allPeriod || (yearTotal && noYearCompare);
+  const inPv = inMonths(compareMonthsOf({ allPeriod: noCmp, yearTotal, months: periodMonths, curM: mo }));
+  const pvRows = noCmp ? [] : data.spend.filter((r) => inPv(r) && pass(r));
   const hasPvData = pvRows.length > 0;
   const pvCost = sumBy(pvRows, (r) => r.cost);
   const pvClk  = sumBy(pvRows, (r) => r.clk);
   const pvConv = sumBy(pvRows, (r) => r.conv);
   const pvCpc  = pvClk > 0 ? Math.round(pvCost / pvClk) : 0;
-  const cmpLabel = cmpLabelOf({ allPeriod, yearTotal, period: period ?? compare });
+  const cmpLabel = cmpLabelOf({ allPeriod: noCmp, yearTotal, period: period ?? compare });
 
   // 매체별 집계
   const naverRows  = rows.filter((r) => r.media === 'Naver');
@@ -284,6 +292,14 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
         </ViewNote>
       )}
 
+      {type === 'SA' && (
+        <TabBar className="kw-view-tabs" id="kwViewTabs" role="group" aria-label="키워드 · 소재 보기">
+          <TabButton className="btn-kw-view" data-btn="kw-view-keyword" active={shownView === 'keyword'} label="키워드" onClick={() => setView('keyword')} />
+          <TabButton className="btn-kw-view" data-btn="kw-view-creative" active={shownView === 'creative'} label="소재" onClick={() => setView('creative')} />
+        </TabBar>
+      )}
+
+      {/* 매체·유형·카테고리는 두 탭에 함께 걸리는 거르는 값 — 탭 아래 툴바의 구간 선택 */}
       <div className="mock-bar">
         <SegmentedControl<'all' | 'Google' | 'Naver'>
           options={[
@@ -313,7 +329,7 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
         </PeriodNavSlot>
       </div>
 
-      {type === 'SA' && (
+      {shownView === 'keyword' && (
         <KeywordAccordionTable
           topGroups={topGroups}
           campaigns={campaigns}
@@ -327,7 +343,7 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
         />
       )}
 
-      {(type === 'SA' || adGroups.length > 0) && (
+      {shownView === 'creative' && (type === 'SA' || adGroups.length > 0) && (
         <AdCreativesList groups={adGroups} stats={adStats} loading={isSyncing} periodLabel={periodLabel} media={media} type={type} />
       )}
       <SecSrc sources={KEYWORDS_SOURCES} />

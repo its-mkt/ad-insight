@@ -5,7 +5,7 @@ import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { Notice } from '../common/Notice';
 import { TextInput } from '../common/TextInput';
-import { Field } from '../Layout/AccountSettings';
+import { Field } from '../common/Field';
 import { GateError } from '../Layout/LoginForm';
 import { useSubmit } from '../../hooks/useSubmit';
 

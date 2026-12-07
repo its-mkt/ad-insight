@@ -8,6 +8,6 @@
 
 /** 필터 줄 입력칸 (.its-input) — 옆 드롭다운(.its-dropdown-trigger, 2rem)과 높이를 맞춘다 */
 @mixin filter-input {
-  height: 2rem;
+  height: var(--h-32);
   padding: 0 0.75rem;
 }

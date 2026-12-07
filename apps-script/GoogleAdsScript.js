@@ -19,12 +19,13 @@
  * 웹앱(Code.gs doPost 'syncAdsSheets')이 자기 데이터 시트에 쓴다. 아이티켓은 비워 둔다.
  */
 const CFG = {
-  SHEET_URL: 'https://docs.google.com/spreadsheets/d/1mxrTeh7bo50RTz_2_UNyQxtQrljoEK4-xgPy9fr8nIg/edit',   // its-ad-insight 데이터 시트 주소
+  SHEET_URL: 'https://docs.google.com/spreadsheets/d/1mxrTeh7bo50RTz_2_UNyQxtQrljoEK4-xgPy9fr8nIg/edit',   // ad-insight DB 시트 주소 (아이티켓 탭, 옛 이름 its-ad-insight 데이터)
   DAILY_DAYS: 62, // 일별 광고비를 모으는 최근 일수 (오늘 포함). 늘리면 시트·응답 크기가 그만큼 커진다
   DAILY_HIST_MONTHS: 60, // 일별 과거분을 한 번 실행에 채우는 달 수 (g_adgroup_daily_hist, 한 번 받은 달은 다시 받지 않는다)
   FROM_YEAR: 2023, // 시트를 비우고 다시 쓰므로 고정값으로 둔다. 계산식으로 바꾸면 해가 바뀔 때 과거 달이 지워진다
   POST_URL: '', // 비워 두면 SHEET_URL 시트에 직접 쓴다. 채우면 그 웹앱으로 보낸다 (위 설명)
   POST_KEY: '', // POST_URL 웹앱의 비밀키 (스크립트 속성 API_TOKEN)
+  TAB_PREFIX: 'itket_', // 시트에 직접 쓸 때 탭 이름 앞에 붙는 사이트 이름 (ad-insight DB 는 사이트마다 itket_·oncore_ 탭). 그 탭이 아직 없으면 옛 이름(접두어 없음) 탭을 쓴다
 };
 // POST_URL 모드에서 웹앱으로 보낼 시트 묶음
 const OUT = { sheets: {}, append: {} };
@@ -198,7 +199,7 @@ function collectDailyHist_(ss, tz, M, camp) {
     if (rowsP.length > 1) OUT.append[name] = rowsP;
     return;
   }
-  const sh = retry_(() => ss.getSheetByName(name) || ss.insertSheet(name));
+  const sh = retry_(() => sheetOf_(ss, name));
   if (sh.getLastRow() < 1) retry_(() => sh.getRange(1, 1, 1, DAILY_HEAD.length).setValues([DAILY_HEAD]));
   const last = sh.getLastRow();
   const have = new Set(last > 1 ? sh.getRange(2, 1, last - 1, 1).getDisplayValues().map((r) => String(r[0]).slice(0, 7)) : []);
@@ -232,7 +233,7 @@ function each_(q, fn) { const it = AdsApp.search(q); while (it.hasNext()) fn(it.
  */
 function put_(ss, name, rows) {
   if (CFG.POST_URL) { OUT.sheets[name] = rows; return; }
-  const sh = retry_(() => ss.getSheetByName(name) || ss.insertSheet(name));
+  const sh = retry_(() => sheetOf_(ss, name));
   const nR = rows.length, nC = rows[0].length;
   const textCols = /_meta$/.test(name) && nC >= 2 ? 2 : 1;
   retry_(() => {
@@ -245,6 +246,10 @@ function put_(ss, name, rows) {
   });
 }
 /** 시트 서비스 타임아웃·일시 오류일 때만 10·20·30초 쉬고 최대 3번 더 시도한다. 그 밖의 오류는 바로 멈춘다. */
+/** 데이터 시트의 탭 — CFG.TAB_PREFIX 를 붙인 탭, 없으면 옛 이름 탭, 둘 다 없으면 접두어 탭을 새로 만든다 */
+function sheetOf_(ss, name) {
+  return ss.getSheetByName(CFG.TAB_PREFIX + name) || ss.getSheetByName(name) || ss.insertSheet(CFG.TAB_PREFIX + name);
+}
 function retry_(fn) {
   for (let i = 0; ; i++) {
     try { return fn(); } catch (e) {

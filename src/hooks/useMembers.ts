@@ -208,6 +208,12 @@ export async function deleteMember(email: string): Promise<void> {
   await loadMembers();
 }
 
+/** 계정이 바뀌면 받아 둔 명단을 버린다 (AuthContext) — 같은 탭에서 다른 계정으로 로그인해도 이전 계정의 명단을 쓰지 않게 */
+export function resetMembers(): void {
+  loading = null;
+  setState({ rows: null, owners: [], error: '', busy: '', refreshing: false, checkedAt: '' });
+}
+
 /**
  * 가입 요청 명단 상태. enabled 일 때 아직 받지 않았으면 한 번 받는다 (관리자에게만 켠다)
  */

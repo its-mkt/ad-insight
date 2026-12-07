@@ -18,7 +18,7 @@ const TITLE = '계정 관리';
 export const MembersView: React.FC = () =>
   GW_AUTH ? (
     <View name="members" title={TITLE} className="members-view">
-      <ViewHeader title={TITLE} description="그룹웨어 직원의 광고 인사이트 등급(뷰어·매니저·에디터·차단)을 관리합니다. 회사·부서·등급 필터로 골라 볼 수 있습니다." status="live" />
+      <ViewHeader title={TITLE} description="그룹웨어 직원의 광고 인사이트 등급(뷰어·매니저·에디터·차단)을 관리합니다. 회사·소속 부서·등급 필터로 골라 볼 수 있습니다." status="live" />
       <ViewNote className="role-note">※ 등급 안내{'\n'}{ROLE_TIP}</ViewNote>
       <OwnerCard />
       <GwMembers />

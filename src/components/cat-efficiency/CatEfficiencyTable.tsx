@@ -8,7 +8,7 @@ import { useSort } from '../../hooks/useSort';
 import { SortableTh } from '../common/SortableTh';
 import { Card } from '../common/Card';
 import { AdApiSource } from '../common/ExtLink';
-import { NumTd, TotalRow, TreeChildRow, TreeParentRow, childLabelOf } from '../common/TableRows';
+import { NumShareTd, NumTd, TotalRow, TreeChildRow, TreeParentRow, childLabelOf } from '../common/TableRows';
 import { LIST_LIMIT, ShowMoreButton } from '../common/MoreButton';
 import { koText, sortRows, sortThProps } from '../../utils/sortRows';
 
@@ -136,7 +136,7 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
           <col className="col-eff-clk" />
           <col className="col-eff-conv" />
           <col className="col-eff-rate" />
-          <col className="col-eff-quotes" />
+          <col className="col-eff-quotes-share" />
           <col className="col-eff-cpa" />
           {showAd && <col className="col-eff-quotes" />}
           {showAd && <col className="col-eff-cpa" />}
@@ -171,11 +171,11 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
                   <NumTd value={clk} />
                   <NumTd value={conv} />
                   <NumTd>{convRateStr(quotes, clk)}</NumTd>
-                  <NumTd value={quotes || null} unit="건" bold />
+                  <NumShareTd value={quotes || null} unit="건" total={totQuotes} bold shareTitle="전체 접수 견적 중 비중" />
                   <NumTd bold>{cpaStr(cpa)}</NumTd>
                   {showAd && <NumTd value={adQuotes || null} unit="건" />}
                   {showAd && <NumTd>{cpaStr(adCpa)}</NumTd>}
-                  <NumTd value={cost} unit="원" />
+                  <NumShareTd value={cost} unit="원" total={totSpend} shareTitle="전체 광고비 중 비중" />
                 </TreeParentRow>
 
                 {hasChildren && isOpen && items.map((item) => (
@@ -183,11 +183,11 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
                     <NumTd value={item.clk} />
                     <NumTd value={item.conv} />
                     <NumTd>{convRateStr(item.quotes, item.clk)}</NumTd>
-                    <NumTd value={item.quotes || null} unit="건" />
+                    <NumShareTd value={item.quotes || null} unit="건" total={quotes} shareTitle="1차 카테고리 견적 중 비중" />
                     <NumTd>{cpaStr(item.cpa)}</NumTd>
                     {showAd && <NumTd value={item.adQuotes || null} unit="건" />}
                     {showAd && <NumTd>{cpaStr(item.adCpa)}</NumTd>}
-                    <NumTd value={item.cost} unit="원" />
+                    <NumShareTd value={item.cost} unit="원" total={cost} shareTitle="1차 카테고리 광고비 중 비중" />
                   </TreeChildRow>
                 ))}
               </React.Fragment>
@@ -197,11 +197,11 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
             <NumTd value={totClk} />
             <NumTd value={totConv} />
             <NumTd>{convRateStr(totQuotes, totClk)}</NumTd>
-            <NumTd value={totQuotes} unit="건" bold />
+            <NumShareTd value={totQuotes} unit="건" total={totQuotes} bold />
             <NumTd bold>{cpaStr(avgCpa || null)}</NumTd>
             {showAd && <NumTd value={totAdQuotes} unit="건" />}
             {showAd && <NumTd>{cpaStr(totAdCost > 0 && totAdQuotes ? totAdCost / totAdQuotes : null)}</NumTd>}
-            <NumTd value={totSpend} unit="원" />
+            <NumShareTd value={totSpend} unit="원" total={totSpend} />
           </TotalRow>
         </tbody>
       </table>

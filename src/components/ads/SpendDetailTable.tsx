@@ -7,7 +7,7 @@ import { TableFootnote } from '../common/TableFootnote';
 import { useSort } from '../../hooks/useSort';
 import { SortableTh } from '../common/SortableTh';
 import { Card } from '../common/Card';
-import { MonthHeadCells, MonthRow } from '../common/TableRows';
+import { ActiveMonthsContext, MonthHeadCells, MonthRow, NumWithShare } from '../common/TableRows';
 import { ExtLink } from '../common/ExtLink';
 import { koText, sortRows, sortThProps } from '../../utils/sortRows';
 
@@ -31,6 +31,8 @@ interface SpendDetailTableProps {
   /** 기간 선택이 '전체' — 열이 연도이고 전년 비교 행이 없다 */
   allPeriod?: boolean;
   colLabel?: (key: string) => string;
+  /** 옅은 바탕으로 강조할 열 키 — 기간 바로 고른 달 (activeMonthsOf) */
+  activeMonths?: string[];
 }
 
 type SortKey = 'name' | 'total';
@@ -47,6 +49,7 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
   lastY,
   allPeriod = false,
   colLabel = mLabel,
+  activeMonths = [],
 }) => {
   const sort = useSort<SortKey>('total');
   const { sortKey, sortOrder } = sort;
@@ -60,6 +63,8 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
     .filter((c) => c.total > 0);
 
   const getTotal = (s: SpendSeriesRow) => sumBy(s.raw || [], (v) => v);
+  // 합계 칸 비중의 분모 — 합계 줄과 같은 기간 전체 광고비 (2026-12-04)
+  const grandTotal = sumBy(months, tot);
 
   const sortedSeries = useMemo(() => {
     return sortRows(series, (s) => (sortKey === 'name' ? s.k : getTotal(s)), sortOrder, undefined, koText);
@@ -69,6 +74,7 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
     <Card name="spend-monthly" tableWrap id="spend-monthly" title={allPeriod ? '연도별 집행 상세 내역' : '월별 집행 상세 내역'}>
       <div>
         {/* 연도 열만 있을 때는 월별 표의 min-width(72rem)가 불필요한 가로 스크롤을 만든다 */}
+        <ActiveMonthsContext.Provider value={activeMonths}>
         <table className="its-table-hover" id="tbSpendDetail" style={allPeriod ? { minWidth: 'auto' } : undefined}>
           <colgroup>
             <col className="col-mo-label" />
@@ -92,11 +98,19 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
                 columns={allMonths12}
                 isFuture={isFuture}
                 value={(mo) => sumBy(at(mo).filter(s.f), (r) => r.cost)}
-                total={getTotal(s)}
+                total={<NumWithShare value={getTotal(s)} total={grandTotal} title="전체 광고비 중 비중" />}
                 totalBold
               />
             ))}
-            <MonthRow grp label="합계" columns={allMonths12} isFuture={isFuture} value={tot} total={sumBy(months, tot)} totalBold />
+            <MonthRow
+              grp
+              label="합계"
+              columns={allMonths12}
+              isFuture={isFuture}
+              value={tot}
+              total={<NumWithShare value={grandTotal} total={grandTotal} />}
+              totalBold
+            />
             <MonthRow
               sub
               label="MDF"
@@ -127,6 +141,7 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
             )}
           </tbody>
         </table>
+        </ActiveMonthsContext.Provider>
         <TableFootnote
           unit="원"
           basis="산출 근거: VAT 포함 실소진액 (당월은 수집 시점까지)"

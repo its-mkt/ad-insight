@@ -24,7 +24,7 @@ import { SegmentedControl } from './SegmentedControl';
 import { Search } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { ShopCard } from './ShopCard';
-import { Tag } from './Tag';
+import { StatusBadge } from '../../components/common/StatusBadge';
 import { WhyCard } from './WhyCard';
 import { SecSrc, type SourceLinkItem } from '../../components/common/ViewHeader';
 import { storeSource } from '../utils/pageNames';
@@ -109,7 +109,7 @@ export function MonthView({
 
       {(startDay > 0 || prevStartDay > 0) && (
         <Notice tone="warn" className="flex-note">
-          <Tag tone="warn">수집 시작</Tag>
+          <StatusBadge level="warn" size="sm">수집 시작</StatusBadge>
           <span>
             {startDay > 0 ? (
               <>

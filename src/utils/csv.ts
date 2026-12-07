@@ -18,4 +18,6 @@ export const downloadCsv = (filename: string, content: string): void => {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  // 내려받기가 시작된 뒤 임시 주소를 풀어 메모리를 돌려준다 (xlsx 와 같게)
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 };

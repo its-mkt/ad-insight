@@ -112,7 +112,7 @@ export const MemberApprovals: React.FC<MemberApprovalsProps> = ({ title = '가�
               // 명단에는 '회사 · 팀' 한 칸으로 저장돼 있어 화면에서 나눈다
               const org = splitAffiliation(r.team || '');
               return (
-              <tr key={r.email}>
+              <tr key={r.email} className={myEmail && r.email.toLowerCase() === myEmail ? 'is-mine' : undefined}>
                 {/* 담당자 — 프로필 사진이 없으면 이름(없으면 이메일) 첫 글자 동그라미. 다른 계정의 사진은 명단에 없어 내 줄만 사진을 쓴다 */}
                 <td title={r.name || undefined}>
                   <IconLabel icon={<Avatar src={r.email.toLowerCase() === myEmail ? user?.avatarUrl : undefined} name={r.name || r.email} />} title={r.name || '–'} />

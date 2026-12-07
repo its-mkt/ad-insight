@@ -62,18 +62,22 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
   // 저장 전 변경의 원래 값 (quoteKey → 처음 바꾸기 전 카테고리) — 표에 '이전: ○○' 흔적으로 보여 준다
   const [originals, setOriginals] = useState<Map<string, string>>(new Map());
   const { user, can } = useAuth();
+  // 카테고리 수동 지정은 그 사이트 웹앱의 manual_categories 에 저장한다 — 사이트마다 시트·통계가 따로다
+  // (예전에는 늘 아이티켓 웹앱으로 보내 온코어 저장분이 'oncore:번호' 로 아이티켓 시트에만 쌓이고 온코어 통계에 반영되지 않았다)
+  const site = data.site || 'itket';
   const canEditCategory = can('categories');
 
   // 수정을 시작하기 전 전체 원장 — 되돌리기 때 이 상태로 돌린다
   const baseQuotes = React.useRef<QuoteRawRow[]>(data.quotesRaw || []);
   const baseSites = React.useRef<QuoteRawRow[]>(data.quotesSites || []);
 
-  // 저장해 둔 이전 데이터로 먼저 그린 뒤 실데이터가 오면 바꿔 끼운다 (수정 중이면 그대로 둔다)
+  // 저장해 둔 이전 데이터로 먼저 그린 뒤 실데이터가 오면 바꿔 끼운다 (수정 중이면 그대로 둔다).
+  // 빈 원장도 그대로 따른다 — 사이트를 바꾸면 비운 뒤 다시 받으므로, 받는 동안 이전 사이트 견적이 남지 않게
   React.useEffect(() => {
-    if (!isDirty && data.quotesRaw?.length) {
-      baseQuotes.current = data.quotesRaw;
+    if (!isDirty) {
+      baseQuotes.current = data.quotesRaw || [];
       baseSites.current = data.quotesSites || [];
-      setLocalQuotes(toAdminRows(data.quotesRaw, data.quotesSites || []));
+      setLocalQuotes(toAdminRows(data.quotesRaw || [], data.quotesSites || []));
     }
   }, [data.quotesRaw, data.quotesSites, isDirty]);
 
@@ -141,8 +145,10 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
     }
     setSaving(true);
 
-    const { key } = getCfg();
-    const overrides = Array.from(pendingOverrides.entries()).map(([sno, category]) => ({ sno, category }));
+    const { key } = getCfg(site);
+    // 화면은 아이티켓 밖 사이트의 견적에 site 를 붙여 'oncore:12' 로 구분하지만, 그 사이트 웹앱에서는 자기 견적이라 번호만 쓴다
+    const ownPrefix = site === 'itket' ? '' : `${site}:`;
+    const overrides = Array.from(pendingOverrides.entries()).map(([k, category]) => ({ sno: ownPrefix && k.startsWith(ownPrefix) ? k.slice(ownPrefix.length) : k, category }));
     try {
       // 웹앱이 관리자 로그인 토큰을 확인한 뒤에만 저장한다 (키는 화면 코드에 있어 누구나 볼 수 있다)
       const json = await postMemberAction<{ success?: boolean; recalculated?: boolean }>({
@@ -151,7 +157,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ data, isSyncing = false, s
         action: 'saveManualCategories',
         overrides,
         by: user?.name || user?.email || '', // 흔적 줄에 보일 이름 (예전 기록의 아이디·이메일은 화면에서 이름으로 바꿔 보여 준다)
-      });
+      }, site);
       if (json.success) {
         // recalculated 가 없으면 아직 이전 버전 웹앱이다 — 정기 수집 때 반영된다
         if (json.recalculated === true) {

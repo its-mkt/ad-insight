@@ -14,7 +14,7 @@ import {
   isOpenPeriod,
 } from '../utils/format';
 import { EXTERNAL_LINKS, SOURCE_LINKS } from '../utils/constants';
-import { cmpCaptionOf, daysOfMonth, lastDataDay, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
+import { activeMonthsOf, cmpCaptionOf, daysOfMonth, lastDataDay, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
 import { View } from '../components/common/View';
 import { PendingTag } from '../components/common/Muted';
 import { ViewNote } from '../components/common/Note';
@@ -22,6 +22,7 @@ import { ViewHeader, SecSrc, type SourceLinkItem } from '../components/common/Vi
 import { KpiCard, KpiDetailItems, KpiPlaceholder, KpiSection } from '../components/charts/KpiCard';
 import { MultiChart } from '../components/charts/MultiChart';
 import { ChartTableToggle, SegmentedControl } from '../components/common/SegmentedControl';
+import { TabBar, TabButton } from '../components/common/TabButton';
 import { useChartTableMode } from '../hooks/useChartTableMode';
 import { SpendDetailTable } from '../components/ads/SpendDetailTable';
 import { MediaCompareTable, MediaStatsTabs } from '../components/ads/MediaStatsTable';
@@ -53,6 +54,8 @@ interface AdsViewProps {
   period?: DayPeriod;
   /** 진행 중인 달 보기의 비교 기준 — 주면 증감을 전월 동기간(전월 1일~같은 날짜)과 비교한 것으로 표기한다 */
   compare?: MonthToDateCompare;
+  /** 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못해 전년 비교를 숨긴다 (useDayPeriodData) */
+  noYearCompare?: boolean;
   /** 진행 중인 달을 전월 같은 날짜와 비교할 때의 기준 */
 }
 
@@ -65,9 +68,15 @@ const ADS_SOURCES: SourceLinkItem[] = [
   SOURCE_LINKS.masterSheet,
 ];
 
-export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, onSearchName }) => {
-  const [mode, setMode] = useChartTableMode();
+/** 매체 광고비 아래 내용 탭 — 집행 · 매체 비교(추이·SA 비교·광고 유입 견적) / 캠페인 성과 */
+type AdsTab = 'trend' | 'campaign';
+
+export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, noYearCompare = false, onSearchName }) => {
+  // 집행 상세는 표 먼저 — 매체·MDF·스토어·합계를 원 단위로 바로 보게 (그래프는 전환 버튼, 2026-12-04 사용자 결정)
+  const [mode, setMode] = useChartTableMode('table');
   const [chartSet, setChartSet] = useState<'media' | 'compare'>('media');
+  // 아래 내용은 보는 대상별 탭으로 나눈다 (견적 상세·유입 · 전환처럼, 2026-12-04 탭·구간 선택 기준) — 기간을 바꿔도 고른 탭은 그대로
+  const [tab, setTab] = useState<AdsTab>('trend');
   // 매체별 광고 유입 견적 표가 쓰는 견적 통계 (다른 사이트·전화 합산) — 훅이라 아래 조기 return 보다 먼저
   const quoteStats = useQuoteStats(data);
   const years = [...new Set(data.spend.map((r) => Number(r.month.slice(0, 4))))].sort(
@@ -175,6 +184,9 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
   const starts = periodStartsOf(data);
   const allSpendMonths = new Set(data.spend.filter((r) => r.cost > 0).map((r) => r.month)).size;
   const lastYrMonths = sameMonthsLastYear(yearMonths);
+  // 진행 중인 달을 작년 같은 날짜까지로 자르지 못하면 전년 비교를 숨긴다 (2026-12-04 사용자 결정)
+  const hideYearCmp = yearTotal && noYearCompare;
+  const yearCmp = hideYearCmp ? undefined : '전년 동기';
   const yearLabel = yearRangeLabel(curM);
   const costIn = (list: string[]) => sumBy(list, tot);
   const mdfIn = (list: string[]) => sumBy(list, mdfCost);
@@ -201,24 +213,25 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
   const curNaverCost  = sumBy(at(curM).filter((r) => r.media === 'Naver'),  (r) => r.cost);
   const curMetaCost   = sumBy(at(curM).filter((r) => r.media === 'Meta'),   (r) => r.cost);
   const mdfRatioPct   = tot(curM) > 0 ? ((mdfCost(curM) / tot(curM)) * 100).toFixed(1) : null;
-  // 일평균: 진행 중인 달은 자료가 있는 마지막 날까지의 날짜 수로 나눈다 — 뷰어는 어제까지만 받으므로 오늘 날짜로 나누면 하루치만큼 낮게 나온다.
+  // 일평균: 진행 중인 달은 자료가 있는 마지막 날까지의 날짜 수로 나눈다 — 뷰어는 화면이 어제까지로 잘라 두므로(clipForGuest) 오늘 날짜로 나누면 하루치만큼 낮게 나온다.
   // 전월 동기간 비교(compare.prevDays)도 같은 마지막 날을 기준으로 잡는다 (App 의 mtdTo). 자료가 없으면 오늘 날짜
   const thisMonthDays = +(lastDataDay(data.spendDaily, data.quotesRaw, THIS_M).slice(8, 10) || new Date().getDate());
   const elapsedDays = (mo: string) => (mo === THIS_M ? thisMonthDays : daysOfMonth(mo));
   const dailySpend = (mo: string) => tot(mo) / (period ? (mo === pv ? period.prevDays : period.days) : compare && mo === pv ? compare.prevDays : elapsedDays(mo));
   // 수동 입력 MDF 는 달 전체 금액이다. 이번 달도 수동 입력이면 달 전체끼리 비교하고,
-  // 이번 달이 API 값(1일~마지막 자료 날짜)이면 전월 수동 금액은 전월 동기간 일수 비율만큼만 쓴다
-  const pvMdf = compare && !period && !man(curM, 'MDF') && man(pv, 'MDF') ? (man(pv, 'MDF') * compare.prevDays) / daysOfMonth(pv) : mdfCost(pv);
+  // 이번 달이 API 값(1일~마지막 자료 날짜)인데 전월이 수동 금액이면 전월 동기간으로 자를 수 없어 비교하지 않는다
+  // (예전에는 일수 비율로 나눈 추정치와 비교 — 실제 수집값만 쓴다, 2026-12-04 사용자 결정)
+  const mdfNoCmp = !!compare && !period && !man(curM, 'MDF') && !!man(pv, 'MDF');
   const missing = uncollectedMedia(data.spend, [curM]).map((m): [string, string] => [m, '미수집']);
   // 매체별 성과 표 — 위 KPI 와 같은 기간 (전체 / 연도 합계 / 선택한 달·일 기간)
   const statsRows = allPeriod ? data.spend : data.spend.filter((r) => (yearTotal ? yearMonths : [curM]).includes(r.month));
   // 증감 비교 기간 — KPI 카드와 같다 (연도 합계는 전년 동기, 달·일 기간은 전월·직전 같은 일수). 전체 기간은 비교하지 않는다
-  const statsPrev = allPeriod ? null : data.spend.filter((r) => (yearTotal ? lastYrMonths : [pv]).includes(r.month));
+  const statsPrev = allPeriod || hideYearCmp ? null : data.spend.filter((r) => (yearTotal ? lastYrMonths : [pv]).includes(r.month));
   const statsCmp = yearTotal ? '전년 동기' : cmp;
   // 매체별 광고 유입 견적 — 위 표와 같은 기간의 견적 (다른 사이트·전화 합산). 광고 유입 경로가 처음 기록된 달부터
   const adQuoteFrom = adQuoteFirstMonth(quoteStats.quotes);
   const statsQuotes = allPeriod ? quoteStats.quotes : quoteStats.quotes.filter((r) => (yearTotal ? yearMonths : [curM]).includes(r.month));
-  const statsPrevQuotes = allPeriod ? null : quoteStats.quotes.filter((r) => (yearTotal ? lastYrMonths : [pv]).includes(r.month));
+  const statsPrevQuotes = allPeriod || hideYearCmp ? null : quoteStats.quotes.filter((r) => (yearTotal ? lastYrMonths : [pv]).includes(r.month));
   const statsLabel = allPeriod ? '전체 기간' : yearTotal ? yearLabel : period ? period.label : ymLabel(curM);
 
   return (
@@ -261,7 +274,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
               value={`${fmt(costIn(yearMonths))}원`}
               cur={costIn(yearMonths)}
               prev={costIn(lastYrMonths)}
-              cmpLabel="전년 동기"
+              cmpLabel={yearCmp}
               detail={mediaDetailOf(yearMonths)}
             />
             <KpiCard
@@ -269,7 +282,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
               value={`${fmt(spendMonths ? Math.round(costIn(yearMonths) / spendMonths) : 0)}원`}
               cur={spendMonths ? costIn(yearMonths) / spendMonths : null}
               prev={lastYrSpendMonths ? costIn(lastYrMonths) / lastYrSpendMonths : null}
-              cmpLabel="전년 동기"
+              cmpLabel={yearCmp}
               detail={monthAvgDetail(yearMonths, spendMonths)}
             />
             <KpiCard
@@ -277,7 +290,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
               value={`${fmt(mdfIn(yearMonths))}원`}
               cur={mdfIn(yearMonths)}
               prev={mdfIn(lastYrMonths)}
-              cmpLabel="전년 동기"
+              cmpLabel={yearCmp}
               detail={mdfShareOf(yearMonths)}
             />
             <KpiCard
@@ -285,7 +298,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
               value={cpaText(cpaIn(yearMonths))}
               cur={cpaIn(yearMonths) || null}
               prev={cpaIn(lastYrMonths) || null}
-              cmpLabel="전년 동기"
+              cmpLabel={yearCmp}
               detail={<KpiDetailItems items={[['광고전환', convIn(yearMonths)]]} />}
             />
           </>
@@ -331,7 +344,6 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
               items={[
                 ...(curM === THIS_M && !period
                   ? ([
-                      ['월말 예상', fmtWon(dailySpend(curM) * daysOfMonth(curM))],
                       ['경과', `${elapsedDays(curM)}/${daysOfMonth(curM)}일`],
                     ] as [string, string][])
                   : ([['기간', `${period ? period.days : daysOfMonth(curM)}일`]] as [string, string][])),
@@ -343,8 +355,8 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
           label={`${curCaption} MDF 소진`}
           value={`${fmt(mdfCost(curM))}원`}
           cur={mdfCost(curM)}
-          prev={pvMdf}
-          cmpLabel={cmp}
+          prev={mdfCost(pv)}
+          cmpLabel={mdfNoCmp ? undefined : cmp}
           detail={mdfRatioPct ? <p>광고비 대비 <b>{mdfRatioPct}%</b></p> : <p>광고비 대비 <b>0%</b></p>}
         />
         <KpiCard
@@ -378,46 +390,57 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
         </ViewNote>
       )}
 
-      <ChartTableToggle value={mode} onChange={setMode} />
+      {/* 보는 대상이 다른 묶음 → 탭. 집행 추이의 그래프/표는 탭 안의 구간 선택 */}
+      <TabBar className="ads-tabs" id="adsTabs" role="group" aria-label="매체 광고비 보기">
+        <TabButton className="btn-ads-tab" data-btn="ads-trend" active={tab === 'trend'} label="집행 · 매체 비교" onClick={() => setTab('trend')} />
+        <TabButton className="btn-ads-tab" data-btn="ads-campaign" active={tab === 'campaign'} label="캠페인 성과" onClick={() => setTab('campaign')} />
+      </TabBar>
 
-      {mode === 'chart' ? (
-        <MultiChart
-          id="chSpend"
-          title={detailTitle}
-          labels={months.map(colLabel)}
-          series={chartSet === 'media' ? series : detailSeries}
-          unit="만원"
-          partialLast={isOpenPeriod(months.at(-1))}
-          tools={
-            <SegmentedControl<'media' | 'compare'>
-              size="sm"
-              options={[
-                { value: 'media', label: '매체별' },
-                { value: 'compare', label: '합계·비교' },
-              ]}
-              value={chartSet}
-              onChange={setChartSet}
+      {tab === 'trend' && (
+        <>
+          <ChartTableToggle value={mode} onChange={setMode} />
+          {mode === 'chart' ? (
+            <MultiChart
+              id="chSpend"
+              title={detailTitle}
+              labels={months.map(colLabel)}
+              series={chartSet === 'media' ? series : detailSeries}
+              unit="만원"
+              partialLast={isOpenPeriod(months.at(-1))}
+              tools={
+                <SegmentedControl<'media' | 'compare'>
+                  size="sm"
+                  options={[
+                    { value: 'media', label: '매체별' },
+                    { value: 'compare', label: '합계·비교' },
+                  ]}
+                  value={chartSet}
+                  onChange={setChartSet}
+                />
+              }
             />
-          }
-        />
-      ) : (
-        <SpendDetailTable
-          series={series}
-          allMonths12={allMonths12}
-          months={months}
-          isFuture={isFuture}
-          at={trendAt}
-          tot={trendTot}
-          mdfCost={trendMdf}
-          storeCost={storeCost}
-          lastY={lastY}
-          allPeriod={allPeriod}
-          colLabel={colLabel}
-        />
+          ) : (
+            <SpendDetailTable
+              series={series}
+              allMonths12={allMonths12}
+              months={months}
+              isFuture={isFuture}
+              at={trendAt}
+              tot={trendTot}
+              mdfCost={trendMdf}
+              storeCost={storeCost}
+              lastY={lastY}
+              allPeriod={allPeriod}
+              colLabel={colLabel}
+              activeMonths={activeMonthsOf({ allPeriod, yearTotal, period, curM })}
+            />
+          )}
+          <MediaCompareTable rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />
+          <AdQuoteCpaTable spend={statsRows} quotes={statsQuotes} prevSpend={statsPrev} prevQuotes={statsPrevQuotes} cmpLabel={statsCmp} periodLabel={statsLabel} trackedFrom={adQuoteFrom} />
+        </>
       )}
-      <MediaCompareTable rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />
-      <AdQuoteCpaTable spend={statsRows} quotes={statsQuotes} prevSpend={statsPrev} prevQuotes={statsPrevQuotes} cmpLabel={statsCmp} periodLabel={statsLabel} trackedFrom={adQuoteFrom} />
-      <MediaStatsTabs rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />
+
+      {tab === 'campaign' && <MediaStatsTabs rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />}
       <SecSrc sources={ADS_SOURCES} />
     </View>
   );

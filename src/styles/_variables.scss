@@ -51,10 +51,15 @@
   --col-count: 7rem; // 건수·수량·노출·클릭·전환 ("총 접수 견적" 머리글)
   --col-rate: 6.5rem; // 비율 (CTR·클릭률·견적전환율)
   --col-unit-price: 7rem; // 단가 (평균 CPC·CPA — 머리글 "평균 CPC" + 정렬 아이콘)
+  --col-amount-share: 11.5rem; // 금액 + 흐린 비중(%) (NumShareTd)
+  --col-count-share: 10rem; // 건수 + 흐린 비중(%) (NumShareTd)
   --col-amount: 8rem; // 금액 (광고비·판매 금액, 9자리 + "원")
   --col-source: 14rem; // 유입 경로
   --col-source-compact: 10rem; // 유입 경로 — 열이 많은 견적 목록·견적 원본 표 (광고 이름은 줄여 보이고 마우스를 올리면 전체)
+  --col-name-short: 6.5rem; // 추이 표 이름 칸 — 이름이 짧은 표(기기: PC·모바일·태블릿)
+  --col-month: 5rem; // 추이 표(TrendTable) 월 열의 최소 폭 — 12달 + 합계가 PC 화면에 가로 스크롤 없이 들어가게
   --col-duration: 7.5rem; // 체류시간 ("1시간 23분")
+  --month-active-bg: color-mix(in srgb, var(--acc) 7%, transparent); // 월별 표의 기준월 열 바탕 (.month-active)
   --col-text-max: 12rem; // 표 글자 칸 말줄임 — 칸이 줄어들 수 있는 가장 좁은 폭이자 남는 폭을 나눌 때 쓰는 글자 폭 상한
 
   // 높이 단계 — 버튼·뱃지·태그의 높이는 위아래 패딩이 아니라 이 값으로 정한다. 패딩은 좌우만 쓴다.

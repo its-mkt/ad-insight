@@ -11,6 +11,7 @@ import { sortLabelOf, sortRows, sortThProps } from '../../utils/sortRows';
 import { loadUsageOnline, USAGE_ONLINE_MINUTES, type UsageByAccount, type UsageOnline } from '../../lib/usage';
 import { agoText, clockText, durationText } from '../../utils/usageFormat';
 import { useVisiblePolling } from '../../hooks/useVisiblePolling';
+import { useAuth } from '../../context/AuthContext';
 
 /** 목록을 다시 받는 간격 — 화면은 보는 동안 1분마다 기록을 보낸다 */
 const REFRESH_MS = 60 * 1000;
@@ -26,7 +27,7 @@ const ONLINE_SORT = {
 
 interface UsageOnlineCardProps {
   /** 계정별 표와 같은 계정 정보 채우기 — 기록에 없는 회사·부서·직급을 지금 직원 명단으로 채운다 */
-  accountInfo: (a: UsageByAccount) => { name: string; company: string; team: string; position: string; role: string };
+  accountInfo: (a: UsageByAccount) => { name: string; company: string; division: string; team: string; position: string; role: string };
 }
 
 /**
@@ -36,6 +37,9 @@ interface UsageOnlineCardProps {
 export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
   // undefined: 받는 중 · null: 받지 못함
   const [rows, setRows] = useState<UsageOnline[] | null | undefined>(undefined);
+  // 내 줄 — 그룹웨어 아이디로 찾아 옅은 바탕 (is-mine, 계정 관리와 같은 표시)
+  const { user } = useAuth();
+  const myGwId = user?.id.startsWith('gw:') ? user.id.slice(3) : '';
   const [now, setNow] = useState(() => Date.now());
   const sort = useSort<keyof typeof ONLINE_SORT>('role');
 
@@ -66,11 +70,12 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
       {rows === undefined ? (
         <SkelTable rows={2} />
       ) : (
-        // 칸·너비는 아래 계정별 표(.usage-accounts)와 똑같이 — 9칸 모두 같은 너비라 위아래 표의 칸 경계가 한 줄로 맞는다 (부서는 남는 폭)
+        // 칸·너비는 아래 계정별 표(.usage-accounts)와 똑같이 — 10칸 모두 같은 너비라 위아래 표의 칸 경계가 한 줄로 맞는다 (소속 부서는 남는 폭)
         <table className="its-table-hover usage-table usage-accounts usage-online">
           <colgroup>
             <col className="col-us-name" />
             <col className="col-us-id" />
+            <col className="col-us-company" />
             <col className="col-us-company" />
             <col />
             <col className="col-us-role" />
@@ -84,7 +89,8 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
               <Th>담당자</Th>
               <Th tip="아이디|그룹웨어 아이디">아이디</Th>
               <Th>회사</Th>
-              <Th>부서</Th>
+              <Th tip="소속 본부|그룹웨어 부서 순서에서 그 부서가 속한 본부 (대표이사·부사장은 '–')">소속 본부</Th>
+              <Th>소속 부서</Th>
               <SortableTh {...sortThProps(sort)} sortKey="role">등급</SortableTh>
               <SortableTh {...sortThProps(sort)} sortKey="firstAt" className="its-num" tip="첫 접속|오늘(한국 시간) 처음 화면을 연 시각">첫 접속</SortableTh>
               <SortableTh {...sortThProps(sort)} sortKey="pageviews" className="its-num" tip="페이지뷰|오늘 화면을 연 횟수">페이지뷰</SortableTh>
@@ -104,7 +110,7 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
                 (x, y) => y.r.todayPageviews - x.r.todayPageviews || y.r.todaySeconds - x.r.todaySeconds
               ).map(({ r, info }) => {
                 return (
-                  <tr key={r.id}>
+                  <tr key={r.id} className={myGwId && r.id === myGwId ? 'is-mine' : undefined}>
                     {/* 펼칠 내용이 없어 화살표 자리를 두지 않는다 — 빈 자리가 이름 앞 공백으로 보였다 (2026-12-03 사용자 요청) */}
                     <td title={info.position ? `${info.name} ${info.position}` : info.name}>
                       <b>{info.name}</b>
@@ -112,6 +118,7 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
                     </td>
                     <td title={`그룹웨어 아이디 ${r.id}`}>{r.id}</td>
                     <TextTd value={info.company} />
+                    <TextTd value={info.division} />
                     <TextTd value={info.team} />
                     <td>{info.role ? <RoleName label={info.role} /> : '–'}</td>
                     <NumTd>{clockText(r.firstAt)}</NumTd>

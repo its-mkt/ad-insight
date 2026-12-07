@@ -6,6 +6,7 @@ import { Modal } from '../common/Modal';
 import { Avatar } from '../common/Avatar';
 import { Button } from '../common/Button';
 import { Muted } from '../common/Muted';
+import { Field } from '../common/Field';
 import { Notice } from '../common/Notice';
 import { Tabs } from '../common/TabButton';
 import { TextInput } from '../common/TextInput';
@@ -25,15 +26,6 @@ const ResultLine: React.FC<{ result: AccountResult | null; okText: string }> = (
   if (result.error) return <GateError message={result.error} />;
   return <Notice tone={result.warning ? 'warn' : 'ok'}>{result.warning || okText}</Notice>;
 };
-
-/** 이름표 + 입력칸 한 줄 */
-export const Field: React.FC<{ label: string; help?: string; children: React.ReactNode }> = ({ label, help, children }) => (
-  <label className="acct-field">
-    <span className="acct-label">{label}</span>
-    {children}
-    {help && <Muted small>{help}</Muted>}
-  </label>
-);
 
 /** 기본 정보 — 이름·회사·팀 (이메일은 승인 기준이라 바꾸지 않는다) */
 const ProfilePanel: React.FC = () => {

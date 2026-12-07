@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
+import { useStepMore } from '../../hooks/useShowMore';
 import { createPortal } from 'react-dom';
 import { Images } from 'lucide-react';
 import type { AdGroupCreatives, AdRow } from '../../types/dashboard';
@@ -475,10 +476,9 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
   }, [groups, stats, sortKey, sortOrder]);
 
   // 정렬은 전체에 적용하고 앞에서부터 보여 준다. 조회 조건이 바뀌면 다시 처음 개수로
-  const [visible, setVisible] = useState(PAGE);
-  const groupsKey = groups.map((g) => g.key).join('|');
-  useEffect(() => setVisible(PAGE), [groupsKey]);
-  const shown = rows.slice(0, visible);
+  const groupMore = useStepMore(PAGE);
+  groupMore.resetOn(groups.map((g) => g.key).join('|'));
+  const shown = groupMore.shown(rows);
   const remain = rows.length - shown.length;
   // 합계: 보이는 줄만이 아니라 모든 광고그룹의 소재 성과 (더보기로 보게 될 것까지 포함)
   const totalStat = useMemo(() => sumStats(rows.map((r) => r.stat)), [rows]);
@@ -544,10 +544,10 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
                 <MoreButton
                   label={`광고그룹 더보기 (+${Math.min(remain, PAGE)}개 · 전체 ${rows.length}개)`}
                   dataBtn="cr-more"
-                  onClick={() => setVisible((v) => v + PAGE)}
+                  onClick={() => groupMore.more(rows.length)}
                 />
               ) : (
-                <MoreButton label={`상위 ${PAGE}개만 보기`} open dataBtn="cr-more" onClick={() => setVisible(PAGE)} />
+                <MoreButton label={`상위 ${PAGE}개만 보기`} open dataBtn="cr-more" onClick={groupMore.reset} />
               )}
             </div>
           )}

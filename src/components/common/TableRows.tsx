@@ -1,11 +1,81 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import type { EmptyStateProps } from '@its-mkt/its-ui';
 import { EmptyState } from './EmptyState';
 import { AccordionChevron } from './AccordionChevron';
-import { fmt } from '../../utils/format';
+import { fmt, pctLabel } from '../../utils/format';
+import { NumTd } from '@its-mkt/its-ui';
 
 // 숫자 칸·합계 줄은 its-ui 것을 그대로 쓴다 (클래스 .its-num · tr.its-total-row)
 export { NumTd, TotalRow, type NumTdProps, type TotalRowProps } from '@its-mkt/its-ui';
+
+/** 비중 글자 — 0.1% 미만은 '<0.1%', 값이 0 이면 ''(자리만 비움), 분모가 없으면 null */
+export const shareText = (value: number | null | undefined, total: number): string | null => {
+  if (value == null || !(total > 0)) return null;
+  const pct = (value / total) * 100;
+  if (pct === 0) return '';
+  if (pct > 0 && pct < 0.1) return '<0.1%';
+  return pctLabel(Math.round(pct * 10) / 10);
+};
+
+export interface NumShareTdProps {
+  /** 숫자 — 천 단위 쉼표. null·undefined 면 '–' 만 */
+  value?: number | null;
+  /** 숫자 뒤 단위 (원·건 …) */
+  unit?: string;
+  /** 비중의 분모 (표 합계 또는 펼친 상위 줄 값) — 0 이하면 비중을 붙이지 않는다 */
+  total: number;
+  /** 굵게 */
+  bold?: boolean;
+  /** 비중 글자에 마우스를 올리면 보일 설명 (예: '전체 광고비 중 비중') */
+  shareTitle?: string;
+}
+
+/** 숫자 뒤에 붙이는 흐린 비중(%) 글자만 — NumTd 를 쓰지 않는 칸(MonthRow 합계 칸 등)에 직접 넣는다. 분모가 없으면 그리지 않는다 */
+export const NumShare: React.FC<{
+  /** 비중을 낼 값 */
+  value?: number | null;
+  /** 분모 */
+  total: number;
+  /** 마우스를 올리면 보일 설명 */
+  title?: string;
+}> = ({ value, total, title }) => {
+  const share = shareText(value, total);
+  if (share == null) return null;
+  // 0 은 '0%' 대신 빈 자리 — 폭은 남겨 위아래 숫자 끝을 맞춘다
+  return (
+    <small className="its-num-share" title={share ? title : undefined} aria-hidden={share ? undefined : true}>
+      {share}
+    </small>
+  );
+};
+
+/** 천 단위 숫자 + 단위 + 흐린 비중(%) — 칸 없이 내용만 (NumShareTd 안·MonthRow 합계 칸 `total`) */
+export const NumWithShare: React.FC<{
+  /** 숫자 — 천 단위 쉼표 */
+  value: number;
+  /** 숫자 뒤 단위 (원·건 …) */
+  unit?: string;
+  /** 비중의 분모 */
+  total: number;
+  /** 비중 글자에 마우스를 올리면 보일 설명 */
+  title?: string;
+}> = ({ value, unit = '', total, title }) => (
+  <>
+    {fmt(value)}
+    {unit}
+    <NumShare value={value} total={total} title={title} />
+  </>
+);
+
+/** 표 숫자 칸 + 오른쪽 흐린 비중(%) — 전체를 나눠 갖는 금액·건수 칸 (카테고리 효율·키워드·구매 제품 표, 2026-12-04) */
+export const NumShareTd: React.FC<NumShareTdProps> = ({ value, unit = '', total, bold, shareTitle }) => {
+  if (value == null) return <NumTd value={null} bold={bold} />;
+  return (
+    <NumTd bold={bold}>
+      <NumWithShare value={value} unit={unit} total={total} title={shareTitle} />
+    </NumTd>
+  );
+};
 
 interface TreeParentRowProps {
   label: React.ReactNode;
@@ -19,16 +89,18 @@ interface TreeParentRowProps {
   showCount?: boolean;
   /** 이름·하위 항목 수 뒤에 구분선과 함께 붙는 흐린 보조 글자 (예: 기록된 화면 이름) */
   sub?: React.ReactNode;
+  /** 줄에 덧붙일 클래스 (내 계정 줄 is-mine 등) */
+  className?: string;
   /** 나머지 칸 */
   children: React.ReactNode;
 }
 
 /** 1차 항목 줄 — 하위 항목이 있으면 눌러서 펼친다 */
-export const TreeParentRow: React.FC<TreeParentRowProps> = ({ label, childCount = 0, open = false, onToggle, countUnit = '개', showCount = true, sub, children }) => {
+export const TreeParentRow: React.FC<TreeParentRowProps> = ({ label, childCount = 0, open = false, onToggle, countUnit = '개', showCount = true, sub, className, children }) => {
   const expandable = childCount > 0;
   return (
     <tr
-      className={expandable ? `kw-cat-parent${open ? ' open' : ''}` : undefined}
+      className={[expandable && `kw-cat-parent${open ? ' open' : ''}`, className].filter(Boolean).join(' ') || undefined}
       onClick={expandable ? onToggle : undefined}
       style={expandable ? { cursor: 'pointer' } : undefined}
     >
@@ -59,20 +131,30 @@ export const TreeChildRow: React.FC<{
 /** "1차 > 2차" 키에서 2차 이름만 — 2차 없이 1차로만 분류된 항목은 '공통' */
 export const childLabelOf = (key: string, parentKey: string): string => key.slice(parentKey.length + 3) || '공통';
 
+/**
+ * 월별 표에서 상단 기간 바로 고른 달의 열 키 — 표를 이것으로 감싸면 MonthHeadCells·MonthRow 가 그 열 칸에 month-active 를 붙여 옅은 바탕을 칠한다.
+ * 연도 합계·전체 기간처럼 모든 열이 기간 안이면 넘기지 않는다 (2026-12-04 사용자 제안)
+ */
+export const ActiveMonthsContext = createContext<readonly string[]>([]);
+const activeClass = (active: readonly string[], key: string) => (active.includes(key) ? ' month-active' : '');
+
 /** 월(또는 연도) 열 머리글 한 줄 — 아직 오지 않은 기간은 future 로 흐리게 */
 export const MonthHeadCells: React.FC<{
   columns: string[];
   label: (key: string) => React.ReactNode;
   isFuture?: (key: string) => boolean;
-}> = ({ columns, label, isFuture }) => (
-  <>
-    {columns.map((mo) => (
-      <th key={mo} className={`its-num${isFuture?.(mo) ? ' its-future' : ''}`}>
-        {label(mo)}
-      </th>
-    ))}
-  </>
-);
+}> = ({ columns, label, isFuture }) => {
+  const active = useContext(ActiveMonthsContext);
+  return (
+    <>
+      {columns.map((mo) => (
+        <th key={mo} className={`its-num${isFuture?.(mo) ? ' its-future' : ''}${activeClass(active, mo)}`}>
+          {label(mo)}
+        </th>
+      ))}
+    </>
+  );
+};
 
 type CellValue = number | React.ReactNode;
 
@@ -103,7 +185,9 @@ interface MonthRowProps {
 const cellOf = (v: CellValue) => (typeof v === 'number' ? fmt(v) : v);
 
 /** 월별 표의 한 줄 — 라벨 + 월별 숫자 칸 + 합계 칸 */
-export const MonthRow: React.FC<MonthRowProps> = ({ label, columns, value, total, totalBold, isFuture, sub, grp, onToggle, open = false, child }) => (
+export const MonthRow: React.FC<MonthRowProps> = ({ label, columns, value, total, totalBold, isFuture, sub, grp, onToggle, open = false, child }) => {
+  const active = useContext(ActiveMonthsContext);
+  return (
   <tr
     className={grp ? 'its-total-row' : onToggle ? `kw-cat-parent${open ? ' open' : ''}` : child ? 'kw-cat-child' : undefined}
     onClick={onToggle}
@@ -114,7 +198,7 @@ export const MonthRow: React.FC<MonthRowProps> = ({ label, columns, value, total
       {label}
     </td>
     {columns.map((mo) => (
-      <td key={mo} className={`its-num${sub ? ' its-sub' : ''}${isFuture?.(mo) ? ' its-future' : ''}`}>
+      <td key={mo} className={`its-num${sub ? ' its-sub' : ''}${isFuture?.(mo) ? ' its-future' : ''}${activeClass(active, mo)}`}>
         {cellOf(value(mo))}
       </td>
     ))}
@@ -122,7 +206,8 @@ export const MonthRow: React.FC<MonthRowProps> = ({ label, columns, value, total
       <td className={`its-num${sub ? ' its-sub' : ''}`}>{totalBold ? <b>{cellOf(total)}</b> : cellOf(total)}</td>
     )}
   </tr>
-);
+  );
+};
 
 /** 표가 비었을 때 한 줄 — <tr><td colSpan><EmptyState/></td></tr> */
 export const EmptyRow: React.FC<EmptyStateProps & {

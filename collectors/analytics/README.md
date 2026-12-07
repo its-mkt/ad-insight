@@ -70,6 +70,9 @@ Google Cloud 콘솔·서비스 계정·JSON 키는 **필요 없다.** GA4 를 �
 - **회사 IP 제외**: 2026-12-04 온코어 웹 스트림(G-FJZCF6W7M2) 태그 설정에 내부 트래픽 규칙 "사내 IP (견적 처리 PC)" = `traffic_type=internal`, `106.254.237.34/32` 를 추가했다. 같은 날 사용자 결정으로 데이터 필터 "Internal Traffic"(제외)를 **활성**으로 바꿨다(되돌릴 수 없음) — `oncore.internalFilter` = `{"state":"active","since":"2026-12-04"}`. 그 전 달·12월 1~3일에는 직원 접속이 섞여 있다.
 - **처음 한 번 (코드 반영 후)**: Apps Script 에디터에 `Code.gs` 를 붙여넣고 저장 → `collectOncore` 실행(SCHEMA 2 로 올라가 과거 월을 새 형식으로 다시 채움, 시간 초과 시 다시 실행) → 배포 관리 → 새 버전. 트리거(`setupOncoreTrigger`)는 이미 있으면 다시 만들 필요 없다. 웹앱이 새 버전이 아니면 온코어 수집·실시간·페이지 분석은 건너뛰고 아이티켓 값을 섞지 않는다.
 
+## 사람이 보는 시트
+GA4 월별·일별 숫자는 `its-ad-insight 데이터` 시트의 `ga4_monthly`·`ga4_daily` 탭에 수집할 때마다 다시 쓴다(`writeSheet_`, 표시용 — 화면은 이 시트를 읽지 않고 수집본 JSON 을 쓴다). 2026-12-07 옛 `itket-analytics 데이터` 시트(`1m2nYg…`, 탭 `월별 요약`·`일별`)에서 옮기고, 옛 시트는 Drive 휴지통으로 보냈다. 손으로 다시 쓰려면 `syncSheet` 를 실행한다.
+
 ## 구글 계정 전환 (itketweb → itsmkt1307)
 2026-11-03 시트·수집본 JSON·Apps Script 프로젝트의 소유자를 `itsmkt1307@gmail.com` 으로 옮겼다. 파일 ID 는 그대로라 코드는 고칠 곳이 없다. 소유권을 옮겨도 트리거와 웹앱 실행 계정은 따라오지 않아 따로 옮겼다.
 

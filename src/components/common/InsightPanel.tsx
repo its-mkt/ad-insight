@@ -98,76 +98,56 @@ export const InsightPanel: React.FC<InsightPanelProps> = ({ name, items, basis, 
   };
 
   return (
-    <Card
-      name="insight"
-      id={`${name}-insight`}
-      // Claude 답을 받았을 때만 'AI 요약' — 받는 중·실패·aiPage 없음은 규칙 문장이므로 '자동 인사이트'
-      title={
-        view.result ? (
-          <>
-            <Sparkles size="1rem" aria-hidden="true" className="ins-title-ic" />
-            AI 요약
-          </>
-        ) : (
-          <>
-            <Lightbulb size="1rem" aria-hidden="true" className="ins-title-ic" />
-            자동 인사이트
-          </>
-        )
-      }
-      // 대기 줄에서 기다리는 중은 오류가 아니므로 안내 박스 대신 부제에 짧게 적는다 (2026-12-04)
-      subtitle={`(${basis}${view.result ? ' · Claude 분석' : pending ? ' · 규칙 분석 · Claude 요약 준비 중' : ' · 수집 데이터 규칙 분석'})`}
-      // 답을 받으면 다시 묻지 않는다 (같은 날 같은 자료는 같은 답). 실패했을 때만 다시 시도할 수 있게 둔다
-      tools={
-        retry &&
-        view.error && (
-          <Button size="xs" icon={RotateCw} onClick={retry} className="ins-ai-btn">
-            {pending ? '다시 확인' : '다시 시도'}
-          </Button>
-        )
-      }
-    >
-      {/* 핵심 요약 — 항상 보인다 */}
-      {/* Claude 요약을 받는 동안에도 규칙 요약이 이미 보이므로 스켈레톤은 두지 않는다 — 받으면 이 자리가 AI 요약으로 바뀐다 */}
-      <div className="ins-key" aria-live="polite" aria-busy={view.loading || undefined}>
-        {view.result ? (
-          <p className="ins-key-text">
-            <Sparkles size="0.875rem" aria-hidden="true" className="ins-key-ic" />
-            {view.result.summary}
-          </p>
-        ) : (
-          <p className="ins-key-text">
-            <ClipboardList size="0.875rem" aria-hidden="true" className="ins-key-ic" />
-            {ruleKey.tone !== 'summary' && <strong className="ins-head">{ruleKey.head}</strong>}
-            {ruleKey.tone !== 'summary' && targetOf(ruleKey)}
-            {ruleKey.text}
-          </p>
+    <Card name="insight" id={`${name}-insight`}>
+      {/* 제목 · 핵심 요약 · 자세히 보기를 한 줄에 — 카드 높이를 줄이려고 요약을 제목 줄로 올림 (2026-12-04 사용자 지시).
+          Card 의 title 은 h3 안에 모두 넣으므로 쓰지 않고 같은 h3 모양을 직접 둔다 */}
+      <div className="ins-top">
+        {/* Claude 답을 받았을 때만 'AI 요약' — 받는 중·실패·aiPage 없음은 규칙 문장이므로 '자동 인사이트' */}
+        {/* 기준·분석 방식은 부제로 두면 줄 폭만 차지해 빼고, 제목에 마우스를 올리면 보이게 둔다 (2026-12-04 사용자 지시) */}
+        <h3 className="ins-title" title={`${basis}${view.result ? ' · Claude 분석' : pending ? ' · 규칙 분석 · Claude 요약 준비 중' : ' · 수집 데이터 규칙 분석'}`}>
+          {view.result ? (
+            <>
+              <Sparkles size="1rem" aria-hidden="true" className="ins-title-ic" />
+              AI 요약
+            </>
+          ) : (
+            <>
+              <Lightbulb size="1rem" aria-hidden="true" className="ins-title-ic" />
+              자동 인사이트
+            </>
+          )}
+        </h3>
+        {/* 핵심 요약 — 항상 보인다. 제목에 이미 아이콘이 있어 문장 앞 아이콘은 두지 않는다 (2026-12-04) */}
+        {/* Claude 요약을 받는 동안에도 규칙 요약이 이미 보이므로 스켈레톤은 두지 않는다 — 받으면 이 자리가 AI 요약으로 바뀐다 */}
+        <div className="ins-key" aria-live="polite" aria-busy={view.loading || undefined}>
+          {view.result ? (
+            <p className="ins-key-text">{view.result.summary}</p>
+          ) : (
+            <p className="ins-key-text">
+              {ruleKey.tone !== 'summary' && <strong className="ins-head">{ruleKey.head}</strong>}
+              {ruleKey.tone !== 'summary' && targetOf(ruleKey)}
+              {ruleKey.text}
+            </p>
+          )}
+        </div>
+        {/* 오른쪽 끝: 다시 시도 — 답을 받으면 다시 묻지 않는다 (같은 날 같은 자료는 같은 답). 실패했을 때만 둔다 */}
+        {retry && view.error && (
+          <div className="its-card-tools ins-tools">
+            <Button size="xs" icon={RotateCw} onClick={retry} className="ins-ai-btn">
+              {pending ? '다시 확인' : '다시 시도'}
+            </Button>
+          </div>
         )}
       </div>
 
       {/* AI 분석 실패 안내 — 자세히 보기가 없는 화면에서도 보이게 요약 바로 아래 (2026-12-03 크레딧 소진 때 안내가 숨던 일) */}
       {view.error && !pending && <Notice tone={pending ? 'info' : 'warn'}>{AI_ERROR_TEXT[view.error] || `AI 분석에 실패했습니다. (${view.error})`}</Notice>}
 
-      {detailCount > 0 && (
-        <div className="ins-more">
-          <MoreButton
-            label={open ? '접기' : `자세히 보기 (${view.result ? '추천' : '인사이트'} ${detailCount}건)`}
-            open={open}
-            onClick={() => setOpen((v) => !v)}
-            dataBtn={`${name}-insight-more`}
-          />
-        </div>
-      )}
-
       {open && (
         <div className="ins-detail">
           {view.result && (
             <div className="ins-ai">
-              <p className="ins-ai-head">
-                <Sparkles size="0.875rem" aria-hidden="true" />
-                AI 추천
-                <Muted small>수집된 숫자만 근거로 추천합니다 · 실행 전 확인 필요</Muted>
-              </p>
+              {/* 'AI 추천' 머리말은 제목(AI 요약)과 겹쳐 뺐다 (2026-12-04 사용자 지시) */}
               <ul className="ins-list">
                 {view.result.actions.slice(0, MAX_DETAILS).map((a, i) => (
                   <InsightLine key={i} tone={a.tone} head={a.title} text={a.text} />
@@ -192,6 +172,18 @@ export const InsightPanel: React.FC<InsightPanelProps> = ({ name, items, basis, 
               {foot}
             </Muted>
           )}
+        </div>
+      )}
+
+      {/* 자세히 보기 — 요약을 제목 줄로 올려 제목 줄 폭이 모자라 다시 카드 아래 가운데로 (2026-12-04 사용자 지시). 펼친 목록 아래에 두어 접기도 맨 아래 */}
+      {detailCount > 0 && (
+        <div className="ins-more">
+          <MoreButton
+            label={open ? '접기' : `자세히 보기 (${view.result ? '추천' : '인사이트'} ${detailCount}건)`}
+            open={open}
+            onClick={() => setOpen((v) => !v)}
+            dataBtn={`${name}-insight-more`}
+          />
         </div>
       )}
     </Card>

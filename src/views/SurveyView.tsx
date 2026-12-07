@@ -26,6 +26,9 @@ import { SurveyTrendCard } from '../components/survey/SurveyTrendCard';
 import { SurveyScoreCard } from '../components/survey/SurveyScoreCard';
 import { SurveyPeopleCard } from '../components/survey/SurveyPeopleCard';
 import { EXTERNAL_LINKS } from '../utils/constants';
+import { InsightPanel } from '../components/common/InsightPanel';
+import { INSIGHT_FOOT_SURVEY, surveyInsights } from '../utils/insights';
+import { aiOpenDay, isClosedAiPeriod, surveyAiData } from '../utils/aiFacts';
 
 interface SurveyViewProps {
   /** 일·기간·전월 동기간을 적용하기 전 자료 — 설문·견적 원본을 날짜로 직접 고른다 */
@@ -128,6 +131,9 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
   const curOpinions = opinions.filter((r) => inCur(r.date));
   const curPeople = data.quoteSurveyPeople.filter((r) => inCur(r.date));
   const curOpinionCount = curRows.filter((r) => r.hasOpinion).length;
+  // 견적 신청서 접수 건수 (응답률 분모) — 지금 기간·비교 기간
+  const curQuotes = formQuotes.filter((r) => inCur(r.date)).length;
+  const prevQuotes = inPrev ? formQuotes.filter((r) => inPrev(r.date)).length : 0;
   const prevOpinionCount = prevRows.filter((r) => r.hasOpinion).length;
   const curAvg = overallAvg(curRows);
   const curRevisit = questionAvg(curRows, 'revisit');
@@ -166,6 +172,19 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
           [`${yr}년 전체`, `${fmt(yearCount)}건`],
           ['월평균', avgText(monthAvg(yearCount, yearMonths.length))],
         ];
+  // 같은 기간 아이티켓 견적 신청서 건수를 덧붙인다 — 응답 수를 견적 수와 함께 읽게 (2026-12-04 사용자 요청, 연도 값은 그대로 둔다)
+  responseDetail.push(['견적', `${fmt(curQuotes)}건`]);
+
+  // AI 요약 — 규칙 문장 + Claude 에 보낼 집계 (의견 원문·응답자 정보는 보내지 않는다)
+  const insightCur = { rows: curRows, quotes: curQuotes };
+  const insightPrev = inPrev ? { rows: prevRows, quotes: prevQuotes } : null;
+  const surveyAi = surveyAiData({
+    cur: insightCur,
+    prev: insightPrev,
+    cmpLabel,
+    trend: trendKeys.map((k, i) => ({ label: trendLabels[i], rows: rowsAt(k), quotes: quotesAt(k) })),
+    openDay: aiOpenDay({ selectedMonth, allPeriod, yearTotal, dayRange }),
+  });
 
   return (
     <View name="survey" title="고객 설문">
@@ -226,6 +245,16 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
           }
         />
       </KpiSection>
+
+      <InsightPanel
+        name="survey"
+        aiPage="고객 설문"
+        aiData={surveyAi}
+        aiClosed={isClosedAiPeriod({ selectedMonth, allPeriod, yearTotal, dayTo: dayRange?.to })}
+        items={surveyInsights(insightCur, insightPrev, cmpLabel)}
+        basis={kpiLabel}
+        foot={INSIGHT_FOOT_SURVEY}
+      />
 
       <ViewNote>
         ※ 아이티켓 견적 신청서를 낸 고객이 설문 창에 남긴 응답 (5점 만점) · 응답률 = 응답 ÷ 아이티켓 견적 신청서 접수

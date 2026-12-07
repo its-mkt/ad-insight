@@ -9,9 +9,7 @@ import { SkelRows } from '../common/SkeletonView';
 import { Notice } from '../common/Notice';
 import { Avatar } from '../common/Avatar';
 import { IconLabel } from '../common/IconLabel';
-import { TextInput } from '../common/TextInput';
-import { FilterReset } from '../common/FilterReset';
-import { FilterBar } from '../common/FilterBar';
+import { OrgFilterBar } from '../common/FilterBar';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Dropdown, type DropdownOption } from '../common/Dropdown';
 import { RoleName } from '../common/RoleName';
@@ -29,7 +27,7 @@ const ALL_OPTIONS: DropdownOption<GwRole>[] = GW_ROLE_ORDER.map((r) => ({ value:
 // 등급별 정렬 — 관리, 전체, 차단, 일반 순 (그 안에서는 그룹웨어 순서)
 const ROLE_SORT: Record<GwRole, number> = { manager: 0, full: 1, blocked: 2, member: 3 };
 /** 정렬할 수 있는 칸 */
-type SortKey = 'name' | 'id' | 'company' | 'team' | 'lastAt' | 'role';
+type SortKey = 'name' | 'id' | 'company' | 'division' | 'team' | 'lastAt' | 'role';
 /** 글자 칸 비교 — 빈 값은 방향과 상관없이 맨 뒤 */
 const textOf = (r: GwMemberRow, k: SortKey): string => (k === 'role' ? '' : String(r[k] || ''));
 
@@ -58,7 +56,7 @@ export const GwMembers: React.FC = () => {
   const org = useOrgFilter<GwRole>();
   const { query, filtered } = org;
   // 고를 수 있는 회사·부서 — 명단에 있는 값만 (부서는 고른 회사 안에서)
-  const { rows: matched, companies, teams } = useMemo(() => orgFilterOf(rows || [], (r) => r, org), [rows, org.query, org.company, org.team, org.role]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { rows: matched, companies, divisions, teams } = useMemo(() => orgFilterOf(rows || [], (r) => r, org), [rows, org.query, org.company, org.division, org.team, org.role]); // eslint-disable-line react-hooks/exhaustive-deps
   const [change, setChange] = useState<RoleChange | null>(null);
 
   const list = useMemo(() => {
@@ -81,45 +79,22 @@ export const GwMembers: React.FC = () => {
       tableWrap
     >
       {error && <Notice tone="warn">{error}</Notice>}
-      <FilterBar>
-        <TextInput className="filter-bar-search" value={query} onChange={(e) => org.setQuery(e.target.value)} placeholder="이름·아이디·부서 검색" aria-label="그룹웨어 직원 검색" />
-        <Dropdown<string>
-          fixedMenu
-          aria-label="회사 필터"
-          value={org.company}
-          options={[{ value: '', label: '회사 전체' }, ...companies.map((c) => ({ value: c, label: c }))]}
-          onChange={org.setCompany}
-        />
-        <Dropdown<string>
-          fixedMenu
-          aria-label="부서 필터"
-          value={org.team}
-          options={[{ value: '', label: '부서 전체' }, ...teams.map((t) => ({ value: t, label: t }))]}
-          onChange={org.setTeam}
-        />
-        <Dropdown<GwRole | ''>
-          fixedMenu
-          aria-label="등급 필터"
-          value={org.role}
-          options={[{ value: '', label: '등급 전체' }, ...GW_ROLE_ORDER.map((r) => ({ value: r, label: <RoleName label={gwRoleLabel(r)} /> }))]}
-          onChange={org.setRole}
-        />
-        {filtered && <FilterReset onClick={org.resetFilters} />}
-      </FilterBar>
+      <OrgFilterBar<GwRole> filter={org} companies={companies} divisions={divisions} teams={teams} roles={GW_ROLE_ORDER} roleLabel={gwRoleLabel} searchLabel="그룹웨어 직원 검색" showReset={filtered} onReset={org.resetFilters} />
       <table className="its-table-hover member-table gw-member-table">
         <thead>
           <tr>
             <SortableTh<SortKey> sortKey="name" {...sortThProps(sort)} className="col-gw-name">담당자</SortableTh>
             <SortableTh<SortKey> sortKey="id" {...sortThProps(sort)} className="col-gw-id">아이디</SortableTh>
             <SortableTh<SortKey> sortKey="company" {...sortThProps(sort)} className="col-gw-company">회사</SortableTh>
-            <SortableTh<SortKey> sortKey="team" {...sortThProps(sort)} className="col-gw-team">부서</SortableTh>
+            <SortableTh<SortKey> sortKey="division" {...sortThProps(sort)} className="col-gw-division" tip="소속 본부|그룹웨어 부서 순서에서 그 부서가 속한 본부 (대표이사·부사장은 '–')">소속 본부</SortableTh>
+            <SortableTh<SortKey> sortKey="team" {...sortThProps(sort)} className="col-gw-team">소속 부서</SortableTh>
             <SortableTh<SortKey> sortKey="lastAt" {...sortThProps(sort)} className="col-gw-last" tip="마지막 접속|광고 인사이트를 마지막으로 연 시각 (한국 시간, 그룹웨어 로그인 기록은 12.02부터)">마지막 접속</SortableTh>
             <SortableTh<SortKey> sortKey="role" {...sortThProps(sort)} className="col-gw-role" tip={`등급|${ROLE_TIP}`}>등급</SortableTh>
           </tr>
         </thead>
         <tbody>
           {!list ? (
-            <SkelRows rows={5} widths={['5rem', '4rem', '6rem', '5rem', '6rem', '4rem']} />
+            <SkelRows rows={5} widths={['5rem', '4rem', '6rem', '5rem', '5rem', '6rem', '4rem']} />
           ) : (
             list.map((r) => {
               const mine = r.id === myGwId;
@@ -134,6 +109,7 @@ export const GwMembers: React.FC = () => {
                   </td>
                   <td title={r.id}>{r.id}</td>
                   <TextTd value={r.company} />
+                  <TextTd value={r.division} />
                   <TextTd value={r.team} />
                   <td className="member-at">{r.lastAt ? lastAtText(r.lastAt) : '–'}</td>
                   <td>

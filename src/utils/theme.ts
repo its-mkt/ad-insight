@@ -25,5 +25,8 @@ export function applyThemeMode(mode: ThemeMode): boolean {
   }
   delete document.documentElement.dataset.theme;
   removeKey('theme');
-  return window.matchMedia('(prefers-color-scheme:dark)').matches;
+  return systemPrefersDark();
 }
+
+/** 시스템(운영체제) 설정이 다크 모드인지 */
+export const systemPrefersDark = (): boolean => window.matchMedia('(prefers-color-scheme:dark)').matches;

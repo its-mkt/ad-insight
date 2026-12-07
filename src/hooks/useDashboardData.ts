@@ -175,7 +175,8 @@ export function useDashboardData(site: SiteId = 'itket') {
   }, [site, uid, preview, load, tryLoadStaticFallback]);
 
   // 15분마다 다시 받되, 숨겨 둔 탭에서는 건너뛴다 (웹앱 UrlFetch 한도를 실행 계정끼리 함께 쓴다). 탭으로 돌아왔을 때 15분이 지났으면 바로 받는다
-  useVisiblePolling(load, REFRESH_MS, { enabled: !preview, onVisible: () => Date.now() - lastLoadAt.current >= REFRESH_MS });
+  // 사이트·계정이 바뀌면 위에서 바로 받으므로 15분도 그때부터 다시 센다
+  useVisiblePolling(load, REFRESH_MS, { enabled: !preview, onVisible: () => Date.now() - lastLoadAt.current >= REFRESH_MS, restartKey: `${site}|${uid}` });
 
   // 로그인·로그아웃하면 그 권한에 맞는 데이터로 다시 받는다 (토큰 갱신처럼 계정이 그대로면 받지 않는다)
   useEffect(() => {

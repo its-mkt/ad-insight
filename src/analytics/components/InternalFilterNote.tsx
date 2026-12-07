@@ -1,6 +1,6 @@
 import type { InternalFilterConfig } from '../types/analytics';
 import { Notice } from '../../components/common/Notice';
-import { Tag } from './Tag';
+import { StatusBadge } from '../../components/common/StatusBadge';
 
 interface InternalFilterNoteProps {
   internal: InternalFilterConfig;
@@ -23,7 +23,7 @@ export function InternalFilterNote({
 
   return (
     <Notice tone="warn" className="flex-note">
-      <Tag tone="warn">내부 IP</Tag>
+      <StatusBadge level="warn" size="sm">내부 IP</StatusBadge>
       <span>
         {st === 'active' && since ? (
           <>

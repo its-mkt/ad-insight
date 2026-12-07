@@ -26,6 +26,7 @@ import { adQuoteFirstMonth, isAdQuoteSource, originGroupCounts, originOf, PHONE_
 import { TrendTable } from '../components/quotes/TrendTable';
 import { SourceShareTable } from '../components/quotes/SourceShareTable';
 import { ChartTableToggle } from '../components/common/SegmentedControl';
+import { TabBar, TabButton } from '../components/common/TabButton';
 import { useChartTableMode } from '../hooks/useChartTableMode';
 import { View } from '../components/common/View';
 import { ViewNote } from '../components/common/Note';
@@ -37,7 +38,7 @@ import { SourceBarChart } from '../components/charts/SourceBarChart';
 import { MonthlyQuotesTable } from '../components/quotes/MonthlyQuotesTable';
 import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
-import { dotYm, inMonths, monthsUpTo, periodStartsOf, sameMonthsLastYear, yearsOf } from '../utils/allPeriod';
+import { dotYm, inMonths, monthsAfter, monthsUpTo, periodStartsOf, sameMonthsLastYear, yearsOf } from '../utils/allPeriod';
 import { quoteSeriesOf } from '../utils/chartSeries';
 import { cpaInMonths, cpaSince } from '../utils/cpa';
 
@@ -59,6 +60,8 @@ interface QuotesViewProps {
   period?: DayPeriod;
   /** 진행 중인 달 보기의 비교 기준 — 주면 증감을 전월 동기간(전월 1일~같은 날짜)과 비교한 것으로 표기한다 */
   compare?: MonthToDateCompare;
+  /** 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못해 전년 비교를 숨긴다 (useDayPeriodData) */
+  noYearCompare?: boolean;
   /** 진행 중인 달을 전월 같은 날짜와 비교할 때의 기준 */
 }
 
@@ -68,6 +71,9 @@ const QUOTES_SOURCES: SourceLinkItem[] = [
   { label: '견적 접수 원본 시트', href: EXTERNAL_LINKS.quotesRawSheet },
   { label: '1시간 자동 동기화' },
 ];
+
+/** 견적 상세 아래 내용 탭 — 추이·비중(카테고리·담당자별 포함) / 접수 목록 */
+type QuotesTab = 'trend' | 'list';
 
 /** 견적 상세 제목·설명 — 아이티켓은 zbyhp·cadkorea·전화문의를 합산하고, 다른 사이트는 그 사이트 견적만 */
 const quotesTitle = (site?: SiteId) => (site === 'oncore' ? '온코어 견적 상세 현황' : '아이티켓 견적 상세 현황');
@@ -82,11 +88,14 @@ const ORIGIN_COLORS: Record<string, string> = {
   톡플러스: '--c-ka',
 };
 
-export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing = false, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, onSearchName }) => {
+export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing = false, selectedMonth, allPeriod = false, yearTotal = false, monthly, period, compare, noYearCompare = false, onSearchName }) => {
   // 건수·CPA 모두 아이티켓에 다른 사이트(zbyhp·cadkorea)·전화문의를 더해 센다 (2026-11-06 사용자 결정)
   const { quotes, quotesRaw } = useQuoteStats(data);
   const { quotes: trendQuotes, quotesRaw: trendRaw } = useQuoteStats(monthly ?? data);
+  // 추이·비중 탭은 흐름과 막대 비중을 한눈에 보는 그래프가 읽기 쉬워 그래프 먼저 (휴대폰 배치는 표, 2026-12-04 사용자 결정)
   const [mode, setMode] = useChartTableMode();
+  // 아래 내용은 보는 대상별 탭으로 나눈다 (유입 · 전환 화면처럼, 2026-12-04 탭·구간 선택 기준) — 기간을 바꿔도 고른 탭은 그대로
+  const [tab, setTab] = React.useState<QuotesTab>('trend');
 
   if (!quotes.length) {
     return (
@@ -120,6 +129,8 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
   // 전체 기간이면 달 대신 연도 단위로 본다
   const labels = allPeriod ? years.map((y) => `${y}년`) : Array.from({ length: mm }, (_, i) => `${i + 1}월`);
   const axisKeys = allPeriod ? years : monthsUpTo(last);
+  // 월별 표는 기준월 뒤 남은 달(그해 12월까지)도 `–` 열로 (2026-12-04 사용자 요청, 그래프는 그대로)
+  const restLabels = allPeriod ? [] : monthsAfter(curM).map((m) => `${+m.slice(5, 7)}월`);
   const months = axisKeys;
   const allMonths = allPeriod ? years : Array.from({ length: 12 }, (_, i) => ym(yr, i + 1));
   const firstM = allAvailable[0] || '';
@@ -144,6 +155,9 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
   const starts = periodStartsOf(data);
   const cpaMonths = yr ? monthsUpTo(last) : [];
   const lastYrMonths = sameMonthsLastYear(cpaMonths);
+  // 진행 중인 달을 작년 같은 날짜까지로 자르지 못하면 전년 비교를 숨긴다 (2026-12-04 사용자 결정)
+  const hideYearCmp = yearTotal && noYearCompare;
+  const yearCmp = hideYearCmp ? undefined : '전년 동기';
   const ytdCpa = cpaInMonths(data.spend, quotes, cpaMonths, starts.cpaFrom);
   const lastYrCpa = cpaInMonths(data.spend, quotes, lastYrMonths, starts.cpaFrom);
   const { spend: cpaSpend, quotes: cpaQuotesCount, cpa: allCpa } = cpaSince(data.spend, quotes, starts.cpaFrom);
@@ -219,7 +233,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
   const pvCpa = pv >= starts.cpaFrom && pvAdQuotes > 0 ? pvSpendTot / pvAdQuotes : 0;
   const kpiCpa = yearTotal ? ytdCpa : curCpa;
   const kpiPrevCpa = yearTotal ? (lastYrMonths[0] >= starts.cpaFrom ? lastYrCpa : null) : (pvCpa || null);
-  const kpiCpaCompLabel = yearTotal ? '전년 동기' : cmp;
+  const kpiCpaCompLabel = yearTotal ? yearCmp : cmp;
   const ytdValidMonths = cpaMonths.filter((mo) => mo >= starts.cpaFrom);
   const kpiSpend = yearTotal
     ? sumBy(data.spend.filter(inMonths(ytdValidMonths)), (r) => r.cost)
@@ -348,7 +362,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
             value={<QuoteSalesValue quotes={ytdQuotes} sales={ytdSales} />}
             cur={ytdQuotes}
             prev={sumBy(quotes.filter((r) => r.month >= ym(+yr - 1, 1) && r.month <= ym(+yr - 1, mm)), (r) => r.count)}
-            cmpLabel="전년 동기"
+            cmpLabel={yearCmp}
             detail={siteBreak(quotesRaw.filter((r) => r.date?.slice(0, 4) === yr && r.date.slice(0, 7) <= curM))}
           />
         )}
@@ -367,22 +381,22 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
             return yearTotal ? mo.startsWith(yr) && mo <= curM : mo === curM;
           }),
           // 연간은 전년 같은 달들과 비교한다 (다른 연간 KPI 와 같은 '전년 동기')
-          yearTotal ? quotesRaw.filter((r) => lastYrMonths.includes(r.date?.slice(0, 7) ?? '')) : quotesRaw.filter((r) => r.date?.slice(0, 7) === pv),
+          hideYearCmp ? null : yearTotal ? quotesRaw.filter((r) => lastYrMonths.includes(r.date?.slice(0, 7) ?? '')) : quotesRaw.filter((r) => r.date?.slice(0, 7) === pv),
         )}
         {adCard(
           `${kpiLabel} 광고 유입 견적`,
           kpiQuotes,
           // 달·기간은 그 달 광고비(기간 보기면 그 기간), 연간은 1~선택 월 중 기록한 달
           yearTotal ? spendOfMonths(cpaMonths) : spendOfMonths([curM]),
-          yearTotal ? quotes.filter(inMonths(lastYrMonths)) : quotes.filter((r) => r.month === pv),
-          yearTotal ? '전년 동기' : cmp,
+          hideYearCmp ? null : yearTotal ? quotes.filter(inMonths(lastYrMonths)) : quotes.filter((r) => r.month === pv),
+          yearTotal ? yearCmp : cmp,
         )}
           </>
         )}
       </KpiSection>
 
-      {/* KPI 와 같은 범위(달 → 전월·전월 동기간, 연도 → 전년 동기). 전체 기간은 비교 대상이 없어 뺀다 */}
-      {!allPeriod && (
+      {/* KPI 와 같은 범위(달 → 전월·전월 동기간, 연도 → 전년 동기). 전체 기간·전년 비교를 숨긴 연도 합계는 비교 대상이 없어 뺀다 */}
+      {!allPeriod && !hideYearCmp && (
         <InsightPanel
           name="quotes"
           aiPage="견적 상세"
@@ -405,51 +419,64 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
         </ViewNote>
       )}
 
-      <ChartTableToggle value={mode} onChange={setMode} />
+      {/* 보는 대상이 다른 묶음 → 탭. 탭 안의 그래프/표는 구간 선택 (탭 안에서 또 나눌 때는 구간 선택) */}
+      <TabBar className="quotes-tabs" id="quotesTabs" role="group" aria-label="견적 상세 보기">
+        <TabButton className="btn-quotes-tab" data-btn="quotes-trend" active={tab === 'trend'} label="추이 · 비중" onClick={() => setTab('trend')} />
+        <TabButton className="btn-quotes-tab" data-btn="quotes-list" active={tab === 'list'} label="접수 목록" count={listRows.length} onClick={() => setTab('list')} />
+      </TabBar>
 
-      {/* 추이는 여러 기간을 비교할 때만 의미가 있어 '전체'(연도 합계·전체 기간)에서만 보여 준다 */}
-      {showTrendChart && (mode === 'chart' ? (
-        <MultiChart id="chQuote" title={trendTitle} labels={labels} series={series} unit="건" partialLast={isOpenPeriod(axisKeys.at(-1))} />
-      ) : (
-        <TrendTable id="quotes-trend" title={trendTitle} nameLabel="카테고리" labels={labels} series={trendTableSeries} />
-      ))}
+      {tab !== 'list' && <ChartTableToggle value={mode} onChange={setMode} />}
 
-      <div className="grid grid-4">
-        <Card name="quotes-src" id="quotes-src" title="유입 매체 비중" subtitle={`(${listPeriod} · ${fmt(srcTotal)}건)`}>
-          {mode === 'chart' ? (
-            <SourceBarChart id="chSrc" colorTop={5} items={srcShareItems} emptyMessage="취합된 실제 유입 매체 데이터가 없습니다." />
+      {tab === 'trend' && (
+        <>
+          {/* 추이는 여러 기간을 비교할 때만 의미가 있어 '전체'(연도 합계·전체 기간)에서만 보여 준다 */}
+          {showTrendChart && (mode === 'chart' ? (
+            <MultiChart id="chQuote" title={trendTitle} labels={labels} series={series} unit="건" partialLast={isOpenPeriod(axisKeys.at(-1))} />
           ) : (
-            <SourceShareTable items={srcShareItems} emptyMessage="취합된 실제 유입 매체 데이터가 없습니다." />
-          )}
-          <ViewNote>{srcNote}</ViewNote>
-        </Card>
-        <Card name="quotes-origin" id="quotes-origin" title="접수처 비중" subtitle={`(${listPeriod} · ${fmt(listRows.length)}건)`}>
-          {mode === 'chart' ? (
-            <SourceBarChart id="chOrigin" nameLabel="접수처" itemColors colorTop={5} items={listRows.length ? originItems : []} emptyMessage="선택한 기간의 접수 내역이 없습니다." />
-          ) : (
-            <SourceShareTable tableId="tbQuoteOrigin" nameLabel="접수처" items={listRows.length ? originItems : []} emptyMessage="선택한 기간의 접수 내역이 없습니다." />
-          )}
-          <ViewNote>※ 전화·톡플러스·메일은 수기 기록 건만 집계 (2024.07~)</ViewNote>
-        </Card>
-        {(['cat', 'rep'] as const).map((group) => (
-          <MonthlyQuotesTable
-            key={group}
-            group={group}
-            quotes={period ? quotes : trendQuotes}
-            quotesRaw={period ? quotesRaw : trendRaw}
-            yr={yr}
-            curM={curM}
-            months={months}
-            allMonths={allMonths}
-            allPeriod={allPeriod}
-            yearTotal={yearTotal}
-            viewMode={mode}
-            periodLabel={listPeriod}
-            isRange={!!period}
-          />
-        ))}
-      </div>
-      <QuoteListTable rows={listRows} periodLabel={listPeriod} detailsPending={quoteDetailsPending(data, isSyncing)} resetKey={`${curM}|${allPeriod}|${yearTotal}|${period?.label ?? ''}`} />
+            <TrendTable id="quotes-trend" title={trendTitle} nameLabel="카테고리" labels={labels} series={trendTableSeries} restLabels={restLabels} totalShare />
+          ))}
+
+          <div className="grid grid-4">
+            <Card name="quotes-src" id="quotes-src" title="유입 매체 비중" subtitle={`(${listPeriod} · ${fmt(srcTotal)}건)`}>
+              {mode === 'chart' ? (
+                <SourceBarChart id="chSrc" colorTop={5} items={srcShareItems} emptyMessage="취합된 실제 유입 매체 데이터가 없습니다." />
+              ) : (
+                <SourceShareTable items={srcShareItems} emptyMessage="취합된 실제 유입 매체 데이터가 없습니다." />
+              )}
+              <ViewNote>{srcNote}</ViewNote>
+            </Card>
+            <Card name="quotes-origin" id="quotes-origin" title="접수처 비중" subtitle={`(${listPeriod} · ${fmt(listRows.length)}건)`}>
+              {mode === 'chart' ? (
+                <SourceBarChart id="chOrigin" nameLabel="접수처" itemColors colorTop={5} items={listRows.length ? originItems : []} emptyMessage="선택한 기간의 접수 내역이 없습니다." />
+              ) : (
+                <SourceShareTable tableId="tbQuoteOrigin" nameLabel="접수처" items={listRows.length ? originItems : []} emptyMessage="선택한 기간의 접수 내역이 없습니다." />
+              )}
+              <ViewNote>※ 전화·톡플러스·메일은 수기 기록 건만 집계 (2024.07~)</ViewNote>
+            </Card>
+            {(['cat', 'rep'] as const).map((group) => (
+              <MonthlyQuotesTable
+                key={group}
+                group={group}
+                quotes={period ? quotes : trendQuotes}
+                quotesRaw={period ? quotesRaw : trendRaw}
+                yr={yr}
+                curM={curM}
+                months={months}
+                allMonths={allMonths}
+                allPeriod={allPeriod}
+                yearTotal={yearTotal}
+                viewMode={mode}
+                periodLabel={listPeriod}
+                isRange={!!period}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      {tab === 'list' && (
+        <QuoteListTable rows={listRows} periodLabel={listPeriod} detailsPending={quoteDetailsPending(data, isSyncing)} resetKey={`${curM}|${allPeriod}|${yearTotal}|${period?.label ?? ''}`} />
+      )}
       <SecSrc sources={QUOTES_SOURCES} />
     </View>
   );

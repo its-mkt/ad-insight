@@ -1,7 +1,6 @@
 import { FolderOpen, Search, ShoppingBag } from 'lucide-react';
 import { Muted } from '../../components/common/Muted';
 import { Button as ItsButton, TextInput } from '@its-mkt/its-ui';
-import { Button } from './Button';
 import { Card } from './Card';
 
 interface PageSearchCardProps {
@@ -76,14 +75,9 @@ export function PageSearchCard({
             <option key={p} value={p} />
           ))}
         </datalist>
-        <Button
-          type="submit"
-          variant="primary"
-          className="btn-search"
-          icon={<Search size={14} aria-hidden="true" />}
-        >
+        <ItsButton type="submit" variant="primary" className="btn-search" icon={Search}>
           조회
-        </Button>
+        </ItsButton>
       </form>
 
       <div className="chips">
