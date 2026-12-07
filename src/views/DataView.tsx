@@ -196,7 +196,7 @@ export const DataView: React.FC<DataViewProps> = ({ data, categoryMap, status, l
       </KpiSection>
 
       <ViewNote>
-        ※ 1시간마다 자동 동기화 · 무결성 검증은 동기화 때마다 실행 · 카테고리 매칭은 {ymLabel(audit.curMonth)} 기준 · 메타 광고비는 시트에 직접 입력
+        ※ 1시간마다 동기화·검증 · 카테고리 매칭 {ymLabel(audit.curMonth)} 기준 · 메타 광고비는 직접 입력
       </ViewNote>
 
       <TabBar className="data-tabs" id="dataTabs" role="group" aria-label="데이터 연결 보기">

@@ -366,7 +366,7 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
 
       {yearTotal && curMonths[0] < cpaFrom && (
         <ViewNote>
-          ※ {dotYm(cpaFrom)} 이전 CPA는 자료가 부족해 부정확할 수 있음
+          ※ {dotYm(cpaFrom)} 이전 CPA는 부정확할 수 있음
         </ViewNote>
       )}
 

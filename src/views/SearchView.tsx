@@ -34,6 +34,7 @@ import { SearchKeywordTable } from '../components/search/SearchKeywordTable';
 import { SearchQuoteBreakdown } from '../components/search/SearchQuoteBreakdown';
 import { SearchQuoteDetailRow, SearchQuoteTable } from '../components/search/SearchQuoteTable';
 import { QuoteListTable } from '../components/quotes/QuoteListTable';
+import { PurchasedGoodsTable } from '../components/quotes/PurchasedGoodsTable';
 import { InsightPanel } from '../components/common/InsightPanel';
 import { aiOpenDay, isClosedAiPeriod, searchAiData } from '../utils/aiFacts';
 import { useQuoteStats } from '../hooks/useQuoteStats';
@@ -225,8 +226,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
     keywords: result.keywords.length,
     ads: result.ads.length,
     quotes: result.quotes.length,
+    // 판매는 주문 수 — KPI 의 판매 건수와 같은 기준 (한 주문에 제품이 여럿이어도 한 번)
+    sales: new Set(result.salesLines.map((l) => l.key)).size,
   };
-  const total = counts.groups + counts.keywords + counts.ads + counts.quotes;
+  const total = counts.groups + counts.keywords + counts.ads + counts.quotes + counts.sales;
   // 고른 기간에 KPI 로 보일 값(광고비·클릭·전환·견적·판매)이 하나도 없으면 머리말 아래를 빈 상태 하나로 바꾼다 (2026-12-03 사용자 요청)
   // — 소재는 기간과 상관없이 이름으로 걸리고, 노출만 몇 번 있는 달도 있어 '일치 항목 수' 만으로는 0 뿐인 결과 화면이 뜬다.
   // 노출만 있거나 참고 목록(제목에만 언급된 견적)만 있는 것도 결과로 치지 않는다. KPI 에 보이는 값과 같게 광고비는 원 단위로 반올림해 본다
@@ -285,6 +288,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
     { id: 'keywords', label: '키워드' },
     { id: 'ads', label: '소재' },
     { id: 'quotes', label: '견적' },
+    { id: 'sales', label: '판매' },
   ];
   const activeTab = tab && counts[tab] ? tab : TABS.find((t) => counts[t.id])!.id;
   // 카테고리 탭을 바꾸면 펼침·더보기 상태를 처음으로 돌린다
@@ -539,7 +543,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
 
       {sourceScope ? (
         <ViewNote>
-          ※ {periodLabel} 기준 · 유입 매체 "{sourceScope}" 견적만 (2026.10.12부터 추적) · 광고비·CPA 없음
+          ※ {periodLabel} 기준 · 유입 매체 "{sourceScope}" 견적만 (2026.10.12부터) · 광고비·CPA 없음
         </ViewNote>
       ) : (
       <ViewNote>
@@ -670,6 +674,17 @@ export const SearchView: React.FC<SearchViewProps> = ({
               sources={[<AdApiSource key="src" prefix="출처:" suffix="API" />]}
             />
           </>
+        )}
+
+        {activeTab === 'sales' && (
+          // 판매 현황의 '판매 제품' 표를 일치한 주문 줄만으로 — 주문자 정보 규칙도 판매 현황과 같다
+          <PurchasedGoodsTable
+            key={`${scopedQuery}|${periodLabel}`}
+            embedded
+            lines={result.salesLines}
+            months={[...new Set(result.salesLines.map((l) => l.month))]}
+            periodLabel={periodLabel}
+          />
         )}
 
         {activeTab === 'quotes' && (

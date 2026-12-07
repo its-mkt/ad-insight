@@ -345,20 +345,23 @@ tr.kw-cat-child {
   color: var(--sub);
 }
 
-// 판매 현황 표 — 기간을 바꿔도 내용 길이에 따라 열 너비가 달라지지 않게 고정한다
-#tbPurchasesGoods {
+// 판매 제품 표 (판매 현황 · 검색 결과 판매 탭) — 기간을 바꿔도 내용 길이에 따라 열 너비가 달라지지 않게 고정한다
+.purchased-goods-table {
   table-layout: fixed;
   width: 100%;
-  min-width: 65.5rem;
+  min-width: 67rem; // 숫자·회원·유입 칸 합 49rem + 제품명 최소 18rem (2026-12-07 사용자 결정)
 
   .col-pg-num {
-    width: var(--col-count);
+    width: var(--col-count-compact);
   }
   .col-pg-amount {
     width: var(--col-amount-share);
   }
   .col-pg-inflow {
     width: var(--col-source);
+  }
+  .col-pg-member {
+    width: var(--col-member);
   }
   .pg-inflow {
     white-space: normal;
@@ -379,9 +382,9 @@ tr.kw-cat-child {
   .pg-date {
     font-variant-numeric: tabular-nums;
   }
-  // 관리자에게만 보이는 주문자 메일 도메인
-  .pg-order-customer {
-    opacity: 0.8;
+  // 펼칠 주문이 없는 제품(주문 1건) — its-ui 가 남기는 숨은 화살표 자리를 없애 이름을 왼쪽에 붙인다 (2026-12-07 사용자 결정)
+  tr.its-group-row.static .its-accordion-chevron {
+    display: none;
   }
   tbody td:first-child {
     overflow-wrap: anywhere;

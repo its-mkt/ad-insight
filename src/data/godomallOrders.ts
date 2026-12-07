@@ -124,8 +124,6 @@ export function applyGodoOrderLines(rows: Record<string, unknown>[]): void {
 export interface GodoOrderCustomer {
   /** 회원 등급 (비회원이면 빈 값) */
   memberGroup: string;
-  /** 주문자 이메일 도메인 — 회사 메일이면 어느 회사인지 알 수 있다 */
-  emailDomain: string;
 }
 
 export const GODOMALL_ORDER_CUSTOMERS = new Map<string, GodoOrderCustomer>();
@@ -135,7 +133,7 @@ export function applyGodoOrderCustomers(rows: Record<string, unknown>[]): void {
   const s = (v: unknown) => String(v ?? '').trim();
   rows.forEach((r) => {
     if (!s(r.key)) return;
-    GODOMALL_ORDER_CUSTOMERS.set(s(r.key), { memberGroup: s(r.member_group), emailDomain: s(r.email_domain) });
+    GODOMALL_ORDER_CUSTOMERS.set(s(r.key), { memberGroup: s(r.member_group) });
   });
 }
 

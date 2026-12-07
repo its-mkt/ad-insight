@@ -64,7 +64,7 @@
 | 차트 범례 / 기준·비교 범례 | `Legend`+`LegendItem`, `CompareLegend` |
 | 표 머리글 (정렬 없음/있음) | `Th`, `SortableTh` — 정렬 상태는 `useSort`, 머리글 props 는 `sortThProps(sort)`, 줄 정렬은 `sortRows(rows, 값, 방향, 같을 때)`(값 없는 줄은 맨 뒤), 카드 제목 정렬 설명은 `sortLabelOf` (`utils/sortRows`) |
 | 표 숫자 칸 (오른쪽 정렬, 단위, 굵게, 빈 값 `–`) | `NumTd` |
-| 표 숫자 칸 + 흐린 비중(%) (전체를 나눠 갖는 금액·건수 칸) | `NumShareTd` (`common/TableRows`, `value`·`unit`·`total`(분모: 표 합계, 펼친 하위 줄은 상위 줄 값)·`bold`·`shareTitle`, 글자만은 `shareText`, NumTd 가 아닌 칸(MonthRow 합계 칸 `total`)은 숫자까지 `NumWithShare`, 비중 글자만은 `NumShare`) — 열 너비는 `--col-amount-share`·`--col-count-share`. 카테고리 효율 상세 표(광고비·총 접수 견적)·키워드 표(광고비)·판매 제품 표(금액)·월별 집행 상세(합계)·견적 현황 추이 표(합계, `TrendTable totalShare`)·기기 × 유입 채널(방문), 2026-12-04. 값 0 은 빈 자리, 분모는 그 표의 합계 줄과 같은 값으로(출처가 다른 줄엔 붙이지 않음) |
+| 표 숫자 칸 + 흐린 비중(%) (전체를 나눠 갖는 금액·건수 칸) | `NumShareTd` (`common/TableRows`, `value`·`unit`·`total`(분모: 표 합계, 펼친 하위 줄은 상위 줄 값)·`bold`·`shareTitle`, 출처가 달라 비중을 붙이지 않는 하위 줄은 자리만 비우는 `blankShare`(판매 제품 주문 줄), 글자만은 `shareText`, NumTd 가 아닌 칸(MonthRow 합계 칸 `total`)은 숫자까지 `NumWithShare`, 비중 글자만은 `NumShare`) — 열 너비는 `--col-amount-share`·`--col-count-share`. 카테고리 효율 상세 표(광고비·총 접수 견적)·키워드 표(광고비)·판매 제품 표(금액)·월별 집행 상세(합계)·견적 현황 추이 표(합계, `TrendTable totalShare`)·기기 × 유입 채널(방문), 2026-12-04. 값 0 은 빈 자리, 분모는 그 표의 합계 줄과 같은 값으로(출처가 다른 줄엔 붙이지 않음) |
 | 표 글자 칸 (빈 값 `–`, 잘려도 마우스를 올리면 전체 — 회사·부서 등) | `TextTd` (`value`, `common/TableRows`) |
 | 표 합계 줄 | `TotalRow` (`label`, 추가 클래스 `className`) — 이름 칸 "합계(N개 캠페인)" 은 `TotalCountLabel` (`count`, `unit`) |
 | 줄 전체를 눌러 아래 상세 줄을 펼치는 표 줄 (견적 목록·검색 견적·소재 목록) | `ExpandableRow` (`canOpen`, `open`, `onToggle`, `rowClass`) + 첫 칸 키보드용 버튼 `ExpandToggle` (`open`, `controls`, `chevron`) (`common/TableRows`) |
@@ -72,7 +72,7 @@
 | 강조색 그룹 펼침 줄 (키워드 표 광고그룹·판매 제품) | `GroupAccordionRow` (`title`, `icon`, `count`, `open`, `canOpen`, `tone`, `plain`), 하위 줄 `GroupChildRow` |
 | 아이콘 + 굵은 이름 + 흐린 보조 글자 한 줄 (매체 이름 칸 등) | `IconLabel` (`icon`, `title`, `sub`, `lead`) — 펼침 줄이면 `GroupAccordionRow` |
 | 표 펼침 줄 앞 화살표(›) | `AccordionChevron` (`open`, `variant`, `placeholder`) — `ChevronRight` 를 직접 쓰지 않는다 |
-| 월별 표 한 줄 / 월 머리글 | `MonthRow`, `MonthHeadCells` — 기간 바로 고른 달의 열은 표를 `ActiveMonthsContext.Provider` 로 감싸 옅은 바탕(`.month-active`, 값은 `activeMonthsOf` (`utils/dayRange`), `TrendTable` 은 `activeColumns`·`SpendDetailTable` 은 `activeMonths`) |
+| 월별 표 한 줄 / 월 머리글 | `MonthRow`, `MonthHeadCells` — 기간 바로 고른 달의 열은 표를 `ActiveMonthsContext.Provider` 로 감싸 옅은 바탕(`.month-active`, 값은 `activeMonthsOf` (`utils/dayRange`), `TrendTable` 은 `activeColumns`·`SpendDetailTable` 은 `activeMonths`). 진행 중인 달(오늘이 속한 달) 열을 흐리게 하려면 `PendingMonthsContext.Provider` (`.month-pending`, 합계 칸 제외 — 매체 광고비 연간 추이) |
 | 빈 상태 | `EmptyState` (`message`, `description`) — 표 안 한 줄이면 `EmptyRow` (`colSpan`, `common/TableRows`) |
 | 로딩 자리표시 | `SkelBar`, `SkelRows`, `SkelTable`, `SkeletonView` — 화면 안에서 값을 받는 동안은 KPI 칸 `SkelKpi` · 차트 카드 `SkelChartCard` · 막대 목록 `SkelList` · 표 카드 `SkelTableCard` (`rows`, `title`) (글자 "…"·"불러오는 중"·"수집 전"으로 대신하지 않는다) |
 | 표 줄 끝 설정(톱니) 버튼 + 할 일 메뉴 (승인·해제·삭제 등, 위험 항목은 두 번 눌러 실행) | `ActionMenu` (`items`, `ariaLabel`, `icon`, `align`, 항목 `danger`·`confirmLabel`) — 줄마다 버튼을 늘어놓지 않는다 |
@@ -115,7 +115,7 @@
 - 유입 · 전환 화면처럼 KPI 가 탭 본문 안에서 그려지는 화면은 머리말 아래 자리(`analytics/components/KpiSlot`)로 옮겨 그린다 (KPI 와 AI 요약은 한 `InKpiSlot` 으로 함께 감싼다)
 
 ### 표 열 너비
-- 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-source`(유입 경로, 열 많은 견적 표는 `--col-source-compact`) · `--col-duration`(체류시간)
+- 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-count-compact`(머리글이 짧고 값이 몇 자리인 건수 칸 — 판매 제품 표) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-member`(회원 구분, 가운데 정렬) · `--col-source`(유입 경로, 열 많은 견적 표는 `--col-source-compact`) · `--col-duration`(체류시간)
 - 이름 칸은 너비를 주지 않아 남는 폭을 쓰게 하고, 표 `min-width` 는 숫자 칸 합 + 이름 칸 최소 폭으로 잡는다
 - 표 글자 칸은 줄을 바꾸지 않고 칸을 넘으면 말줄임(…)이 기본이다 (2026-12-04, `_components.scss` 의 `:where(td…)` 규칙 · 줄어드는 최소 폭 `--col-text-max`). 잘린 칸은 마우스를 올리면 전체 글자가 뜬다(`useCellOverflowTitle`, App 에서 한 번) — 표마다 `white-space: nowrap`·`text-overflow` 를 다시 적지 않는다. 숫자·가운데 칸·`colSpan` 상세 줄·드롭다운이 든 칸·PDF 보고서는 제외, 일부러 줄을 바꿔야 하는 칸만 그 표에서 `white-space: normal`
 - 몇 가지 값만 나오는 짧은 칸(상태 뱃지·동의/미동의·별점 등)은 머리글·값 모두 가운데(`its-center`)로 두고, 이런 칸이 나란히 있으면 같은 너비(가장 긴 머리글 + 정렬 아이콘이 들어가는 만큼)로 맞춘다 (2026-12-04, 고객 설문 응답자 표·데이터 연결 상태 칸). 아이콘과 길이가 다른 이름이 함께 나오는 칸(등급 `RoleName`·매체 이름)과 줄마다 바꾸는 입력(드롭다운·승인 토글)은 왼쪽 그대로

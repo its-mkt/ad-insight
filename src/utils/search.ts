@@ -7,7 +7,7 @@ import { goodsCategoryOf } from './categoryText';
 import { CATEGORY_HIERARCHY, MEDIA_KO } from './constants';
 import { GODOMALL_GOODS, GODOMALL_ORDER_LINES, GODOMALL_ORDERS, godoGoodsVersion, salesCutoff, salesInRange, type GodoOrderLine } from '../data/godomallOrders';
 
-export type SearchTab = 'groups' | 'keywords' | 'ads' | 'quotes';
+export type SearchTab = 'groups' | 'keywords' | 'ads' | 'quotes' | 'sales';
 
 export interface SearchAd {
   ad: AdRow;

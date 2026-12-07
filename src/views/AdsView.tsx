@@ -418,8 +418,8 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
 
       {allPeriod && (
         <ViewNote>
-          ※ 전체 기간 합산. 광고비 집계 시작: 구글 {dotYm(starts.google)}, 네이버 {dotYm(starts.naver)}
-          {starts.meta && `, 메타 ${dotYm(starts.meta)}`}.
+          ※ 전체 기간 합산 · 집계 시작 구글 {dotYm(starts.google)} · 네이버 {dotYm(starts.naver)}
+          {starts.meta && ` · 메타 ${dotYm(starts.meta)}`}
         </ViewNote>
       )}
 

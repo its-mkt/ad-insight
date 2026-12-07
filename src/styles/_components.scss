@@ -600,6 +600,10 @@ table.its-table-hover tbody tr:not(.its-total-row):not(.kw-more-row):not(.open):
 th.month-active {
   color: var(--acc);
 }
+// 월별 표의 진행 중인 달 열 — 수집 시점까지라 값이 작아 보이므로 흐리게 (PendingMonthsContext, 2026-12-07 사용자 결정). 아직 오지 않은 달(.its-future 0.3)보다는 진하게
+:is(th, td).month-pending {
+  opacity: 0.55;
+}
 
 // 합계 줄 이름 옆의 범위 표시 (예: "(143개 그룹)")
 tr.its-total-row .grp-total-cnt {

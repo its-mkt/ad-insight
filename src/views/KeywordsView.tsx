@@ -287,8 +287,8 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
 
       {allPeriod && (
         <ViewNote>
-          ※ 전체 기간 합산.
-          {type === 'SA' && kwFirstMonth && ` 키워드 실적은 ${dotYm(kwFirstMonth)}부터라 카테고리 표와 기간이 다릅니다.`}
+          ※ 전체 기간 합산
+          {type === 'SA' && kwFirstMonth && ` · 키워드 실적은 ${dotYm(kwFirstMonth)}부터 (카테고리 표와 기간 다름)`}
         </ViewNote>
       )}
 
