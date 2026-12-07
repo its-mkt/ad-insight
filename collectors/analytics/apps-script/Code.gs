@@ -23,9 +23,9 @@ const CFG = {
   TOP_ROWS: 50,
   FILE_NAME: 'itket-analytics-data.json',
   FILE_ID: '116fOOcfj-jNeYEKuj_2vbAkhUAHBnbNR', // 수집본 파일. 새로 만들면 이 값을 바꾼다
-  SHEET_ID: '1m2nYgwjzaAU5kGKaByzZEKwHrim3lyUK07B84-IBwBg', // 사람이 보는 시트 (itket-analytics 데이터)
-  SHEET_MONTHLY: '월별 요약',
-  SHEET_DAILY: '일별',
+  SHEET_ID: '1mxrTeh7bo50RTz_2_UNyQxtQrljoEK4-xgPy9fr8nIg', // 사람이 보는 시트 — its-ad-insight 데이터 시트의 ga4_* 탭 (2026-12-07 옛 itket-analytics 데이터 시트에서 옮김)
+  SHEET_MONTHLY: 'ga4_monthly',
+  SHEET_DAILY: 'ga4_daily',
   BUDGET_MS: 4.5 * 60 * 1000,                // 한 번 실행에 쓸 최대 시간(6분 제한 대비)
   SCHEMA: 4,                                 // 수집 항목이 바뀌면 올린다 → 과거 월을 다시 채움 (3: 전환·이벤트·랜딩 추가, 4: 기기별 유입·전환)
   MEASUREMENT_ID: 'G-EJ5SHHZPND',            // 참고용(데이터 스트림 식별). 수집에는 PROPERTY_ID 를 쓴다
@@ -301,8 +301,6 @@ function writeSheet_(store) {
     const days = [];
     months.forEach((m) => (store.months[m].daily || []).forEach((d) => days.push([d.date].concat(num(d)))));
     if (days.length) put(CFG.SHEET_DAILY, [['날짜'].concat(head)].concat(days));
-    const old = ss.getSheetByName('시트1');
-    if (old && ss.getSheets().length > 1) ss.deleteSheet(old);   // 처음 손으로 만든 사본 탭
   } catch (e) { console.warn('시트 기록 실패: ' + e.message); }
 }
 /** 수동 실행용: 지금 수집본으로 시트만 다시 쓴다. */
