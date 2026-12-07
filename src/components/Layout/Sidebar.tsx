@@ -158,41 +158,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       }
       footer={
-        // 마케팅팀 · 배포 날짜 기준 릴리즈 (같은 날 여러 번이면 -2, -3 …)
+        // 수집 상태 배지(연결된 뒤에만) + 배포 날짜 기준 릴리즈 (같은 날 여러 번이면 -2, -3 …)
+        // 잠깐 지나가는 상태(연결 중·연동 지연·동기화 중)는 버전 오른쪽에 둔다
         <>
-          {!preview && (
-            <span className={`upd${live && !stale ? ' live' : ''}`} data-tip={updTip} data-tip-desc={updTip ? '' : undefined} data-tip-pos="top">
-              {live ? (
-                <span className="upd-body">
-                  <span>{updated || '취합본'} 수집</span>
-                  {isSyncing ? (
-                    <LiveStatus>동기화 중...</LiveStatus>
-                  ) : (
-                    stale && (
-                      <>
-                        <span>최신 동기화 실패 · 이전 데이터 표시 중</span>
-                        <Button variant="link" className="btn-reload" id="btn-reload" data-btn="reload" onClick={onReload}>
-                          다시 받기
-                        </Button>
-                      </>
-                    )
-                  )}
-                </span>
-              ) : (
-                <span className="upd-body">
-                  <span>{status === 'error' ? '연동 지연 (자동 재시도 중)' : '실데이터 자동 연결 중...'}</span>
-                  <Button variant="link" className="btn-reload" id="btn-reload" data-btn="reload" onClick={onReload}>
-                    지금 새로고침
-                  </Button>
-                </span>
-              )}
+          {!preview && live && (
+            <span className={`upd${!stale ? ' live' : ''}`} data-tip={updTip} data-tip-desc={updTip ? '' : undefined} data-tip-pos="top">
+              <span className="upd-body">
+                <span>{updated || '취합본'} 수집</span>
+                {!isSyncing && stale && (
+                  <>
+                    <span>최신 동기화 실패 · 이전 데이터 표시 중</span>
+                    <Button variant="link" className="btn-reload" id="btn-reload" data-btn="reload" onClick={onReload}>
+                      다시 받기
+                    </Button>
+                  </>
+                )}
+              </span>
             </span>
           )}
           <span className="sfoot-ver">
-            마케팅팀 ·{' '}
             <span className="rel" title={__APP_COMMIT__ ? `커밋 ${__APP_COMMIT__}` : undefined}>
               {__APP_RELEASE__}
             </span>
+            {!preview && live && isSyncing && <LiveStatus>동기화 중...</LiveStatus>}
+            {!preview && !live && (
+              <>
+                {status === 'error' ? <span className="sfoot-warn">연동 지연 (자동 재시도 중)</span> : <LiveStatus>실데이터 연결 중...</LiveStatus>}
+                <Button variant="link" className="btn-reload" id="btn-reload" data-btn="reload" onClick={onReload}>
+                  지금 새로고침
+                </Button>
+              </>
+            )}
           </span>
         </>
       }
