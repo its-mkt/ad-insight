@@ -4,7 +4,7 @@ import { sumBy } from '../../utils/format';
 import { Card } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
 import { LIST_LIMIT, ShowMoreButton } from '../common/MoreButton';
-import { ActiveMonthsContext, MonthHeadCells, MonthRow } from '../common/TableRows';
+import { ActiveMonthsContext, MonthHeadCells, MonthRow, NumWithShare } from '../common/TableRows';
 import { Th } from '../common/Th';
 
 interface TrendTableProps {
@@ -29,12 +29,14 @@ interface TrendTableProps {
   shortName?: boolean;
   /** 기준월 뒤 남은 달 이름 — 값 없이 `–` 열로 뒤에 붙인다 (월별 표를 12월까지 보이기, monthsAfter) */
   restLabels?: string[];
+  /** 합계 칸 뒤에 줄 합계의 비중(%)을 흐리게 — 줄끼리 더해 전체가 되는 표만 (견적 상세 추이, 2026-12-04). 합계 열만 넓어진다 */
+  totalShare?: boolean;
 }
 
 const NO_ACTIVE: string[] = [];
 
 /** 추이 차트(MultiChart)의 표 보기 — 같은 labels·series 를 행·열로 펼친다 */
-export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, totalRow = true, nameLabel, labels, series, emptyMessage = '표시할 데이터가 없습니다.', isFuture: futureIn, tools, activeColumns, shortName = false, restLabels }) => {
+export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, totalRow = true, nameLabel, labels, series, emptyMessage = '표시할 데이터가 없습니다.', isFuture: futureIn, tools, activeColumns, shortName = false, restLabels, totalShare = false }) => {
   const [showAll, setShowAll] = useState(false);
   // 남은 달 열 — 데이터가 있는 표에만, 값 0 + 아직 오지 않은 칸(`–`)으로 붙인다
   const rest = series.length && restLabels?.length ? restLabels : [];
@@ -49,25 +51,29 @@ export const TrendTable: React.FC<TrendTableProps> = ({ id, title, subtitle, tot
   const columnTotal = (key: string) => sumBy(series, (s) => s.v[+key] ?? 0);
   const futureOf = (row: string | null) => (isFuture ? (key: string) => isFuture(+key, row) : undefined);
   const cell = (row: string | null, key: string, n: number) => (isFuture?.(+key, row) ? '–' : n);
+  // 비중의 분모 — 접힌 줄까지 포함한 전체 합계
+  const grandTotal = sumBy(columns, columnTotal);
+  const totalCell = (n: number) =>
+    totalShare ? <NumWithShare value={n} total={grandTotal} title={`전체 ${nameLabel} 합계 중 비중`} /> : n;
   return (
     <Card name={id} id={id} title={title} subtitle={subtitle} tools={tools}>
       {series.length && labels.length ? (
         <div className="its-table-wrap">
           <ActiveMonthsContext.Provider value={activeColumns?.map(String) ?? NO_ACTIVE}>
           {/* 열 너비를 똑같이 나누므로(table-layout: fixed) 좁은 화면에서는 열마다 월 칸 최소 폭(--col-month)을 지키고 가로로 넘긴다 */}
-          <table className="its-table-hover trend-tbl" style={{ '--trend-name': shortName ? 'var(--col-name-short)' : 'var(--col-source-compact)', minWidth: `calc(var(--trend-name) + ${columns.length + 1} * var(--col-month))` } as React.CSSProperties}>
+          <table className={`its-table-hover trend-tbl${totalShare ? ' trend-tbl-share' : ''}`} style={{ '--trend-name': shortName ? 'var(--col-name-short)' : 'var(--col-source-compact)', minWidth: `calc(var(--trend-name) + ${columns.length + 1} * var(--col-month)${totalShare ? ' + var(--trend-share-extra)' : ''})` } as React.CSSProperties}>
             <thead>
               <tr>
                 <Th>{nameLabel}</Th>
                 <MonthHeadCells columns={columns} label={(key) => labels[+key]} isFuture={futureOf(null)} />
-                <Th className="its-num">합계</Th>
+                <Th className="its-num trend-total">합계</Th>
               </tr>
             </thead>
             <tbody>
               {series.slice(0, showAll ? undefined : LIST_LIMIT).map((s) => (
-                <MonthRow key={s.k} label={s.k} columns={columns} isFuture={futureOf(s.k)} value={(key) => cell(s.k, key, s.v[+key] ?? 0)} total={sumBy(s.v, (v) => v)} totalBold />
+                <MonthRow key={s.k} label={s.k} columns={columns} isFuture={futureOf(s.k)} value={(key) => cell(s.k, key, s.v[+key] ?? 0)} total={totalCell(sumBy(s.v, (v) => v))} totalBold />
               ))}
-              {totalRow && <MonthRow grp label="합계" columns={columns} isFuture={futureOf(null)} value={(key) => cell(null, key, columnTotal(key))} total={sumBy(columns, columnTotal)} totalBold />}
+              {totalRow && <MonthRow grp label="합계" columns={columns} isFuture={futureOf(null)} value={(key) => cell(null, key, columnTotal(key))} total={totalCell(grandTotal)} totalBold />}
             </tbody>
           </table>
           </ActiveMonthsContext.Provider>

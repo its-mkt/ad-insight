@@ -433,7 +433,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
           {showTrendChart && (mode === 'chart' ? (
             <MultiChart id="chQuote" title={trendTitle} labels={labels} series={series} unit="건" partialLast={isOpenPeriod(axisKeys.at(-1))} />
           ) : (
-            <TrendTable id="quotes-trend" title={trendTitle} nameLabel="카테고리" labels={labels} series={trendTableSeries} restLabels={restLabels} />
+            <TrendTable id="quotes-trend" title={trendTitle} nameLabel="카테고리" labels={labels} series={trendTableSeries} restLabels={restLabels} totalShare />
           ))}
 
           <div className="grid grid-4">

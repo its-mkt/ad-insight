@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStepMore } from '../../hooks/useShowMore';
 import { useDismiss } from '../../hooks/useDismiss';
 import { toggledSet } from '../../utils/toggleSet';
@@ -16,7 +16,7 @@ import { Th } from '../common/Th';
 import { TabBar, TabButton } from '../common/TabButton';
 import { Card } from '../common/Card';
 import { AdApiSource } from '../common/ExtLink';
-import { NumTd, TotalCountLabel, TotalRow, EmptyRow } from '../common/TableRows';
+import { NumShareTd, NumTd, TotalCountLabel, TotalRow, EmptyRow } from '../common/TableRows';
 import { Muted } from '../common/Muted';
 import { GroupAccordionRow, GroupChildRow } from '../common/GroupAccordionRow';
 import { koText, sortRows, sortThProps } from '../../utils/sortRows';
@@ -110,8 +110,15 @@ const getKwMetric = (k: KeywordRow, key: SortKey) => {
   if (key === 'cpc') return cpcSort(k.cost, k.clk);
   return 0;
 };
-/** 탭으로 바로 보이는 캠페인 수. 나머지는 '더보기' 목록에서 고른다 */
+/** 탭으로 보일 수 있는 최대 캠페인 수. 탭 줄 폭을 넘는 탭과 나머지는 '더보기' 목록에서 고른다 */
 const VISIBLE_TABS = 10;
+/** 더보기 단추를 아직 재지 못했을 때 잡아 두는 폭 (px) */
+const MORE_BTN_FALLBACK = 120;
+/** 요소의 바깥 폭 (margin 포함) */
+const outerWidth = (el: HTMLElement) => {
+  const cs = getComputedStyle(el);
+  return el.offsetWidth + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0);
+};
 
 export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
   topGroups,
@@ -182,8 +189,48 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
     },
     { imp: 0, clk: 0, conv: 0, cost: 0 }
   );
-  const hiddenCamps = campaigns.slice(VISIBLE_TABS);
-  const hiddenSelected = safeKwIdx > VISIBLE_TABS;
+  // 탭이 두 줄이 되지 않게 — 탭 줄 폭에 들어가는 만큼만 탭으로 두고, 넘치는 캠페인은 뒤에서부터 더보기 목록으로 옮긴다 (2026-12-04 사용자 요청, 휴대폰에서는 몇 개만 보인다)
+  // 캠페인 목록이 바뀌면 일단 최대 개수로 그려 각 탭 폭을 잰 뒤(그리기 전이라 깜빡이지 않음), 줄 폭이 바뀔 때마다 재 둔 폭으로 다시 센다
+  const [shownTabs, setShownTabs] = useState(VISIBLE_TABS);
+  const tabWidths = useRef<number[]>([]);
+  const moreWidth = useRef(0);
+  const tabsKey = campaigns.slice(0, VISIBLE_TABS).map(campLabel).join('');
+  useLayoutEffect(() => {
+    tabWidths.current = [];
+    setShownTabs(VISIBLE_TABS);
+  }, [tabsKey]);
+  useLayoutEffect(() => {
+    const bar = tabBarRef.current;
+    if (!bar) return;
+    const measure = () => {
+      bar.querySelectorAll<HTMLElement>('.kw-tab-btn').forEach((el, i) => {
+        tabWidths.current[i] = outerWidth(el);
+      });
+      const moreEl = bar.querySelector<HTMLElement>('.kw-more');
+      if (moreEl) moreWidth.current = outerWidth(moreEl);
+      const cs = getComputedStyle(bar);
+      const gap = parseFloat(cs.columnGap) || 0;
+      const avail = bar.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      const max = Math.min(VISIBLE_TABS, campaigns.length);
+      let next = 0;
+      for (let k = max; k >= 0; k--) {
+        const widths = tabWidths.current.slice(0, k + 1);
+        if (widths.length < k + 1 || widths.some((w) => w == null)) continue; // 아직 재지 못한 탭이 있으면 그 개수는 건너뛴다
+        const more = k < campaigns.length ? gap + (moreWidth.current || MORE_BTN_FALLBACK) : 0;
+        if (widths.reduce((t, w) => t + w, 0) + gap * k + more <= avail) {
+          next = k;
+          break;
+        }
+      }
+      setShownTabs(next);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(bar);
+    return () => ro.disconnect();
+  }, [tabsKey, campaigns.length, safeKwIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hiddenCamps = campaigns.slice(shownTabs);
+  const hiddenSelected = safeKwIdx > shownTabs;
   const selectTab = (idx: number) => {
     setMoreOpen(false);
     onChangeTab(idx);
@@ -220,7 +267,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
 
       {type === 'SA' && campaigns.length > 0 && (
         <TabBar id="kwTabBar" ref={tabBarRef}>
-          {['전체', ...campaigns.slice(0, VISIBLE_TABS).map(campLabel)].map((lbl, i) => (
+          {['전체', ...campaigns.slice(0, shownTabs).map(campLabel)].map((lbl, i) => (
             <TabButton
               key={i}
               className="kw-tab-btn btn-camp-tab"
@@ -242,7 +289,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
               data-btn="kw-more"
               aria-haspopup="listbox"
               aria-expanded={moreOpen}
-              title={hiddenSelected && selectedCamp ? campTitle(selectedCamp) : '광고비 11위 이하 캠페인'}
+              title={hiddenSelected && selectedCamp ? campTitle(selectedCamp) : `광고비 ${shownTabs + 1}위 이하 캠페인`}
               onClick={() => setMoreOpen((v) => !v)}
             >
               {hiddenSelected && selectedCamp ? (
@@ -258,9 +305,9 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
           )}
 
           {moreOpen && (
-            <div className="kw-more-menu" role="listbox" aria-label="광고비 11위 이하 캠페인">
+            <div className="kw-more-menu" role="listbox" aria-label={`광고비 ${shownTabs + 1}위 이하 캠페인`}>
               {hiddenCamps.map((c, j) => {
-                const idx = VISIBLE_TABS + j + 1;
+                const idx = shownTabs + j + 1;
                 return (
                   <button
                     key={c.campaign}
@@ -382,7 +429,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                         <NumTd>{ctr(grpClk, grpImp)}</NumTd>
                         <NumTd value={grpConv} />
                         <NumTd value={cpc(g.cost, grpClk)} unit="원" />
-                        <NumTd value={g.cost} unit="원" bold />
+                        <NumShareTd value={g.cost} unit="원" total={kwTotal.cost} bold shareTitle="표 전체 광고비 중 비중" />
                       </GroupAccordionRow>
 
                       {isOpen &&
@@ -405,7 +452,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                             <NumTd>{ctr(k.clk, k.imp)}</NumTd>
                             <NumTd value={k.conv} />
                             <NumTd value={cpc(k.cost, k.clk)} unit="원" />
-                            <NumTd value={k.cost} unit="원" />
+                            <NumShareTd value={k.cost} unit="원" total={g.cost} shareTitle="광고그룹 광고비 중 비중" />
                           </GroupChildRow>
                         ))}
 
@@ -422,7 +469,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                           <NumTd>{ctr(rest.clk, rest.imp)}</NumTd>
                           <NumTd value={rest.conv} />
                           <NumTd value={rest.clk > 0 ? rest.cost / rest.clk : undefined} unit="원" />
-                          <NumTd value={rest.cost} unit="원" />
+                          <NumShareTd value={rest.cost} unit="원" total={g.cost} shareTitle="광고그룹 광고비 중 비중" />
                         </GroupChildRow>
                       )}
 
@@ -447,7 +494,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                   <NumTd>{ctr(kwTotal.clk, kwTotal.imp)}</NumTd>
                   <NumTd value={kwTotal.conv} />
                   <NumTd value={cpc(kwTotal.cost, kwTotal.clk)} unit="원" />
-                  <NumTd value={kwTotal.cost} unit="원" bold />
+                  <NumShareTd value={kwTotal.cost} unit="원" total={kwTotal.cost} bold />
                 </TotalRow>
               </tbody>
             </>

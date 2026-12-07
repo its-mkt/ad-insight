@@ -2,10 +2,80 @@ import React, { createContext, useContext } from 'react';
 import type { EmptyStateProps } from '@its-mkt/its-ui';
 import { EmptyState } from './EmptyState';
 import { AccordionChevron } from './AccordionChevron';
-import { fmt } from '../../utils/format';
+import { fmt, pctLabel } from '../../utils/format';
+import { NumTd } from '@its-mkt/its-ui';
 
 // 숫자 칸·합계 줄은 its-ui 것을 그대로 쓴다 (클래스 .its-num · tr.its-total-row)
 export { NumTd, TotalRow, type NumTdProps, type TotalRowProps } from '@its-mkt/its-ui';
+
+/** 비중 글자 — 0.1% 미만은 '<0.1%', 값이 0 이면 ''(자리만 비움), 분모가 없으면 null */
+export const shareText = (value: number | null | undefined, total: number): string | null => {
+  if (value == null || !(total > 0)) return null;
+  const pct = (value / total) * 100;
+  if (pct === 0) return '';
+  if (pct > 0 && pct < 0.1) return '<0.1%';
+  return pctLabel(Math.round(pct * 10) / 10);
+};
+
+export interface NumShareTdProps {
+  /** 숫자 — 천 단위 쉼표. null·undefined 면 '–' 만 */
+  value?: number | null;
+  /** 숫자 뒤 단위 (원·건 …) */
+  unit?: string;
+  /** 비중의 분모 (표 합계 또는 펼친 상위 줄 값) — 0 이하면 비중을 붙이지 않는다 */
+  total: number;
+  /** 굵게 */
+  bold?: boolean;
+  /** 비중 글자에 마우스를 올리면 보일 설명 (예: '전체 광고비 중 비중') */
+  shareTitle?: string;
+}
+
+/** 숫자 뒤에 붙이는 흐린 비중(%) 글자만 — NumTd 를 쓰지 않는 칸(MonthRow 합계 칸 등)에 직접 넣는다. 분모가 없으면 그리지 않는다 */
+export const NumShare: React.FC<{
+  /** 비중을 낼 값 */
+  value?: number | null;
+  /** 분모 */
+  total: number;
+  /** 마우스를 올리면 보일 설명 */
+  title?: string;
+}> = ({ value, total, title }) => {
+  const share = shareText(value, total);
+  if (share == null) return null;
+  // 0 은 '0%' 대신 빈 자리 — 폭은 남겨 위아래 숫자 끝을 맞춘다
+  return (
+    <small className="its-num-share" title={share ? title : undefined} aria-hidden={share ? undefined : true}>
+      {share}
+    </small>
+  );
+};
+
+/** 천 단위 숫자 + 단위 + 흐린 비중(%) — 칸 없이 내용만 (NumShareTd 안·MonthRow 합계 칸 `total`) */
+export const NumWithShare: React.FC<{
+  /** 숫자 — 천 단위 쉼표 */
+  value: number;
+  /** 숫자 뒤 단위 (원·건 …) */
+  unit?: string;
+  /** 비중의 분모 */
+  total: number;
+  /** 비중 글자에 마우스를 올리면 보일 설명 */
+  title?: string;
+}> = ({ value, unit = '', total, title }) => (
+  <>
+    {fmt(value)}
+    {unit}
+    <NumShare value={value} total={total} title={title} />
+  </>
+);
+
+/** 표 숫자 칸 + 오른쪽 흐린 비중(%) — 전체를 나눠 갖는 금액·건수 칸 (카테고리 효율·키워드·구매 제품 표, 2026-12-04) */
+export const NumShareTd: React.FC<NumShareTdProps> = ({ value, unit = '', total, bold, shareTitle }) => {
+  if (value == null) return <NumTd value={null} bold={bold} />;
+  return (
+    <NumTd bold={bold}>
+      <NumWithShare value={value} unit={unit} total={total} title={shareTitle} />
+    </NumTd>
+  );
+};
 
 interface TreeParentRowProps {
   label: React.ReactNode;

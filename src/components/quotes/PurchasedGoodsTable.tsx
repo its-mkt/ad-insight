@@ -19,7 +19,7 @@ import { StatusBadge } from '../common/StatusBadge';
 import { LIST_LIMIT, ShowMoreButton } from '../common/MoreButton';
 import { SortableTh } from '../common/SortableTh';
 import { TableFootnote } from '../common/TableFootnote';
-import { NumTd, TotalRow } from '../common/TableRows';
+import { NumShareTd, NumTd, TotalRow } from '../common/TableRows';
 import { GroupAccordionRow, GroupChildRow } from '../common/GroupAccordionRow';
 import { Th } from '../common/Th';
 import { koText, sortRows, sortThProps } from '../../utils/sortRows';
@@ -136,6 +136,8 @@ export const PurchasedGoodsTable: React.FC<PurchasedGoodsTableProps> = ({ months
   const metric = (row: GodoGoodsRow): number | string => (sortKey === 'latest' ? latestOf(row) : row[sortKey]);
   // 주문 기록이 없는 제품(최근 주문 '')은 방향과 관계없이 맨 뒤, 같은 값은 금액 큰 순
   const rows = sortRows(goodsOf(months), metric, sortOrder, (a, b) => b.amount - a.amount, koText);
+  // 금액 비중의 분모 — 기간 전체 판매 금액 (2026-12-04)
+  const totalAmount = sumBy(rows, (r) => r.amount);
   const visible = showAll ? rows : rows.slice(0, LIST_LIMIT);
   // 여러 해에 걸친 기간(연도 합계·전체 기간)이면 주문일에 연도를 붙인다 — 모든 줄을 같은 자릿수로 맞춘다
   const withYear = new Set(months.map((m) => m.slice(0, 4))).size > 1 || months.some((m) => m.slice(0, 4) !== String(new Date().getFullYear()));
@@ -180,7 +182,7 @@ export const PurchasedGoodsTable: React.FC<PurchasedGoodsTableProps> = ({ months
                       <td className="its-center pg-date">{latestOf(row) ? shortDate(latestOf(row), withYear) : <Muted>–</Muted>}</td>
                       <NumTd value={row.orders} unit="건" />
                       <NumTd value={row.qty} unit="개" />
-                      <NumTd value={row.amount} unit="원" bold />
+                      <NumShareTd value={row.amount} unit="원" total={totalAmount} bold shareTitle="전체 판매 금액 중 비중" />
                       <td className="pg-inflow">{inflowText(inflow.get(row.no), row.orders) || <Muted>미수집</Muted>}</td>
                     </GroupAccordionRow>
                     {open &&
@@ -190,6 +192,7 @@ export const PurchasedGoodsTable: React.FC<PurchasedGoodsTableProps> = ({ months
                           {/* 판매 건수 칸 — 주문 한 줄은 1건이라 비워 둔다 (상태는 첫 칸 뱃지) */}
                           <td />
                           <NumTd value={line.qty} unit="개" />
+                          {/* 주문 줄 금액은 제품 금액과 출처(주문 기록)가 달라 비중을 붙이지 않는다 */}
                           <NumTd value={line.amount} unit="원" />
                           <td className="pg-inflow">
                             {recordedSource(line) || <Muted>미수집</Muted>}
@@ -204,7 +207,7 @@ export const PurchasedGoodsTable: React.FC<PurchasedGoodsTableProps> = ({ months
                 <td />
                 <NumTd value={sumBy(rows, (r) => r.orders)} unit="건" />
                 <NumTd value={sumBy(rows, (r) => r.qty)} unit="개" />
-                <NumTd value={sumBy(rows, (r) => r.amount)} unit="원" />
+                <NumShareTd value={totalAmount} unit="원" total={totalAmount} />
                 <td />
               </TotalRow>
             </tbody>

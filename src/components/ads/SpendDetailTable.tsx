@@ -7,7 +7,7 @@ import { TableFootnote } from '../common/TableFootnote';
 import { useSort } from '../../hooks/useSort';
 import { SortableTh } from '../common/SortableTh';
 import { Card } from '../common/Card';
-import { ActiveMonthsContext, MonthHeadCells, MonthRow } from '../common/TableRows';
+import { ActiveMonthsContext, MonthHeadCells, MonthRow, NumWithShare } from '../common/TableRows';
 import { ExtLink } from '../common/ExtLink';
 import { koText, sortRows, sortThProps } from '../../utils/sortRows';
 
@@ -63,6 +63,8 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
     .filter((c) => c.total > 0);
 
   const getTotal = (s: SpendSeriesRow) => sumBy(s.raw || [], (v) => v);
+  // 합계 칸 비중의 분모 — 합계 줄과 같은 기간 전체 광고비 (2026-12-04)
+  const grandTotal = sumBy(months, tot);
 
   const sortedSeries = useMemo(() => {
     return sortRows(series, (s) => (sortKey === 'name' ? s.k : getTotal(s)), sortOrder, undefined, koText);
@@ -96,11 +98,19 @@ export const SpendDetailTable: React.FC<SpendDetailTableProps> = ({
                 columns={allMonths12}
                 isFuture={isFuture}
                 value={(mo) => sumBy(at(mo).filter(s.f), (r) => r.cost)}
-                total={getTotal(s)}
+                total={<NumWithShare value={getTotal(s)} total={grandTotal} title="전체 광고비 중 비중" />}
                 totalBold
               />
             ))}
-            <MonthRow grp label="합계" columns={allMonths12} isFuture={isFuture} value={tot} total={sumBy(months, tot)} totalBold />
+            <MonthRow
+              grp
+              label="합계"
+              columns={allMonths12}
+              isFuture={isFuture}
+              value={tot}
+              total={<NumWithShare value={grandTotal} total={grandTotal} />}
+              totalBold
+            />
             <MonthRow
               sub
               label="MDF"

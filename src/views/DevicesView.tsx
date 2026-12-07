@@ -2,9 +2,8 @@ import React, { useMemo, useState } from 'react';
 import type { SiteId, SyncStatus } from '../types/dashboard';
 import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCard';
 import { MultiChart } from '../components/charts/MultiChart';
-import { CardChartTableTabs, ChartTableToggle, SegmentedControl } from '../components/common/SegmentedControl';
+import { ChartTableToggle, SegmentedControl } from '../components/common/SegmentedControl';
 import { useChartTableMode } from '../hooks/useChartTableMode';
-import { RowBarsChart, type RowBarsRow, type RowBarsSeries } from '../components/charts/RowBarsChart';
 import { TrendTable } from '../components/quotes/TrendTable';
 import { TabBar, TabButton } from '../components/common/TabButton';
 import { Card } from '../components/common/Card';
@@ -13,7 +12,7 @@ import { MediaPill } from '../components/common/MediaPill';
 import { PendingTag } from '../components/common/Muted';
 import { ViewNote } from '../components/common/Note';
 import { TableFootnote } from '../components/common/TableFootnote';
-import { NumTd, TotalRow } from '../components/common/TableRows';
+import { NumShareTd, NumTd, TotalRow } from '../components/common/TableRows';
 import { Th } from '../components/common/Th';
 import { View } from '../components/common/View';
 import { ViewHeader } from '../components/common/ViewHeader';
@@ -162,6 +161,8 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
     (a, b) => sumBy(DEVICE_KEYS, (d) => chVisits.acc.get(`${d}|${b}`) ?? 0) - sumBy(DEVICE_KEYS, (d) => chVisits.acc.get(`${d}|${a}`) ?? 0)
   );
   const tableDevices = KPI_DEVICES;
+  // 기기별 방문 합계 — 채널 칸 비중의 분모이자 합계 줄 값
+  const devVisitTotal = new Map(tableDevices.map((d) => [d, sumBy(channelNames, (ch) => chVisits.acc.get(`${d}|${ch}`) ?? 0)]));
 
   // 광고 — 매체마다 기기 자료가 있는 달만
   // 네이버는 어제까지의 일별 값을 쌓으므로 진행 중인 달도 그대로 쓴다
@@ -235,45 +236,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
   const loading = ga4 === null;
   const kpiValue = (n: number | undefined) => (visits.measured ? `${fmt(n ?? 0)}회` : gaWait);
 
-  // 표만 있던 세 카드의 그래프 보기 — 줄마다 기기 비중을 100% 누적 막대로 (사용자 요청 2026-11-19, 표/그래프 탭 — 숫자를 정확히 비교하는 데이터라 처음에는 표)
-  const deviceSeries = (keys: DeviceKey[]): RowBarsSeries[] => keys.map((d) => ({ key: d, label: DEVICE_LABELS[d], color: DEVICE_COLORS[d] }));
-  const channelChartRows: RowBarsRow[] = channelNames.map((ch) => {
-    const total = sumBy(tableDevices, (d) => chVisits.acc.get(`${d}|${ch}`) ?? 0);
-    return { key: ch, label: channelLabelOf(ch), sub: `방문 ${fmt(total)}회`, values: Object.fromEntries(tableDevices.map((d) => [d, chVisits.acc.get(`${d}|${ch}`) ?? 0])) };
-  });
-  const adDevices = DEVICE_KEYS.filter((d) => adRows.some((r) => r.device === d));
-  const AD_METRICS = [
-    { k: 'cost', label: '광고비', fmt: (v: number) => `${fmt(v)}원` },
-    { k: 'clk', label: '클릭', fmt: (v: number) => `${fmt(v)}회` },
-    { k: 'imp', label: '노출', fmt: (v: number) => `${fmt(v)}회` },
-    { k: 'conv', label: '광고전환', fmt: (v: number) => `${fmt(v)}회` },
-  ] as const;
-  // 매체마다 기기 구분이 달라(네이버는 태블릿을 모바일에 포함) 합치지 않고 매체·지표별 줄로 둔다
-  const adChartRows: RowBarsRow[] = (['Google', 'Naver'] as const).flatMap((media) =>
-    adRows.some((r) => r.media === media)
-      ? AD_METRICS.map((m) => ({
-          key: `${media}|${m.k}`,
-          label: (
-            <>
-              <MediaPill media={media} iconOnly size="0.875rem" />
-              {m.label}
-            </>
-          ),
-          format: m.fmt,
-          values: Object.fromEntries(adRows.filter((r) => r.media === media).map((r) => [r.device, r[m.k]])),
-        }))
-      : []
-  );
-  // 판매 — 주문 형태(PC·모바일·수기 주문)별 비중, 미수집은 빼고 그린다
-  const SALE_COLORS: Record<string, string> = { [DEVICE_LABELS.desktop]: DEVICE_COLORS.desktop, [DEVICE_LABELS.mobile]: DEVICE_COLORS.mobile, '수기 주문': DEVICE_COLORS.tablet };
-  const saleSeries: RowBarsSeries[] = saleKnown.map((r) => ({ key: r.label, label: r.label, color: SALE_COLORS[r.label] || DEVICE_COLORS.other }));
-  const saleChartRows: RowBarsRow[] = [
-    { key: 'orders', label: '판매 건수', format: (v) => `${fmt(v)}건`, values: Object.fromEntries(saleKnown.map((r) => [r.label, r.orders])) },
-    { key: 'amount', label: '판매 금액', format: (v) => `${fmt(v)}원`, values: Object.fromEntries(saleKnown.map((r) => [r.label, r.amount])) },
-  ];
-  const [channelMode, setChannelMode] = useChartTableMode('table');
-  const [adMode, setAdMode] = useChartTableMode('table');
-  const [saleMode, setSaleMode] = useChartTableMode('table');
+  // 기기 × 유입 채널·광고 성과·판매 카드는 표만 — 기기가 2~3개뿐이라 비중 막대보다 숫자가 빠르고, 매체마다 기기 구분이 달라 막대가 같은 기준처럼 보였다 (2026-12-04 사용자 지시)
 
   return (
     <View name="devices" title={TITLE}>
@@ -399,18 +362,16 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
       })()}
 
       {pageTab === 'visit' && (
-        <Card name="device-channels" id="device-channels" title="기기 × 유입 채널" subtitle={`(${periodLabel}${!loading && coverText(chVisits.measured, scope.length) ? ` · ${liveHidden && !chVisits.measured ? CLOSED : coverText(chVisits.measured, scope.length)}` : ''})`} tableWrap tools={<CardChartTableTabs id="seg-device-channels" value={channelMode} onChange={setChannelMode} />}>
+        <Card name="device-channels" id="device-channels" title="기기 × 유입 채널" subtitle={`(${periodLabel}${!loading && coverText(chVisits.measured, scope.length) ? ` · ${liveHidden && !chVisits.measured ? CLOSED : coverText(chVisits.measured, scope.length)}` : ''})`} tableWrap>
           {loading ? (
             <SkelTable rows={5} />
-          ) : chVisits.measured && channelMode === 'chart' ? (
-            <RowBarsChart id="chDeviceChannels" mode="share" series={deviceSeries(tableDevices)} rows={channelChartRows} unit="%" />
           ) : chVisits.measured ? (
             <table className="its-table-hover" id="tbDeviceChannels">
               <colgroup>
                 <col />
                 {tableDevices.map((d) => (
                   <React.Fragment key={d}>
-                    <col className="col-dev-count" />
+                    <col className="col-dev-count-share" />
                     <col className="col-dev-count" />
                     <col className="col-dev-rate" />
                   </React.Fragment>
@@ -442,7 +403,8 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
                       const e = chEst.measured ? chEst.acc.get(`${d}|${ch}`) ?? 0 : null;
                       return (
                         <React.Fragment key={d}>
-                          <NumTd value={v} />
+                          {/* 방문 뒤 흐린 비중 — 그 기기 방문 중 이 채널 몫 (2026-12-04) */}
+                          <NumShareTd value={v} total={devVisitTotal.get(d) ?? 0} shareTitle={`${DEVICE_LABELS[d]} 방문 중 비중`} />
                           <NumTd value={e} fallback={gaWait} />
                           <NumTd>{e === null ? '–' : pctText(share(e, chVisitsForEst.acc.get(`${d}|${ch}`) ?? 0))}</NumTd>
                         </React.Fragment>
@@ -452,11 +414,11 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
                 ))}
                 <TotalRow>
                   {tableDevices.map((d) => {
-                    const v = sumBy(channelNames, (ch) => chVisits.acc.get(`${d}|${ch}`) ?? 0);
+                    const v = devVisitTotal.get(d) ?? 0;
                     const e = chEst.measured ? sumBy(channelNames, (ch) => chEst.acc.get(`${d}|${ch}`) ?? 0) : null;
                     return (
                       <React.Fragment key={d}>
-                        <NumTd value={v} bold />
+                        <NumShareTd value={v} total={v} bold />
                         <NumTd value={e} fallback={gaWait} bold />
                         <NumTd bold>{e === null ? '–' : pctText(share(e, sumBy(channelNames, (ch) => chVisitsForEst.acc.get(`${d}|${ch}`) ?? 0)))}</NumTd>
                       </React.Fragment>
@@ -475,10 +437,8 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
       )}
 
       {pageTab === 'sales' && (
-        <Card key={reveal ? 'ads-real' : 'ads'} name="device-ads" id="device-ads" className={reveal ? 'preview-real' : undefined} title="기기별 광고 성과" subtitle={`(${periodLabel} · ${adCover})`} tableWrap tools={<CardChartTableTabs id="seg-device-ads" value={adMode} onChange={setAdMode} />}>
-          {adRows.length && adMode === 'chart' ? (
-            <RowBarsChart id="chDeviceAds" mode="share" series={deviceSeries(adDevices)} rows={adChartRows} unit="%" valuesHidden={reveal} />
-          ) : adRows.length ? (
+        <Card key={reveal ? 'ads-real' : 'ads'} name="device-ads" id="device-ads" className={reveal ? 'preview-real' : undefined} title="기기별 광고 성과" subtitle={`(${periodLabel} · ${adCover})`} tableWrap>
+          {adRows.length ? (
             <table className="its-table-hover" id="tbDeviceAds">
               <colgroup>
                 <col />
@@ -552,10 +512,8 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
       )}
 
       {pageTab === 'sales' && (
-        <Card key={reveal ? 'sales-real' : 'sales'} name="device-sales" id="device-sales" className={reveal ? 'preview-real' : undefined} title="기기별 판매 (고도몰)" subtitle={`(${periodLabel}${saleCollected || noSales ? '' : ` · 기기 ${PENDING}`})`} tableWrap tools={<CardChartTableTabs id="seg-device-sales" value={saleMode} onChange={setSaleMode} />}>
-          {saleCollected && saleMode === 'chart' ? (
-            <RowBarsChart id="chDeviceSales" mode="share" series={saleSeries} rows={saleChartRows} unit="%" valuesHidden={reveal} />
-          ) : saleCollected ? (
+        <Card key={reveal ? 'sales-real' : 'sales'} name="device-sales" id="device-sales" className={reveal ? 'preview-real' : undefined} title="기기별 판매 (고도몰)" subtitle={`(${periodLabel}${saleCollected || noSales ? '' : ` · 기기 ${PENDING}`})`} tableWrap>
+          {saleCollected ? (
             <table className="its-table-hover" id="tbDeviceSales">
               <colgroup>
                 <col />

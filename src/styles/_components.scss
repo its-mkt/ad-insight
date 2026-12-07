@@ -227,49 +227,6 @@
     }
   }
 
-  .qr-filter {
-    display: flex;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    align-items: center;
-    padding: 0.75rem 1rem;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    margin-bottom: 1rem;
-
-    &-item {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.75rem;
-      color: var(--sub);
-      font-weight: 600;
-
-      &.ml-auto {
-        margin-left: auto;
-      }
-
-      // 높이는 옆 드롭다운(.its-dropdown-trigger)과 같게 둔다
-      .its-input {
-        min-width: 14rem;
-        @include mixins.filter-input;
-      }
-    }
-
-    // Dropdown 컴포넌트 크기를 필터바에 맞게 조정
-    .its-dropdown-trigger {
-      font-size: 0.875rem;
-      font-weight: 500;
-      padding: 0 0.5rem 0 0.75rem;
-      background: var(--card);
-      border-color: var(--line2);
-    }
-
-    .its-dropdown-opt {
-      font-size: 0.875rem;
-    }
-  }
-
   .qr-table-wrap {
     overflow-x: auto;
 
@@ -594,6 +551,15 @@ table.trend-tbl {
 
   th:first-child {
     width: var(--trend-name, var(--col-source-compact)); // TrendTable shortName 이면 --col-name-short
+  }
+
+  // 합계 칸에 비중(%)이 붙는 표(totalShare)는 합계 열만 비중 글자 폭만큼 넓힌다 — 월 열은 그대로 같은 너비
+  &.trend-tbl-share {
+    --trend-share-extra: 3.5rem;
+
+    th.trend-total {
+      width: calc(var(--col-month) + var(--trend-share-extra));
+    }
   }
 }
 
@@ -979,10 +945,26 @@ table.kv th {
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.75rem;
-  // 높이는 옆 드롭다운과 같게 (견적 원본 필터 바 입력칸과 같은 규칙)
+  // 높이는 옆 드롭다운과 같게
   .filter-bar-search {
     flex: 0 1 16rem;
     min-width: 10rem;
     @include mixins.filter-input;
   }
+
+  // 오른쪽 끝 도구 (FilterBar 의 end)
+  .filter-bar-end {
+    margin-left: auto;
+  }
+}
+
+// 표 숫자 칸 뒤 흐린 비중(%) — NumShareTd. 비중 글자 폭을 고정해 위아래 숫자 끝이 맞게 둔다
+.its-num-share {
+  display: inline-block;
+  min-width: 3rem;
+  margin-left: 0.375rem;
+  color: var(--sub);
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-align: right;
 }

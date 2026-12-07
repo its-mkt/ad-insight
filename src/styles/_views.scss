@@ -125,9 +125,14 @@ p.small {
   }
 }
 
-// 밑줄 탭 바(its-ui TabBar) 안 서비스 전용 — 광고비 11위 이하 캠페인 더보기
+// 키워드 캠페인 탭 — 한 줄로만 둔다. 줄 폭을 넘는 탭은 KeywordAccordionTable 이 더보기 목록으로 옮긴다
+#kwTabBar {
+  flex-wrap: nowrap;
+}
+
+// 밑줄 탭 바(its-ui TabBar) 안 서비스 전용 — 탭 줄에 들어가지 않는 캠페인 더보기
 .its-tabs {
-  // 광고비 11위 이하 캠페인 — 탭 바 오른쪽 아래에 목록을 연다
+  // 탭 줄에 들어가지 않는 캠페인 — 탭 바 오른쪽 아래에 목록을 연다
   .kw-more-chev {
     width: 0.75rem;
     height: 0.75rem;
@@ -195,7 +200,7 @@ p.small {
 #tbKw {
   table-layout: fixed;
   width: 100%;
-  min-width: 62rem;
+  min-width: 65.5rem;
 
   // 이름 칸은 남는 폭을 모두 쓴다. 숫자 칸은 공통 열 너비(_variables --col-*)
   .col-kw-imp,
@@ -210,7 +215,7 @@ p.small {
     width: var(--col-unit-price);
   }
   .col-kw-cost {
-    width: var(--col-amount);
+    width: var(--col-amount-share);
   }
 }
 
@@ -280,7 +285,7 @@ p.small {
 // 광고비는 월마다 천만 원대(10,594,254)라 견적 건수 표보다 숫자 칸이 넓어야 한다.
 // 구분 칸을 줄이고 숫자 칸 여백·글자를 한 단계 줄여 보통 모니터 폭에 맞추고, 더 좁으면 겹치지 않고 가로 스크롤되게 한다.
 #tbSpendDetail {
-  min-width: 77rem;
+  min-width: 80rem;
 
   .col-mo-label {
     width: 6rem;
@@ -288,8 +293,9 @@ p.small {
   .col-mo-val {
     width: 5.5rem;
   }
+  // 합계 칸은 흐린 비중(%)이 붙어 넓게 (NumShare)
   .col-mo-total {
-    width: 6.5rem;
+    width: 9.5rem;
   }
 
   th.its-num,
@@ -343,13 +349,13 @@ tr.kw-cat-child {
 #tbPurchasesGoods {
   table-layout: fixed;
   width: 100%;
-  min-width: 62rem;
+  min-width: 65.5rem;
 
   .col-pg-num {
     width: var(--col-count);
   }
   .col-pg-amount {
-    width: var(--col-amount);
+    width: var(--col-amount-share);
   }
   .col-pg-inflow {
     width: var(--col-source);
@@ -399,21 +405,25 @@ tr.kw-cat-child {
 #tbCatEfficiency {
   table-layout: fixed;
   width: 100%;
-  min-width: 55rem;
+  min-width: 61.5rem;
 
   // 광고 유입 견적·CPA 칸이 붙은 표
   &.with-ad {
-    min-width: 68rem;
+    min-width: 74.5rem;
   }
 
   // 카테고리 칸은 남는 폭을 모두 쓴다. 숫자 칸은 공통 열 너비(_variables --col-*)
   .col-eff-cost {
-    width: var(--col-amount);
+    width: var(--col-amount-share);
   }
   .col-eff-clk,
   .col-eff-conv,
   .col-eff-quotes {
     width: var(--col-count);
+  }
+  // 총 접수 견적은 비중이 붙어 넓게
+  .col-eff-quotes-share {
+    width: var(--col-count-share);
   }
   .col-eff-rate {
     width: var(--col-rate);
@@ -2118,7 +2128,12 @@ td > .its-empty {
 
 // 기기 3종 × (방문·견적 완료·전환율) + 채널 이름 칸 최소 10rem
 #tbDeviceChannels {
-  min-width: calc(3 * (2 * var(--col-count) + var(--col-rate)) + 10rem);
+  min-width: calc(3 * (var(--col-count-share) + var(--col-count) + var(--col-rate)) + 10rem);
+
+  // 방문 칸은 흐린 비중(%)이 붙어 넓게 (NumShareTd)
+  .col-dev-count-share {
+    width: var(--col-count-share);
+  }
 }
 
 // 금액 + 건수 3 + 비율 + 단가 + 이름 칸 최소 10rem
@@ -2544,6 +2559,13 @@ td > .its-empty {
 
 /* ── 자동 인사이트 (각 화면 KPI 아래, common/InsightPanel) ── */
 .its-card-insight {
+  // 일반 콘텐츠 카드(흰 바탕)와 구분되게 파랑→보라 옅은 그러데이션 + 같은 계열 테두리 (2026-12-04 사용자 지시, 모든 화면 같은 카드).
+  // 페이지 바탕(--bg)과도 겹치지 않게 테두리를 둔다. 색은 --card 에 섞어 다크 테마에서도 같은 느낌
+  background: linear-gradient(120deg, color-mix(in srgb, var(--acc) 9%, var(--card)), color-mix(in srgb, var(--its-chart-3) 11%, var(--card)));
+  // 테두리·제목 구분선 같은 색
+  --ins-line: color-mix(in srgb, var(--acc) 22%, var(--card));
+  border: 1px solid var(--ins-line);
+
   .ins-title-ic {
     color: var(--acc);
   }
@@ -2633,7 +2655,7 @@ td > .its-empty {
 
   .ins-foot {
     font-size: 0.75rem;
-    margin: 0.75rem 0 0;
+    margin: 0.875rem 0 0;
   }
 }
 
@@ -2642,20 +2664,6 @@ td > .its-empty {
   // 바깥 상자 없이 — 추천 카드들이 각자 테두리를 가지므로 묶음 상자는 겹쳐 보이기만 한다
   .ins-ai {
     margin-bottom: 0.75rem;
-  }
-
-  .ins-ai-head {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    margin: 0 0 0.5rem;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--accink);
-
-    .its-muted {
-      font-weight: 400;
-    }
   }
 
   .ins-ai-summary {
@@ -2668,10 +2676,48 @@ td > .its-empty {
 
 /* 자동 인사이트 — 핵심 요약(항상 보임) + 자세히 보기 */
 .its-card-insight {
+  // 제목 줄 — 제목(+부제) · 핵심 요약 · 자세히 보기를 한 줄에 (카드 높이 최소화, 2026-12-04 사용자 지시).
+  // 제목은 요약 글 묶음의 세로 가운데 + 오른쪽 세로선으로 "이름표 | 내용" 처럼 나눈다 — 첫 줄에만 붙어 있으면 두 줄 요약 옆에서 떠 보였다 (2026-12-04).
+  // 좁은 화면은 요약을 제목 아래 한 줄 전체로
+  .ins-top {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+
+    @include mixins.down(lg) {
+      flex-wrap: wrap;
+    }
+  }
+
+  // Card 제목(h3)과 같은 모양 — 아래 여백만 없앤다
+  .ins-title {
+    flex-shrink: 0;
+    align-self: stretch;
+    margin: 0;
+    padding-right: 1.25rem;
+    border-right: 1px solid var(--ins-line);
+    white-space: nowrap;
+
+    @include mixins.down(lg) {
+      align-self: auto;
+      padding-right: 0;
+      border-right: 0;
+    }
+  }
+
+  // 핵심 요약 — 상자 없이 글자 모양(.ins-key-text)만 유지, 남는 폭을 쓴다
   .ins-key {
-    padding: 0.75rem 0.875rem;
-    border-left: 3px solid var(--acc);
-    background: color-mix(in srgb, var(--acc) 6%, var(--card));
+    flex: 1;
+    min-width: 0;
+
+    @include mixins.down(lg) {
+      order: 3;
+      flex-basis: 100%;
+    }
+  }
+
+  .ins-tools {
+    flex-shrink: 0;
   }
 
   // 요약 바로 아래 AI 분석 실패 안내(Notice) — 요약 상자와 붙지 않게 위에 간격, 아래는 카드 안쪽 여백·더보기 간격으로 (2026-12-03 사용자 요청)
@@ -2686,23 +2732,17 @@ td > .its-empty {
     color: var(--ink);
   }
 
-  .ins-key-ic {
-    margin-right: 0.375rem;
-    vertical-align: -0.125rem;
-    color: var(--acc);
-  }
-
-  // 다른 더보기 버튼(.its-more-wrap)처럼 가운데 정렬
+  // 자세히 보기 — 다른 더보기 버튼(.its-more-wrap)처럼 카드 아래 가운데
   .ins-more {
     display: flex;
     justify-content: center;
     margin-top: 0.5rem;
+    margin-bottom: -0.5rem;
   }
 
+  // 핵심 요약 상자와 AI 추천 제목이 붙어 보이지 않게 (2026-12-04)
   .ins-detail {
-    margin-top: 0.5rem;
-    display: grid;
-    gap: 0.75rem;
+    margin-top: 1rem;
 
     .ins-ai {
       margin-bottom: 0;
@@ -2729,7 +2769,8 @@ td > .its-empty {
       }
     }
 
-    // 플랫 카드 — 테두리·띠·둥근 모서리 없이 톤 색을 옅게 깐 면과 동그란 아이콘으로만 구분한다
+    // 핵심 요약 상자와 같은 카드 색 판 + 옅은 강조색 테두리 — 그러데이션 카드 위에서 톤 색 면이 탁해 보여서 (2026-12-04).
+    // 확대·축소·점검 구분은 동그란 아이콘 색이 맡는다
     .ins-item {
       --tone: var(--sub);
       height: 100%;
@@ -2737,9 +2778,9 @@ td > .its-empty {
       gap: 0.75rem;
       margin: 0; // 공통 li + li 위쪽 간격을 받지 않게 (격자 칸 높이를 맞춘다)
       padding: 0.75rem 0.875rem 0.8125rem;
-      border: 0;
+      border: 1px solid color-mix(in srgb, var(--acc) 14%, var(--card));
       border-radius: 0;
-      background: color-mix(in srgb, var(--tone) 7%, var(--card));
+      background: var(--card);
     }
 
     .ins-good {
@@ -2800,7 +2841,7 @@ td > .its-empty {
   }
 }
 
-// 고객 설문 — 설문 응답자 표. 연락처·이메일·의견 전문은 줄을 펼친 상세 패널에
+// 고객 설문 — 설문 응답자 표. 긴 글자 칸은 한 줄 말줄임, 마우스를 올리면 전체
 #survey-people {
   .survey-date {
     white-space: nowrap;
@@ -2812,27 +2853,39 @@ td > .its-empty {
     font-weight: 600;
   }
 
-  // 열 너비 — 날짜(+펼침 화살표)·업체명·이름·마케팅·별점은 고정, 맨 끝 개선 의견이 남는 폭을 쓴다. 긴 글자는 한 줄로 자른다 (전체 글은 칸 title)
+  // 열 너비 — 날짜·업체명·이름·이메일·연락처·마케팅·별점은 고정, 맨 끝 개선 의견이 남는 폭을 쓴다. 긴 글자는 한 줄로 자른다 (전체 글은 칸 title)
   #tbSurveyPeople {
     table-layout: fixed;
     width: 100%;
-    min-width: calc(var(--col-date) + 1.5rem + 14rem + 10rem + 6.5rem + var(--col-rate) * 3 + 12rem);
+    min-width: calc(var(--col-date) + 9rem + 8rem + 13rem + 8.5rem + 5.5rem * 4 + 12rem);
   }
 
   #tbSurveyPeople .survey-date {
-    width: calc(var(--col-date) + 1.5rem);
+    width: var(--col-date);
   }
 
-  .survey-score {
-    width: var(--col-rate);
+  // 마케팅·별점 세 칸 — 같은 너비, 값·머리글 모두 가운데 (짧은 값 넷이 나란히 고르게 보이게, 2026-12-04 사용자 지시)
+  // 5.5rem = 가장 긴 머리글 "재이용·추천" + 정렬 아이콘(71px) + 좌우 여백
+  #tbSurveyPeople :is(th, td):is(.survey-marketing, .survey-score) {
+    width: 5.5rem;
+    text-align: center;
+    white-space: nowrap;
   }
 
   .survey-company {
-    width: 14rem;
+    width: 9rem;
   }
 
   .survey-name {
-    width: 10rem;
+    width: 8rem;
+  }
+
+  .survey-email {
+    width: 13rem;
+  }
+
+  .survey-phone {
+    width: 8.5rem;
   }
 
   .survey-company,
@@ -2843,14 +2896,9 @@ td > .its-empty {
     white-space: nowrap;
   }
 
-  // 개선 의견 — 오른쪽 맞춤 별점 칸 바로 뒤라 띄운다 (너비는 남는 폭)
+  // 개선 의견 — 가운데 맞춤 별점 칸 바로 뒤라 띄운다 (너비는 남는 폭)
   .survey-has-opinion {
     padding-left: 1.5rem;
-  }
-
-  .survey-marketing {
-    width: 6.5rem;
-    white-space: nowrap;
   }
 
   .survey-agreed {
@@ -2858,41 +2906,4 @@ td > .its-empty {
     font-weight: 600;
   }
 
-  // 펼침 버튼(화살표 + 날짜) — 키보드로도 펼칠 수 있게 버튼이고, 모양은 일반 글자와 같다
-  .survey-toggle {
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-  }
-
-  // 펼친 줄: 연락처·이메일을 "이름 위, 값 아래"로 나란히, 의견 전문은 한 줄 전체
-  .survey-detail {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem 2.5rem;
-    margin: 0;
-    padding-block: 0.75rem;
-
-    dt {
-      font-size: 0.8125rem;
-      color: var(--ink2);
-    }
-
-    dd {
-      margin: 0.125rem 0 0;
-    }
-
-    .wide {
-      flex-basis: 100%;
-    }
-  }
-
-  .survey-opinion {
-    white-space: pre-wrap;
-    word-break: keep-all;
-    overflow-wrap: anywhere;
-  }
 }
