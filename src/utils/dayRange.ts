@@ -37,6 +37,9 @@ export const lastYearDay = (key: string): string => {
   return `${+key.slice(0, 4) - 1}-${md}`;
 };
 
+/** 작년 같은 날짜 범위 — 월별 집행 상세의 전년 동기간 비교 */
+export const lastYearRange = (r: DayRange): DayRange => ({ from: lastYearDay(r.from), to: lastYearDay(r.to) });
+
 /** 범위가 걸친 달 목록 (오름차순) — 월 단위로만 모은 광고 데이터를 고를 때 쓴다 */
 export const monthsOfRange = (r: DayRange): string[] => {
   const out: string[] = [];

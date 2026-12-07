@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DashboardData, SiteId, SpendDailyRow, ViewId } from '../types/dashboard';
 import { THIS_M } from '../utils/format';
 import { fetchDailyHist } from './useDashboardData';
-import { dayPeriodOf, lastDataDay, lastYearDay, monthToDateCompareOf, type DayRange } from '../utils/dayRange';
+import { dayPeriodOf, lastDataDay, lastYearDay, lastYearRange, monthToDateCompareOf, monthsOfRange, type DayRange } from '../utils/dayRange';
 import { applyDayRange, dailyMonthsToLoad, rangeCovered, withDailyHist, withPrevSamePeriod } from '../utils/dayData';
 
 /** 일별 자료로 다시 계산하는 화면 — 진행 중인 달을 전월 동기간과 비교하고, 일·기간을 고르면 일별 자료를 받는 동안 스켈레톤 (구매·기기·설문·유입 · 전환은 월 단위이거나 따로 받는다) */
@@ -57,9 +57,16 @@ export function useDayPeriodData({ baseData, site, currentView, searchDay, allPe
     return to ? { from: `${lastYearDay(to).slice(0, 7)}-01`, to: lastYearDay(to) } : null;
   }, [searchDay, allPeriod, yearTotal, viewMonth, currentView, fullData]);
   const samePeriodRange = mtdPrevRange ?? ytdPrevRange;
+  // 매체 광고비 월별 집행 상세의 전년 동기간 — 고른 일·기간 또는 당월 1일~마지막 자료 날짜를 작년 같은 날짜로 (2026-12-07). 일별 과거분이 있는 달만 받는다
+  const lyRange = useMemo((): DayRange | null => {
+    if (currentView !== 'ads') return null;
+    const cur = searchDay ?? (mtdTo ? { from: `${mtdTo.slice(0, 7)}-01`, to: mtdTo } : null);
+    return cur ? lastYearRange(cur) : null;
+  }, [currentView, searchDay, mtdTo]);
   useEffect(() => {
     const range = searchDay ?? samePeriodRange;
-    const need = range ? dailyMonthsToLoad(fullData, range).filter((m) => !dailyFailed.current.has(m)).slice(0, 48) : [];
+    const lyMonths = lyRange ? dailyMonthsToLoad(fullData, lyRange).filter((m) => monthsOfRange(lyRange).includes(m)) : [];
+    const need = [...new Set([...(range ? dailyMonthsToLoad(fullData, range) : []), ...lyMonths])].filter((m) => !dailyFailed.current.has(m)).slice(0, 48);
     if (!need.length) {
       setDailyLoading(false);
       return;
@@ -80,7 +87,7 @@ export function useDayPeriodData({ baseData, site, currentView, searchDay, allPe
     return () => {
       alive = false;
     };
-  }, [searchDay, samePeriodRange, fullData]);
+  }, [searchDay, samePeriodRange, lyRange, fullData]);
   const dayCovered = !!searchDay && rangeCovered(fullData, searchDay);
   // 고른 일·기간에 아직 받을 일별 자료가 남았는지(일별 자료 화면만) — 그리는 시점에 바로 따져 받기를 시작하기 전 한 번 그려지는 순간에도 맞게 (받기에 실패한 달은 달 전체 값으로 보여 주므로 뺀다)
   const dayPending = !!searchDay && DAY_DATA_VIEWS.includes(currentView) && !dayCovered && dailyMonthsToLoad(fullData, searchDay).some((m) => !dailyFailed.current.has(m));

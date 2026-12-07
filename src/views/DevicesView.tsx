@@ -54,7 +54,7 @@ interface DevicesViewProps {
   site?: SiteId;
 }
 
-const TITLE = '기기별 통계';
+const TITLE = '기기별 현황';
 /** KPI 로 보여 주는 기기 — GA4 의 기타(스마트 TV 등)는 거의 없어 표에서만 보인다 */
 const KPI_DEVICES: DeviceKey[] = ['desktop', 'mobile', 'tablet'];
 const PENDING = '수집 전';
@@ -83,7 +83,7 @@ const addDevices = (acc: Map<string, number>, v: Partial<Record<DeviceKey, numbe
 /** 표 제목 옆 보조 글자 — 고른 기간 중 일부 달만 수집됐으면 몇 달인지 밝힌다 */
 const coverText = (measured: number, total: number) => (measured === 0 ? PENDING : measured < total ? `${total}개월 중 ${measured}개월 수집` : '');
 
-/** 기기별 통계 화면 탭 — 방문 · 전환(GA4: 추이·유입 채널) / 광고 · 판매(매체 API·고도몰) */
+/** 기기별 현황 화면 탭 — 방문 · 전환(GA4: 추이·유입 채널) / 광고 · 판매(매체 API·고도몰) */
 type DeviceTab = 'visit' | 'sales';
 
 export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth, allPeriod = false, yearTotal = false, untilMonth, cutoffDay, site = 'itket' }) => {
@@ -295,7 +295,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
       </ViewNote>
 
       {/* 보는 대상별 탭 — 각 카드의 그래프/표·방문/전환 전환은 탭 안의 구간 선택 */}
-      <TabBar className="device-tabs" id="deviceTabs" role="group" aria-label="기기별 통계 보기">
+      <TabBar className="device-tabs" id="deviceTabs" role="group" aria-label="기기별 현황 보기">
         <TabButton className="btn-device-tab" data-btn="device-visit" active={pageTab === 'visit'} label="방문 · 전환" onClick={() => setPageTab('visit')} />
         <TabButton className="btn-device-tab" data-btn="device-sales" active={pageTab === 'sales'} label="광고 · 판매" onClick={() => setPageTab('sales')} />
       </TabBar>

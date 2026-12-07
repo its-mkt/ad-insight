@@ -29,7 +29,7 @@ export function categoryHierarchyOf(site: string, data: DashboardData): CatHiera
 /**
  * 표 위 1차·2차 카테고리 필터의 선택지 — 실제 행에 붙은 값만, 분류표 순서로(분류표 밖 값은 뒤에). 고른 값은 목록에서 빠져도 남긴다.
  * 2차는 1차를 골랐을 때만, 그 1차에 2차가 있는 행이 있을 때만 주고, 2차가 빈 행이 있거나 '2차 없음'을 골랐으면 none 을 맨 뒤에 붙인다.
- * all·none 은 표마다 쓰는 '전체'·'2차 없음' 값 (견적 목록·견적 원본 관리)
+ * all·none 은 표마다 쓰는 '전체'·'2차 없음' 값 (견적 목록·견적 데이터 관리)
  */
 export function categoryFilterOptions(
   parts: { cat1: string; cat2: string }[],

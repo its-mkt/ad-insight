@@ -72,11 +72,11 @@ const QUOTES_SOURCES: SourceLinkItem[] = [
   { label: '1시간 자동 동기화' },
 ];
 
-/** 견적 상세 아래 내용 탭 — 추이·비중(카테고리·담당자별 포함) / 접수 목록 */
+/** 견적 현황 아래 내용 탭 — 추이·비중(카테고리·담당자별 포함) / 접수 목록 */
 type QuotesTab = 'trend' | 'list';
 
-/** 견적 상세 제목·설명 — 아이티켓은 zbyhp·cadkorea·전화문의를 합산하고, 다른 사이트는 그 사이트 견적만 */
-const quotesTitle = (site?: SiteId) => (site === 'oncore' ? '온코어 견적 상세 현황' : '아이티켓 견적 상세 현황');
+/** 견적 현황 제목·설명 — 아이티켓은 zbyhp·cadkorea·전화문의를 합산하고, 다른 사이트는 그 사이트 견적만 */
+const quotesTitle = (site?: SiteId) => (site === 'oncore' ? '온코어 견적 현황' : '아이티켓 견적 현황');
 const quotesDescription = (site?: SiteId) =>
   site === 'oncore' ? '온코어 견적의 월별·카테고리별 유입 추이' : '아이티켓·zbyhp·cadkorea 견적과 전화문의의 월별·카테고리별 유입 추이';
 
@@ -99,7 +99,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
 
   if (!quotes.length) {
     return (
-      <View name="quotes" title="견적 상세">
+      <View name="quotes" title="견적 현황">
         <ViewHeader
           title={quotesTitle(data.site)}
           description={quotesDescription(data.site)}
@@ -324,7 +324,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
     .filter((s) => s.v.some((x) => x));
 
   return (
-    <View name="quotes" title="견적 상세">
+    <View name="quotes" title="견적 현황">
       <ViewHeader
         title={quotesTitle(data.site)}
         description={quotesDescription(data.site)}
@@ -399,7 +399,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
       {!allPeriod && !hideYearCmp && (
         <InsightPanel
           name="quotes"
-          aiPage="견적 상세"
+          aiPage="견적 현황"
           aiClosed={isClosedAiPeriod({ selectedMonth, yearTotal, dayTo: period?.range.to })}
           items={quoteInsights(
             kpiQuotes,
@@ -420,7 +420,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
       )}
 
       {/* 보는 대상이 다른 묶음 → 탭. 탭 안의 그래프/표는 구간 선택 (탭 안에서 또 나눌 때는 구간 선택) */}
-      <TabBar className="quotes-tabs" id="quotesTabs" role="group" aria-label="견적 상세 보기">
+      <TabBar className="quotes-tabs" id="quotesTabs" role="group" aria-label="견적 현황 보기">
         <TabButton className="btn-quotes-tab" data-btn="quotes-trend" active={tab === 'trend'} label="추이 · 비중" onClick={() => setTab('trend')} />
         <TabButton className="btn-quotes-tab" data-btn="quotes-list" active={tab === 'list'} label="접수 목록" count={listRows.length} onClick={() => setTab('list')} />
       </TabBar>

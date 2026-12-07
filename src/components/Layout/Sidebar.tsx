@@ -58,7 +58,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'overview', label: '종합 요약', icon: LayoutGrid },
       { id: 'ads', label: '매체 광고비', icon: DollarSign },
-      { id: 'quotes', label: '견적 상세', icon: FileText },
+      { id: 'quotes', label: '견적 현황', icon: FileText },
       // 견적 신청서 설문 창의 별점·응답률·개선 의견
       { id: 'survey', label: '고객 설문', icon: SmilePlus },
       { id: 'cat-efficiency', label: '카테고리 효율', icon: ChartLine },
@@ -69,17 +69,17 @@ const NAV_GROUPS: NavGroup[] = [
     // 고도몰 판매·기기별 방문·GA4 유입 (유입 · 전환은 예전 analytics 대시보드, 화면 안 탭으로 나뉜다)
     title: '판매 · 방문',
     items: [
-      { id: 'purchases', label: '구매 상세', icon: ShoppingCart },
-      { id: 'devices', label: '기기별 통계', icon: MonitorSmartphone },
+      { id: 'purchases', label: '판매 현황', icon: ShoppingCart },
+      { id: 'devices', label: '기기별 현황', icon: MonitorSmartphone },
       { id: 'analytics', label: '유입 · 전환', icon: AppWindow },
     ],
   },
 ];
 
-/** 운영 · 관리 메뉴 — 최고 관리자·관리자에게 보인다 (견적 원본 관리는 최고 관리자만) */
+/** 운영 · 관리 메뉴 — 최고 관리자·관리자에게 보인다 (견적 데이터 관리는 최고 관리자만) */
 const ADMIN_NAV_ITEMS: NavItem[] = [
   { id: 'data', label: '데이터 연결', icon: Database },
-  { id: 'admin', label: '견적 원본 관리', icon: ClipboardList },
+  { id: 'admin', label: '견적 데이터 관리', icon: ClipboardList },
   { id: 'members', label: '계정 관리', icon: UserCog },
   { id: 'usage', label: '이용 현황', icon: Activity },
 ];

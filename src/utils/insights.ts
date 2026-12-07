@@ -328,7 +328,7 @@ export function mediaInsights(cur: SpendRow[], prev: SpendRow[] | null, cmpLabel
   return out;
 }
 
-/** 견적 상세 화면 — 1차 카테고리·유입 경로별 견적 증감 (3건 이상·30% 이상 달라진 것만) */
+/** 견적 현황 화면 — 1차 카테고리·유입 경로별 견적 증감 (3건 이상·30% 이상 달라진 것만) */
 export function quoteInsights(cur: QuoteRow[], prev: QuoteRow[], cmpLabel: string): Insight[] {
   const out: Insight[] = [];
   const sumByKey = (rows: QuoteRow[], keyOf: (r: QuoteRow) => string) => {

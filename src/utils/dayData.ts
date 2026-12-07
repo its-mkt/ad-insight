@@ -74,6 +74,11 @@ function spendInRange(daily: SpendDailyRow[], range: DayRange, month: string): S
   return [...agg.values()];
 }
 
+/** 범위 안 광고비를 일별 자료로 모은 월 행 — 일별 자료가 범위를 덮지 못하면 null (자를 수 없으면 비교하지 않는다) */
+export function spendRowsInRange(data: DashboardData, range: DayRange, month: string): SpendRow[] | null {
+  return rangeCovered(data, range) ? spendInRange(data.spendDaily, range, month) : null;
+}
+
 /** 견적 날짜의 달을 month 로 맞춘다 — 여러 달에 걸친 기간을 종료일의 달 하나로 합쳐 보기 위함 (표시용 날짜는 같은 달 안에서만 의미가 있다) */
 const shiftToMonth = <T extends QuoteRawRow>(rows: T[], range: DayRange, month: string): T[] =>
   rows

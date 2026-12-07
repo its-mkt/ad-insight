@@ -195,7 +195,7 @@ export function ConversionSection({
   const colHeader = CONV_BY.find((x) => x[0] === convBy)?.[1] || '';
 
   const renderRowName = (r: IntegratedRow) => {
-    // 유입 매체·채널은 화면 이름 + 흐린 원래 값 (구매 상세와 같은 이름, 2026-12-03)
+    // 유입 매체·채널은 화면 이름 + 흐린 원래 값 (판매 현황와 같은 이름, 2026-12-03)
     if (convBy === 'byMedium' || convBy === 'byChannel') {
       const label = convBy === 'byMedium' ? ga4SourceLabel(r.k) : ga4ChannelLabel(r.k);
       return label === r.k ? r.k : (

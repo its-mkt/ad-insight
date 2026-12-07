@@ -361,7 +361,7 @@ export function previewPayload(shares?: PreviewDeviceShares | null): RawApiPaylo
   return withShares.get(shares)!;
 }
 
-/** 미리보기의 기기 비중이 실제 값인지 — 기기별 통계 화면이 비중 칸만 흐림 없이 보여 줄지 정한다 */
+/** 미리보기의 기기 비중이 실제 값인지 — 기기별 현황 화면이 비중 칸만 흐림 없이 보여 줄지 정한다 */
 let realDevices = false;
 export const previewRealDevices = () => realDevices;
 export const setPreviewRealDevices = (on: boolean) => {

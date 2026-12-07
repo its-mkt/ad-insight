@@ -170,7 +170,7 @@ interface AnalyticsBodyProps {
 /** 받은 데이터로 탭 본문을 그린다 (당월·전월은 5분마다 새로 받는다) */
 const AnalyticsBody: React.FC<AnalyticsBodyProps> = ({ site, initial, route, go, selectedMonth, dayRange, showYear, onSelectMonth, adData }) => {
   const { data: gaData, keys, latestKey, godoQuotesLoading } = useDashboardData(initial);
-  // 아이티켓 견적은 종합 요약·견적 상세와 같은 합산값으로 바꿔 끼운다 (2026-12-02 사용자 요청: itket·zbyhp·cadkorea 취합). 온코어는 견적 전환이 없다
+  // 아이티켓 견적은 종합 요약·견적 현황와 같은 합산값으로 바꿔 끼운다 (2026-12-02 사용자 요청: itket·zbyhp·cadkorea 취합). 온코어는 견적 전환이 없다
   const useAdQuotes = site === 'itket' && !!adData && adData.quotes.length > 0;
   const stats = useQuoteStats(useAdQuotes && adData ? adData : NO_QUOTES);
   const data = useMemo(() => {

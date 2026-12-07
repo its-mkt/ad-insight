@@ -685,7 +685,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
 
             {isLoggedIn ? (
               <>
-                {/* 견적 상세의 '견적 접수 목록'과 같은 표·필터·페이지 — 줄을 누르면 상세가 펼쳐진다 */}
+                {/* 견적 현황의 '견적 접수 목록'과 같은 표·필터·페이지 — 줄을 누르면 상세가 펼쳐진다 */}
                 <QuoteListTable
                   embedded
                   tableId="tbSearchQuoteList"
