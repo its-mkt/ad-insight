@@ -1,6 +1,7 @@
 // Claude 분석(InsightPanel 의 aiPage)에 규칙 문장과 함께 보낼 화면 수치 — 표·KPI 를 짧게 줄인 것.
 // 견적 고객 정보(이름·회사·메일·제목)와 담당자 이름은 넣지 않는다. 금액은 원 단위 정수.
-import type { CampaignKeywordBucket, KeywordRow } from '../types/dashboard';
+import type { CampaignKeywordBucket, KeywordRow, QuoteSurveyRow } from '../types/dashboard';
+import { isLowResponse, overallAvg, questionAvg, scoreShare, SURVEY_LOW_SCORE, SURVEY_QUESTIONS } from './surveyStats';
 import type { SearchResult } from './search';
 import { mediaKo } from './constants';
 import { sumBy, THIS_M, THIS_Y } from './format';
@@ -139,4 +140,44 @@ export function isClosedAiPeriod(p: { selectedMonth?: string; allPeriod?: boolea
 /** 이번 달 한 달을 보고 있으면 오늘이 며칠인지 (진행 중인 달의 비교를 전월 같은 날짜까지로 맞출 때), 아니면 undefined */
 export function aiOpenDay(p: { selectedMonth?: string; allPeriod?: boolean; yearTotal?: boolean; dayRange?: unknown }): number | undefined {
   return !p.dayRange && !p.allPeriod && !p.yearTotal && p.selectedMonth === THIS_M ? new Date().getDate() : undefined;
+}
+
+/** 고객 설문 화면이 Claude 에 보낼 수치 — 기간 하나의 집계 */
+const surveyPeriodFacts = (rows: QuoteSurveyRow[], quotes: number) => {
+  const avg = (v: number | null) => (v == null ? null : Math.round(v * 100) / 100);
+  return {
+    응답: rows.length,
+    아이티켓_견적신청: quotes,
+    응답률_pct: pct(rows.length, quotes),
+    종합만족도: avg(overallAvg(rows)),
+    문항별_평균: Object.fromEntries(SURVEY_QUESTIONS.map((q) => [q.label, avg(questionAvg(rows, q.k))])),
+    [`${SURVEY_LOW_SCORE}점이하_포함_응답`]: rows.filter(isLowResponse).length,
+    재이용추천_5점_비율_pct: scoreShare(rows, 'revisit', (s) => s === 5),
+    개선의견_건수: rows.filter((r) => r.hasOpinion).length,
+  };
+};
+
+export interface SurveyAiDataInput {
+  cur: { rows: QuoteSurveyRow[]; quotes: number };
+  prev: { rows: QuoteSurveyRow[]; quotes: number } | null;
+  /** 비교 기준 문구 ('전월'·'전년 동기' 등) */
+  cmpLabel?: string;
+  /** 추이 — 화면 추이 카드와 같은 기간들 (달 또는 연도) */
+  trend: { label: string; rows: QuoteSurveyRow[]; quotes: number }[];
+  /** 진행 중인 달이면 그 날짜(일) */
+  openDay?: number;
+}
+
+/**
+ * 고객 설문 화면 → Claude 에 보낼 수치. 별점·건수 집계만 보낸다 —
+ * 개선 의견 원문·응답자 이름·업체·연락처는 보내지 않는다 (고객 정보 금지)
+ */
+export function surveyAiData(i: SurveyAiDataInput): Record<string, unknown> {
+  return {
+    화면설명: '아이티켓 견적 신청서를 낸 고객이 설문 창에 남긴 별점(5점 만점, 홈페이지 이용 환경·견적 문의 편리함·재이용·추천 의향)과 개선 의견 건수. 광고 성과 화면이 아님',
+    이번기간: surveyPeriodFacts(i.cur.rows, i.cur.quotes),
+    ...(i.openDay && { 이번기간_집계: `1~${i.openDay}일 (진행 중인 달)` }),
+    ...(i.prev && i.prev.rows.length && i.cmpLabel && { [`비교기간_${i.cmpLabel}`]: surveyPeriodFacts(i.prev.rows, i.prev.quotes) }),
+    추이: i.trend.map((t) => ({ 기간: t.label, ...surveyPeriodFacts(t.rows, t.quotes) })),
+  };
 }

@@ -1,5 +1,6 @@
-import type { CategoryMap, KeywordRow, QuoteRow, SpendRow } from '../types/dashboard';
-import { cat1Of, catSum, fmt, fmtWon, quoteCountFor, sumBy, LEGACY_ONLY_CATS } from './format';
+import type { CategoryMap, KeywordRow, QuoteRow, QuoteSurveyRow, SpendRow } from '../types/dashboard';
+import { cat1Of, catSum, fmt, fmtWon, pctLabel, quoteCountFor, sumBy, LEGACY_ONLY_CATS } from './format';
+import { isLowResponse, overallAvg, questionAvg, responseRate, scoreShare, scoreText, SURVEY_LOW_SCORE, SURVEY_QUESTIONS } from './surveyStats';
 import { inMonths } from './allPeriod';
 import type { MonthData } from '../analytics/types/analytics';
 import { metricOf } from '../analytics/utils/metrics';
@@ -498,3 +499,89 @@ export function gaInsights(m: MonthData, prev: MonthData | undefined, cmpLabel: 
 }
 
 export const INSIGHT_FOOT_GA = '※ GA4 기준 (zbyhp·cadkorea·전화문의는 GA4 수집 없음). 방문은 10% 이상, 유입 경로는 세션 30회·30% 이상 달라진 것만 보여 주며, 진행 중인 달은 유입 경로를 비교하지 않습니다.';
+
+/** 고객 설문 인사이트 입력 — 한 기간의 응답과 그 기간 아이티켓 견적 신청서 접수 건수 */
+export interface SurveyInsightPeriod {
+  rows: QuoteSurveyRow[];
+  quotes: number;
+}
+
+/**
+ * 고객 설문 KPI 아래 인사이트 — 응답 증감은 견적 증감과 함께(응답률) 보고, 가장 낮은 문항·낮은 점수 응답·재이용 5점 비율 변화를 짚는다.
+ * 의견 원문·응답자 정보는 쓰지 않는다 (건수만)
+ */
+export function surveyInsights(cur: SurveyInsightPeriod, prev: SurveyInsightPeriod | null, cmpLabel?: string): Insight[] {
+  const n = cur.rows.length;
+  if (!n) return [];
+  const out: Insight[] = [];
+  const rate = responseRate(n, cur.quotes);
+  const avg = overallAvg(cur.rows);
+  const hasPrev = !!prev && prev.rows.length > 0 && !!cmpLabel;
+  const prevAvg = hasPrev ? overallAvg(prev!.rows) : null;
+  const avgDiff = avg != null && prevAvg != null ? Math.round((avg - prevAvg) * 100) / 100 : null;
+
+  // 요약 — 응답·응답률·종합 만족도 (+비교 기간 차이)
+  out.push({
+    tone: 'summary',
+    head: '요약',
+    text: `응답 ${fmt(n)}건${rate != null ? `(응답률 ${pctLabel(rate)})` : ''} · 종합 만족도 ${scoreText(avg)}${
+      avgDiff != null ? ` (${cmpLabel} 대비 ${avgDiff >= 0 ? '+' : ''}${avgDiff.toFixed(2)}점)` : ''
+    }.`,
+  });
+
+  // 응답 증감 — 견적이 함께 움직였는지(응답률)로 읽는다. 20% 이상·5건 이상 달라진 때만
+  if (hasPrev) {
+    const pn = prev!.rows.length;
+    const diff = n - pn;
+    if (Math.abs(diff) >= 5 && Math.abs(diff) / pn >= 0.2) {
+      const pRate = responseRate(pn, prev!.quotes);
+      const rateText = rate != null && pRate != null ? ` 응답률은 ${pctLabel(pRate)} → ${pctLabel(rate)}` : '';
+      const sameWay = rate != null && pRate != null && Math.abs(rate - pRate) < 10;
+      out.push({
+        tone: 'info',
+        head: diff > 0 ? '응답 증가' : '응답 감소',
+        text: `${cmpLabel} ${fmt(pn)}건 → ${fmt(n)}건, 견적 ${fmt(prev!.quotes)}건 → ${fmt(cur.quotes)}건.${rateText}${
+          sameWay ? '으로 비슷해 견적 수 변화 영향입니다.' : rateText ? '로 설문 참여 자체가 달라졌습니다.' : ''
+        }`,
+      });
+    }
+  }
+
+  // 가장 낮은 문항 — 다른 문항 평균보다 0.1점 이상 낮을 때
+  const qs = SURVEY_QUESTIONS.map((q) => ({ q, v: questionAvg(cur.rows, q.k) })).filter((x): x is { q: (typeof SURVEY_QUESTIONS)[number]; v: number } => x.v != null);
+  if (qs.length >= 2) {
+    const low = qs.reduce((a, b) => (b.v < a.v ? b : a));
+    const others = qs.filter((x) => x !== low);
+    const othersAvg = others.reduce((s, x) => s + x.v, 0) / others.length;
+    if (othersAvg - low.v >= 0.1) {
+      out.push({ tone: 'bad', head: '낮은 문항', target: low.q.label, search: false, text: `${scoreText(low.v)} — 다른 문항 평균 ${scoreText(othersAvg)}보다 낮습니다.` });
+    }
+  }
+
+  // 낮은 점수 응답 — 한 문항이라도 3점 이하
+  const lowN = cur.rows.filter(isLowResponse).length;
+  if (lowN) {
+    const pLow = hasPrev ? prev!.rows.filter(isLowResponse).length : null;
+    out.push({
+      tone: 'bad',
+      head: `${SURVEY_LOW_SCORE}점 이하 응답`,
+      text: `${fmt(lowN)}건(${pctLabel(Math.round((lowN / n) * 1000) / 10)})${pLow != null ? ` — ${cmpLabel} ${fmt(pLow)}건` : ''}. 설문 응답자 탭에서 별점으로 걸러 볼 수 있습니다.`,
+    });
+  }
+
+  // 재이용·추천 5점 비율 — 10%p 이상 달라졌을 때
+  if (hasPrev) {
+    const top = scoreShare(cur.rows, 'revisit', (s) => s === 5);
+    const pTop = scoreShare(prev!.rows, 'revisit', (s) => s === 5);
+    if (top != null && pTop != null && Math.abs(top - pTop) >= 10) {
+      out.push({
+        tone: top > pTop ? 'good' : 'bad',
+        head: '재이용·추천 5점',
+        text: `${cmpLabel} ${pctLabel(pTop)} → ${pctLabel(top)}로 ${top > pTop ? '늘었습니다' : '줄었습니다'}.`,
+      });
+    }
+  }
+  return out;
+}
+
+export const INSIGHT_FOOT_SURVEY = `※ 아이티켓 견적 신청서 설문 응답 기준. 응답률 = 응답 ÷ 견적 신청서 접수. 응답 증감은 20%·5건 이상, 재이용·추천 5점 비율은 10%p 이상 달라진 것만 보여 줍니다.`;
