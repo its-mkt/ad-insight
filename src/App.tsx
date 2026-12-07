@@ -157,7 +157,9 @@ export const App: React.FC = () => {
     if (next !== search) window.history.replaceState(window.history.state, '', pathname + next + hash);
   }, [selectedMonth, yearTotalOn, allPeriodOn, searchDay, currentView, site, searchQuery]);
   // 일·기간 자료(일별 과거분 받기 포함)·진행 중인 달의 전월 동기간 비교 — hooks/useDayPeriodData
-  const { fullData, dailyLoading, dayCovered, mtdData, mtdCompare, viewData, period, noYearCompare } = useDayPeriodData({ baseData, site, currentView, searchDay, allPeriod, yearTotal, viewMonth });
+  const { fullData, dailyLoading, dayCovered, dayPending, mtdData, mtdCompare, viewData, period, noYearCompare } = useDayPeriodData({ baseData, site, currentView, searchDay, allPeriod, yearTotal, viewMonth });
+  // 고른 일·기간의 일별 자료를 받는 동안은 화면을 스켈레톤으로 둔다 — 그동안 넘어오는 달 전체 값이 고른 기간 값처럼 보이지 않게 (2026-12-04 사용자 요청)
+  const viewShown = viewReady && !dayPending;
 
   useEffect(() => {
     if (maxAvailableMonth) {
@@ -286,7 +288,7 @@ export const App: React.FC = () => {
   // 이용 현황 기록 (화면 페이지뷰·카테고리·검색어) — hooks/useViewUsage
   useViewUsage({ currentView, searchQuery, hasData, data, categoryMap });
 
-  // 설정·연동(데이터 연결·어드민 관리·이용 현황)은 로그인한 관리자만. 로그아웃하면 종합 요약으로, 로그인 없이 주소(#data·#admin)로 들어오면 종합 요약 + 로그인 모달
+  // 운영 · 관리(데이터 연결·어드민 관리·이용 현황)는 로그인한 관리자만. 로그아웃하면 종합 요약으로, 로그인 없이 주소(#data·#admin)로 들어오면 종합 요약 + 로그인 모달
   useEffect(() => {
     if (authLoading) return;
     if (loginOnlyView && !isLoggedIn) {
@@ -459,13 +461,13 @@ export const App: React.FC = () => {
                 </Notice>
               )}
               {oncorePending && <OncoreView status={status} />}
-              {isLoading && !oncorePending && (
+              {(isLoading || dayPending) && !oncorePending && (
                 <SkeletonView
                   title={VIEW_TITLES[currentView]}
                   variant={currentView === 'keywords' ? 'table' : 'dashboard'}
                 />
               )}
-              {viewReady && currentView === 'overview' && (
+              {viewShown && currentView === 'overview' && (
                 <OverviewView noYearCompare={noYearCompare} monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}
                   categoryMap={categoryMap}
@@ -476,7 +478,7 @@ export const App: React.FC = () => {
                   onSearchName={searchFromName}
                 />
               )}
-              {viewReady && currentView === 'ads' && (
+              {viewShown && currentView === 'ads' && (
                 <AdsView noYearCompare={noYearCompare} onSearchName={searchFromName} monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}
                   status={status}
@@ -485,7 +487,7 @@ export const App: React.FC = () => {
                   yearTotal={yearTotal}
                 />
               )}
-              {viewReady && currentView === 'cat-efficiency' && (
+              {viewShown && currentView === 'cat-efficiency' && (
                 <CatEfficiencyView noYearCompare={noYearCompare} onSearchName={searchFromName} period={period} compare={mtdCompare}
                   data={viewData}
                   categoryMap={categoryMap}
@@ -495,7 +497,7 @@ export const App: React.FC = () => {
                   yearTotal={yearTotal}
                 />
               )}
-              {viewReady && currentView === 'keywords' && (
+              {viewShown && currentView === 'keywords' && (
                 <KeywordsView noYearCompare={noYearCompare} onSearchName={searchFromName} period={period} compare={mtdCompare}
                   data={viewData}
                   categoryMap={categoryMap}
@@ -506,7 +508,7 @@ export const App: React.FC = () => {
                   yearTotal={yearTotal}
                 />
               )}
-              {viewReady && currentView === 'quotes' && (
+              {viewShown && currentView === 'quotes' && (
                 <QuotesView noYearCompare={noYearCompare} onSearchName={searchFromName} monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}
                   status={status}
@@ -517,12 +519,12 @@ export const App: React.FC = () => {
                 />
               )}
               {/* 고객 설문은 설문·견적 원본을 날짜로 직접 고른다 — 일별 광고비 수집과 상관없이 고른 일·기간 그대로 */}
-              {viewReady && currentView === 'survey' && (
+              {viewShown && currentView === 'survey' && (
                 <SurveyView data={baseData} status={status} selectedMonth={viewMonth} allPeriod={allPeriod} yearTotal={yearTotal} dayRange={searchDay} lastDay={guestCutDay ?? todayKey()} rawPending={!fresh && !syncFailed /* 캐시엔 원문이 없어 실데이터가 올 때까지 자리표시 (실패하면 안내로) */} />
               )}
               {/* 구매 상세·기기별 통계는 사이트마다 그 사이트의 고도몰 주문·GA4(온코어는 itket-analytics 의 온코어 수집)로 그린다 */}
-              {viewReady && currentView === 'purchases' && <PurchasesView status={status} selectedMonth={monthlyViewMonth} allPeriod={allPeriod} yearTotal={yearTotal} untilMonth={guestUntil} cutoffDay={guestCutDay} site={site} />}
-              {viewReady && currentView === 'devices' && <DevicesView status={status} selectedMonth={monthlyViewMonth} allPeriod={allPeriod} yearTotal={yearTotal} untilMonth={guestUntil} cutoffDay={guestCutDay} site={site} />}
+              {viewShown && currentView === 'purchases' && <PurchasesView status={status} selectedMonth={monthlyViewMonth} allPeriod={allPeriod} yearTotal={yearTotal} untilMonth={guestUntil} cutoffDay={guestCutDay} site={site} />}
+              {viewShown && currentView === 'devices' && <DevicesView status={status} selectedMonth={monthlyViewMonth} allPeriod={allPeriod} yearTotal={yearTotal} untilMonth={guestUntil} cutoffDay={guestCutDay} site={site} />}
               {currentView === 'analytics' && (
                 <Suspense fallback={<SkeletonView title={VIEW_TITLES.analytics} />}>
                 <AnalyticsView
@@ -539,7 +541,7 @@ export const App: React.FC = () => {
                 />
                 </Suspense>
               )}
-              {viewReady && currentView === 'search' && (
+              {viewShown && currentView === 'search' && (
                 <SearchView
                   key={`${searchQuery}|${searchTab || ''}`}
                   data={viewData}

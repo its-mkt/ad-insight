@@ -172,7 +172,9 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMo
   // GA4 기준일보다 뒤의 달은 측정이 없는 것이 아니라 값을 아직 받지 못한 것이다
   const ga4NotYet = isMonth && selectedMonth > ga.asOf.slice(0, 7);
   const ga4Closed = isMonth && ga4LiveHidden(selectedMonth);
-  const sourceLoading = !ga4Done && !ga4Closed && measuredMonths.length === 0;
+  // GA4 값을 받는 동안은 자리표시 — 코드에 묶어 둔 값(기준일 ga.asOf 까지)은 그 기준 달부터 뒤가 덜 찬 값이라, 그 달이 기간에 들면 받은 뒤에 그린다 (옛 값이 실제 값처럼 보이지 않게, 2026-12-04)
+  // 받기 전에는 ga.asOf 가 묶어 둔 기준일이다
+  const sourceLoading = !ga4Done && !ga4Closed && (measuredMonths.length === 0 || scopeMonths.some((mo) => mo >= ga.asOf.slice(0, 7)));
   const sourceSubtitle = measuredMonths.length
     ? `(${sourceScope} · 판매 ${hasOrders ? `${fmt(measuredSales)}건` : '수집 전'} · GA4 측정 ${fmt(sourceTotal)}건${sourceCutoff})`
     : `(${sourcePeriod} · ${ga4Closed ? '마감 후 반영' : ga4NotYet ? '집계 전' : '미측정'})`;
@@ -259,7 +261,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMo
           <Card name="purchases-source" id="purchases-source" title="유입 매체별 구매 참고값" subtitle={sourceLoading ? `(${sourcePeriod})` : sourceSubtitle}>
             {sourceLoading ? <SkelList /> : <SourceBarChart id="chPurchaseSource" countLabel="측정" items={sourceItems} emptyMessage={ga4Closed ? '진행 중인 달의 GA4 주문 완료 값은 달 합계로만 받아서 오늘 값이 섞여 있어, 마감 후 반영합니다.' : ga4NotYet ? '이 기간의 GA4 주문 완료 값을 아직 받지 못했습니다.' : '이 기간은 GA4 주문 완료 값이 측정되지 않았습니다.'} />}
             <ViewNote>
-              ※ GA4 {purchaseBasis ? '구매 이벤트' : '주문 완료 화면 방문(중복·누락 있음)'} · 판매 고도몰 · {ga.asOf || '–'} 수집
+              ※ GA4 {purchaseBasis ? '구매 이벤트' : '주문 완료 화면 방문(중복·누락 있음)'} · 판매 고도몰{sourceLoading ? '' : ` · ${ga.asOf || '–'} 수집`}
             </ViewNote>
           </Card>
         </>

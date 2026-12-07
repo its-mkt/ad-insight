@@ -44,7 +44,7 @@ interface NavItem {
   icon: LucideIcon;
 }
 
-/** 대시보드 메뉴 묶음 — 묶음 제목은 설정 · 연동(ADMIN_NAV_ITEMS)까지 3개로 둔다 (2026-12-04 사용자 지시) */
+/** 대시보드 메뉴 묶음 — 묶음 제목은 광고 · 견적 · 판매 · 방문 · 운영 · 관리(ADMIN_NAV_ITEMS) 3개로 둔다 (12-07 '대시보드'·'설정 · 연동'에서 이름 바꿈) (2026-12-04 사용자 지시) */
 interface NavGroup {
   /** 묶음 제목 (.its-nav-section-title) */
   title: string;
@@ -54,7 +54,7 @@ interface NavGroup {
 const NAV_GROUPS: NavGroup[] = [
   {
     // 순서는 종합 요약 KPI 카드 순서와 같다 — 광고비 → 견적(+고객 설문) → 효율(광고비 ÷ 견적) → 키워드·소재 상세
-    title: '대시보드',
+    title: '광고 · 견적',
     items: [
       { id: 'overview', label: '종합 요약', icon: LayoutGrid },
       { id: 'ads', label: '매체 광고비', icon: DollarSign },
@@ -76,7 +76,7 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-/** 설정·연동 메뉴 — 최고 관리자·관리자에게 보인다 (견적 원본 관리는 최고 관리자만) */
+/** 운영 · 관리 메뉴 — 최고 관리자·관리자에게 보인다 (견적 원본 관리는 최고 관리자만) */
 const ADMIN_NAV_ITEMS: NavItem[] = [
   { id: 'data', label: '데이터 연결', icon: Database },
   { id: 'admin', label: '견적 원본 관리', icon: ClipboardList },
@@ -100,7 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { can } = useAuth();
   // 계정 관리 메뉴 옆 승인 대기 건수 — 계정 관리 권한이 있을 때만 명단을 받는다
   const { pending } = useMembers(can('members'));
-  // 설정 · 연동 — 등급에 있는 화면만 (권한 표는 lib/permissions)
+  // 운영 · 관리 — 등급에 있는 화면만 (권한 표는 lib/permissions)
   const adminItems = ADMIN_NAV_ITEMS.filter((item) => isPermissionView(item.id) && can(VIEW_PERMISSION[item.id]));
   const live = status === 'live';
   // 데이터는 있지만 마지막 동기화가 실패 — 받아 둔 시각의 데이터를 그대로 보여 주되, 최신이 아님을 알린다
@@ -205,9 +205,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {g.items.map(navButton)}
         </NavSection>
       ))}
-      {/* 설정·연동은 등급에 있는 화면만 보인다 (주소로 들어오는 경우는 App 에서 막는다) */}
+      {/* 운영 · 관리는 등급에 있는 화면만 보인다 (주소로 들어오는 경우는 App 에서 막는다) */}
       {adminItems.length > 0 && (
-        <NavSection title="설정 · 연동" className="toc">
+        <NavSection title="운영 · 관리" className="toc">
           {adminItems.map(navButton)}
         </NavSection>
       )}

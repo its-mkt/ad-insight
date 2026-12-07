@@ -5,8 +5,8 @@ import { fetchDailyHist } from './useDashboardData';
 import { dayPeriodOf, lastDataDay, lastYearDay, monthToDateCompareOf, type DayRange } from '../utils/dayRange';
 import { applyDayRange, dailyMonthsToLoad, rangeCovered, withDailyHist, withPrevSamePeriod } from '../utils/dayData';
 
-/** 진행 중인 달을 전월 동기간과 비교하는 화면 (광고비·견적 증감을 보여 주는 화면) */
-const MTD_COMPARE_VIEWS: ViewId[] = ['overview', 'ads', 'cat-efficiency', 'keywords', 'quotes', 'search'];
+/** 일별 자료로 다시 계산하는 화면 — 진행 중인 달을 전월 동기간과 비교하고, 일·기간을 고르면 일별 자료를 받는 동안 스켈레톤 (구매·기기·설문·유입 · 전환은 월 단위이거나 따로 받는다) */
+const DAY_DATA_VIEWS: ViewId[] = ['overview', 'ads', 'cat-efficiency', 'keywords', 'quotes', 'search'];
 
 interface DayPeriodOptions {
   /** 비로그인 자르기까지 거친 대시보드 자료 */
@@ -44,7 +44,7 @@ export function useDayPeriodData({ baseData, site, currentView, searchDay, allPe
   // 진행 중인 달 보기 — 당월 1일~마지막 자료 날짜를 전월 같은 날짜와 비교한다 (2026-11-19 사용자 요청, 전월 전체와 비교하면 늘 하락으로 보임).
   // 마지막 자료 날짜는 일별 광고비·견적 중 늦은 날 (뷰어는 화면이 어제까지로 잘라 둔 값이라(App clipForGuest) 저절로 어제가 된다)
   const mtdTo = useMemo(() => {
-    if (searchDay || allPeriod || yearTotal || viewMonth !== THIS_M || !MTD_COMPARE_VIEWS.includes(currentView)) return null;
+    if (searchDay || allPeriod || yearTotal || viewMonth !== THIS_M || !DAY_DATA_VIEWS.includes(currentView)) return null;
     return lastDataDay(fullData.spendDaily, fullData.quotesRaw, THIS_M) || null;
   }, [searchDay, allPeriod, yearTotal, viewMonth, currentView, fullData]);
   const mtdPrevRange = useMemo(() => (mtdTo ? monthToDateCompareOf(mtdTo).prevRange : null), [mtdTo]);
@@ -52,7 +52,7 @@ export function useDayPeriodData({ baseData, site, currentView, searchDay, allPe
   // 전월 동기간과 같은 방식으로 작년 그 달 자리만 그 구간 값으로 바꾼다. 일별 광고비가 그 구간을 덮지 못하면 전년 비교를 숨긴다(noYearCompare)
   // — 작년 그 달 전체와 비교하면 늘 하락으로 보이므로 자를 수 없으면 비교하지 않는다 (2026-12-04 사용자 결정)
   const ytdPrevRange = useMemo((): DayRange | null => {
-    if (searchDay || allPeriod || !yearTotal || viewMonth !== THIS_M || !MTD_COMPARE_VIEWS.includes(currentView)) return null;
+    if (searchDay || allPeriod || !yearTotal || viewMonth !== THIS_M || !DAY_DATA_VIEWS.includes(currentView)) return null;
     const to = lastDataDay(fullData.spendDaily, fullData.quotesRaw, THIS_M);
     return to ? { from: `${lastYearDay(to).slice(0, 7)}-01`, to: lastYearDay(to) } : null;
   }, [searchDay, allPeriod, yearTotal, viewMonth, currentView, fullData]);
@@ -82,6 +82,8 @@ export function useDayPeriodData({ baseData, site, currentView, searchDay, allPe
     };
   }, [searchDay, samePeriodRange, fullData]);
   const dayCovered = !!searchDay && rangeCovered(fullData, searchDay);
+  // 고른 일·기간에 아직 받을 일별 자료가 남았는지(일별 자료 화면만) — 그리는 시점에 바로 따져 받기를 시작하기 전 한 번 그려지는 순간에도 맞게 (받기에 실패한 달은 달 전체 값으로 보여 주므로 뺀다)
+  const dayPending = !!searchDay && DAY_DATA_VIEWS.includes(currentView) && !dayCovered && dailyMonthsToLoad(fullData, searchDay).some((m) => !dailyFailed.current.has(m));
   // 진행 중인 달은 전월 동기간(전월 1일~같은 날짜)과 비교한다 — 전달 자리만 그 구간 값으로 바꾸고, 추이 그래프는 월 합계(monthly)로 그린다
   const mtdData = useMemo(() => (samePeriodRange ? withPrevSamePeriod(fullData, samePeriodRange) : null), [fullData, samePeriodRange]);
   const mtdCompare = useMemo(() => (mtdData && mtdTo ? monthToDateCompareOf(mtdTo) : undefined), [mtdData, mtdTo]);
@@ -93,5 +95,5 @@ export function useDayPeriodData({ baseData, site, currentView, searchDay, allPe
   // 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못했다 (일별 자료를 받는 중이거나 그 구간 일별 자료가 없음) — 화면은 전년 비교를 숨긴다
   const noYearCompare = !!ytdPrevRange && !mtdData;
 
-  return { fullData, dailyLoading, dayCovered, mtdData, mtdCompare, viewData, period, noYearCompare };
+  return { fullData, dailyLoading, dayCovered, dayPending, mtdData, mtdCompare, viewData, period, noYearCompare };
 }
