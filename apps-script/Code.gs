@@ -11,7 +11,7 @@
  * Google Ads 데이터(g_*)는 Google Ads 스크립트(GoogleAdsScript.js)가 같은 시트에 쓴다.
  *
  * 사이트별 프로젝트: 같은 Code.gs 를 사이트마다 따로 만든 Apps Script 프로젝트에 붙여넣는다.
- *  - 아이티켓: 스크립트 속성 없이 그대로 (기본값)
+ *  - 아이티켓: 스크립트 속성 없이 그대로 (기본값). 데이터 시트 ad-insight DB 의 'itket_' 탭을 쓴다
  *  - 온코어  : 스크립트 속성 SITE=oncore · SHEET_ID=<ad-insight DB 시트 ID> · QUOTE_SHEET_ID=<온코어 견적요청 DB 시트 ID>
  *              데이터 시트는 아이티켓과 같은 파일(ad-insight DB)을 쓰고, 탭 이름 앞에 'oncore_' 가 붙는다 (siteSheet_).
  *              온코어는 견적·네이버 검색광고와, 고도몰 키(GODO_PARTNER_KEY·GODO_USER_KEY)가 있으면 온코어 고도몰 주문을 수집한다
@@ -22,9 +22,11 @@ const PROPS = PropertiesService.getScriptProperties();
 const SITE = PROPS.getProperty('SITE') || 'itket'; // 이 프로젝트가 수집하는 사이트 (itket · oncore)
 const IS_ITKET = SITE === 'itket';
 // 데이터 시트 탭 이름 앞에 붙는 사이트 이름. 여러 사이트가 ad-insight DB 파일 하나를 함께 쓰므로 탭 이름이 겹치지 않게 한다.
-// 아이티켓은 아직 접두어 없이 쓴다 — 나중에 'itket_' 로 바꿀 때는 스크립트 속성 TAB_PREFIX=itket_ 와 Google Ads 스크립트·GA4 수집기를 함께 바꾼다.
+// 아이티켓은 'itket_' (2026-12-07). Google Ads 스크립트(GoogleAdsScript.js)도 같은 규칙으로 탭을 연다.
+// TAB_LEGACY: 아이티켓은 itket_ 탭이 아직 없으면 옛 이름(접두어 없음) 탭을 쓴다 — 탭 이름을 한 번에 바꾸는 동안 어느 쪽이든 읽히게 하는 안전장치.
 // 로그인·직원 등급 탭(members·gw_roles·admins·owner_log)은 모든 사이트가 함께 쓰는 탭이라 authSheet_ 로 접두어 없이 연다.
-const TAB_PREFIX = PROPS.getProperty('TAB_PREFIX') || (IS_ITKET ? '' : SITE + '_');
+const TAB_PREFIX = PROPS.getProperty('TAB_PREFIX') || SITE + '_';
+const TAB_LEGACY = IS_ITKET;
 const CFG = {
   SHEET_ID: PROPS.getProperty('SHEET_ID') || '1mxrTeh7bo50RTz_2_UNyQxtQrljoEK4-xgPy9fr8nIg', // 데이터 시트 (주소의 /d/ 와 /edit 사이). 기본값은 아이티켓
   FROM_YEAR: new Date().getFullYear() - 1,   // 전년 1월부터
@@ -1634,7 +1636,7 @@ function accessOf_(accessToken) {
 /**
  * 그룹웨어 열람 토큰 확인 (cafe24 빌드, 2026-12-02) — gw.아이디.만료(유닉스 초).서명(HMAC-SHA256 hex)
  * 서명은 cafe24 의 gw-auth.php 가 그룹웨어 서버 세션을 확인한 뒤 만들고, 진짜인지도 gw-auth.php?verify= 에 묻는다 (비밀값은 cafe24 서버에만 둔다).
- * 확인 결과는 토큰 만료까지(최대 6시간) 캐시해 같은 토큰으로 다시 묻지 않는다.
+ * 확인 결과는 1시간(토큰 만료가 더 이르면 그때까지) 캐시한다 — 다시 물을 때마다 그룹웨어 직급으로 자동 등급을 맞추므로(gwAutoSync_) 승진·강등은 늦어도 1시간 안에 반영된다.
  * 그룹웨어 임직원은 뷰어(member)로만 연다 — 원문(고객 정보)·관리 화면은 운영자 등급·관리자 로그인만
  */
 const GW_VERIFY_URL_ = 'https://itketweb.cafe24.com/its/ad-insight/gw-auth.php';
@@ -1655,25 +1657,30 @@ function gwAccessOf_(token) {
     return { role: 'unavailable' };
   }
   if (!j || j.ok !== true || j.id !== m[1]) return { role: 'invalid' };
-  cache.put(ck, m[1], Math.min(left, 6 * 3600));
-  if (gwAutoFull_(m[1], j.post)) acc.role = gwRoleAccess_(m[1]);
+  cache.put(ck, m[1], Math.min(left, 3600));
+  if (gwAutoSync_(m[1], j.post)) acc.role = gwRoleAccess_(m[1]);
   return acc;
 }
 /**
- * 직책자 자동 '관리' (2026-12-03 사용자 지시) — 그룹웨어 직급 칸이 팀장·본부장·임원(대표이사·부사장·이사)인 직원은
- * 처음 확인될 때(로그인 토큰을 처음 확인할 때) gw_roles 에 full(관리)로 적는다. 이미 줄이 있으면(누가 등급을 정했으면) 건드리지 않는다
+ * 직책자 자동 등급 (2026-12-03 사용자 지시, 12-07 승진·강등도 따라가게) — 그룹웨어 직급 칸이 팀장·본부장·임원(대표이사·부사장·이사)이면 full,
+ * 아니면 member(뷰어). 자동으로 적은 줄(updated_by 'auto:직급')과 줄이 없는 직원만 맞추고, 계정 관리에서 사람이 정한 줄(updated_by 이메일)은 건드리지 않는다.
+ * 직책자가 아닌 직원은 줄을 새로 만들지 않는다(줄 없음 = 뷰어). 바뀐 게 있으면 true
  */
 const GW_AUTO_FULL_POSTS_ = /^(팀장|본부장|대표이사|부사장|이사)$/;
-function gwAutoFull_(id, post) {
+function gwAutoSync_(id, post) {
   post = String(post || '').trim();
-  if (!GW_AUTO_FULL_POSTS_.test(post)) return false;
+  const want = GW_AUTO_FULL_POSTS_.test(post) ? 'full' : 'member';
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10 * 1000)) return false;
   try {
-    const ss = authSheet_();
-    if (gwRoleRows_(ss).some((r) => r.gw_id === id)) return false;
+    const ss = authSheet_(), cur = gwRoleRows_(ss).find((r) => r.gw_id === id);
+    if (cur && !/^auto:/.test(cur.updated_by)) return false; // 사람이 정한 등급
+    if (!cur && want === 'member') return false;
+    if (cur && cur.role === want && cur.updated_by === 'auto:' + post) return false;
     const now = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
-    gwRolesSheet_(ss).appendRow([id, 'full', '', now, 'auto:' + post]);
+    const row = [id, want, cur ? cur.name : '', now, 'auto:' + post];
+    if (cur) gwRolesSheet_(ss).getRange(cur.row, 1, 1, row.length).setValues([row]);
+    else gwRolesSheet_(ss).appendRow(row);
     CacheService.getScriptCache().remove('gwrole:' + id);
     return true;
   } finally { lock.releaseLock(); }
@@ -2628,13 +2635,12 @@ function cachePutText_(base, text, ttlSec) {
 }
 /** 시트를 새로 썼을 때 호출 — 이전 캐시 키는 쓰이지 않고 TTL 로 사라진다 */
 function bumpApiCache_() { PROPS.setProperty('API_CACHE_V', String(Date.now())); }
-/** 이 사이트의 데이터 시트. 탭 이름은 접두어 없이 부르면(read_(ss, 'n_keywords')) 실제 탭(oncore_n_keywords)을 연다.
+/** 이 사이트의 데이터 시트. 탭 이름은 접두어 없이 부르면(read_(ss, 'n_keywords')) 실제 탭(itket_n_keywords·oncore_n_keywords)을 연다.
  *  수집 코드는 시트 파일에서 getSheetByName·insertSheet 만 쓴다 — 다른 메서드가 필요하면 여기에 함께 넣는다. */
 function siteSheet_() {
   const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
-  if (!TAB_PREFIX) return ss;
   return {
-    getSheetByName: (name) => ss.getSheetByName(TAB_PREFIX + name),
+    getSheetByName: (name) => ss.getSheetByName(TAB_PREFIX + name) || (TAB_LEGACY ? ss.getSheetByName(name) : null),
     insertSheet: (name) => ss.insertSheet(TAB_PREFIX + name),
   };
 }
