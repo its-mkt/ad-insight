@@ -11,7 +11,7 @@
 | :--- | :--- | :--- |
 | **웹 앱 URL** | `https://script.google.com/macros/s/AKfycbzQS9yMlp9L_eRaH77QWLsY6GOY7L5hyRk1fkuaAHg8GvJmHHwhPRgr2zWldgbX5-cNcg/exec` | Google Apps Script 최신 배포 엔드포인트 |
 | **웹 앱 비밀키 (Key)** | `2d3b0cc2b04a4873a835583968ca7a0b` | API 인증 파라미터 (`?key=...`) |
-| **취합 구글 스프레드시트 ID** | `1mxrTeh7bo50RTz_2_UNyQxtQrljoEK4-xgPy9fr8nIg` | [광고비·전환·견적 취합 시트 바로가기](https://docs.google.com/spreadsheets/d/1mxrTeh7bo50RTz_2_UNyQxtQrljoEK4-xgPy9fr8nIg/edit) |
+| **취합 구글 스프레드시트 ID** | `1mxrTeh7bo50RTz_2_UNyQxtQrljoEK4-xgPy9fr8nIg` (`ad-insight DB`, 온코어는 `oncore_*` 탭) | [광고비·전환·견적 취합 시트 바로가기](https://docs.google.com/spreadsheets/d/1mxrTeh7bo50RTz_2_UNyQxtQrljoEK4-xgPy9fr8nIg/edit) |
 | **자동 동기화 주기** | 1시간마다 백그라운드 자동 갱신 | 브라우저 열어둘 시 15분 간격 SWR 무중단 갱신 |
 
 ---
@@ -82,7 +82,7 @@ flowchart TD
 | :--- | :--- |
 | 수집기 Apps Script | `its-ad-insight 온코어 수집기` (itketweb 소유, ID `1GUG659FEC6BWK_n3PuGlTAdgS7JYRdv4FJ8Xfozj8uaNCWVVxDqeB9Mg`) |
 | 스크립트 속성 | `SITE=oncore` · `SHEET_ID` · `QUOTE_SHEET_ID` (네이버는 `NAVER_API_KEY`·`NAVER_SECRET`·`NAVER_CUSTOMER_ID` 를 넣으면 그때부터 수집) |
-| 데이터 시트 | `its-ad-insight 온코어 데이터` `1iY2UYIDF1qfHNHHwnHq-D9tBDYqoK-x_rNJDN3tFxbg` (itketweb 소유) |
+| 데이터 시트 | `ad-insight DB` `1mxrTeh7bo50RTz_2_UNyQxtQrljoEK4-xgPy9fr8nIg` 의 `oncore_*` 탭 (아이티켓과 같은 파일, 2026-12-07 합침 — 탭 이름 접두어는 `Code.gs` `TAB_PREFIX`·`siteSheet_`). 옛 파일 `1iY2UYIDF1qfHNHHwnHq-D9tBDYqoK-x_rNJDN3tFxbg` 는 이름에 '백업·사용 안 함' 을 붙여 둠 |
 | 견적 원본 | `온코어 견적요청 DB` `1nmsfZhEuX7ZQHRqx_vPot5hBHIYkpLH9AAmw1WNtMEc` (견적문의 탭, 아이티켓과 같은 양식) |
 | Google Ads | 온코어 주식회사 423-835-7990 (marketing@on-core.co.kr 로만 접근), 스크립트 `its-ad-insight 온코어 수집` ID 12687037 |
 | 웹앱 주소·키 | 프런트 `SITE_SOURCES.oncore` (`src/lib/webApp.ts`) |
