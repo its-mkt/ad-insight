@@ -366,6 +366,13 @@ export const NewsletterView: React.FC<NewsletterViewProps> = ({ data, status, se
               </tbody>
             </table>
             )}
+            {/* 스티비 대시보드와 값이 다른 이유 — 파일을 받은 날 값이라 그 뒤 오픈·클릭만큼 대시보드가 더 크다 (2026-12-08 사용자 결정) */}
+            {mails.length > 0 && (
+              <TableFootnote
+                basis="기록일 기준 값 · 스티비 대시보드는 이후 오픈·클릭이 늘어 다를 수 있음 (파일을 다시 올리면 갱신)"
+                sources={['출처: 스티비 상세 통계 파일']}
+              />
+            )}
             {canEdit && mails.length > 0 && drop}
           </Card>
 
