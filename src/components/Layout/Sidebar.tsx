@@ -4,7 +4,7 @@ import { SegmentedControl, type SegmentOption } from '../common/SegmentedControl
 import { SITE_ENABLED } from '../../utils/route';
 import { useAuth } from '../../context/AuthContext';
 import { isPermissionView, VIEW_PERMISSION } from '../../lib/permissions';
-import { Activity, AppWindow, ChartColumnIncreasing, ChartLine, ClipboardList, Database, DollarSign, FileText, LayoutGrid, MonitorSmartphone, Search, ShoppingCart, SmilePlus, UserCog, type LucideIcon } from 'lucide-react';
+import { Activity, AppWindow, ChartColumnIncreasing, ChartLine, ClipboardList, Database, DollarSign, FileText, LayoutGrid, Mail, MonitorSmartphone, Search, ShoppingCart, SmilePlus, UserCog, type LucideIcon } from 'lucide-react';
 import { AppSidebar, LiveStatus, NavItem as ItsNavItem, NavSection } from '@its-mkt/its-ui';
 import { useMembers } from '../../hooks/useMembers';
 import { Button } from '../common/Button';
@@ -72,6 +72,8 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'purchases', label: '판매 현황', icon: ShoppingCart },
       { id: 'devices', label: '기기별 현황', icon: MonitorSmartphone },
       { id: 'analytics', label: '유입 · 전환', icon: AppWindow },
+      // 스티비 주소록 구독자 (2026-12-07)
+      { id: 'newsletter', label: '뉴스레터', icon: Mail },
     ],
   },
 ];

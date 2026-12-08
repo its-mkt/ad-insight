@@ -1,4 +1,5 @@
 import type {
+  StibeeLinkClick,
   AdRow,
   AdStatRow,
   DashboardData,
@@ -42,6 +43,7 @@ export function emptyData(): DashboardData {
     quotesPhone: [],
     quotesExtra: [],
     quoteSurvey: [],
+    stibee: { daily: [], monthly: [], emails: [], updated: '' },
     quoteSurveyOpinions: [],
     quoteSurveyPeople: [],
     keywords: [],
@@ -93,6 +95,26 @@ export function spendDailyOf(google: RawSpendApiRow[] = [], naver: RawSpendApiRo
 const isYmd = (s: string): boolean => /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s);
 /** 고객 설문 별점 — 1~5 밖이거나 비어 있으면 null */
 const surveyScore = (v: unknown): number | null => { const x = Number(v); return v !== '' && x >= 1 && x <= 5 ? x : null; };
+/** 시트 칸의 JSON 글자 → 값 — 비었거나 깨졌으면 undefined */
+const jsonCell = (v: unknown): unknown => {
+  const t = String(v ?? '').trim();
+  if (!t) return undefined;
+  try { return JSON.parse(t); } catch { return undefined; }
+};
+/** 스티비 링크별 클릭 칸 (stibee_emails.links) → [주소, 클릭한 구독자, 클릭 수] 목록 */
+const stibeeLinksOf = (v: unknown): StibeeLinkClick[] | undefined => {
+  const arr = jsonCell(v);
+  if (!Array.isArray(arr)) return undefined;
+  return arr
+    .filter((x): x is unknown[] => Array.isArray(x) && typeof x[0] === 'string')
+    .map((x): StibeeLinkClick => [String(x[0]), Number(x[1]) || 0, Number(x[2]) || 0]);
+};
+/** 스티비 발송 실패 이유 칸 (stibee_emails.fail_reasons) → 이유별 건수 */
+const stibeeFailReasonsOf = (v: unknown): Record<string, number> | undefined => {
+  const o = jsonCell(v);
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return undefined;
+  return Object.fromEntries(Object.entries(o as Record<string, unknown>).map(([k, c]) => [k, Number(c) || 0]));
+};
 
 export function fromApi(j: RawApiPayload): DashboardData {
   const n = (v: unknown) => Number(v) || 0;
@@ -287,6 +309,44 @@ export function fromApi(j: RawApiPayload): DashboardData {
         salesRep: String(r.sales_rep ?? '').trim().replace(/\s+/g, ' '),
       }))
       .filter((r) => r.date),
+    stibee: {
+      daily: (j.stibee_lists_daily || [])
+        .map((r) => ({
+          date: String(r.date ?? '').trim().slice(0, 10),
+          listId: String(r.list_id ?? '').trim(),
+          listName: String(r.list_name ?? '').trim(),
+          subscribed: n(r.subscribed),
+          unsubscribed: n(r.unsubscribed),
+          ready: n(r.ready),
+          archived: n(r.archived),
+          adAgreed: r.ad_agreed == null || String(r.ad_agreed).trim() === '' ? undefined : n(r.ad_agreed),
+        }))
+        .filter((r) => isYmd(r.date) && r.listId),
+      monthly: (j.stibee_lists_monthly || [])
+        .map((r) => ({ month: String(r.month ?? '').trim().slice(0, 7), listId: String(r.list_id ?? '').trim(), listName: String(r.list_name ?? '').trim(), added: n(r.added) }))
+        .filter((r) => /^\d{4}-\d{2}$/.test(r.month) && r.listId),
+      emails: (j.stibee_emails || [])
+        .map((r) => ({
+          month: String(r.month ?? '').trim().slice(0, 7),
+          sent: String(r.sent ?? '').trim(),
+          emailId: String(r.email_id ?? '').trim(),
+          subject: String(r.subject ?? '').trim(),
+          listId: String(r.list_id ?? '').trim(),
+          listName: String(r.list_name ?? '').trim(),
+          requested: n(r.requested),
+          delivered: n(r.delivered),
+          opens: n(r.opens),
+          clicks: n(r.clicks),
+          unsubscribed: n(r.unsubscribed),
+          recorded: String(r.recorded ?? '').trim().slice(0, 10),
+          recordedBy: String(r.recorded_by ?? '').trim(),
+          links: stibeeLinksOf(r.links),
+          failReasons: stibeeFailReasonsOf(r.fail_reasons),
+        }))
+        // 줄은 주소록 + 발송 시각으로 구분한다 — 파일로 올린 줄에는 메일 번호가 없다 (2026-12-08)
+        .filter((r) => /^\d{4}-\d{2}$/.test(r.month) && r.listId && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(r.sent)),
+      updated: upd(j.stibee_meta),
+    },
     quoteSurvey: (j.quote_survey || [])
       .map((r) => {
         const at = String(r.at ?? '').trim();

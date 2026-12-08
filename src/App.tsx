@@ -26,6 +26,7 @@ import { KeywordsView } from './views/KeywordsView';
 import { QuotesView } from './views/QuotesView';
 import { PurchasesView } from './views/PurchasesView';
 import { SurveyView } from './views/SurveyView';
+import { NewsletterView } from './views/NewsletterView';
 import { DevicesView } from './views/DevicesView';
 import { OncoreView } from './views/OncoreView';
 import { SearchView } from './views/SearchView';
@@ -190,7 +191,7 @@ export const App: React.FC = () => {
   const syncDelays =
     canView && !preview && status === 'live' && fresh && ((EXPORT_VIEWS.includes(currentView) && currentView !== 'analytics') || currentView === 'data') ? sourceDelays(data.sources) : [];
   const guestUntil = guest ? prevM(THIS_M) : undefined;
-  const monthlyOnlyView = currentView === 'keywords' || currentView === 'purchases' || currentView === 'devices';
+  const monthlyOnlyView = currentView === 'keywords' || currentView === 'purchases' || currentView === 'devices' || currentView === 'newsletter';
   // 연도 합계는 지난달이 같은 해일 때만 지난달까지로 줄여 보여 준다 (1월이면 1월 1일~어제)
   const guestYearMonth = guestUntil && yearTotal && viewMonth === THIS_M && guestUntil.slice(0, 4) === THIS_M.slice(0, 4) ? guestUntil : undefined;
   const monthlyViewMonth = currentView !== 'keywords' && guestYearMonth ? guestYearMonth : viewMonth;
@@ -427,7 +428,7 @@ export const App: React.FC = () => {
                   ? `페이지 분석은 선택한 기간(비교는 전월 동기간 ${cmpRangeText(searchDay)}), 다른 탭은 월 단위라 ${+searchDay.to.slice(5, 7)}월 전체 기준입니다`
                   : searchDay && currentView === 'survey'
                   ? `설문은 선택한 기간, 비교는 전월 동기간(${cmpRangeText(searchDay)}) 기준입니다`
-                  : searchDay && (currentView === 'purchases' || currentView === 'devices')
+                  : searchDay && (currentView === 'purchases' || currentView === 'devices' || currentView === 'newsletter')
                   ? `${VIEW_TITLES[currentView]}는 월 단위라 ${+searchDay.to.slice(5, 7)}월 전체 기준으로 표시됩니다`
                   : searchDay && !isSearchView && currentView !== 'admin' && currentView !== 'usage'
                   ? dayCovered
@@ -522,6 +523,7 @@ export const App: React.FC = () => {
               {viewShown && currentView === 'survey' && (
                 <SurveyView data={baseData} status={status} selectedMonth={viewMonth} allPeriod={allPeriod} yearTotal={yearTotal} dayRange={searchDay} lastDay={guestCutDay ?? todayKey()} rawPending={!fresh && !syncFailed /* 캐시엔 원문이 없어 실데이터가 올 때까지 자리표시 (실패하면 안내로) */} />
               )}
+              {viewShown && currentView === 'newsletter' && <NewsletterView data={baseData} status={status} selectedMonth={monthlyViewMonth} onReload={load} />}
               {/* 판매 현황·기기별 현황는 사이트마다 그 사이트의 고도몰 주문·GA4(온코어는 itket-analytics 의 온코어 수집)로 그린다 */}
               {viewShown && currentView === 'purchases' && <PurchasesView status={status} selectedMonth={monthlyViewMonth} allPeriod={allPeriod} yearTotal={yearTotal} untilMonth={guestUntil} cutoffDay={guestCutDay} site={site} />}
               {viewShown && currentView === 'devices' && <DevicesView status={status} selectedMonth={monthlyViewMonth} allPeriod={allPeriod} yearTotal={yearTotal} untilMonth={guestUntil} cutoffDay={guestCutDay} site={site} />}

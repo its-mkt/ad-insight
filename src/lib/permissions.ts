@@ -13,12 +13,13 @@ import type { AccessRole } from './access';
  * data    데이터 연결 화면
  * sources 견적 데이터 관리 화면
  * categories 견적 원본의 표준 카테고리 수정·저장
+ * newsletter 뉴스레터 발송 성과 입력·수정·삭제 (2026-12-08 사용자 결정: 에디터 이상)
  */
-export type Permission = 'raw' | 'usage' | 'members' | 'data' | 'sources' | 'categories';
+export type Permission = 'raw' | 'usage' | 'members' | 'data' | 'sources' | 'categories' | 'newsletter';
 
 const ROLE_PERMISSIONS: Partial<Record<AccessRole, readonly Permission[]>> = {
-  admin: ['raw', 'usage', 'members', 'data', 'sources', 'categories'],
-  manager: ['raw', 'usage', 'members', 'data', 'sources', 'categories'],
+  admin: ['raw', 'usage', 'members', 'data', 'sources', 'categories', 'newsletter'],
+  manager: ['raw', 'usage', 'members', 'data', 'sources', 'categories', 'newsletter'],
   full: ['raw', 'usage', 'members', 'data', 'sources'],
   member: [],
 };
