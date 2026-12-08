@@ -1,4 +1,4 @@
-export type ViewId = 'overview' | 'ads' | 'cat-efficiency' | 'keywords' | 'quotes' | 'survey' | 'purchases' | 'devices' | 'analytics' | 'search' | 'data' | 'admin' | 'members' | 'usage';
+export type ViewId = 'overview' | 'ads' | 'cat-efficiency' | 'keywords' | 'quotes' | 'survey' | 'newsletter' | 'purchases' | 'devices' | 'analytics' | 'search' | 'data' | 'admin' | 'members' | 'usage';
 
 /** 사이드바에서 고르는 사이트 — 온코어는 데이터 연결 전이라 안내만 보여 준다 */
 export type SiteId = 'itket' | 'oncore';
@@ -207,6 +207,8 @@ export interface DashboardData {
   quotesExtra: QuoteRawRow[];
   /** 견적 신청서 고객 설문 응답 (별점만, 고객 정보 없음) */
   quoteSurvey: QuoteSurveyRow[];
+  /** 스티비 주소록 구독자 (stibee_* 시트) — 수집 전이면 빈 목록 */
+  stibee: StibeeData;
   /** 고객 설문 개선 의견 원문 — 원문 권한(raw) 응답에만 있다 */
   quoteSurveyOpinions: QuoteSurveyOpinionRow[];
   /** 고객 설문 응답자 정보 — 원문 권한(raw) 응답에만 있다 */
@@ -382,6 +384,75 @@ export interface QuoteSurveyPersonRow extends Omit<QuoteSurveyRow, 'hasOpinion'>
   marketing: string;
 }
 
+/** 스티비 주소록 × 날짜 상태별 구독자 수 (stibee_lists_daily) */
+export interface StibeeDailyRow {
+  /** YYYY-MM-DD */
+  date: string;
+  listId: string;
+  listName: string;
+  /** 구독 중 */
+  subscribed: number;
+  /** 수신거부 */
+  unsubscribed: number;
+  /** 구독 대기 (구독 확인 전) */
+  ready: number;
+  /** 자동 삭제 (반송 등으로 보관 처리) */
+  archived: number;
+  /** 구독 중이면서 광고 수신 동의 기록이 있는 구독자 (2026-12-07 부터 수집, 그 전 날은 undefined) */
+  adAgreed?: number;
+}
+
+/** 스티비 주소록 × 달 추가된 구독자 수 (stibee_lists_monthly, 구독자 추가 시각 기준) */
+export interface StibeeMonthlyRow {
+  /** YYYY-MM */
+  month: string;
+  listId: string;
+  listName: string;
+  added: number;
+}
+
+/** 링크 하나의 클릭 — [주소, 클릭한 구독자, 클릭 수(중복 포함)] */
+export type StibeeLinkClick = [url: string, clickers: number, clicks: number];
+
+/** 스티비 메일 한 통 × 주소록 발송 성과 (stibee_emails) — 메일 성과 API 가 프로 요금제부터라 결과 리포트 화면 값을 옮겨 적는다 */
+export interface StibeeEmailRow {
+  /** 발송 달 YYYY-MM */
+  month: string;
+  /** 발송 시작 시각 (YYYY-MM-DD HH:mm) */
+  sent: string;
+  /** 스티비 메일 번호 — 예전에 옮겨 적은 줄에만 있고 파일로 올린 줄은 '' (줄 구분은 주소록 + 발송 시각) */
+  emailId: string;
+  subject: string;
+  listId: string;
+  listName: string;
+  /** 발송 대상 (발송 성공 + 발송 실패) */
+  requested: number;
+  /** 발송 성공 */
+  delivered: number;
+  /** 오픈한 구독자 */
+  opens: number;
+  /** 클릭한 구독자 */
+  clicks: number;
+  /** 이 메일로 수신거부한 구독자 */
+  unsubscribed: number;
+  /** 리포트에서 옮겨 적은 날 — 오픈·클릭은 발송 뒤에도 늘어난다 */
+  recorded: string;
+  /** 올린 사람 (이름, 없으면 로그인 메일) — 옛 줄은 '' (2026-12-08) */
+  recordedBy: string;
+  /** 링크별 클릭 [주소, 클릭한 구독자, 클릭 수(중복 포함)] — 2026-12-08 전에 올린 줄은 undefined */
+  links?: StibeeLinkClick[];
+  /** 발송 실패 이유 → 건수 — 2026-12-08 전에 올린 줄은 undefined */
+  failReasons?: Record<string, number>;
+}
+
+export interface StibeeData {
+  daily: StibeeDailyRow[];
+  monthly: StibeeMonthlyRow[];
+  emails: StibeeEmailRow[];
+  /** 마지막 수집 시각 (stibee_meta) */
+  updated: string;
+}
+
 /** 고객 설문 시트 한 행 (quote_survey) */
 export interface RawQuoteSurveyApiRow {
   at?: unknown;
@@ -420,6 +491,10 @@ export interface RawApiPayload {
   n_meta?: RawMetaApiRow[];
   q_meta?: RawMetaApiRow[];
   godo_meta?: RawMetaApiRow[];
+  stibee_meta?: RawMetaApiRow[];
+  stibee_lists_daily?: { date?: unknown; list_id?: unknown; list_name?: unknown; subscribed?: unknown; unsubscribed?: unknown; ready?: unknown; archived?: unknown; ad_agreed?: unknown }[];
+  stibee_lists_monthly?: { month?: unknown; list_id?: unknown; list_name?: unknown; added?: unknown }[];
+  stibee_emails?: { month?: unknown; sent?: unknown; email_id?: unknown; subject?: unknown; list_id?: unknown; list_name?: unknown; requested?: unknown; delivered?: unknown; opens?: unknown; clicks?: unknown; unsubscribed?: unknown; recorded?: unknown; recorded_by?: unknown; links?: unknown; fail_reasons?: unknown }[];
   g_adgroup_monthly?: RawSpendApiRow[];
   g_campaign_monthly?: RawSpendApiRow[];
   n_adgroup_monthly?: RawSpendApiRow[];
