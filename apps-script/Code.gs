@@ -47,7 +47,7 @@ const CFG = {
   NAVER_DAILY_CAP: 6000,
   RUN_LIMIT_MS: 5 * 60 * 1000,               // syncAll 전체가 이 시간을 넘기면 남은 수집은 다음 실행으로 (6분 강제 종료 방지)
   SHEETS: ['g_campaign_monthly', 'g_adgroup_monthly', 'g_adgroup_daily', 'g_keywords', 'g_ads', 'g_ad_stats', 'g_meta',
-    'n_adgroup_monthly', 'n_adgroup_daily', 'n_keywords', 'n_ads', 'n_ad_stats', 'n_meta', 'quotes_monthly', 'quotes_raw', 'quotes_raw_sites', 'quotes_phone', 'quotes_stats_extra', 'quote_survey', 'quote_survey_opinions', 'quote_survey_people', 'godo_orders_monthly', 'godo_goods_monthly', 'godo_order_inflow_monthly', 'godo_orders_daily', 'godo_meta', 'godo_goods_inflow_monthly', 'godo_order_lines', 'godo_order_customers', 'g_device_monthly', 'n_device_daily', 'q_meta', 'mapping', 'manual', 'manual_categories'],
+    'n_adgroup_monthly', 'n_adgroup_daily', 'n_keywords', 'n_ads', 'n_ad_stats', 'n_meta', 'quotes_monthly', 'quotes_raw', 'quotes_raw_sites', 'quotes_phone', 'quotes_stats_extra', 'quote_survey', 'quote_survey_opinions', 'quote_survey_people', 'godo_orders_monthly', 'godo_goods_monthly', 'godo_order_inflow_monthly', 'godo_orders_daily', 'godo_meta', 'godo_goods_inflow_monthly', 'godo_order_lines', 'godo_order_customers', 'g_device_monthly', 'n_device_daily', 'q_meta', 'stibee_lists_daily', 'stibee_lists_monthly', 'stibee_emails', 'stibee_meta', 'mapping', 'manual', 'manual_categories'],
   // 대시보드 주소와 키는 공개 번들에 들어 있다. 고객 정보는 관리자 로그인이 확인될 때만 내려준다 (doGet)
   SUPABASE_URL: 'https://tqxljgmygvanysqnhiar.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable__Oq9NpOHnxEqRSZ02qJDaw_n-FIAGC2',
@@ -123,6 +123,8 @@ function syncAllBody_(t0) {
     // 구글은 2026-11-06 부터 Google Ads 스크립트(GoogleAdsScript.js, 매시간)가 g_* 시트를 통째로 쓴다.
     // 메일 CSV 수집은 캠페인·광고그룹 ID 없이 이름으로 합치고 g_meta 도 덮어써 그 데이터와 섞이므로 돌리지 않는다.
     // ['구글 광고 이메일 리포트', collectGoogleAdsEmail, 'collectGoogleAdsEmail'],
+    // 스티비 구독자 수 — 하루 1번만 받는다 (collectStibee 안에서 거른다), 키·주소록이 없는 사이트는 건너뛴다
+    ['스티비 구독자', () => collectStibee(t0), 'collectStibee'],
     ['네이버 GFA 리포트', collectGfaEmail, 'collectGfaEmail'],
     ['네이버 커머스', collectCommerce, 'collectCommerce'],
   ];
@@ -1767,12 +1769,12 @@ function isAdminToken_(ss, accessToken) { return accessOf_(accessToken).role ===
 /**
  * 등급별 권한 (2026-12-02 사용자 결정: 일반·전체·관리·소유 + 차단) — 화면 src/lib/permissions.ts 의 표와 함께 고친다.
  * view 대시보드 열람 · raw 원문(고객 정보·오늘 값) · usage 이용 현황 · members 계정 관리 열람·직원 등급(바꿀 수 있는 범위는 gwRoleTargets_)
- * · accounts 이메일 계정 승인·해제·수정 · categories 견적 원본의 표준 카테고리 저장
+ * · accounts 이메일 계정 승인·해제·수정 · categories 견적 원본의 표준 카테고리 저장 · newsletter 뉴스레터 발송 성과 입력(2026-12-08)
  * 일반: 대시보드만 · 전체: 설정·연동 보기(표준 카테고리 수정 불가, 일반→전체 승급과 일반 차단·해제만) · 관리: 관리 지정·소유 넘기기 외 모두 · 소유: 모두
  */
 const ROLE_PERMS_ = {
-  admin: ['view', 'raw', 'usage', 'members', 'accounts', 'categories'],
-  manager: ['view', 'raw', 'usage', 'members', 'accounts', 'categories'],
+  admin: ['view', 'raw', 'usage', 'members', 'accounts', 'categories', 'newsletter'],
+  manager: ['view', 'raw', 'usage', 'members', 'accounts', 'categories', 'newsletter'],
   full: ['view', 'raw', 'usage', 'members'],
   member: ['view'],
 };
@@ -2272,9 +2274,11 @@ function doPostBody_(e) {
     const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
     // 쇼핑몰 주문 완료 화면이 보내는 유입 경로 — 공개 화면이라 키가 없다. 주문번호·경로만 받는다
     if (data.action === 'orderInflow') return json_(saveOrderInflow_(data));
-    // 카테고리 수동 지정은 화면(관리자)이 보낸다 — 키 대신 관리자 로그인 토큰으로만 확인한다 ([F] 참고)
+    // 카테고리 수동 지정·뉴스레터 발송 성과 저장은 화면이 보낸다 — 키 대신 로그인 토큰 권한으로만 확인한다 ([F]·saveStibeeEmail_ 의 canDo_ 참고).
+    // 화면 번들의 키는 이 웹앱의 API_TOKEN 과 같다는 보장이 없어(2026-11-19 보안 점검 뒤 doGet 은 키를 보지 않음) 키 확인에 걸리면 에디터 저장이 모두 막힌다 (2026-12-08)
     const token = PROPS.getProperty('API_TOKEN');
-    if (data.action !== 'saveManualCategories' && (!token || data.key !== token)) return json_({ error: 'unauthorized' });
+    const tokenOnly = ['saveManualCategories', 'saveStibeeEmail'];
+    if (!tokenOnly.includes(data.action) && (!token || data.key !== token)) return json_({ error: 'unauthorized' });
 
     const ss = siteSheet_();
 
@@ -2404,6 +2408,9 @@ function doPostBody_(e) {
       }
       return json_({ success: true, saved: data.overrides.length, recalculated });
     }
+
+    // [G] 뉴스레터 발송 성과 입력·수정·삭제 — 화면(에디터 이상)이 스티비 결과 리포트 값을 적는다 (메일 성과 API 는 프로 요금제부터, 2026-12-08)
+    if (data.action === 'saveStibeeEmail') return json_(saveStibeeEmail_(ss, data));
 
     // [B] 쇼핑몰 실시간 견적 접수 수신
     const dateStr = data.date || Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss');
@@ -2594,6 +2601,7 @@ function formatCellDate_(d, colKey) {
   if (colKey === 'month') return Utilities.formatDate(d, 'Asia/Seoul', 'yyyy-MM');
   if (colKey === 'date') return Utilities.formatDate(d, 'Asia/Seoul', 'yyyy-MM-dd');
   const full = Utilities.formatDate(d, 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
+  if (colKey === 'sent') return full; // 뉴스레터 발송 시각 — 자정 발송도 줄 구분 키라 시각을 떼지 않는다 (2026-12-08)
   return full.endsWith(' 00:00') ? full.slice(0, 10) : full;
 }
 /* ── 대시보드 응답 캐시 ──
@@ -2632,6 +2640,192 @@ function cachePutText_(base, text, ttlSec) {
     put[base + ':n'] = String(n);
     CacheService.getScriptCache().putAll(put, ttlSec);
   } catch (err) { console.warn('캐시 저장 실패(' + base + '): ' + err.message); }
+}
+/* ── 스티비(뉴스레터) 주소록 구독자 ──
+ * 스탠다드 요금제 API 로 받을 수 있는 값만 모은다 (메일별 발송·오픈·클릭은 프로 요금제부터라 받지 않는다, 2026-12-07 확인).
+ *  - stibee_lists_daily   : 날짜 × 주소록 상태별 구독자 수 (구독 중·수신거부·구독 대기·자동 삭제) + 구독 중 광고 수신 동의 기록 수(ad_agreed). 하루 1번, 그날 값을 덮어쓴다
+ *  - stibee_lists_monthly : 달 × 주소록 추가된 구독자 수 (구독자 추가 시각 기준, 지금 상태와 상관없이 센다)
+ * 구독자 이메일·이름은 시트에 쓰지 않는다 — 목록은 추가 시각만 세고 버린다.
+ * API 키는 스크립트 속성 STIBEE_API_KEY (스티비 → 워크스페이스 설정 → API 키). 주소록 목록 조회는 엔터프라이즈 전용이라 주소록 ID 를 아래에 적는다.
+ * 스크립트 속성 STIBEE_LISTS='id:이름,id:이름' 이 있으면 그 값을 쓴다 (내부발송전용 139947 은 통계에서 뺀다). */
+const STIBEE_LISTS_ = IS_ITKET ? [
+  [437351, '아이티켓 뉴스레터'],
+  [397762, 'CRM(ISR) 고객사DB'],
+  [396975, '지스타캐드 통합'],
+  [292951, '아이티켓 견적문의(23년10월이후)'],
+  [290482, '아이티켓/지북 견적문의'],
+] : [];
+const STIBEE_STATUSES_ = ['subscribed', 'unsubscribed', 'ready', 'archived'];
+function stibeeLists_() {
+  const prop = String(PROPS.getProperty('STIBEE_LISTS') || '').trim();
+  if (!prop) return STIBEE_LISTS_;
+  return prop.split(',').map((s) => s.trim()).filter(Boolean).map((s) => {
+    const i = s.indexOf(':');
+    return i < 0 ? [Number(s), s] : [Number(s.slice(0, i)), s.slice(i + 1).trim()];
+  }).filter((l) => l[0] > 0);
+}
+function stibeeGet_(path) {
+  const res = UrlFetchApp.fetch('https://api.stibee.com/v2' + path, {
+    headers: { AccessToken: String(PROPS.getProperty('STIBEE_API_KEY') || '').trim() },
+    muteHttpExceptions: true,
+  });
+  const code = res.getResponseCode(), body = res.getContentText();
+  if (code !== 200) throw new Error('스티비 API ' + code + ' ' + path + ': ' + body.slice(0, 200));
+  return JSON.parse(body);
+}
+/** 실행 시간이 모자라 스티비 수집을 멈췄을 때 던지는 표시 — 반쯤 센 값을 쓰지 않으려고 시트에 쓰기 전에 멈춘다 */
+const STIBEE_LATE_ = 'stibee_late';
+/** syncAll 에서 매시간 부르지만 하루 1번(06시 이후 첫 실행)만 받는다. 실패하면 2시간 뒤 다시.
+ *  t0 는 syncAll 시작 시각 — 주소록 페이지마다 남은 시간을 보고, 모자라면 아무것도 쓰지 않고 다음 시간 실행으로 넘긴다 (6분 강제 종료 방지, 2026-12-08) */
+function collectStibee(t0) {
+  if (!String(PROPS.getProperty('STIBEE_API_KEY') || '').trim()) { console.log('- 스티비: 스크립트 속성에 STIBEE_API_KEY 가 없어 건너뜀'); return; }
+  const lists = stibeeLists_();
+  if (!lists.length) { console.log('- 스티비: 이 사이트에 연결한 주소록이 없어 건너뜀'); return; }
+  const kst = (f) => Utilities.formatDate(new Date(), 'Asia/Seoul', f);
+  const today = kst('yyyy-MM-dd');
+  if (PROPS.getProperty('STIBEE_DAY') === today || Number(kst('H')) < 6) return;
+  if (Date.now() - (Number(PROPS.getProperty('STIBEE_TRY')) || 0) < 2 * 3600 * 1000) return;
+  PROPS.setProperty('STIBEE_TRY', String(Date.now()));
+  try {
+    collectStibeeNow_(lists, today, t0 || Date.now());
+  } catch (e) {
+    if (e.message !== STIBEE_LATE_) throw e;
+    // 시간이 모자란 것은 실패가 아니다 — 2시간 기다리지 않고 다음 시간 실행에서 다시 받는다
+    PROPS.deleteProperty('STIBEE_TRY');
+    console.warn('- 스티비: 실행 시간 ' + Math.round(CFG.RUN_LIMIT_MS / 60000) + '분이 모자라 쓰지 않고 다음 실행으로 미룸');
+    return;
+  }
+  PROPS.setProperty('STIBEE_DAY', today);
+}
+/** 바로 받기 — 편집기에서 처음 연결을 확인할 때 실행한다 (하루 1번 제한 없이) */
+function collectStibeeNow() {
+  collectStibeeNow_(stibeeLists_(), Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd'), Date.now());
+}
+function collectStibeeNow_(lists, today, t0) {
+  const ss = siteSheet_();
+  const daily = [], added = {}; // added: 'YYYY-MM|id' → 건수
+  // API 를 부르기 전마다 남은 시간을 본다 — 넘으면 시트에 쓰기 전에 멈춘다 (주소록·달별 값이 반쯤 센 채로 덮이지 않게)
+  const checkTime = () => { if (Date.now() - t0 > CFG.RUN_LIMIT_MS) throw new Error(STIBEE_LATE_); };
+  lists.forEach(([id, name]) => {
+    checkTime();
+    const row = [today, id, name];
+    STIBEE_STATUSES_.forEach((st) => { row.push(Number(stibeeGet_('/lists/' + id + '/subscribers/count?statuses=' + st).total) || 0); });
+    let agreed = 0; // 구독 중이면서 광고 수신 동의 기록($ad_agreed = true)이 있는 구독자 — 빈 값은 '기록 없음'이라 미동의로 세지 않는다
+    // 추가 시각만 센다 (한 번에 1,000명, 구독자 목록 조회 한도 100회/분)
+    for (let offset = 0; offset < 200000; offset += 1000) {
+      checkTime();
+      const page = stibeeGet_('/lists/' + id + '/subscribers?statuses=' + STIBEE_STATUSES_.join(',') + '&limit=1000&offset=' + offset);
+      const rows = Array.isArray(page) ? page : [];
+      rows.forEach((s) => {
+        const m = String(s.createdTime || '').slice(0, 7);
+        if (/^\d{4}-\d{2}$/.test(m)) added[m + '|' + id] = (added[m + '|' + id] || 0) + 1;
+        if (s.status === 'subscribed' && String((s.fields || {})['$ad_agreed'] || '').trim().toLowerCase() === 'true') agreed++;
+      });
+      if (rows.length < 1000) break;
+    }
+    row.push(agreed);
+    daily.push(row);
+  });
+  const head = ['date', 'list_id', 'list_name'].concat(STIBEE_STATUSES_, ['ad_agreed']);
+  const ids = lists.map((l) => String(l[0]));
+  // 지난 날 값은 그대로 두고 오늘 줄만 바꾼다 (구독자 수는 그날그날 찍어 둔 값이라 지나면 다시 받을 수 없다)
+  const kept = read_(ss, 'stibee_lists_daily').filter((r) => String(r.date) !== today || !ids.includes(String(r.list_id)))
+    .map((r) => head.map((k) => r[k]));
+  const dailyRows = kept.concat(daily).sort((a, b) => String(a[0]).localeCompare(String(b[0])) || Number(a[1]) - Number(b[1]));
+  put_(ss, 'stibee_lists_daily', [head].concat(dailyRows));
+  const nameOf = Object.fromEntries(lists.map((l) => [String(l[0]), l[1]]));
+  const monthly = Object.keys(added).sort().map((k) => { const [m, id] = k.split('|'); return [m, Number(id), nameOf[id], added[k]]; });
+  put_(ss, 'stibee_lists_monthly', [['month', 'list_id', 'list_name', 'added']].concat(monthly.length ? monthly : []));
+  put_(ss, 'stibee_meta', [['key', 'value'], ['updated', Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm')], ['lists', lists.length]]);
+  console.log('✓ 스티비 주소록 ' + lists.length + '개 수집');
+}
+
+/** 뉴스레터 발송 성과 한 줄을 넣거나 고친다(remove 면 지운다). 줄은 "주소록 + 발송 시각(분)"으로 구분한다 — 스티비 전체 통계 파일에는 메일 번호가 없다 (2026-12-08).
+ *  메일 번호(email_id)는 예전에 옮겨 적은 줄에만 있고, 같은 줄을 다시 올리면 그대로 이어 둔다.
+ *  주소록 이름은 수집기 주소록 목록에서 정하고(화면 값을 믿지 않음), 숫자는 오픈·클릭·수신거부 ≤ 발송 성공 ≤ 발송 대상만 받는다.
+ *  links(링크별 클릭 [[주소, 클릭한 구독자, 클릭 수]])·fail_reasons(발송 실패 이유 → 건수)는 JSON 글자로 둔다 — 개인정보 없음 (2026-12-08). 예전 화면이 보내지 않으면 빈 칸 */
+const STIBEE_EMAIL_HEAD_ = ['month', 'sent', 'email_id', 'subject', 'list_id', 'list_name', 'requested', 'delivered', 'opens', 'clicks', 'unsubscribed', 'recorded', 'recorded_by', 'links', 'fail_reasons'];
+/** 링크별 클릭 — http(s) 주소만, 100개까지, 클릭한 구독자 ≤ 클릭 수·발송 성공. 맞지 않으면 null */
+function stibeeLinksJson_(v, delivered) {
+  if (v == null || v === '') return '';
+  if (!Array.isArray(v) || v.length > 100) return null;
+  const out = [];
+  for (const x of v) {
+    if (!Array.isArray(x)) return null;
+    const url = String(x[0] || '').trim(), a = Number(x[1]), b = Number(x[2]);
+    if (!/^https?:\/\//i.test(url) || url.length > 1000 || !Number.isInteger(a) || !Number.isInteger(b) || a < 0 || a > b || a > delivered) return null;
+    out.push([url, a, b]);
+  }
+  const json = out.length ? JSON.stringify(out) : '';
+  return json.length > STIBEE_JSON_MAX_ ? null : json;
+}
+/** links·fail_reasons JSON 글자 한도 — 시트 칸 한도(50,000자)보다 넉넉히 작게. 화면(utils/stibeeReport)이 이 안으로 줄여 보낸다 */
+const STIBEE_JSON_MAX_ = 45000;
+/** 발송 실패 이유 — 이유 30개·50자까지, 합이 발송 실패(발송 대상 - 발송 성공)와 같아야 한다. 맞지 않으면 null */
+function stibeeFailJson_(v, failed) {
+  if (v == null || v === '') return '';
+  if (typeof v !== 'object' || Array.isArray(v)) return null;
+  const keys = Object.keys(v);
+  if (keys.length > 30) return null;
+  const out = {};
+  let sum = 0;
+  for (const k of keys) {
+    const c = Number(v[k]), key = String(k).trim().slice(0, 50);
+    if (!key || !Number.isInteger(c) || c < 0) return null;
+    out[key] = (out[key] || 0) + c;
+    sum += c;
+  }
+  if (sum !== failed) return null;
+  const json = keys.length ? JSON.stringify(out) : '';
+  return json.length > STIBEE_JSON_MAX_ ? null : json;
+}
+function saveStibeeEmail_(ss, data) {
+  if (!canDo_(accessOf_(data.access_token).role, 'newsletter')) return { error: 'forbidden' }; // 에디터·마스터 (2026-12-08 사용자 결정)
+  // 읽기 → 고치기 → 통째로 다시 쓰기라 두 사람이 함께 저장하면 한쪽 줄이 사라진다 — 잠그고 한 명씩 (2026-12-08)
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20 * 1000)) return { error: 'busy' };
+  try { return saveStibeeEmailLocked_(ss, data); } finally { lock.releaseLock(); }
+}
+function saveStibeeEmailLocked_(ss, data) {
+  const r = data.row || {};
+  const sent = String(r.sent || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(sent)) return { error: 'bad_sent' };
+  const listId = String(r.list_id || '').trim();
+  if (!/^\d{1,12}$/.test(listId)) return { error: 'bad_list' };
+  const same = (o) => String(o.list_id) === listId && String(o.sent).slice(0, 16) === sent;
+  const old = read_(ss, 'stibee_emails');
+  const prev = old.find(same);
+  const keep = old.filter((o) => !same(o));
+  let row = null;
+  if (!data.remove) {
+    const subject = String(r.subject || '').trim().slice(0, 200);
+    if (!subject) return { error: 'bad_subject' };
+    const list = stibeeLists_().find((l) => String(l[0]) === listId);
+    if (!list) return { error: 'bad_list' };
+    const num = (k) => { const v = Number(r[k]); return Number.isInteger(v) && v >= 0 ? v : NaN; };
+    const [requested, delivered, opens, clicks, unsubscribed] = ['requested', 'delivered', 'opens', 'clicks', 'unsubscribed'].map(num);
+    if ([requested, delivered, opens, clicks, unsubscribed].some(isNaN)) return { error: 'bad_number' };
+    if (delivered > requested || opens > delivered || clicks > delivered || unsubscribed > delivered) return { error: 'bad_range' };
+    const links = stibeeLinksJson_(r.links, delivered), failReasons = stibeeFailJson_(r.fail_reasons, requested - delivered);
+    if (links === null || failReasons === null) return { error: 'bad_detail' };
+    row = { month: sent.slice(0, 7), sent, email_id: prev ? prev.email_id : '', subject, list_id: listId, list_name: list[1], requested, delivered, opens, clicks, unsubscribed,
+      recorded: Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd'), recorded_by: String(data.by || '').slice(0, 100), links, fail_reasons: failReasons };
+  } else if (!prev) return { error: 'not_found' };
+  const rows = keep.concat(row ? [row] : [])
+    .sort((a, b) => String(a.sent).localeCompare(String(b.sent)) || String(a.list_id).localeCompare(String(b.list_id)))
+    .map((o) => STIBEE_EMAIL_HEAD_.map((k) => (o[k] == null ? '' : o[k])));
+  putStibeeEmails_(ss, [STIBEE_EMAIL_HEAD_].concat(rows));
+  return { success: true, removed: !row, replaced: !!prev };
+}
+/** stibee_emails 다시 쓰기 — put_ 과 같되 숫자 칸 말고는 모두 글자 형식으로 둔다.
+ *  put_ 은 1열만 글자라 sent('2026-12-07 00:00')가 날짜로 바뀌어 자정 발송 줄을 다시 찾지 못하고, '=' 로 시작하는 제목은 수식이 됐다 (2026-12-08) */
+function putStibeeEmails_(ss, rows) {
+  bumpApiCache_();
+  const sh = ss.getSheetByName('stibee_emails') || ss.insertSheet('stibee_emails');
+  sh.clearContents();
+  const nums = ['requested', 'delivered', 'opens', 'clicks', 'unsubscribed'];
+  STIBEE_EMAIL_HEAD_.forEach((k, i) => sh.getRange(1, i + 1, rows.length, 1).setNumberFormat(nums.includes(k) ? '0' : '@'));
+  sh.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
 }
 /** 시트를 새로 썼을 때 호출 — 이전 캐시 키는 쓰이지 않고 TTL 로 사라진다 */
 function bumpApiCache_() { PROPS.setProperty('API_CACHE_V', String(Date.now())); }
