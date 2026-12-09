@@ -28,7 +28,7 @@ export const SOURCE_UNTRACKED_LABEL = '수집 불가';
 export const sourceLabel = (source?: string): string => (!source || source === '미수집' ? SOURCE_UNTRACKED_LABEL : source);
 
 /** AI 서비스(ChatGPT·Gemini 등) 답변 속 링크로 들어온 견적의 유입경로 — 시트 값은 'AI 검색'(수집기 quoteSource_ 의 AI_SEARCH_RE_), 화면 이름은 'AI 답변' (2026-12-09) */
-export const AI_SOURCE_SHEET = 'AI 검색';
+const AI_SOURCE_SHEET = 'AI 검색';
 export const AI_ANSWER_SOURCE = 'AI 답변';
 
 /** 시트의 유입경로 값 → 화면 값 (견적·주문 공통). 옛 값 '직접·기타'는 '기타', 'AI 검색'은 'AI 답변' */

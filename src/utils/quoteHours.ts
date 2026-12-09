@@ -53,3 +53,10 @@ export function quoteWeekdayCounts(rows: readonly QuoteRawRow[]): QuoteWeekdayCo
   });
   return { counts, total: counts.reduce((a, b) => a + b, 0) };
 }
+
+/** 견적 행 → 날짜('yyyy-MM-dd')별 건수. 날짜만 있으면 세므로 접수 시각이 없는 건도 센다 */
+export function quoteDayCounts(rows: readonly QuoteRawRow[]): Map<string, number> {
+  const m = new Map<string, number>();
+  rows.forEach((r) => { const k = r.date.slice(0, 10); m.set(k, (m.get(k) ?? 0) + 1); });
+  return m;
+}

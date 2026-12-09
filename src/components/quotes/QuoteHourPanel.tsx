@@ -1,8 +1,8 @@
 import React from 'react';
 import type { QuoteRawRow } from '../../types/dashboard';
 import { fmt, pctLabel } from '../../utils/format';
-import { QUOTE_HOURS, QUOTE_WEEKDAYS, quoteHourCounts, quoteWeekdayCounts, type QuoteWeekdayCounts } from '../../utils/quoteHours';
-import { WEEKDAY_LABELS } from '../../utils/dayRange';
+import { QUOTE_HOURS, QUOTE_WEEKDAYS, quoteDayCounts, quoteHourCounts, quoteWeekdayCounts, type QuoteWeekdayCounts } from '../../utils/quoteHours';
+import { WEEKDAY_LABELS, fromDayKey } from '../../utils/dayRange';
 import { BarSeriesChart } from '../charts/BarSeriesChart';
 import { SegmentedControl } from '../common/SegmentedControl';
 import { Card } from '../common/Card';
@@ -38,7 +38,6 @@ const shareOf = (part: number, total: number) => pctLabel(Math.round((part / tot
 export const QuoteHourPanel: React.FC<QuoteHourPanelProps> = ({ rows, periodLabel, days, today }) => {
   const hc = React.useMemo(() => quoteHourCounts(rows), [rows]);
   const wk = React.useMemo(() => quoteWeekdayCounts(rows), [rows]);
-  const [dayUnit, setDayUnit] = React.useState<DayUnit>('weekday');
   if (!wk.total) {
     return (
       <Card name="quotes-hour" id="quotes-hour" title="접수 시간대" subtitle={`(${periodLabel} · 0건)`}>
@@ -49,14 +48,14 @@ export const QuoteHourPanel: React.FC<QuoteHourPanelProps> = ({ rows, periodLabe
   const weekend = WEEKEND_ROWS.reduce((a, d) => a + wk.counts[d], 0);
   return (
     <>
-      <ViewNote className="quotes-hour-note">
+      <ViewNote>
         {'※ '}
         {hc.total > 0 && `평일 9~18시 ${shareOf(hc.workHours, hc.total)} · `}
         주말 {shareOf(weekend, wk.total)}
         {hc.missing > 0 && ` · 시간대는 접수 시각이 있는 ${fmt(hc.total)}건 기준 (시각 없는 ${fmt(hc.missing)}건 제외, 요일·날짜는 모두 셈)`}
         {' · 한국 시각 기준'}
       </ViewNote>
-      <div className="grid quotes-hour-bars">
+      <div className="grid">
         <Card name="quotes-hour-by-hour" id="quotes-hour-by-hour" title="시간대별 접수" subtitle={`(${periodLabel} · ${fmt(hc.total)}건)`}>
           <BarSeriesChart
             labels={QUOTE_HOURS.map(String)}
@@ -69,14 +68,14 @@ export const QuoteHourPanel: React.FC<QuoteHourPanelProps> = ({ rows, periodLabe
             aria-label="시간대별 견적 접수"
           />
         </Card>
-        <DayBarsCard wk={wk} rows={rows} periodLabel={periodLabel} days={days} today={today} unit={days?.length ? dayUnit : 'weekday'} onUnit={setDayUnit} />
+        <DayBarsCard wk={wk} rows={rows} periodLabel={periodLabel} days={days} today={today} />
       </div>
     </>
   );
 };
 
 /** 'yyyy-MM-dd' → 요일 글자 (일~토) */
-const weekdayOfDay = (day: string) => WEEKDAY_LABELS[new Date(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)).getDay()];
+const weekdayOfDay = (day: string) => WEEKDAY_LABELS[fromDayKey(day).getDay()];
 
 /**
  * 요일별 · 날짜별 막대 카드 — 제목 줄의 구간 선택으로 바꾼다 (같은 견적을 묶는 방식만 다름).
@@ -88,14 +87,9 @@ const DayBarsCard: React.FC<{
   periodLabel: string;
   days?: string[];
   today?: string;
-  unit: DayUnit;
-  onUnit: (unit: DayUnit) => void;
-}> = ({ wk, rows, periodLabel, days, today, unit, onUnit }) => {
-  const byDate = React.useMemo(() => {
-    const m = new Map<string, number>();
-    rows.forEach((r) => { const k = r.date.slice(0, 10); m.set(k, (m.get(k) ?? 0) + 1); });
-    return m;
-  }, [rows]);
+}> = ({ wk, rows, periodLabel, days, today }) => {
+  const [unit, setUnit] = React.useState<DayUnit>('weekday');
+  const byDate = React.useMemo(() => quoteDayCounts(rows), [rows]);
   const tools = days?.length ? (
     <SegmentedControl<DayUnit>
       size="sm"
@@ -105,7 +99,7 @@ const DayBarsCard: React.FC<{
         { value: 'date', label: '날짜' },
       ]}
       value={unit}
-      onChange={onUnit}
+      onChange={setUnit}
     />
   ) : undefined;
   if (unit === 'date' && days?.length) {

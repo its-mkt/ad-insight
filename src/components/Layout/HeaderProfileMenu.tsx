@@ -11,7 +11,7 @@ import { SegmentedControl } from '../common/SegmentedControl';
 import { AccountSettings } from './AccountSettings';
 import { GW_AUTH } from '../../lib/gwAuth';
 import { ROLE_LABEL } from '../../lib/permissions';
-import { systemPrefersDark, type ThemeMode } from '../../utils/theme';
+import { getThemeMode, systemPrefersDark, type ThemeMode } from '../../utils/theme';
 
 interface HeaderProfileMenuProps {
   /** 미로그인 상태에서 누르면 로그인 모달을 연다 */
@@ -40,7 +40,7 @@ const THEME_OPTIONS: { value: ThemeMode; label: string; title: string }[] = [
 const shownThemeMode = (mode: ThemeMode): ThemeMode =>
   mode !== 'system' ? mode : systemPrefersDark() ? 'dark' : 'light';
 
-export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, themeMode = 'light', onThemeMode }) => {
+export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, themeMode = getThemeMode(), onThemeMode }) => {
   const { user, isLoggedIn, role, isSignedIn, loading, logout, devGwPreview, exitDevGwPreview } = useAuth();
   /** cafe24 빌드에서 그룹웨어 로그인으로 보는 중 (앱 계정 없음) */
   const isGroupware = GW_AUTH && !!user?.id.startsWith('gw:');
