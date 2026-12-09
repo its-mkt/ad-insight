@@ -72,7 +72,7 @@ export interface QuoteRawRow {
   source: string;
   /** 시트 원문 유입경로의 꼬리표 (예: "네이버(광고) - ROSEHA" → "ROSEHA"). 없으면 빈 값 */
   sourceDetail: string;
-  /** '기타' 유입의 출처 이름 (예: "캠페인(chatgpt.com)" → "ChatGPT", 모르는 곳은 도메인). 기타가 아니거나 원문에 출처가 없으면 없음 */
+  /** 'AI 답변'·'기타' 유입의 출처 이름 (예: "캠페인(chatgpt.com)" → "ChatGPT", 모르는 곳은 도메인) — 수집기의 source_via 열. 그 밖이거나 원문에 출처가 없으면 없음 */
   sourceVia?: string;
   /** 접수 시(0~23, 한국 시각) — 접수 시간대 카드용. 원본에 시각이 없거나 수집 전이면 없음 */
   hour?: number;
@@ -344,6 +344,8 @@ export interface RawQuoteRawApiRow {
   sales_rep?: unknown;
   /** 접수 시(0~23). 시각이 없으면 빈 칸 */
   hour?: unknown;
+  /** 'AI 답변'·'기타' 유입의 출처 이름 (수집기 quoteReferrerName_). 그 밖은 빈 칸 */
+  source_via?: unknown;
   /** quotes_raw_sites 의 사이트 구분 */
   site?: unknown;
 }

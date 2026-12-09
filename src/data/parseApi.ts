@@ -23,7 +23,7 @@ import { SITE_DEFAULT_CATEGORY } from '../utils/constants';
 import { setSalesSite, applyGodoDaily, applyGodoGoods, applyGodoGoodsInflow, applyGodoOrderCustomers, applyGodoOrderInflow, applyGodoOrderLines, applyGodoOrders } from './godomallOrders';
 import { applyAdDevices } from './deviceStats';
 import { quoteCategoryOf } from '../utils/categoryText';
-import { AI_ANSWER_SOURCE, quoteSourceOf, referrerNameOf } from '../utils/quoteOrigin';
+import { quoteSourceOf } from '../utils/quoteOrigin';
 import { adStatKey } from '../utils/creativeImage';
 import { applyRepTitles, latestRepTitles, withCurrentQuoteCategories } from '../utils/quoteStats';
 
@@ -495,8 +495,8 @@ function toQuoteRawRow(r: RawQuoteRawApiRow, id: string): QuoteRawRow {
     source,
     // "네이버(광고) - ROSEHA" 처럼 " - " 뒤에 붙은 광고 꼬리표만 따로 둔다
     sourceDetail: raw.split(/\s+-\s+/).slice(1).join(' - ').trim(),
-    // 'AI 답변'·'기타'는 꼬리표(상품·페이지) 대신 어디서 왔는지(ChatGPT·Bing 등)를 보여 준다
-    sourceVia: source === AI_ANSWER_SOURCE || source === '기타' ? referrerNameOf(raw) || undefined : undefined,
+    // 'AI 답변'·'기타'는 꼬리표(상품·페이지) 대신 어디서 왔는지(ChatGPT·Bing 등)를 보여 준다 — 출처 이름은 수집기가 정해 source_via 열로 쓴다
+    sourceVia: String(r.source_via || '').trim() || undefined,
     salesRep: String(r.sales_rep || '').trim().replace(/\s+/g, ' '),
     hour: hourOf(r.hour),
   };

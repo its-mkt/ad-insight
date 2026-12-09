@@ -27,42 +27,14 @@ export const originGroupCounts = (rows: QuoteRawRow[], site: SiteId = 'itket'): 
 export const SOURCE_UNTRACKED_LABEL = '수집 불가';
 export const sourceLabel = (source?: string): string => (!source || source === '미수집' ? SOURCE_UNTRACKED_LABEL : source);
 
-/** AI 서비스(ChatGPT·Gemini 등) 답변 속 링크로 들어온 견적의 유입경로 — 시트 값은 'AI 검색'(수집기 quoteSource_ 의 AI_SEARCH_RE_), 화면 이름은 'AI 답변' (2026-12-09) */
-const AI_SOURCE_SHEET = 'AI 검색';
+/** AI 서비스(ChatGPT·Gemini 등) 답변 속 링크로 들어온 견적의 유입경로 — 수집기 quoteSource_ 가 시트에 같은 값을 쓴다 (AI_ANSWER_SOURCE_·REFERRER_NAMES_, 2026-12-09) */
 export const AI_ANSWER_SOURCE = 'AI 답변';
 
-/** 시트의 유입경로 값 → 화면 값 (견적·주문 공통). 옛 값 '직접·기타'는 '기타', 'AI 검색'은 'AI 답변' */
-export const quoteSourceOf = (source: string): string =>
-  source === '직접·기타' ? '기타' : source === AI_SOURCE_SHEET ? AI_ANSWER_SOURCE : source;
+/** 시트의 유입경로 값 → 화면 값 (견적·주문 공통). 옛 값 '직접·기타'는 '기타' */
+export const quoteSourceOf = (source: string): string => (source === '직접·기타' ? '기타' : source);
 
 /** 주문 유입경로 → 화면 값. 수집기 orderSource_ 는 GA4 이름에 맞춰 ChatGPT 를 따로 두지만, 화면은 견적처럼 'AI 답변' 하나로 묶는다 */
 export const orderSourceOf = (source: string): string => (source === 'ChatGPT' ? AI_ANSWER_SOURCE : quoteSourceOf(source));
-
-/** 알려진 유입 출처(도메인·utm_source 일부) → 화면 이름. 위에서부터 먼저 맞는 것 */
-const REFERRER_NAMES: [RegExp, string][] = [
-  [/chatgpt|openai/, 'ChatGPT'],
-  [/gemini|bard\.google/, 'Gemini'],
-  [/perplexity/, 'Perplexity'],
-  [/copilot/, 'Copilot'],
-  [/claude\.ai|anthropic/, 'Claude'],
-  [/bing\./, 'Bing'],
-  [/brave/, 'Brave'],
-  [/duckduckgo/, 'DuckDuckGo'],
-  [/yahoo/, 'Yahoo'],
-  [/daum|kakao/, '다음'],
-  [/zum\./, 'ZUM'],
-];
-
-/**
- * 'AI 답변'·'기타' 유입경로 원문에서 어디서 왔는지(출처 이름)만 뽑는다 — "캠페인(chatgpt.com) - 상품 10749" → "ChatGPT",
- * "기타(mail.bosungic.co.kr) - /ws/ai_station" → "mail.bosungic.co.kr". 괄호가 없으면 알려진 이름("ChatGPT" 등)만, 그 밖은 빈 값
- */
-export function referrerNameOf(raw: string): string {
-  const m = /^[^(]*\(([^)]+)\)/.exec(raw.trim());
-  // 주소 앞부분(https://)이 들어 있어도 도메인만 남긴다
-  const host = (m ? m[1] : raw.split(/\s+-\s+/)[0]).trim().toLowerCase().replace(/^[a-z]+:\/\//, '').split('/')[0].replace(/^www\./, '');
-  return REFERRER_NAMES.find(([re]) => re.test(host))?.[1] ?? (m ? host : '');
-}
 
 /** 견적 유입 경로 중 매체 광고 클릭으로 들어온 값 — '네이버(광고) - 꼬리표' 처럼 뒤에 꼬리표가 붙어도 앞부분으로 본다 */
 export const AD_QUOTE_SOURCE = { Naver: '네이버(광고)', Google: '구글(광고)' } as const;

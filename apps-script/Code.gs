@@ -1229,7 +1229,8 @@ function phoneText_(x) {
 
 // source 는 집계용으로 정리한 값, source_raw 는 시트 원문 (예: "네이버(광고) - ROSEHA" — 어느 광고로 들어왔는지)
 // hour 는 접수날짜 칸의 시(0~23). 시각이 없으면 빈 칸 — 'HH:mm' 글자는 시트가 시각 값으로 바꿔 버려 숫자로 둔다 (2026-12-09)
-const QUOTE_RAW_HEAD = ['sno', 'subject', 'name', 'company', 'email', 'date', 'source', 'category', 'source_raw', 'sales_rep', 'hour'];
+// source_via 는 'AI 답변'·'기타' 유입의 출처 이름 (ChatGPT·Bing·도메인 등, quoteReferrerName_). 그 밖은 빈 칸 (2026-12-09)
+const QUOTE_RAW_HEAD = ['sno', 'subject', 'name', 'company', 'email', 'date', 'source', 'category', 'source_raw', 'sales_rep', 'hour', 'source_via'];
 
 /** 견적 시트 한 장을 읽어 데이터 행(v)과 열 위치(c)를 돌려준다 */
 function readQuoteSheet_(id, tabName) {
@@ -1278,6 +1279,8 @@ function quoteRawRow_(r, c, sno, manualCategory, siteCategory) {
   const raw = String(d || '').trim();
   const dateStr = d instanceof Date ? Utilities.formatDate(d, 'Asia/Seoul', 'yyyy-MM-dd') : /^\d{4}-\d{2}-\d{2}/.test(raw) ? raw : quoteDayText_(raw) || raw;
   if (!dateStr || !quoteMonth_(r[c.date])) return null;
+  const source = c.src < 0 ? '미수집' : quoteSource_(r[c.src]);
+  const sourceRaw = c.src < 0 ? '' : String(r[c.src] || '').trim();
   return [
     sno,
     c.sub < 0 ? '' : String(r[c.sub] || ''),
@@ -1285,11 +1288,12 @@ function quoteRawRow_(r, c, sno, manualCategory, siteCategory) {
     c.company < 0 ? '' : String(r[c.company] || ''),
     c.email < 0 ? '' : String(r[c.email] || ''),
     dateStr,
-    c.src < 0 ? '미수집' : quoteSource_(r[c.src]),
+    source,
     currentCategory_(manualCategory) || siteCategory || quoteCategory_(r[c.sub], c.src < 0 ? '' : r[c.src]),
-    c.src < 0 ? '' : String(r[c.src] || '').trim(),
+    sourceRaw,
     c.rep < 0 ? '' : String(r[c.rep] || '').trim(),
     quoteHourOf_(d),
+    source === AI_ANSWER_SOURCE_ || source === '기타' ? quoteReferrerName_(sourceRaw) : '',
   ];
 }
 /** 접수날짜 칸(날짜 또는 "2026-10-12 9:30:00"·"2026. 11. 10 오전 9:28:55" 글자) → 접수 시(0~23). 날짜만 있거나 자정 정각이면 '' */
@@ -1347,16 +1351,46 @@ function legacyQuoteCategory_(subject) {
   if (has(/데스크탑|데스크톱|desktop|\bpc\b|올인원|엘리트데스크|프로데스크|본체/)) return 'PC';
   return '기타';
 }
-/** AI 검색 서비스 (ChatGPT·Gemini·Perplexity·Copilot·Claude) — 화면의 이름표는 src/utils/quoteOrigin.ts 의 REFERRER_NAMES */
-const AI_SEARCH_RE_ = /chatgpt|openai|gemini|bard\.google|perplexity|copilot|claude\.ai|anthropic/;
+/** AI 서비스(ChatGPT·Gemini 등) 답변 속 링크로 들어온 견적의 유입경로 — 화면 이름과 같은 값을 시트에 쓴다 (2026-12-09) */
+const AI_ANSWER_SOURCE_ = 'AI 답변';
+/**
+ * 유입 출처(도메인·utm_source 일부) → 이름. 위에서부터 먼저 맞는 것. 셋째 값 true 는 AI 서비스 — 유입경로를 AI_ANSWER_SOURCE_ 로 나눈다.
+ * 출처 이름 목록은 여기 한 곳 — 화면은 견적 원본의 source_via 열(quoteReferrerName_)을 그대로 보여 준다 (2026-12-09)
+ */
+const REFERRER_NAMES_ = [
+  [/chatgpt|openai/, 'ChatGPT', true],
+  [/gemini|bard\.google/, 'Gemini', true],
+  [/perplexity/, 'Perplexity', true],
+  [/copilot/, 'Copilot', true],
+  [/claude\.ai|anthropic/, 'Claude', true],
+  [/bing\./, 'Bing'],
+  [/brave/, 'Brave'],
+  [/duckduckgo/, 'DuckDuckGo'],
+  [/yahoo/, 'Yahoo'],
+  [/daum|kakao/, '다음'],
+  [/zum\./, 'ZUM'],
+];
+/**
+ * 유입경로 원문 → 어디서 왔는지(출처 이름) — "캠페인(chatgpt.com) - 상품 10749" → "ChatGPT",
+ * "기타(mail.bosungic.co.kr) - /ws/ai_station" → "mail.bosungic.co.kr". 괄호가 없으면 알려진 이름만, 그 밖은 빈 값
+ */
+function quoteReferrerName_(raw) {
+  const t = String(raw == null ? '' : raw).trim();
+  const m = /^[^(]*\(([^)]+)\)/.exec(t);
+  // 주소 앞부분(https://)이 들어 있어도 도메인만 남긴다
+  const host = (m ? m[1] : t.split(/\s+-\s+/)[0]).trim().toLowerCase().replace(/^[a-z]+:\/\//, '').split('/')[0].replace(/^www\./, '');
+  const hit = REFERRER_NAMES_.find((n) => n[0].test(host));
+  return hit ? hit[1] : m ? host : '';
+}
 /** 유입 경로 열 → 세분화 매체. 비어 있으면(수집 전) '미수집'. */
 function quoteSource_(raw) {
   const t = String(raw == null ? '' : raw).trim();
   const tl = t.toLowerCase();
   if (!tl || t === '미수집') return '미수집'; // zbyhp 시트는 경로 칸에 '미수집'을 글자로 적어 둔다
 
-  // ── AI 검색 ── 원문 앞부분(" - " 앞)만 본다. gemini.google.com 이 구글로 가지 않게 구글보다 먼저 (2026-12-09)
-  if (AI_SEARCH_RE_.test(tl.split(' - ')[0])) return 'AI 검색';
+  // ── AI 답변 ── 원문 앞부분(" - " 앞)만 본다. gemini.google.com 이 구글로 가지 않게 구글보다 먼저 (2026-12-09)
+  const head = tl.split(' - ')[0];
+  if (REFERRER_NAMES_.some((n) => n[2] && n[0].test(head))) return AI_ANSWER_SOURCE_;
 
   // ── Naver ──
   if (/naver|네이버/.test(tl)) {
