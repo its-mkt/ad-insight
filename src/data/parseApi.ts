@@ -23,6 +23,7 @@ import { SITE_DEFAULT_CATEGORY } from '../utils/constants';
 import { setSalesSite, applyGodoDaily, applyGodoGoods, applyGodoGoodsInflow, applyGodoOrderCustomers, applyGodoOrderInflow, applyGodoOrderLines, applyGodoOrders } from './godomallOrders';
 import { applyAdDevices } from './deviceStats';
 import { quoteCategoryOf } from '../utils/categoryText';
+import { quoteSourceOf } from '../utils/quoteOrigin';
 import { adStatKey } from '../utils/creativeImage';
 import { applyRepTitles, latestRepTitles, withCurrentQuoteCategories } from '../utils/quoteStats';
 
@@ -276,11 +277,10 @@ export function fromApi(j: RawApiPayload): DashboardData {
     manual,
     mapping: j.mapping || [],
     quotes: (j.quotes_monthly || []).map((r) => {
-      const src = String(r.source ?? '').trim();
       return {
         month: String(r.month ?? '').trim().slice(0, 7),
         category: String(r.category ?? '').trim(),
-        source: src === '직접·기타' ? '기타' : src,
+        source: quoteSourceOf(String(r.source ?? '').trim()),
         count: n(r.count),
       };
     }),
@@ -307,6 +307,7 @@ export function fromApi(j: RawApiPayload): DashboardData {
         inquiryType: extraInquiryTypeOf(r),
         sourceDetail: '',
         salesRep: String(r.sales_rep ?? '').trim().replace(/\s+/g, ' '),
+        hour: hourOf(r.hour),
       }))
       .filter((r) => r.date),
     stibee: {
@@ -434,7 +435,7 @@ function extraSourceOf(r: RawQuoteStatsExtraApiRow): string {
   if (String(r.origin ?? '').trim() === 'phone') return '미수집';
   const source = String(r.source ?? '').trim();
   // zbyhp 시트의 경로 칸에 적힌 글자 '미수집'을 수집 스크립트가 '기타'로 분류해 내려온다. 다른 사이트는 유입 매체를 추적하지 않으므로 미수집으로 되돌린다
-  return !source || source === '기타' ? '미수집' : source;
+  return !source || source === '기타' ? '미수집' : quoteSourceOf(source);
 }
 
 // 전화문의 시트의 경로 — 수기 입력이라 정해진 값 밖은 '기타'로 묶는다. 다른 사이트 견적은 사이트 접수라 비워 둔다
@@ -444,6 +445,18 @@ function extraInquiryTypeOf(r: RawQuoteStatsExtraApiRow): string | undefined {
   const source = String(r.source ?? '').trim();
   return PHONE_INQUIRY_TYPES.has(source) ? source : '기타';
 }
+
+/** 수집기의 hour 칸(0~23 숫자) → 접수 시. 빈 칸·범위 밖은 없음 */
+const hourOf = (v: unknown): number | undefined => {
+  if (v === '' || v == null) return undefined;
+  const h = Number(v);
+  return Number.isInteger(h) && h >= 0 && h <= 23 ? h : undefined;
+};
+/** 'yyyy-MM-dd HH:mm' 접수일시 → 접수 시. 날짜만 있으면 없음 */
+const hourOfDateTime = (v: string): number | undefined => {
+  const m = v.match(/^\d{4}-\d{2}-\d{2}[ T](\d{1,2}):\d{2}/);
+  return m ? hourOf(m[1]) : undefined;
+};
 
 /** 전화문의 시트 한 행 — 메모를 제목 자리에, 경로(전화·톡플러스)를 유입경로 자리에 둔다 */
 function toQuotePhoneRow(r: RawQuotePhoneApiRow, id: string): QuoteRawRow {
@@ -456,6 +469,7 @@ function toQuotePhoneRow(r: RawQuotePhoneApiRow, id: string): QuoteRawRow {
     name: text(r.name),
     phone: text(r.phone),
     date: text(r.received_at),
+    hour: hourOfDateTime(text(r.received_at)),
     category: text(r.category),
     source: text(r.source),
     sourceDetail: '',
@@ -467,6 +481,8 @@ function toQuotePhoneRow(r: RawQuotePhoneApiRow, id: string): QuoteRawRow {
 /** 견적 시트 한 행 (quotes_raw · quotes_raw_sites 공통) */
 function toQuoteRawRow(r: RawQuoteRawApiRow, id: string): QuoteRawRow {
   const src = String(r.source || '').trim();
+  const raw = String(r.source_raw || '');
+  const source = quoteSourceOf(src);
   return {
     id,
     sno: r.sno != null ? String(r.sno).trim() : undefined,
@@ -476,10 +492,13 @@ function toQuoteRawRow(r: RawQuoteRawApiRow, id: string): QuoteRawRow {
     email: r.email != null ? String(r.email).trim() : undefined,
     date: String(r.date || '').trim(),
     category: String(r.category || '').trim(),
-    source: src === '직접·기타' ? '기타' : src,
+    source,
     // "네이버(광고) - ROSEHA" 처럼 " - " 뒤에 붙은 광고 꼬리표만 따로 둔다
-    sourceDetail: String(r.source_raw || '').split(/\s+-\s+/).slice(1).join(' - ').trim(),
+    sourceDetail: raw.split(/\s+-\s+/).slice(1).join(' - ').trim(),
+    // 'AI 답변'·'기타'는 꼬리표(상품·페이지) 대신 어디서 왔는지(ChatGPT·Bing 등)를 보여 준다 — 출처 이름은 수집기가 정해 source_via 열로 쓴다
+    sourceVia: String(r.source_via || '').trim() || undefined,
     salesRep: String(r.sales_rep || '').trim().replace(/\s+/g, ' '),
+    hour: hourOf(r.hour),
   };
 }
 

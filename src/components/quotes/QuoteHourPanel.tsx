@@ -1,0 +1,141 @@
+import React from 'react';
+import type { QuoteRawRow } from '../../types/dashboard';
+import { fmt, pctLabel } from '../../utils/format';
+import { QUOTE_HOURS, QUOTE_WEEKDAYS, quoteDayCounts, quoteHourCounts, quoteWeekdayCounts, type QuoteWeekdayCounts } from '../../utils/quoteHours';
+import { WEEKDAY_LABELS, fromDayKey } from '../../utils/dayRange';
+import { BarSeriesChart } from '../charts/BarSeriesChart';
+import { SegmentedControl } from '../common/SegmentedControl';
+import { Card } from '../common/Card';
+import { EmptyState } from '../common/EmptyState';
+import { ViewNote } from '../common/Note';
+
+interface QuoteHourPanelProps {
+  /** 접수 목록과 같은 기간의 견적 행 */
+  rows: readonly QuoteRawRow[];
+  /** 카드 부제의 기간 (예: "2026년 12월") */
+  periodLabel: string;
+  /** 날짜별 막대로 볼 날짜('yyyy-MM-dd', 오늘까지) — 한 달·일·기간 보기만. 없으면(연도·전체 기간) 날짜 보기를 숨긴다 */
+  days?: string[];
+  /** 오늘('yyyy-MM-dd') — 날짜별 막대에서 집계 중인 오늘을 빗금으로 */
+  today?: string;
+}
+
+/** 요일별 카드에서 고르는 막대 묶는 방식 */
+type DayUnit = 'weekday' | 'date';
+
+/** 주말(토·일) 줄 번호 — 요일 순서는 월요일부터 */
+const WEEKEND_ROWS = [5, 6];
+
+/** 비중 % (소수 한 자리) */
+const shareOf = (part: number, total: number) => pctLabel(Math.round((part / total) * 1000) / 10);
+
+/**
+ * 견적 현황 '접수 시간대' 탭 본문 — 시간대별 막대와 요일별·날짜별 막대를 나란히 (가장 많은 막대 강조).
+ * 시간대별은 접수 시각이 실제로 있는 건만 센다 — 시각이 없는 건은 채우지 않고 몇 건 빠졌는지 적는다.
+ * 요일별·날짜별은 날짜만 있으면 되므로 모든 건을 센다.
+ * 요일 × 시 칸(히트맵)은 한 달 견적 수로는 칸 대부분이 0~1건이라 읽을 것이 없어 뺐다 (2026-12-09 사용자 확인).
+ */
+export const QuoteHourPanel: React.FC<QuoteHourPanelProps> = ({ rows, periodLabel, days, today }) => {
+  const hc = React.useMemo(() => quoteHourCounts(rows), [rows]);
+  const wk = React.useMemo(() => quoteWeekdayCounts(rows), [rows]);
+  if (!wk.total) {
+    return (
+      <Card name="quotes-hour" id="quotes-hour" title="접수 시간대" subtitle={`(${periodLabel} · 0건)`}>
+        <EmptyState message="선택한 기간의 접수 내역이 없습니다." />
+      </Card>
+    );
+  }
+  const weekend = WEEKEND_ROWS.reduce((a, d) => a + wk.counts[d], 0);
+  return (
+    <>
+      <ViewNote>
+        {'※ '}
+        {hc.total > 0 && `평일 9~18시 ${shareOf(hc.workHours, hc.total)} · `}
+        주말 {shareOf(weekend, wk.total)}
+        {hc.missing > 0 && ` · 시간대는 접수 시각이 있는 ${fmt(hc.total)}건 기준 (시각 없는 ${fmt(hc.missing)}건 제외, 요일·날짜는 모두 셈)`}
+        {' · 한국 시각 기준'}
+      </ViewNote>
+      <div className="grid">
+        <Card name="quotes-hour-by-hour" id="quotes-hour-by-hour" title="시간대별 접수" subtitle={`(${periodLabel} · ${fmt(hc.total)}건)`}>
+          <BarSeriesChart
+            labels={QUOTE_HOURS.map(String)}
+            titles={QUOTE_HOURS.map((h) => `${h}시`)}
+            values={hc.byHour}
+            unit="건"
+            average={false}
+            stats={['sum', 'max']}
+            emptyMessage="접수 시각이 있는 견적이 없습니다. 견적 시트의 접수 시각은 수집기 반영 후 다음 동기화부터 보입니다."
+            aria-label="시간대별 견적 접수"
+          />
+        </Card>
+        <DayBarsCard wk={wk} rows={rows} periodLabel={periodLabel} days={days} today={today} />
+      </div>
+    </>
+  );
+};
+
+/** 'yyyy-MM-dd' → 요일 글자 (일~토) */
+const weekdayOfDay = (day: string) => WEEKDAY_LABELS[fromDayKey(day).getDay()];
+
+/**
+ * 요일별 · 날짜별 막대 카드 — 제목 줄의 구간 선택으로 바꾼다 (같은 견적을 묶는 방식만 다름).
+ * 날짜별은 접수 시각이 없어도 날짜만 있으면 센다 (시각이 필요 없는 집계라 빠지는 건이 없다).
+ */
+const DayBarsCard: React.FC<{
+  wk: QuoteWeekdayCounts;
+  rows: readonly QuoteRawRow[];
+  periodLabel: string;
+  days?: string[];
+  today?: string;
+}> = ({ wk, rows, periodLabel, days, today }) => {
+  const [unit, setUnit] = React.useState<DayUnit>('weekday');
+  const byDate = React.useMemo(() => quoteDayCounts(rows), [rows]);
+  const tools = days?.length ? (
+    <SegmentedControl<DayUnit>
+      size="sm"
+      aria-label="막대 묶는 방식"
+      options={[
+        { value: 'weekday', label: '요일' },
+        { value: 'date', label: '날짜' },
+      ]}
+      value={unit}
+      onChange={setUnit}
+    />
+  ) : undefined;
+  if (unit === 'date' && days?.length) {
+    const values = days.map((d) => byDate.get(d) ?? 0);
+    const total = values.reduce((a, b) => a + b, 0);
+    const wd = days.map(weekdayOfDay);
+    const iToday = today ? days.indexOf(today) : -1;
+    return (
+      <Card name="quotes-hour-by-day" id="quotes-hour-by-day" title="날짜별 접수" subtitle={`(${periodLabel} · ${fmt(total)}건)`} tools={tools}>
+        <BarSeriesChart
+          labels={days.map((d) => String(+d.slice(8, 10)))}
+          subLabels={wd}
+          titles={days.map((d, i) => `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일 (${wd[i]})`)}
+          values={values}
+          unit="건"
+          averageLabel="일평균"
+          weekend={wd.flatMap((w, i) => (w === '토' || w === '일' ? [i] : []))}
+          partial={iToday >= 0 ? [iToday] : []}
+          stats={['sum', 'avg', 'max']}
+          aria-label="날짜별 견적 접수"
+        />
+      </Card>
+    );
+  }
+  return (
+    <Card name="quotes-hour-by-day" id="quotes-hour-by-day" title="요일별 접수" subtitle={`(${periodLabel} · ${fmt(wk.total)}건)`} tools={tools}>
+      <BarSeriesChart
+        labels={[...QUOTE_WEEKDAYS]}
+        titles={QUOTE_WEEKDAYS.map((d) => `${d}요일`)}
+        values={wk.counts}
+        unit="건"
+        average={false}
+        weekend={WEEKEND_ROWS}
+        stats={['sum', 'max']}
+        aria-label="요일별 견적 접수"
+      />
+    </Card>
+  );
+};

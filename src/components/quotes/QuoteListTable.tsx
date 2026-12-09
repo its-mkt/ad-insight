@@ -280,10 +280,11 @@ export const QuoteListTable: React.FC<QuoteListTableProps> = ({
                       <td className="ql-nowrap" title={contactOf(r) || undefined}>{detail(contactOf(r), '6rem')}</td>
                       <td className="ql-nowrap" title={repOf(r)}>{repOf(r)}</td>
                       <td className="ql-nowrap" title={r.category || '기타'}>{r.category || '기타'}</td>
-                      <td className="ql-nowrap" title={r.sourceDetail ? `${sourceOf(r)} - ${r.sourceDetail}` : undefined}>
+                      <td className="ql-nowrap" title={r.sourceVia || r.sourceDetail ? [sourceOf(r), r.sourceVia, r.sourceDetail].filter(Boolean).join(' - ') : undefined}>
                         {/* 색은 유입경로마다 달라 인라인으로 둔다 */}
                         <span style={{ color: `var(${sourceColorVar(sourceOf(r))})` }}>{sourceOf(r)}</span>
-                        {r.sourceDetail && <Muted small> {r.sourceDetail}</Muted>}
+                        {/* '기타'는 꼬리표 대신 출처 이름(ChatGPT·Bing 등), 원문 전체는 칸에 마우스를 올리면 */}
+                        {(r.sourceVia ?? r.sourceDetail) && <Muted small> {r.sourceVia ?? r.sourceDetail}</Muted>}
                       </td>
                     </ExpandableRow>
                     {isOpen && renderDetail?.(r, `${tableId}-detail-${key}`, COL_COUNT)}

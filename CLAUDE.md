@@ -34,6 +34,7 @@
 | 견적 접수처 판별·KPI 접수처 건수 / CTR 표기 | `originOf`·`originGroupCounts` (`utils/quoteOrigin`), `ctrText` (`utils/format`) |
 | GA4 유입 매체(`google / cpc`)·채널(`Paid Search`) 화면 이름 | `ga4SourceLabel`·`ga4ChannelLabel` (`utils/ga4Source`) — 화면 이름 + 흐린 원래 값, 같은 이름이 돼도 줄은 합치지 않는다 |
 | 광고 유입 견적 판별 (유입 경로 네이버(광고)·구글(광고)) / 기록 시작 달 | `isAdQuoteSource`·`adQuoteFirstMonth` (`utils/quoteOrigin`) — 견적당 광고비는 기록 시작 달 전의 광고비도 뺀다 |
+| 견적·주문 유입경로 'AI 답변'(ChatGPT·Gemini 등, 색 `--c-ai`) / 'AI 답변'·'기타' 옆 흐린 출처 이름 | 수집기 `quoteSource_` 가 시트에 'AI 답변'을 바로 쓰고(`AI_ANSWER_SOURCE_`), 출처 이름은 수집기 `quoteReferrerName_` 이 견적 원본 `source_via` 열로 쓴다 — AI 서비스·출처 이름 목록은 수집기 `REFERRER_NAMES_` 한 곳, 화면은 `AI_ANSWER_SOURCE`·행의 `sourceVia` 를 읽기만 (`utils/quoteOrigin`, 2026-12-09) |
 | KPI 큰 값 + 작고 흐린 보조 값 / 견적·판매 함께 | `KpiSubValue`, `QuoteSalesValue` (`charts/KpiCard`, 판매 건수는 `salesInMonths`·`salesInRange`) |
 | KPI 보조 줄 "이름 값 \| 이름 값" / CPA 의 "광고비 \| 견적" | `KpiDetailItems`, `KpiSpendQuoteDetail` (`charts/KpiCard`) |
 | 견적 통계(다른 사이트·전화 합산) | `useQuoteStats(data)` (`hooks/useQuoteStats`, 계산은 `utils/quoteStats`) — 화면마다 `useMemo(() => quoteStatsOf(…))` 를 복사하지 않는다 |
@@ -42,9 +43,10 @@
 | 새 탭 외부 링크 | `ExtLink` (직접 `target="_blank"` 쓰지 않는다) |
 | 광고 API 출처 각주 | `AdApiSource` + `TableFootnote` |
 | 탭 / 구간 선택 | 고르는 기준은 아래 '탭 · 구간 선택 기준'. 탭은 `TabButton` + 밑줄 탭 바 틀(`.its-tabs`) `TabBar` (`common/TabButton`, `className`·`id`·`ref`), 주소·필터에 묶이지 않은 패널 전환(모달 안 등)은 `Tabs` (`common/TabButton`, 탭과 패널을 aria 로 이음). 구간 선택은 `SegmentedControl` (`.its-segmented`) |
-| 추이 카드 위 그래프/표 전환 바 | `ChartTableToggle` (`common/SegmentedControl`) — 보기 상태는 `useChartTableMode()` (`hooks/useChartTableMode`, 처음 보기 PC 그래프·휴대폰 배치 표. 데이터에 맞춰 정한다 — 흐름·비중을 한눈에 보는 추이는 그래프, 원 단위 상세 내역처럼 숫자를 정확히 읽어야 하는 표는 `useChartTableMode('table')` (2026-12-04: 매체 광고비 집행 상세(사용자 결정)·기기별 현황 추이(사용자 결정)·기기별 카드 안 비교 표·화면별 통계는 표, 매체별 SA 비교는 지표마다 단위가 달라 표만(전환 없음), 종합 요약·견적 현황 추이 · 비중·검색 결과·구매·고객 설문은 그래프 — 표가 늘 기본은 아니고 그래프가 더 읽기 쉬운 곳은 그래프)) |
+| 추이 카드 위 그래프/표 전환 바 | `ChartTableToggle` (`common/SegmentedControl`) — 보기 상태는 `useChartTableMode()` (`hooks/useChartTableMode`, 처음 보기 PC 그래프·휴대폰 배치 표. 데이터에 맞춰 정한다 — 흐름·비중을 한눈에 보는 추이는 그래프, 원 단위 상세 내역처럼 숫자를 정확히 읽어야 하는 표는 `useChartTableMode('table')` (2026-12-04: 매체 광고비 집행 상세(사용자 결정)·기기별 현황 추이(사용자 결정)·기기별 카드 안 비교 표·화면별 통계·종합 요약·검색 결과(2026-12-09 사용자 결정)는 표, 매체별 SA 비교는 지표마다 단위가 달라 표만(전환 없음), 견적 현황 추이 · 비중·구매·고객 설문은 그래프 — 표가 늘 기본은 아니고 그래프가 더 읽기 쉬운 곳은 그래프)) |
 | 카드 제목 줄의 그래프/표 탭 (표만 있던 카드에 그래프 보기 더하기) | `CardChartTableTabs` (`common/SegmentedControl`, Card 의 `tools`) |
 | 추이 차트 (꺾은선·그룹형 막대·원형 전환 카드) | `MultiChart` (`charts/MultiChart`, its-ui `MultiChart` 그대로 — 기간 칸 툴팁은 App 의 TipHost) |
+| 단일 계열 막대 (순서가 정해진 칸 — 시간대·요일, 최고값 강조·주말·합계 줄) | `BarSeriesChart` (`charts/BarSeriesChart`, its-ui 그대로 — 견적 현황 접수 시간대 탭 `quotes/QuoteHourPanel`, 계산은 `quoteHourCounts`·`quoteWeekdayCounts` (`utils/quoteHours`, 시간대는 시각 있는 건만·요일은 모든 건)) |
 | 줄마다 계열 비교 막대 — 비중(100% 누적)·지표 비교(나란히) | `RowBarsChart` (`charts/RowBarsChart`, `mode` share·compare, 미리보기 실제 비중은 `valuesHidden`) |
 | 입력칸 / 필터 초기화 버튼 | `TextInput`, `FilterReset` |
 | 이름표 + 입력칸 한 줄 (내 계정 설정·계정 정보 수정·마스터 이전 창) | `Field` (`common/Field`, `label`·`help`) |
@@ -103,7 +105,7 @@
 | 개수 | 제한 없음, 데이터에서 만들어져 늘고 줄 수 있음 | 고정 2~4개, 짧은 이름 |
 | 건수 | 붙일 수 있음 (`count`) | 붙이지 않음 — 필요하면 카드 부제에 |
 | 자리 | 내용 바로 위 가로줄 | 카드 제목 줄 오른쪽(`Card` 의 `tools`)·툴바 안 |
-| 지금 쓰는 곳 | 유입 · 전환 화면 탭, 견적 현황(추이 · 비중·접수 목록), 매체 광고비(집행 · 매체 비교·캠페인 성과), 키워드 · 소재(키워드·소재, DA 는 소재만이라 숨김), 키워드 캠페인 탭, 검색 카테고리·일치 항목, 견적 데이터 관리 문의 종류(견적문의·전화문의), 기기별 현황(방문 · 전환·광고 · 판매), 데이터 연결(수집 · 검증·연결 · 정책), 구매(판매 추이·판매 제품, 한 달 보기는 숨김), 카테고리 효율(요약·상세 표), 매체별 성과(검색광고·쇼핑검색, 매체), 이용 현황 상세, 내 계정 설정(기본 정보·비밀번호) | 그래프/표 전환, SA/DA, 매체(전체·Google·Naver), 매체별/합계·비교, 견적 그래프 누적 범위, 기기별 추이 방문·견적 완료(카드 제목 줄), 전환 분석 기준, 연간 지표, 검색창 찾는 방식, 사이트 전환, 테마 |
+| 지금 쓰는 곳 | 유입 · 전환 화면 탭, 견적 현황(추이 · 비중·접수 목록·접수 시간대), 매체 광고비(집행 · 매체 비교·캠페인 성과), 키워드 · 소재(키워드·소재, DA 는 소재만이라 숨김), 키워드 캠페인 탭, 검색 카테고리·일치 항목, 견적 데이터 관리 문의 종류(견적문의·전화문의), 기기별 현황(방문 · 전환·광고 · 판매), 데이터 연결(수집 · 검증·연결 · 정책), 구매(판매 추이·판매 제품, 한 달 보기는 숨김), 카테고리 효율(요약·상세 표), 매체별 성과(검색광고·쇼핑검색, 매체), 이용 현황 상세, 내 계정 설정(기본 정보·비밀번호) | 그래프/표 전환, SA/DA, 매체(전체·Google·Naver), 매체별/합계·비교, 견적 그래프 누적 범위, 기기별 추이 방문·견적 완료(카드 제목 줄), 견적 접수 시간대 요일·날짜(카드 제목 줄, 연도·전체 기간은 숨김), 전환 분석 기준, 연간 지표, 검색창 찾는 방식, 사이트 전환, 테마 |
 
 - 탭은 꼭 필요한 만큼만 둔다 — 한 탭에 함께 봐도 되는 카드(같은 출처·같은 주제)는 합쳐서 화면당 2~3개로 (2026-12-04 사용자 지시)
 - 탭 안에서 또 나눌 때는 구간 선택을 쓴다 — 탭 줄을 두 겹으로 두지 않는다 (예: 유입 · 전환 '페이지 · 상품' 탭 안의 볼 표 고르기)
@@ -116,7 +118,7 @@
 - 유입 · 전환 화면처럼 KPI 가 탭 본문 안에서 그려지는 화면은 머리말 아래 자리(`analytics/components/KpiSlot`)로 옮겨 그린다 (KPI 와 AI 요약은 한 `InKpiSlot` 으로 함께 감싼다)
 
 ### 표 열 너비
-- 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-count-compact`(머리글이 짧고 값이 몇 자리인 건수 칸 — 판매 제품 표) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-member`(회원 구분, 가운데 정렬) · `--col-source`(유입 경로, 열 많은 견적 표는 `--col-source-compact`) · `--col-duration`(체류시간)
+- 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-count-compact`(머리글이 짧고 값이 몇 자리인 건수 칸 — 판매 제품 표) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-member`(회원 구분, 가운데 정렬) · `--col-source`(유입 경로, 열 많은 견적 표는 `--col-source-compact`) · `--col-duration`(체류시간) · `--col-trend-name`(추이 표 `TrendTable` 이름 칸 — 매체·카테고리, 이름이 짧은 기기 표는 `--col-name-short`)
 - 이름 칸은 너비를 주지 않아 남는 폭을 쓰게 하고, 표 `min-width` 는 숫자 칸 합 + 이름 칸 최소 폭으로 잡는다
 - 표 글자 칸은 줄을 바꾸지 않고 칸을 넘으면 말줄임(…)이 기본이다 (2026-12-04, `_components.scss` 의 `:where(td…)` 규칙 · 줄어드는 최소 폭 `--col-text-max`). 잘린 칸은 마우스를 올리면 전체 글자가 뜬다(`useCellOverflowTitle`, App 에서 한 번) — 표마다 `white-space: nowrap`·`text-overflow` 를 다시 적지 않는다. 숫자·가운데 칸·`colSpan` 상세 줄·드롭다운이 든 칸·PDF 보고서는 제외, 일부러 줄을 바꿔야 하는 칸만 그 표에서 `white-space: normal`
 - 몇 가지 값만 나오는 짧은 칸(상태 뱃지·동의/미동의·별점 등)은 머리글·값 모두 가운데(`its-center`)로 두고, 이런 칸이 나란히 있으면 같은 너비(가장 긴 머리글 + 정렬 아이콘이 들어가는 만큼)로 맞춘다 (2026-12-04, 고객 설문 응답자 표·데이터 연결 상태 칸). 아이콘과 길이가 다른 이름이 함께 나오는 칸(등급 `RoleName`·매체 이름)과 줄마다 바꾸는 입력(드롭다운·승인 토글)은 왼쪽 그대로

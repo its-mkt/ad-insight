@@ -20,11 +20,13 @@ import { isClosedAiPeriod } from '../utils/aiFacts';
 import { quoteInsights, INSIGHT_FOOT_QUOTE } from '../utils/insights';
 import { categoryKeyScope } from '../utils/search';
 import { quoteDetailsPending } from '../utils/quoteStats';
-import { cmpCaptionOf, inDayRange, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
+import { cmpCaptionOf, daysBetween, inDayRange, lastDayOf, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
+import { todayKey } from '../utils/guestCutoff';
 import { QuoteListTable } from '../components/quotes/QuoteListTable';
 import { adQuoteFirstMonth, isAdQuoteSource, originGroupCounts, originOf, PHONE_ORIGIN_GROUP, SOURCE_UNTRACKED_LABEL } from '../utils/quoteOrigin';
 import { TrendTable } from '../components/quotes/TrendTable';
 import { SourceShareTable } from '../components/quotes/SourceShareTable';
+import { QuoteHourPanel } from '../components/quotes/QuoteHourPanel';
 import { ChartTableToggle } from '../components/common/SegmentedControl';
 import { TabBar, TabButton } from '../components/common/TabButton';
 import { useChartTableMode } from '../hooks/useChartTableMode';
@@ -72,8 +74,8 @@ const QUOTES_SOURCES: SourceLinkItem[] = [
   { label: '1시간 자동 동기화' },
 ];
 
-/** 견적 현황 아래 내용 탭 — 추이·비중(카테고리·담당자별 포함) / 접수 목록 */
-type QuotesTab = 'trend' | 'list';
+/** 견적 현황 아래 내용 탭 — 추이·비중(카테고리·담당자별 포함) / 접수 목록 / 접수 시간대(시간대·요일·날짜) */
+type QuotesTab = 'trend' | 'list' | 'hour';
 
 /** 견적 현황 제목·설명 — 아이티켓은 zbyhp·cadkorea·전화문의를 합산하고, 다른 사이트는 그 사이트 견적만 */
 const quotesTitle = (site?: SiteId) => (site === 'oncore' ? '온코어 견적 현황' : '아이티켓 견적 현황');
@@ -289,6 +291,13 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
     return yearTotal ? mo.startsWith(yr) && mo <= curM : mo === curM;
   });
   const listPeriod = period ? period.label : allPeriod ? '전체 기간' : kpiLabel;
+  // 접수 시간대 탭의 날짜별 막대 — 한 달·일·기간 보기만 (연도·전체 기간은 날짜가 너무 많아 요일별만). 오늘 뒤 날짜는 그리지 않는다
+  const today = todayKey();
+  const hourDays = period
+    ? daysBetween(period.range.from, period.range.to).filter((d) => d <= today)
+    : allPeriod || yearTotal
+      ? undefined
+      : daysBetween(`${curM}-01`, lastDayOf(curM)).filter((d) => d <= today);
   // 접수처 비중 — 아래 접수 목록과 같은 기간·같은 행으로 센다. 전화문의 시트 건은 시트의 경로(전화·톡플러스·메일)로 나눈다
   // 건이 있는 접수처만 보인다 (0건은 막대·표 공용 컴포넌트에서도 숨긴다)
   const originCounts = new Map<string, number>();
@@ -423,9 +432,10 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
       <TabBar className="quotes-tabs" id="quotesTabs" role="group" aria-label="견적 현황 보기">
         <TabButton className="btn-quotes-tab" data-btn="quotes-trend" active={tab === 'trend'} label="추이 · 비중" onClick={() => setTab('trend')} />
         <TabButton className="btn-quotes-tab" data-btn="quotes-list" active={tab === 'list'} label="접수 목록" count={listRows.length} onClick={() => setTab('list')} />
+        <TabButton className="btn-quotes-tab" data-btn="quotes-hour" active={tab === 'hour'} label="접수 시간대" onClick={() => setTab('hour')} />
       </TabBar>
 
-      {tab !== 'list' && <ChartTableToggle value={mode} onChange={setMode} />}
+      {tab === 'trend' && <ChartTableToggle value={mode} onChange={setMode} />}
 
       {tab === 'trend' && (
         <>
@@ -473,6 +483,9 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
           </div>
         </>
       )}
+
+      {/* 접수 목록과 같은 기간·같은 행 — 시간대별·요일별(날짜별) 막대 — 그래프만 있어 그래프/표 전환은 숨긴다 */}
+      {tab === 'hour' && <QuoteHourPanel rows={listRows} periodLabel={listPeriod} days={hourDays} today={today} />}
 
       {tab === 'list' && (
         <QuoteListTable rows={listRows} periodLabel={listPeriod} detailsPending={quoteDetailsPending(data, isSyncing)} resetKey={`${curM}|${allPeriod}|${yearTotal}|${period?.label ?? ''}`} />

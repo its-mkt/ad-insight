@@ -9,6 +9,7 @@ import { ViewNote } from '../components/common/Note';
 import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCard';
 import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
+import { SkelKpi, SkelTableCard } from '../components/common/SkeletonView';
 import { ActiveMonthsContext, EmptyRow, MonthHeadCells, MonthRow, NumShareTd, NumTd, PendingMonthsContext, TextTd, TotalCountLabel, TotalRow } from '../components/common/TableRows';
 import { ExtLink } from '../components/common/ExtLink';
 import { TableFootnote } from '../components/common/TableFootnote';
@@ -33,6 +34,8 @@ interface NewsletterViewProps {
   selectedMonth: string;
   /** 발송 성과를 저장·삭제한 뒤 데이터를 다시 받는다 */
   onReload?: () => void;
+  /** 최신 자료를 받는 중 (캐시엔 스티비 값이 없을 수 있음) — 값이 없으면 '연결 전' 대신 자리표시 */
+  pending?: boolean;
 }
 
 const NEWSLETTER_SOURCES: SourceLinkItem[] = [
@@ -81,7 +84,7 @@ const failSumOf = (rows: StibeeEmailRow[]): [string, number][] => {
 };
 
 /** 뉴스레터 — 스티비 주소록별 구독자 수·신규 구독 (스탠다드 요금제 API 로 받을 수 있는 값) */
-export const NewsletterView: React.FC<NewsletterViewProps> = ({ data, status, selectedMonth, onReload }) => {
+export const NewsletterView: React.FC<NewsletterViewProps> = ({ data, status, selectedMonth, onReload, pending = false }) => {
   const { daily, monthly, emails, updated } = data.stibee;
   const curM = selectedMonth;
   const pm = prevM(curM);
@@ -133,6 +136,8 @@ export const NewsletterView: React.FC<NewsletterViewProps> = ({ data, status, se
   // 신규 구독은 달 단위로만 있어 진행 중인 달은 전월 같은 날짜까지로 자를 수 없다 — 마감된 달만 전월 전체와 비교한다
   const prevAdded = open ? undefined : addedAt(pm);
   const hasData = daily.length > 0 || monthly.length > 0;
+  // 받는 중인데 아직 값이 없으면 '스티비 연결 전'이 아니라 자리표시 (2026-12-09 사용자 요청)
+  const loading = pending && !hasData;
   // 오픈율 · 클릭률 비교 — 오픈은 파일을 내려받은 날 기준이라 진행 중인 달은 비교하지 않고, 마감된 달이면서 두 달 모두 발송 기록이 있을 때만 전월 전체와 (%p)
   const prevMailTotal = mailSumOf(emails.filter((r) => r.month === pm));
   const prevRate = !open && mailTotal.delivered > 0 && prevMailTotal.delivered > 0;
@@ -199,6 +204,10 @@ export const NewsletterView: React.FC<NewsletterViewProps> = ({ data, status, se
 
       {/* KPI — 앞 두 장은 주소록별 구독자, 뒤 두 장은 뉴스레터 발송 성과 (2026-12-08). 구독 대기 · 자동 삭제는 주소록 표에 */}
       <KpiSection id="kpiNewsletter">
+        {loading ? (
+          Array.from({ length: 4 }, (_, i) => <SkelKpi key={i} />)
+        ) : (
+        <>
         <KpiCard
           label={`${mLabel(curM)} 구독 중`}
           value={curSnap.size ? `${fmt(curSubs)}명` : '–'}
@@ -233,13 +242,17 @@ export const NewsletterView: React.FC<NewsletterViewProps> = ({ data, status, se
           deltaUnit="pp"
           detail={<KpiDetailItems items={[['클릭', mails.length ? `${fmt(mailTotal.clicks)}명` : '–'], ['발송 후 수신거부', mails.length ? `${fmt(mailTotal.unsubscribed)}명` : '–']]} />}
         />
+        </>
+        )}
       </KpiSection>
 
       <ViewNote>
         ※ 구독자: 월말 수집값{firstDay ? ` (${firstDay.replace(/-/g, '.')}~)` : ''} · 신규: 추가된 달(수신거부 포함) · 발송 성과: 스티비 리포트 · 광고 동의: 동의 기록 기준 · 내부발송전용 주소록 제외
       </ViewNote>
 
-      {!hasData ? (
+      {loading ? (
+        <SkelTableCard rows={6} />
+      ) : !hasData ? (
         <Card name="newsletter-empty" title="스티비 연결 전">
           <EmptyState
             message="아직 수집된 스티비 데이터가 없습니다."

@@ -4,6 +4,7 @@
  */
 import type { SiteId } from '../types/dashboard';
 import { prevM, THIS_M } from '../utils/format';
+import { AI_ANSWER_SOURCE } from '../utils/quoteOrigin';
 import { loadGa4Months, loadOncoreGa4Months } from './oncoreGa4';
 
 export let GA4_ORDER_SOURCES_AS_OF = '2026-11-09';
@@ -128,5 +129,5 @@ export const GA4_SOURCE_LABELS: Record<string, string> = {
   'naver / organic': '네이버(검색)',
   'daum / organic': '다음(검색)',
   'm.search.naver.com / referral': '네이버(검색)',
-  'chatgpt.com / ai-assistant': 'ChatGPT',
+  'chatgpt.com / ai-assistant': AI_ANSWER_SOURCE,
 };

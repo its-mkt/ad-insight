@@ -1,4 +1,5 @@
 import { GA4_SOURCE_LABELS } from '../data/ga4OrderSources';
+import { AI_ANSWER_SOURCE } from './quoteOrigin';
 
 /**
  * GA4 유입 이름을 화면 이름으로 (2026-12-03) — 판매 현황·유입 · 전환(전환 분석·URL 분석 서랍)이 같은 이름을 쓴다.
@@ -48,7 +49,9 @@ export function ga4SourceLabel(raw: string): string {
   const kind = kindOf(medium, source);
   if (!kind) return raw;
   const brand = brandOf(source);
-  if (brand) return kind === 'AI' ? brand : `${brand}(${kind})`;
+  // AI 서비스 답변 속 링크는 견적·주문 유입과 같은 'AI 답변' (어느 서비스인지는 흐린 원래 값으로, 2026-12-09)
+  if (kind === 'AI') return AI_ANSWER_SOURCE;
+  if (brand) return `${brand}(${kind})`;
   // 모르는 사이트에서 링크로 온 방문은 사이트 주소를 이름으로
   return kind === '링크' ? `${source.replace(/^(www|m)\./, '')}(링크)` : raw;
 }

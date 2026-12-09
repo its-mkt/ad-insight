@@ -1,4 +1,5 @@
 import type { SiteId } from '../types/dashboard';
+import { orderSourceOf } from '../utils/quoteOrigin';
 /**
  * 아이티켓 고도몰 관리자 > 통계 > 주문통계(월별)의 '구매건수'.
  * 결제완료 일자 기준이고 고객 정보는 담지 않는다. 시트(godo_orders_monthly)를 받기 전에 보여 주는 초기값이며, 시트 값이 오면 applyGodoOrders 로 덮는다.
@@ -71,7 +72,7 @@ export function applyGodoGoodsInflow(rows: { month?: unknown; goods_no?: unknown
   rows.forEach((r) => {
     const month = String(r.month ?? '').slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(month)) return;
-    (GODOMALL_GOODS_INFLOW[month] ??= []).push({ goodsNo: String(r.goods_no ?? ''), source: String(r.source ?? '미수집'), orders: Number(r.orders) || 0 });
+    (GODOMALL_GOODS_INFLOW[month] ??= []).push({ goodsNo: String(r.goods_no ?? ''), source: orderSourceOf(String(r.source ?? '미수집')), orders: Number(r.orders) || 0 });
   });
 }
 
@@ -115,7 +116,7 @@ export function applyGodoOrderLines(rows: Record<string, unknown>[]): void {
     if (!/^\d{4}-\d{2}$/.test(month)) return;
     GODOMALL_ORDER_LINES.push({
       month, key: s(r.key), goodsNo: s(r.goods_no), placed: s(r.placed), paid: s(r.paid), status: s(r.status), settle: s(r.settle), member: s(r.member),
-      qty: Number(r.qty) || 0, amount: Number(r.amount) || 0, source: s(r.source) || '미수집', basis: s(r.basis), detail: s(r.detail), device: s(r.device),
+      qty: Number(r.qty) || 0, amount: Number(r.amount) || 0, source: orderSourceOf(s(r.source)) || '미수집', basis: s(r.basis), detail: s(r.detail), device: s(r.device),
     });
   });
 }
@@ -244,7 +245,7 @@ export function applyGodoOrderInflow(rows: { month?: unknown; source?: unknown; 
   rows.forEach((r) => {
     const month = String(r.month ?? '').slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(month)) return;
-    (GODOMALL_ORDER_INFLOW[month] ??= {})[String(r.source ?? '미수집')] = Number(r.count) || 0;
+    (GODOMALL_ORDER_INFLOW[month] ??= {})[orderSourceOf(String(r.source ?? '미수집'))] = Number(r.count) || 0;
   });
 }
 

@@ -7,11 +7,11 @@
   <title>아이티스 광고 인사이트</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <script>
-    // 저장된 테마를 그리기 전에 적용해 첫 화면이 깜빡이지 않게 한다 (App 의 getInitialDark 와 같은 키)
-    try {
-      var t = localStorage.getItem('theme');
-      if (t) document.documentElement.dataset.theme = t;
-    } catch (e) {}
+    // 저장된 테마를 그리기 전에 적용해 첫 화면이 깜빡이지 않게 한다 (utils/theme 의 getThemeMode 와 같은 키)
+    // 고른 적이 없으면 라이트 (2026-12-09), 'system' 을 저장한 경우만 운영체제 설정을 따른다
+    var t = null;
+    try { t = localStorage.getItem('theme'); } catch (e) {}
+    if (t !== 'system') document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
   </script>
   <style>
     /* 앱 스크립트가 받아지는 동안 보이는 첫 화면 스켈레톤 (사이드바 · 상단바 · 기준월 · 본문) — React 가 그리면 #root 내용이 통째로 바뀐다.

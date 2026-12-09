@@ -72,6 +72,10 @@ export interface QuoteRawRow {
   source: string;
   /** 시트 원문 유입경로의 꼬리표 (예: "네이버(광고) - ROSEHA" → "ROSEHA"). 없으면 빈 값 */
   sourceDetail: string;
+  /** 'AI 답변'·'기타' 유입의 출처 이름 (예: "캠페인(chatgpt.com)" → "ChatGPT", 모르는 곳은 도메인) — 수집기의 source_via 열. 그 밖이거나 원문에 출처가 없으면 없음 */
+  sourceVia?: string;
+  /** 접수 시(0~23, 한국 시각) — 접수 시간대 카드용. 원본에 시각이 없거나 수집 전이면 없음 */
+  hour?: number;
   /** 사내 영업 담당자 "이름 직급" (사람마다 가장 최근 직급으로 통일). 수집 전 데이터는 빈 값 */
   salesRep?: string;
   /** 전화문의 고객 전화번호 */
@@ -338,6 +342,10 @@ export interface RawQuoteRawApiRow {
   source_raw?: unknown;
   /** 견적 시트 영업담당 원문 (예: "이병태 차장") */
   sales_rep?: unknown;
+  /** 접수 시(0~23). 시각이 없으면 빈 칸 */
+  hour?: unknown;
+  /** 'AI 답변'·'기타' 유입의 출처 이름 (수집기 quoteReferrerName_). 그 밖은 빈 칸 */
+  source_via?: unknown;
   /** quotes_raw_sites 의 사이트 구분 */
   site?: unknown;
 }
@@ -351,6 +359,8 @@ export interface RawQuoteStatsExtraApiRow {
   sales_rep?: unknown;
   /** 사이트·전화문의 시트의 접수 번호 (고객 정보 아님) */
   sno?: unknown;
+  /** 접수 시(0~23). 시각이 없으면 빈 칸 */
+  hour?: unknown;
 }
 
 /** 견적 신청서 고객 설문 한 건 — 별점은 1~5, 답하지 않았으면 null */
