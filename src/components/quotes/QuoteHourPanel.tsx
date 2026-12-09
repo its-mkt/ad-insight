@@ -2,7 +2,7 @@ import React from 'react';
 import type { QuoteRawRow } from '../../types/dashboard';
 import type { ChartTableMode } from '../common/SegmentedControl';
 import { fmt, pctLabel } from '../../utils/format';
-import { QUOTE_HOURS, QUOTE_WEEKDAYS, quoteHourGrid, type QuoteHourGrid } from '../../utils/quoteHours';
+import { QUOTE_HOURS, QUOTE_WEEKDAYS, quoteHourGrid, quoteWeekdayCounts, type QuoteHourGrid, type QuoteWeekdayCounts } from '../../utils/quoteHours';
 import { WEEKDAY_LABELS } from '../../utils/dayRange';
 import { BarSeriesChart } from '../charts/BarSeriesChart';
 import { SegmentedControl } from '../common/SegmentedControl';
@@ -36,27 +36,29 @@ const shareOf = (part: number, total: number) => pctLabel(Math.round((part / tot
 
 /**
  * 견적 현황 '접수 시간대' 탭 본문 — 시간대별·요일별 막대(가장 많은 막대 강조)로 먼저 한눈에 보고, 아래 요일 × 시 칸으로 겹쳐 본다.
- * 접수 시각이 실제로 있는 건만 센다 — 시각이 없는 건은 채우지 않고 몇 건 빠졌는지 적는다.
+ * 시(時)가 필요한 시간대별·요일 × 시는 접수 시각이 실제로 있는 건만 센다 — 시각이 없는 건은 채우지 않고 몇 건 빠졌는지 적는다.
+ * 요일별·날짜별은 날짜만 있으면 되므로 모든 건을 센다 (2026-12-09, 시각 없는 사이트 견적이 요일별에서 빠지던 문제).
  */
 export const QuoteHourPanel: React.FC<QuoteHourPanelProps> = ({ rows, periodLabel, mode, days, today }) => {
   const g = React.useMemo(() => quoteHourGrid(rows), [rows]);
+  const wk = React.useMemo(() => quoteWeekdayCounts(rows), [rows]);
   const [dayUnit, setDayUnit] = React.useState<DayUnit>('weekday');
   const subtitle = `(${periodLabel} · ${fmt(g.total)}건)`;
-  if (!g.total) {
+  if (!wk.total) {
     return (
       <Card name="quotes-hour" id="quotes-hour" title="요일 × 시간대" subtitle={subtitle}>
-        <EmptyState message="접수 시각이 있는 견적이 없습니다." description="견적 시트의 접수 시각은 수집기 반영 후 다음 동기화부터 보입니다." />
+        <EmptyState message="선택한 기간의 접수 내역이 없습니다." />
       </Card>
     );
   }
   const chart = mode === 'chart';
-  const weekend = WEEKEND_ROWS.reduce((a, d) => a + g.byDay[d], 0);
+  const weekend = WEEKEND_ROWS.reduce((a, d) => a + wk.counts[d], 0);
   return (
     <>
       <ViewNote className="quotes-hour-note">
-        {g.peak && `※ 가장 많은 때 ${QUOTE_WEEKDAYS[g.peak.day]}요일 ${g.peak.hour}시 (${fmt(g.peak.count)}건) · `}
-        평일 9~18시 {shareOf(g.workHours, g.total)} · 주말 {shareOf(weekend, g.total)}
-        {g.missing > 0 && ` · 접수 시각이 없는 ${fmt(g.missing)}건 제외`}
+        {g.peak && `※ 가장 많은 때 ${QUOTE_WEEKDAYS[g.peak.day]}요일 ${g.peak.hour}시 (${fmt(g.peak.count)}건) · 평일 9~18시 ${shareOf(g.workHours, g.total)} · `}
+        {g.peak ? '주말' : '※ 주말'} {shareOf(weekend, wk.total)}
+        {g.missing > 0 && ` · 시간대는 접수 시각이 있는 ${fmt(g.total)}건 기준 (시각 없는 ${fmt(g.missing)}건 제외, 요일·날짜는 모두 셈)`}
         {' · 한국 시각 기준'}
       </ViewNote>
       {chart && (
@@ -69,10 +71,11 @@ export const QuoteHourPanel: React.FC<QuoteHourPanelProps> = ({ rows, periodLabe
               unit="건"
               average={false}
               stats={['sum', 'max']}
+              emptyMessage="접수 시각이 있는 견적이 없습니다. 견적 시트의 접수 시각은 수집기 반영 후 다음 동기화부터 보입니다."
               aria-label="시간대별 견적 접수"
             />
           </Card>
-          <DayBarsCard g={g} rows={rows} subtitle={subtitle} periodLabel={periodLabel} days={days} today={today} unit={days?.length ? dayUnit : 'weekday'} onUnit={setDayUnit} />
+          <DayBarsCard wk={wk} rows={rows} periodLabel={periodLabel} days={days} today={today} unit={days?.length ? dayUnit : 'weekday'} onUnit={setDayUnit} />
         </div>
       )}
       <HourHeatmapCard g={g} subtitle={subtitle} chart={chart} />
@@ -88,15 +91,14 @@ const weekdayOfDay = (day: string) => WEEKDAY_LABELS[new Date(+day.slice(0, 4), 
  * 날짜별은 접수 시각이 없어도 날짜만 있으면 센다 (시각이 필요 없는 집계라 빠지는 건이 없다).
  */
 const DayBarsCard: React.FC<{
-  g: QuoteHourGrid;
+  wk: QuoteWeekdayCounts;
   rows: readonly QuoteRawRow[];
-  subtitle: string;
   periodLabel: string;
   days?: string[];
   today?: string;
   unit: DayUnit;
   onUnit: (unit: DayUnit) => void;
-}> = ({ g, rows, subtitle, periodLabel, days, today, unit, onUnit }) => {
+}> = ({ wk, rows, periodLabel, days, today, unit, onUnit }) => {
   const byDate = React.useMemo(() => {
     const m = new Map<string, number>();
     rows.forEach((r) => { const k = r.date.slice(0, 10); m.set(k, (m.get(k) ?? 0) + 1); });
@@ -137,11 +139,11 @@ const DayBarsCard: React.FC<{
     );
   }
   return (
-    <Card name="quotes-hour-by-day" id="quotes-hour-by-day" title="요일별 접수" subtitle={subtitle} tools={tools}>
+    <Card name="quotes-hour-by-day" id="quotes-hour-by-day" title="요일별 접수" subtitle={`(${periodLabel} · ${fmt(wk.total)}건)`} tools={tools}>
       <BarSeriesChart
         labels={[...QUOTE_WEEKDAYS]}
         titles={QUOTE_WEEKDAYS.map((d) => `${d}요일`)}
-        values={g.byDay}
+        values={wk.counts}
         unit="건"
         average={false}
         weekend={WEEKEND_ROWS}
@@ -154,51 +156,57 @@ const DayBarsCard: React.FC<{
 
 /** 요일 × 시 칸 — 그래프 보기는 강조색 한 가지의 진하기(많을수록 진함, 마우스를 올리면 건수), 표 보기는 칸마다 건수 */
 const HourHeatmapCard: React.FC<{ g: QuoteHourGrid; subtitle: string; chart: boolean }> = ({ g, subtitle, chart }) => (
-  <Card name="quotes-hour" id="quotes-hour" title="요일 × 시간대" subtitle={subtitle} tableWrap>
-    <table className={`qh-table${chart ? ' qh-chart' : ''}`} id="tbQuoteHour">
-      <thead>
-        <tr>
-          <Th>요일</Th>
-          {QUOTE_HOURS.map((h) => (
-            <Th key={h} className="its-center qh-hour" tip="">{h}</Th>
-          ))}
-          <Th className="its-num">합계</Th>
-        </tr>
-      </thead>
-      <tbody>
-        {QUOTE_WEEKDAYS.map((day, d) => (
-          <tr key={day} className={WEEKEND_ROWS.includes(d) ? 'qh-weekend' : undefined}>
-            <th scope="row">{day}</th>
-            {g.cells[d].map((count, h) =>
-              chart ? (
-                <td
-                  key={h}
-                  className={`qh-cell${count ? '' : ' qh-zero'}`}
-                  style={count ? ({ '--qh': (count / g.max).toFixed(3) } as React.CSSProperties) : undefined}
-                  data-tip={`${day}요일 ${h}시|${fmt(count)}건`}
-                  aria-label={`${day}요일 ${h}시 ${fmt(count)}건`}
-                />
-              ) : (
+  <Card name="quotes-hour" id="quotes-hour" title="요일 × 시간대" subtitle={subtitle} tableWrap={!!g.total}>
+    {!g.total ? (
+      <EmptyState message="접수 시각이 있는 견적이 없습니다." description="견적 시트의 접수 시각은 수집기 반영 후 다음 동기화부터 보입니다." />
+    ) : (
+      <>
+        <table className={`qh-table${chart ? ' qh-chart' : ''}`} id="tbQuoteHour">
+          <thead>
+            <tr>
+              <Th>요일</Th>
+              {QUOTE_HOURS.map((h) => (
+                <Th key={h} className="its-center qh-hour" tip="">{h}</Th>
+              ))}
+              <Th className="its-num">합계</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {QUOTE_WEEKDAYS.map((day, d) => (
+              <tr key={day} className={WEEKEND_ROWS.includes(d) ? 'qh-weekend' : undefined}>
+                <th scope="row">{day}</th>
+                {g.cells[d].map((count, h) =>
+                  chart ? (
+                    <td
+                      key={h}
+                      className={`qh-cell${count ? '' : ' qh-zero'}`}
+                      style={count ? ({ '--qh': (count / g.max).toFixed(3) } as React.CSSProperties) : undefined}
+                      data-tip={`${day}요일 ${h}시|${fmt(count)}건`}
+                      aria-label={`${day}요일 ${h}시 ${fmt(count)}건`}
+                    />
+                  ) : (
+                    <NumTd key={h} className="qh-num" value={count || null} />
+                  )
+                )}
+                <NumTd value={g.byDay[d]} />
+              </tr>
+            ))}
+            <TotalRow label="합계">
+              {g.byHour.map((count, h) => (
                 <NumTd key={h} className="qh-num" value={count || null} />
-              )
-            )}
-            <NumTd value={g.byDay[d]} />
-          </tr>
-        ))}
-        <TotalRow label="합계">
-          {g.byHour.map((count, h) => (
-            <NumTd key={h} className="qh-num" value={count || null} />
-          ))}
-          <NumTd value={g.total} bold />
-        </TotalRow>
-      </tbody>
-    </table>
-    {chart && (
-      <div className="qh-scale" aria-hidden="true">
-        <span>적음</span>
-        <i />
-        <span>많음 ({fmt(g.max)}건)</span>
-      </div>
+              ))}
+              <NumTd value={g.total} bold />
+            </TotalRow>
+          </tbody>
+        </table>
+        {chart && (
+          <div className="qh-scale" aria-hidden="true">
+            <span>적음</span>
+            <i />
+            <span>많음 ({fmt(g.max)}건)</span>
+          </div>
+        )}
+      </>
     )}
   </Card>
 );

@@ -51,3 +51,20 @@ export function quoteHourGrid(rows: readonly QuoteRawRow[]): QuoteHourGrid {
   const workHours = cells.slice(0, 5).reduce((a, row) => a + row.slice(9, 18).reduce((x, y) => x + y, 0), 0);
   return { cells, byDay, byHour, total, missing, max: peak?.count ?? 0, peak, workHours };
 }
+
+export interface QuoteWeekdayCounts {
+  /** 요일(월=0)별 건수 */
+  counts: number[];
+  /** 날짜를 읽은 건수 */
+  total: number;
+}
+
+/** 견적 행 → 요일별 건수. 요일은 날짜만 있으면 알 수 있어 접수 시각이 없는 건도 센다 */
+export function quoteWeekdayCounts(rows: readonly QuoteRawRow[]): QuoteWeekdayCounts {
+  const counts = QUOTE_WEEKDAYS.map(() => 0);
+  rows.forEach((r) => {
+    const day = weekdayOf(r.date);
+    if (day >= 0) counts[day]++;
+  });
+  return { counts, total: counts.reduce((a, b) => a + b, 0) };
+}
