@@ -25,7 +25,7 @@ import { QuoteListTable } from '../components/quotes/QuoteListTable';
 import { adQuoteFirstMonth, isAdQuoteSource, originGroupCounts, originOf, PHONE_ORIGIN_GROUP, SOURCE_UNTRACKED_LABEL } from '../utils/quoteOrigin';
 import { TrendTable } from '../components/quotes/TrendTable';
 import { SourceShareTable } from '../components/quotes/SourceShareTable';
-import { QuoteHourCard } from '../components/quotes/QuoteHourCard';
+import { QuoteHourPanel } from '../components/quotes/QuoteHourPanel';
 import { ChartTableToggle } from '../components/common/SegmentedControl';
 import { TabBar, TabButton } from '../components/common/TabButton';
 import { useChartTableMode } from '../hooks/useChartTableMode';
@@ -73,8 +73,8 @@ const QUOTES_SOURCES: SourceLinkItem[] = [
   { label: '1시간 자동 동기화' },
 ];
 
-/** 견적 현황 아래 내용 탭 — 추이·비중(카테고리·담당자별 포함) / 접수 목록 */
-type QuotesTab = 'trend' | 'list';
+/** 견적 현황 아래 내용 탭 — 추이·비중(카테고리·담당자별 포함) / 접수 시간대(요일 × 시) / 접수 목록 */
+type QuotesTab = 'trend' | 'hour' | 'list';
 
 /** 견적 현황 제목·설명 — 아이티켓은 zbyhp·cadkorea·전화문의를 합산하고, 다른 사이트는 그 사이트 견적만 */
 const quotesTitle = (site?: SiteId) => (site === 'oncore' ? '온코어 견적 현황' : '아이티켓 견적 현황');
@@ -423,6 +423,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
       {/* 보는 대상이 다른 묶음 → 탭. 탭 안의 그래프/표는 구간 선택 (탭 안에서 또 나눌 때는 구간 선택) */}
       <TabBar className="quotes-tabs" id="quotesTabs" role="group" aria-label="견적 현황 보기">
         <TabButton className="btn-quotes-tab" data-btn="quotes-trend" active={tab === 'trend'} label="추이 · 비중" onClick={() => setTab('trend')} />
+        <TabButton className="btn-quotes-tab" data-btn="quotes-hour" active={tab === 'hour'} label="접수 시간대" onClick={() => setTab('hour')} />
         <TabButton className="btn-quotes-tab" data-btn="quotes-list" active={tab === 'list'} label="접수 목록" count={listRows.length} onClick={() => setTab('list')} />
       </TabBar>
 
@@ -472,11 +473,11 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
               />
             ))}
           </div>
-
-          {/* 접수 목록과 같은 기간·같은 행 — 요일 × 시 */}
-          <QuoteHourCard rows={listRows} periodLabel={listPeriod} mode={mode} />
         </>
       )}
+
+      {/* 접수 목록과 같은 기간·같은 행 — 시간대별·요일별 막대 + 요일 × 시 */}
+      {tab === 'hour' && <QuoteHourPanel rows={listRows} periodLabel={listPeriod} mode={mode} />}
 
       {tab === 'list' && (
         <QuoteListTable rows={listRows} periodLabel={listPeriod} detailsPending={quoteDetailsPending(data, isSyncing)} resetKey={`${curM}|${allPeriod}|${yearTotal}|${period?.label ?? ''}`} />
