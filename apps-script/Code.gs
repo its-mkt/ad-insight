@@ -1388,8 +1388,8 @@ function quoteSource_(raw) {
   const tl = t.toLowerCase();
   if (!tl || t === '미수집') return '미수집'; // zbyhp 시트는 경로 칸에 '미수집'을 글자로 적어 둔다
 
-  // ── AI 답변 ── 원문 앞부분(" - " 앞)만 본다. gemini.google.com 이 구글로 가지 않게 구글보다 먼저 (2026-12-09)
-  const head = tl.split(' - ')[0];
+  // ── AI 답변 ── 원문 앞부분(" - " 앞, 앞뒤 공백 수는 상관없이 — quoteReferrerName_ 와 같은 나누기)만 본다. gemini.google.com 이 구글로 가지 않게 구글보다 먼저 (2026-12-09)
+  const head = tl.split(/\s+-\s+/)[0];
   if (REFERRER_NAMES_.some((n) => n[2] && n[0].test(head))) return AI_ANSWER_SOURCE_;
 
   // ── Naver ──
