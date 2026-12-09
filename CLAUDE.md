@@ -34,7 +34,7 @@
 | 견적 접수처 판별·KPI 접수처 건수 / CTR 표기 | `originOf`·`originGroupCounts` (`utils/quoteOrigin`), `ctrText` (`utils/format`) |
 | GA4 유입 매체(`google / cpc`)·채널(`Paid Search`) 화면 이름 | `ga4SourceLabel`·`ga4ChannelLabel` (`utils/ga4Source`) — 화면 이름 + 흐린 원래 값, 같은 이름이 돼도 줄은 합치지 않는다 |
 | 광고 유입 견적 판별 (유입 경로 네이버(광고)·구글(광고)) / 기록 시작 달 | `isAdQuoteSource`·`adQuoteFirstMonth` (`utils/quoteOrigin`) — 견적당 광고비는 기록 시작 달 전의 광고비도 뺀다 |
-| 견적 유입경로 'AI 검색'(ChatGPT·Gemini 등) 값 / 'AI 검색'·'기타' 옆 흐린 출처 이름 | `AI_SEARCH_SOURCE`·`referrerNameOf` (`utils/quoteOrigin`, 행의 `sourceVia`) — 분류는 수집기 `quoteSource_`(`AI_SEARCH_RE_`, 2026-12-09) |
+| 견적·주문 유입경로 'AI 답변'(ChatGPT·Gemini 등, 색 `--c-ai`) / 'AI 답변'·'기타' 옆 흐린 출처 이름 | 시트 값 → 화면 값은 `quoteSourceOf` (시트 'AI 검색' → 화면 'AI 답변', `AI_ANSWER_SOURCE`), 출처 이름은 `referrerNameOf` (`utils/quoteOrigin`, 행의 `sourceVia`) — 분류는 수집기 `quoteSource_`(`AI_SEARCH_RE_`, 2026-12-09) |
 | KPI 큰 값 + 작고 흐린 보조 값 / 견적·판매 함께 | `KpiSubValue`, `QuoteSalesValue` (`charts/KpiCard`, 판매 건수는 `salesInMonths`·`salesInRange`) |
 | KPI 보조 줄 "이름 값 \| 이름 값" / CPA 의 "광고비 \| 견적" | `KpiDetailItems`, `KpiSpendQuoteDetail` (`charts/KpiCard`) |
 | 견적 통계(다른 사이트·전화 합산) | `useQuoteStats(data)` (`hooks/useQuoteStats`, 계산은 `utils/quoteStats`) — 화면마다 `useMemo(() => quoteStatsOf(…))` 를 복사하지 않는다 |

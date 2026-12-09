@@ -39,6 +39,7 @@
   --sh: none;
   --c-g2: #9bd3e2;
   --c-n2: #9fd1b8;
+  --c-ai: #6a4fd8; // 견적 유입경로 'AI 답변' — Meta 보라(--c-m)보다 파랑 쪽 남보라 (2026-12-09)
   --grp-naver-bg: #f2faf5;
   --grp-naver-ink: #166534;
   --grp-naver-hov: #e6f6ec;
@@ -81,6 +82,7 @@
 @mixin dark-tokens {
   --c-g2: #1f4f5e;
   --c-n2: #1f5c3a;
+  --c-ai: #a594ff;
   --grp-naver-bg: #13241b;
   --grp-naver-ink: #86efac;
   --grp-naver-hov: #182e23;
