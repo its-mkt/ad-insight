@@ -32,7 +32,7 @@ export interface NumShareTdProps {
   blankShare?: boolean;
 }
 
-/** 숫자 뒤에 붙이는 흐린 비중(%) 글자만 — NumTd 를 쓰지 않는 칸(MonthRow 합계 칸 등)에 직접 넣는다. 분모가 없으면 그리지 않는다 */
+/** 숫자 앞에 붙이는 흐린 비중(%) 글자만 — NumTd 를 쓰지 않는 칸(MonthRow 합계 칸 등)에 직접 넣는다. 분모가 없으면 그리지 않는다 */
 export const NumShare: React.FC<{
   /** 비중을 낼 값 */
   value?: number | null;
@@ -51,7 +51,7 @@ export const NumShare: React.FC<{
   );
 };
 
-/** 천 단위 숫자 + 단위 + 흐린 비중(%) — 칸 없이 내용만 (NumShareTd 안·MonthRow 합계 칸 `total`) */
+/** 흐린 비중(%) + 천 단위 숫자 + 단위 — 칸 없이 내용만 (NumShareTd 안·MonthRow 합계 칸 `total`) */
 export const NumWithShare: React.FC<{
   /** 숫자 — 천 단위 쉼표 */
   value: number;
@@ -63,21 +63,21 @@ export const NumWithShare: React.FC<{
   title?: string;
 }> = ({ value, unit = '', total, title }) => (
   <>
+    <NumShare value={value} total={total} title={title} />
     {fmt(value)}
     {unit}
-    <NumShare value={value} total={total} title={title} />
   </>
 );
 
-/** 표 숫자 칸 + 오른쪽 흐린 비중(%) — 전체를 나눠 갖는 금액·건수 칸 (카테고리 효율·키워드·판매 제품 표, 2026-12-04) */
+/** 표 숫자 칸 + 앞쪽 흐린 비중(%) — 전체를 나눠 갖는 금액·건수 칸 (카테고리 효율·키워드·판매 제품 표, 2026-12-04) */
 export const NumShareTd: React.FC<NumShareTdProps> = ({ value, unit = '', total, bold, shareTitle, blankShare }) => {
   if (value == null) return <NumTd value={null} bold={bold} />;
   if (blankShare) {
     return (
       <NumTd bold={bold}>
+        <small className="its-num-share" aria-hidden />
         {fmt(value)}
         {unit}
-        <small className="its-num-share" aria-hidden />
       </NumTd>
     );
   }

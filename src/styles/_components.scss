@@ -968,11 +968,11 @@ table.kv th {
   }
 }
 
-// 표 숫자 칸 뒤 흐린 비중(%) — NumShareTd. 비중 글자 폭을 고정해 위아래 숫자 끝이 맞게 둔다
+// 표 숫자 칸 앞 흐린 비중(%) — NumShareTd ("56.6% 151,074원", 2026-12-09). 숫자 끝은 칸 오른쪽에 맞추고 비중은 숫자 바로 앞에 붙인다
 .its-num-share {
   display: inline-block;
   min-width: 3rem;
-  margin-left: 0.375rem;
+  margin-right: 0.375rem;
   color: var(--sub);
   font-size: 0.75rem;
   font-weight: 400;
