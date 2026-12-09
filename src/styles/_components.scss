@@ -550,7 +550,7 @@ table.trend-tbl {
   table-layout: fixed;
 
   th:first-child {
-    width: var(--trend-name, var(--col-source-compact)); // TrendTable shortName 이면 --col-name-short
+    width: var(--trend-name, var(--col-trend-name)); // TrendTable shortName 이면 --col-name-short
   }
 
   // 합계 칸에 비중(%)이 붙는 표(totalShare)는 합계 열만 비중 글자 폭만큼 넓힌다 — 월 열은 그대로 같은 너비

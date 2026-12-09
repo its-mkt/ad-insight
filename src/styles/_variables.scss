@@ -58,6 +58,7 @@
   --col-member: 7rem; // 회원 구분 — 가운데 정렬 짧은 값 (일반회원 · "회원 2 · 비회원 1")
   --col-source: 14rem; // 유입 경로
   --col-source-compact: 10rem; // 유입 경로 — 열이 많은 견적 목록·견적 원본 표 (광고 이름은 줄여 보이고 마우스를 올리면 전체)
+  --col-trend-name: 9rem; // 추이 표(TrendTable) 이름 칸 — 매체·카테고리 (가장 긴 '데스크탑 워크스테이션'이 들어가는 폭, 2026-12-09 10rem 에서 줄임)
   --col-name-short: 6.5rem; // 추이 표 이름 칸 — 이름이 짧은 표(기기: PC·모바일·태블릿)
   --col-month: 5rem; // 추이 표(TrendTable) 월 열의 최소 폭 — 12달 + 합계가 PC 화면에 가로 스크롤 없이 들어가게
   --col-duration: 7.5rem; // 체류시간 ("1시간 23분")
