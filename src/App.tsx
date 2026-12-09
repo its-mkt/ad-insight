@@ -523,7 +523,7 @@ export const App: React.FC = () => {
               {viewShown && currentView === 'survey' && (
                 <SurveyView data={baseData} status={status} selectedMonth={viewMonth} allPeriod={allPeriod} yearTotal={yearTotal} dayRange={searchDay} lastDay={guestCutDay ?? todayKey()} rawPending={!fresh && !syncFailed /* 캐시엔 원문이 없어 실데이터가 올 때까지 자리표시 (실패하면 안내로) */} />
               )}
-              {viewShown && currentView === 'newsletter' && <NewsletterView data={baseData} status={status} selectedMonth={monthlyViewMonth} onReload={load} />}
+              {viewShown && currentView === 'newsletter' && <NewsletterView data={baseData} status={status} selectedMonth={monthlyViewMonth} onReload={load} pending={!fresh && !syncFailed} />}
               {/* 판매 현황·기기별 현황는 사이트마다 그 사이트의 고도몰 주문·GA4(온코어는 itket-analytics 의 온코어 수집)로 그린다 */}
               {viewShown && currentView === 'purchases' && <PurchasesView status={status} selectedMonth={monthlyViewMonth} allPeriod={allPeriod} yearTotal={yearTotal} untilMonth={guestUntil} cutoffDay={guestCutDay} site={site} />}
               {viewShown && currentView === 'devices' && <DevicesView status={status} selectedMonth={monthlyViewMonth} allPeriod={allPeriod} yearTotal={yearTotal} untilMonth={guestUntil} cutoffDay={guestCutDay} site={site} />}
