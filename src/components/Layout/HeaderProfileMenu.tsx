@@ -40,7 +40,7 @@ const THEME_OPTIONS: { value: ThemeMode; label: string; title: string }[] = [
 const shownThemeMode = (mode: ThemeMode): ThemeMode =>
   mode !== 'system' ? mode : systemPrefersDark() ? 'dark' : 'light';
 
-export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, themeMode = 'system', onThemeMode }) => {
+export const HeaderProfileMenu: React.FC<HeaderProfileMenuProps> = ({ onLogin, themeMode = 'light', onThemeMode }) => {
   const { user, isLoggedIn, role, isSignedIn, loading, logout, devGwPreview, exitDevGwPreview } = useAuth();
   /** cafe24 빌드에서 그룹웨어 로그인으로 보는 중 (앱 계정 없음) */
   const isGroupware = GW_AUTH && !!user?.id.startsWith('gw:');
