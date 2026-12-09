@@ -118,7 +118,7 @@
 - 유입 · 전환 화면처럼 KPI 가 탭 본문 안에서 그려지는 화면은 머리말 아래 자리(`analytics/components/KpiSlot`)로 옮겨 그린다 (KPI 와 AI 요약은 한 `InKpiSlot` 으로 함께 감싼다)
 
 ### 표 열 너비
-- 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-count-compact`(머리글이 짧고 값이 몇 자리인 건수 칸 — 판매 제품 표) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-member`(회원 구분, 가운데 정렬) · `--col-source`(유입 경로, 열 많은 견적 표는 `--col-source-compact`) · `--col-duration`(체류시간)
+- 숫자·날짜·유입 경로 칸은 `src/styles/_variables.scss` 의 공통 너비를 쓴다: `--col-date`(날짜) · `--col-count`(건수·수량·노출·클릭·전환) · `--col-count-compact`(머리글이 짧고 값이 몇 자리인 건수 칸 — 판매 제품 표) · `--col-rate`(비율) · `--col-unit-price`(CPC·CPA 단가) · `--col-amount`(금액) · `--col-member`(회원 구분, 가운데 정렬) · `--col-source`(유입 경로, 열 많은 견적 표는 `--col-source-compact`) · `--col-duration`(체류시간) · `--col-trend-name`(추이 표 `TrendTable` 이름 칸 — 매체·카테고리, 이름이 짧은 기기 표는 `--col-name-short`)
 - 이름 칸은 너비를 주지 않아 남는 폭을 쓰게 하고, 표 `min-width` 는 숫자 칸 합 + 이름 칸 최소 폭으로 잡는다
 - 표 글자 칸은 줄을 바꾸지 않고 칸을 넘으면 말줄임(…)이 기본이다 (2026-12-04, `_components.scss` 의 `:where(td…)` 규칙 · 줄어드는 최소 폭 `--col-text-max`). 잘린 칸은 마우스를 올리면 전체 글자가 뜬다(`useCellOverflowTitle`, App 에서 한 번) — 표마다 `white-space: nowrap`·`text-overflow` 를 다시 적지 않는다. 숫자·가운데 칸·`colSpan` 상세 줄·드롭다운이 든 칸·PDF 보고서는 제외, 일부러 줄을 바꿔야 하는 칸만 그 표에서 `white-space: normal`
 - 몇 가지 값만 나오는 짧은 칸(상태 뱃지·동의/미동의·별점 등)은 머리글·값 모두 가운데(`its-center`)로 두고, 이런 칸이 나란히 있으면 같은 너비(가장 긴 머리글 + 정렬 아이콘이 들어가는 만큼)로 맞춘다 (2026-12-04, 고객 설문 응답자 표·데이터 연결 상태 칸). 아이콘과 길이가 다른 이름이 함께 나오는 칸(등급 `RoleName`·매체 이름)과 줄마다 바꾸는 입력(드롭다운·승인 토글)은 왼쪽 그대로
