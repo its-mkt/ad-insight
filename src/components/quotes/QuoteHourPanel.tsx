@@ -3,7 +3,9 @@ import type { QuoteRawRow } from '../../types/dashboard';
 import type { ChartTableMode } from '../common/SegmentedControl';
 import { fmt, pctLabel } from '../../utils/format';
 import { QUOTE_HOURS, QUOTE_WEEKDAYS, quoteHourGrid, type QuoteHourGrid } from '../../utils/quoteHours';
+import { WEEKDAY_LABELS } from '../../utils/dayRange';
 import { BarSeriesChart } from '../charts/BarSeriesChart';
+import { SegmentedControl } from '../common/SegmentedControl';
 import { Card } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
 import { ViewNote } from '../common/Note';
@@ -17,7 +19,14 @@ interface QuoteHourPanelProps {
   periodLabel: string;
   /** 그래프면 시간대별·요일별 막대 + 색 칸, 표면 칸마다 건수 */
   mode: ChartTableMode;
+  /** 날짜별 막대로 볼 날짜('yyyy-MM-dd', 오늘까지) — 한 달·일·기간 보기만. 없으면(연도·전체 기간) 날짜 보기를 숨긴다 */
+  days?: string[];
+  /** 오늘('yyyy-MM-dd') — 날짜별 막대에서 집계 중인 오늘을 빗금으로 */
+  today?: string;
 }
+
+/** 요일별 카드에서 고르는 막대 묶는 방식 */
+type DayUnit = 'weekday' | 'date';
 
 /** 주말(토·일) 줄 번호 — 요일 순서는 월요일부터 */
 const WEEKEND_ROWS = [5, 6];
@@ -29,8 +38,9 @@ const shareOf = (part: number, total: number) => pctLabel(Math.round((part / tot
  * 견적 현황 '접수 시간대' 탭 본문 — 시간대별·요일별 막대(가장 많은 막대 강조)로 먼저 한눈에 보고, 아래 요일 × 시 칸으로 겹쳐 본다.
  * 접수 시각이 실제로 있는 건만 센다 — 시각이 없는 건은 채우지 않고 몇 건 빠졌는지 적는다.
  */
-export const QuoteHourPanel: React.FC<QuoteHourPanelProps> = ({ rows, periodLabel, mode }) => {
+export const QuoteHourPanel: React.FC<QuoteHourPanelProps> = ({ rows, periodLabel, mode, days, today }) => {
   const g = React.useMemo(() => quoteHourGrid(rows), [rows]);
+  const [dayUnit, setDayUnit] = React.useState<DayUnit>('weekday');
   const subtitle = `(${periodLabel} · ${fmt(g.total)}건)`;
   if (!g.total) {
     return (
@@ -62,22 +72,83 @@ export const QuoteHourPanel: React.FC<QuoteHourPanelProps> = ({ rows, periodLabe
               aria-label="시간대별 견적 접수"
             />
           </Card>
-          <Card name="quotes-hour-by-day" id="quotes-hour-by-day" title="요일별 접수" subtitle={subtitle}>
-            <BarSeriesChart
-              labels={[...QUOTE_WEEKDAYS]}
-              titles={QUOTE_WEEKDAYS.map((d) => `${d}요일`)}
-              values={g.byDay}
-              unit="건"
-              average={false}
-              weekend={WEEKEND_ROWS}
-              stats={['sum', 'max']}
-              aria-label="요일별 견적 접수"
-            />
-          </Card>
+          <DayBarsCard g={g} rows={rows} subtitle={subtitle} periodLabel={periodLabel} days={days} today={today} unit={days?.length ? dayUnit : 'weekday'} onUnit={setDayUnit} />
         </div>
       )}
       <HourHeatmapCard g={g} subtitle={subtitle} chart={chart} />
     </>
+  );
+};
+
+/** 'yyyy-MM-dd' → 요일 글자 (일~토) */
+const weekdayOfDay = (day: string) => WEEKDAY_LABELS[new Date(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)).getDay()];
+
+/**
+ * 요일별 · 날짜별 막대 카드 — 제목 줄의 구간 선택으로 바꾼다 (같은 견적을 묶는 방식만 다름).
+ * 날짜별은 접수 시각이 없어도 날짜만 있으면 센다 (시각이 필요 없는 집계라 빠지는 건이 없다).
+ */
+const DayBarsCard: React.FC<{
+  g: QuoteHourGrid;
+  rows: readonly QuoteRawRow[];
+  subtitle: string;
+  periodLabel: string;
+  days?: string[];
+  today?: string;
+  unit: DayUnit;
+  onUnit: (unit: DayUnit) => void;
+}> = ({ g, rows, subtitle, periodLabel, days, today, unit, onUnit }) => {
+  const byDate = React.useMemo(() => {
+    const m = new Map<string, number>();
+    rows.forEach((r) => { const k = r.date.slice(0, 10); m.set(k, (m.get(k) ?? 0) + 1); });
+    return m;
+  }, [rows]);
+  const tools = days?.length ? (
+    <SegmentedControl<DayUnit>
+      size="sm"
+      aria-label="막대 묶는 방식"
+      options={[
+        { value: 'weekday', label: '요일' },
+        { value: 'date', label: '날짜' },
+      ]}
+      value={unit}
+      onChange={onUnit}
+    />
+  ) : undefined;
+  if (unit === 'date' && days?.length) {
+    const values = days.map((d) => byDate.get(d) ?? 0);
+    const total = values.reduce((a, b) => a + b, 0);
+    const wd = days.map(weekdayOfDay);
+    const iToday = today ? days.indexOf(today) : -1;
+    return (
+      <Card name="quotes-hour-by-day" id="quotes-hour-by-day" title="날짜별 접수" subtitle={`(${periodLabel} · ${fmt(total)}건)`} tools={tools}>
+        <BarSeriesChart
+          labels={days.map((d) => String(+d.slice(8, 10)))}
+          subLabels={wd}
+          titles={days.map((d, i) => `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일 (${wd[i]})`)}
+          values={values}
+          unit="건"
+          averageLabel="일평균"
+          weekend={wd.flatMap((w, i) => (w === '토' || w === '일' ? [i] : []))}
+          partial={iToday >= 0 ? [iToday] : []}
+          stats={['sum', 'avg', 'max']}
+          aria-label="날짜별 견적 접수"
+        />
+      </Card>
+    );
+  }
+  return (
+    <Card name="quotes-hour-by-day" id="quotes-hour-by-day" title="요일별 접수" subtitle={subtitle} tools={tools}>
+      <BarSeriesChart
+        labels={[...QUOTE_WEEKDAYS]}
+        titles={QUOTE_WEEKDAYS.map((d) => `${d}요일`)}
+        values={g.byDay}
+        unit="건"
+        average={false}
+        weekend={WEEKEND_ROWS}
+        stats={['sum', 'max']}
+        aria-label="요일별 견적 접수"
+      />
+    </Card>
   );
 };
 

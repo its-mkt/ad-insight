@@ -20,7 +20,8 @@ import { isClosedAiPeriod } from '../utils/aiFacts';
 import { quoteInsights, INSIGHT_FOOT_QUOTE } from '../utils/insights';
 import { categoryKeyScope } from '../utils/search';
 import { quoteDetailsPending } from '../utils/quoteStats';
-import { cmpCaptionOf, inDayRange, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
+import { cmpCaptionOf, daysBetween, inDayRange, lastDayOf, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
+import { todayKey } from '../utils/guestCutoff';
 import { QuoteListTable } from '../components/quotes/QuoteListTable';
 import { adQuoteFirstMonth, isAdQuoteSource, originGroupCounts, originOf, PHONE_ORIGIN_GROUP, SOURCE_UNTRACKED_LABEL } from '../utils/quoteOrigin';
 import { TrendTable } from '../components/quotes/TrendTable';
@@ -290,6 +291,13 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
     return yearTotal ? mo.startsWith(yr) && mo <= curM : mo === curM;
   });
   const listPeriod = period ? period.label : allPeriod ? '전체 기간' : kpiLabel;
+  // 접수 시간대 탭의 날짜별 막대 — 한 달·일·기간 보기만 (연도·전체 기간은 날짜가 너무 많아 요일별만). 오늘 뒤 날짜는 그리지 않는다
+  const today = todayKey();
+  const hourDays = period
+    ? daysBetween(period.range.from, period.range.to).filter((d) => d <= today)
+    : allPeriod || yearTotal
+      ? undefined
+      : daysBetween(`${curM}-01`, lastDayOf(curM)).filter((d) => d <= today);
   // 접수처 비중 — 아래 접수 목록과 같은 기간·같은 행으로 센다. 전화문의 시트 건은 시트의 경로(전화·톡플러스·메일)로 나눈다
   // 건이 있는 접수처만 보인다 (0건은 막대·표 공용 컴포넌트에서도 숨긴다)
   const originCounts = new Map<string, number>();
@@ -477,7 +485,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
       )}
 
       {/* 접수 목록과 같은 기간·같은 행 — 시간대별·요일별 막대 + 요일 × 시 */}
-      {tab === 'hour' && <QuoteHourPanel rows={listRows} periodLabel={listPeriod} mode={mode} />}
+      {tab === 'hour' && <QuoteHourPanel rows={listRows} periodLabel={listPeriod} mode={mode} days={hourDays} today={today} />}
 
       {tab === 'list' && (
         <QuoteListTable rows={listRows} periodLabel={listPeriod} detailsPending={quoteDetailsPending(data, isSyncing)} resetKey={`${curM}|${allPeriod}|${yearTotal}|${period?.label ?? ''}`} />
