@@ -548,17 +548,23 @@ table.trend-tbl td:first-child {
 // 나머지 폭은 열 수대로 똑같이 나눈다 — 표 최소 폭은 TrendTable 이 열 수 × --col-month 로 정한다
 table.trend-tbl {
   table-layout: fixed;
+  // 합계 열은 월 열보다 이만큼 넓다 — 합계 값이 한 자리 더 길고 굵어 월 열 폭이면 잘린다 (2026-12-09 사용자 요청, 1rem 로는 광고비 합계 9자리가 잘려 2rem)
+  --trend-total-extra: 2rem;
 
   th:first-child {
     width: var(--trend-name, var(--col-trend-name)); // TrendTable shortName 이면 --col-name-short
   }
 
-  // 합계 칸에 비중(%)이 붙는 표(totalShare)는 합계 열만 비중 글자 폭만큼 넓힌다 — 월 열은 그대로 같은 너비
+  th.trend-total {
+    width: calc(var(--col-month) + var(--trend-total-extra));
+  }
+
+  // 합계 칸에 비중(%)이 붙는 표(totalShare)는 합계 열을 비중 글자 폭만큼 더 넓힌다 — 월 열은 그대로 같은 너비
   &.trend-tbl-share {
     --trend-share-extra: 3.5rem;
 
     th.trend-total {
-      width: calc(var(--col-month) + var(--trend-share-extra));
+      width: calc(var(--col-month) + var(--trend-total-extra) + var(--trend-share-extra));
     }
   }
 }
