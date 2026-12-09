@@ -34,6 +34,7 @@
 | 견적 접수처 판별·KPI 접수처 건수 / CTR 표기 | `originOf`·`originGroupCounts` (`utils/quoteOrigin`), `ctrText` (`utils/format`) |
 | GA4 유입 매체(`google / cpc`)·채널(`Paid Search`) 화면 이름 | `ga4SourceLabel`·`ga4ChannelLabel` (`utils/ga4Source`) — 화면 이름 + 흐린 원래 값, 같은 이름이 돼도 줄은 합치지 않는다 |
 | 광고 유입 견적 판별 (유입 경로 네이버(광고)·구글(광고)) / 기록 시작 달 | `isAdQuoteSource`·`adQuoteFirstMonth` (`utils/quoteOrigin`) — 견적당 광고비는 기록 시작 달 전의 광고비도 뺀다 |
+| 견적 유입경로 'AI 검색'(ChatGPT·Gemini 등) 값 / 'AI 검색'·'기타' 옆 흐린 출처 이름 | `AI_SEARCH_SOURCE`·`referrerNameOf` (`utils/quoteOrigin`, 행의 `sourceVia`) — 분류는 수집기 `quoteSource_`(`AI_SEARCH_RE_`, 2026-12-09) |
 | KPI 큰 값 + 작고 흐린 보조 값 / 견적·판매 함께 | `KpiSubValue`, `QuoteSalesValue` (`charts/KpiCard`, 판매 건수는 `salesInMonths`·`salesInRange`) |
 | KPI 보조 줄 "이름 값 \| 이름 값" / CPA 의 "광고비 \| 견적" | `KpiDetailItems`, `KpiSpendQuoteDetail` (`charts/KpiCard`) |
 | 견적 통계(다른 사이트·전화 합산) | `useQuoteStats(data)` (`hooks/useQuoteStats`, 계산은 `utils/quoteStats`) — 화면마다 `useMemo(() => quoteStatsOf(…))` 를 복사하지 않는다 |
@@ -42,7 +43,7 @@
 | 새 탭 외부 링크 | `ExtLink` (직접 `target="_blank"` 쓰지 않는다) |
 | 광고 API 출처 각주 | `AdApiSource` + `TableFootnote` |
 | 탭 / 구간 선택 | 고르는 기준은 아래 '탭 · 구간 선택 기준'. 탭은 `TabButton` + 밑줄 탭 바 틀(`.its-tabs`) `TabBar` (`common/TabButton`, `className`·`id`·`ref`), 주소·필터에 묶이지 않은 패널 전환(모달 안 등)은 `Tabs` (`common/TabButton`, 탭과 패널을 aria 로 이음). 구간 선택은 `SegmentedControl` (`.its-segmented`) |
-| 추이 카드 위 그래프/표 전환 바 | `ChartTableToggle` (`common/SegmentedControl`) — 보기 상태는 `useChartTableMode()` (`hooks/useChartTableMode`, 처음 보기 PC 그래프·휴대폰 배치 표. 데이터에 맞춰 정한다 — 흐름·비중을 한눈에 보는 추이는 그래프, 원 단위 상세 내역처럼 숫자를 정확히 읽어야 하는 표는 `useChartTableMode('table')` (2026-12-04: 매체 광고비 집행 상세(사용자 결정)·기기별 현황 추이(사용자 결정)·기기별 카드 안 비교 표·화면별 통계는 표, 매체별 SA 비교는 지표마다 단위가 달라 표만(전환 없음), 종합 요약·견적 현황 추이 · 비중·검색 결과·구매·고객 설문은 그래프 — 표가 늘 기본은 아니고 그래프가 더 읽기 쉬운 곳은 그래프)) |
+| 추이 카드 위 그래프/표 전환 바 | `ChartTableToggle` (`common/SegmentedControl`) — 보기 상태는 `useChartTableMode()` (`hooks/useChartTableMode`, 처음 보기 PC 그래프·휴대폰 배치 표. 데이터에 맞춰 정한다 — 흐름·비중을 한눈에 보는 추이는 그래프, 원 단위 상세 내역처럼 숫자를 정확히 읽어야 하는 표는 `useChartTableMode('table')` (2026-12-04: 매체 광고비 집행 상세(사용자 결정)·기기별 현황 추이(사용자 결정)·기기별 카드 안 비교 표·화면별 통계·종합 요약·검색 결과(2026-12-09 사용자 결정)는 표, 매체별 SA 비교는 지표마다 단위가 달라 표만(전환 없음), 견적 현황 추이 · 비중·구매·고객 설문은 그래프 — 표가 늘 기본은 아니고 그래프가 더 읽기 쉬운 곳은 그래프)) |
 | 카드 제목 줄의 그래프/표 탭 (표만 있던 카드에 그래프 보기 더하기) | `CardChartTableTabs` (`common/SegmentedControl`, Card 의 `tools`) |
 | 추이 차트 (꺾은선·그룹형 막대·원형 전환 카드) | `MultiChart` (`charts/MultiChart`, its-ui `MultiChart` 그대로 — 기간 칸 툴팁은 App 의 TipHost) |
 | 단일 계열 막대 (순서가 정해진 칸 — 시간대·요일, 최고값 강조·주말·합계 줄) | `BarSeriesChart` (`charts/BarSeriesChart`, its-ui 그대로 — 견적 현황 접수 시간대 탭. 요일 × 시 칸은 `quotes/QuoteHourPanel`, 계산은 `quoteHourGrid` (`utils/quoteHours`, 시각 없는 건은 채우지 않고 따로 셈)) |

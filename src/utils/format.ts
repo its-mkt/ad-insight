@@ -10,6 +10,7 @@ import type {
 } from '../types/dashboard';
 import { fmt, ym } from '@its-mkt/its-ui';
 import { categoryFromAdNames } from './categoryText';
+import { AI_SEARCH_SOURCE } from './quoteOrigin';
 
 // 숫자 쉼표·달 키·전달·SVG 글자 폭·축 최댓값·축 눈금은 its-ui 것을 그대로 쓴다 (같은 계산을 두 벌 두지 않는다)
 export { fmt, ym, prevM, measureSvgText, niceMax, axisLabel as axisC } from '@its-mkt/its-ui';
@@ -328,6 +329,7 @@ export function sourceColorVar(source: string): string {
   if (source.startsWith('구글')) return '--c-g2';
   if (source.startsWith('Meta')) return '--c-m';
   if (source.startsWith('카카오')) return '--c-ka';
+  if (source === AI_SEARCH_SOURCE) return '--c-pink';
   if (source === '직접') return '--c-it';
   return '--sub';
 }
@@ -353,6 +355,9 @@ export function sourceTone(source: string): { bg: string; ink: string; bar: stri
   }
   if (source.startsWith('카카오')) {
     return { bg: 'color-mix(in srgb, var(--c-ka) 16%, var(--card))', ink: 'var(--ink2)', bar: 'var(--c-ka)' };
+  }
+  if (source === AI_SEARCH_SOURCE) {
+    return { bg: 'color-mix(in srgb, var(--c-pink) 14%, var(--card))', ink: 'var(--c-pink)', bar: 'var(--c-pink)' };
   }
   return { bg: 'var(--bg)', ink: 'var(--sub)', bar: 'var(--line2)' };
 }

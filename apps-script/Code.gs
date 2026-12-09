@@ -1347,11 +1347,16 @@ function legacyQuoteCategory_(subject) {
   if (has(/데스크탑|데스크톱|desktop|\bpc\b|올인원|엘리트데스크|프로데스크|본체/)) return 'PC';
   return '기타';
 }
+/** AI 검색 서비스 (ChatGPT·Gemini·Perplexity·Copilot·Claude) — 화면의 이름표는 src/utils/quoteOrigin.ts 의 REFERRER_NAMES */
+const AI_SEARCH_RE_ = /chatgpt|openai|gemini|bard\.google|perplexity|copilot|claude\.ai|anthropic/;
 /** 유입 경로 열 → 세분화 매체. 비어 있으면(수집 전) '미수집'. */
 function quoteSource_(raw) {
   const t = String(raw == null ? '' : raw).trim();
   const tl = t.toLowerCase();
   if (!tl || t === '미수집') return '미수집'; // zbyhp 시트는 경로 칸에 '미수집'을 글자로 적어 둔다
+
+  // ── AI 검색 ── 원문 앞부분(" - " 앞)만 본다. gemini.google.com 이 구글로 가지 않게 구글보다 먼저 (2026-12-09)
+  if (AI_SEARCH_RE_.test(tl.split(' - ')[0])) return 'AI 검색';
 
   // ── Naver ──
   if (/naver|네이버/.test(tl)) {

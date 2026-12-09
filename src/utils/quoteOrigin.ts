@@ -27,6 +27,9 @@ export const originGroupCounts = (rows: QuoteRawRow[], site: SiteId = 'itket'): 
 export const SOURCE_UNTRACKED_LABEL = '수집 불가';
 export const sourceLabel = (source?: string): string => (!source || source === '미수집' ? SOURCE_UNTRACKED_LABEL : source);
 
+/** AI 검색 서비스(ChatGPT·Gemini 등)로 들어온 견적의 유입경로 값 — 수집기 quoteSource_ 의 AI_SEARCH_RE_ 와 같은 출처 (2026-12-09) */
+export const AI_SEARCH_SOURCE = 'AI 검색';
+
 /** 알려진 유입 출처(도메인·utm_source 일부) → 화면 이름. 위에서부터 먼저 맞는 것 */
 const REFERRER_NAMES: [RegExp, string][] = [
   [/chatgpt|openai/, 'ChatGPT'],
@@ -43,14 +46,13 @@ const REFERRER_NAMES: [RegExp, string][] = [
 ];
 
 /**
- * '기타' 유입경로 원문에서 어디서 왔는지(출처 이름)만 뽑는다 — "캠페인(chatgpt.com) - 상품 10749" → "ChatGPT",
- * "기타(mail.bosungic.co.kr) - /ws/ai_station" → "mail.bosungic.co.kr". 괄호가 없으면 빈 값
+ * 'AI 검색'·'기타' 유입경로 원문에서 어디서 왔는지(출처 이름)만 뽑는다 — "캠페인(chatgpt.com) - 상품 10749" → "ChatGPT",
+ * "기타(mail.bosungic.co.kr) - /ws/ai_station" → "mail.bosungic.co.kr". 괄호가 없으면 알려진 이름("ChatGPT" 등)만, 그 밖은 빈 값
  */
 export function referrerNameOf(raw: string): string {
   const m = /^[^(]*\(([^)]+)\)/.exec(raw.trim());
-  if (!m) return '';
-  const host = m[1].trim().toLowerCase().split('/')[0].replace(/^www\./, '');
-  return REFERRER_NAMES.find(([re]) => re.test(host))?.[1] ?? host;
+  const host = (m ? m[1] : raw.split(/\s+-\s+/)[0]).trim().toLowerCase().split('/')[0].replace(/^www\./, '');
+  return REFERRER_NAMES.find(([re]) => re.test(host))?.[1] ?? (m ? host : '');
 }
 
 /** 견적 유입 경로 중 매체 광고 클릭으로 들어온 값 — '네이버(광고) - 꼬리표' 처럼 뒤에 꼬리표가 붙어도 앞부분으로 본다 */
