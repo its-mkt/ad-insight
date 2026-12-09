@@ -102,7 +102,8 @@ function withExtraDetails(extra: QuoteRawRow[], sites: QuoteRawRow[], phone: Quo
     const src = pool.get(keyOf(r.site || '', r.date, r.salesRep))?.shift();
     if (!src) return r;
     const { sno, subject, company, name, email, phone: tel, receiver, sourceDetail } = src;
-    return { ...r, sno, subject, company, name, email, phone: tel, receiver, sourceDetail: r.sourceDetail || sourceDetail, autoCategory: src.autoCategory, manual: src.manual };
+    // 접수 시는 통계 행 값이 먼저, 수집기 반영 전(통계 행에 없음)이면 원본 행(전화문의 접수일시 등) 값
+    return { ...r, sno, subject, company, name, email, phone: tel, receiver, sourceDetail: r.sourceDetail || sourceDetail, hour: r.hour ?? src.hour, autoCategory: src.autoCategory, manual: src.manual };
   });
 }
 

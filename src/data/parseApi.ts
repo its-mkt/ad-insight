@@ -307,6 +307,7 @@ export function fromApi(j: RawApiPayload): DashboardData {
         inquiryType: extraInquiryTypeOf(r),
         sourceDetail: '',
         salesRep: String(r.sales_rep ?? '').trim().replace(/\s+/g, ' '),
+        hour: hourOf(r.hour),
       }))
       .filter((r) => r.date),
     stibee: {
@@ -445,6 +446,18 @@ function extraInquiryTypeOf(r: RawQuoteStatsExtraApiRow): string | undefined {
   return PHONE_INQUIRY_TYPES.has(source) ? source : '기타';
 }
 
+/** 수집기의 hour 칸(0~23 숫자) → 접수 시. 빈 칸·범위 밖은 없음 */
+const hourOf = (v: unknown): number | undefined => {
+  if (v === '' || v == null) return undefined;
+  const h = Number(v);
+  return Number.isInteger(h) && h >= 0 && h <= 23 ? h : undefined;
+};
+/** 'yyyy-MM-dd HH:mm' 접수일시 → 접수 시. 날짜만 있으면 없음 */
+const hourOfDateTime = (v: string): number | undefined => {
+  const m = v.match(/^\d{4}-\d{2}-\d{2}[ T](\d{1,2}):\d{2}/);
+  return m ? hourOf(m[1]) : undefined;
+};
+
 /** 전화문의 시트 한 행 — 메모를 제목 자리에, 경로(전화·톡플러스)를 유입경로 자리에 둔다 */
 function toQuotePhoneRow(r: RawQuotePhoneApiRow, id: string): QuoteRawRow {
   const text = (v: unknown) => String(v ?? '').trim();
@@ -456,6 +469,7 @@ function toQuotePhoneRow(r: RawQuotePhoneApiRow, id: string): QuoteRawRow {
     name: text(r.name),
     phone: text(r.phone),
     date: text(r.received_at),
+    hour: hourOfDateTime(text(r.received_at)),
     category: text(r.category),
     source: text(r.source),
     sourceDetail: '',
@@ -480,6 +494,7 @@ function toQuoteRawRow(r: RawQuoteRawApiRow, id: string): QuoteRawRow {
     // "네이버(광고) - ROSEHA" 처럼 " - " 뒤에 붙은 광고 꼬리표만 따로 둔다
     sourceDetail: String(r.source_raw || '').split(/\s+-\s+/).slice(1).join(' - ').trim(),
     salesRep: String(r.sales_rep || '').trim().replace(/\s+/g, ' '),
+    hour: hourOf(r.hour),
   };
 }
 

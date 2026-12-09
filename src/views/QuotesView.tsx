@@ -25,6 +25,7 @@ import { QuoteListTable } from '../components/quotes/QuoteListTable';
 import { adQuoteFirstMonth, isAdQuoteSource, originGroupCounts, originOf, PHONE_ORIGIN_GROUP, SOURCE_UNTRACKED_LABEL } from '../utils/quoteOrigin';
 import { TrendTable } from '../components/quotes/TrendTable';
 import { SourceShareTable } from '../components/quotes/SourceShareTable';
+import { QuoteHourCard } from '../components/quotes/QuoteHourCard';
 import { ChartTableToggle } from '../components/common/SegmentedControl';
 import { TabBar, TabButton } from '../components/common/TabButton';
 import { useChartTableMode } from '../hooks/useChartTableMode';
@@ -471,6 +472,9 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
               />
             ))}
           </div>
+
+          {/* 접수 목록과 같은 기간·같은 행 — 요일 × 시 */}
+          <QuoteHourCard rows={listRows} periodLabel={listPeriod} mode={mode} />
         </>
       )}
 

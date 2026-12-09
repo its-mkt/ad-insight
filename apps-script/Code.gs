@@ -1095,7 +1095,7 @@ function collectQuoteSites() {
       siteRows.forEach((row) => rows.push(row));
     } catch (e) {
       failed.push(site.id + ': ' + e.message);
-      prev.filter((p) => p.site === site.id).forEach((p) => rows.push(head.map((k) => p[k])));
+      prev.filter((p) => p.site === site.id).forEach((p) => rows.push(head.map((k) => (p[k] == null ? '' : p[k])))); // 열이 새로 늘면 옛 행엔 그 값이 없다
     }
   });
   put_(ss, 'quotes_raw_sites', rows);
@@ -1193,16 +1193,17 @@ function surveyTime_(x) {
  * 다른 사이트 견적과 전화문의를 건수 통계에 함께 세도록 quotes_stats_extra 에 쓴다. 공개 응답에 나가므로 고객 정보는 넣지 않는다.
  * sno 는 시트 접수 번호일 뿐 고객 정보가 아니라 넣는다 — 로그아웃 화면 견적 목록에도 번호가 보이게.
  * CPA·견적전환율은 quotes_monthly(아이티켓) 기준이라 여기 값이 들어가지 않는다. */
-const QUOTE_STATS_EXTRA_HEAD = ['date', 'origin', 'category', 'source', 'sales_rep', 'sno'];
+// hour 는 접수 시(0~23, 시각이 없으면 빈 칸) — 견적 현황 '접수 시간대' 카드용 (2026-12-09)
+const QUOTE_STATS_EXTRA_HEAD = ['date', 'origin', 'category', 'source', 'sales_rep', 'sno', 'hour'];
 function collectQuoteStatsExtra() {
   const ss = siteSheet_();
   const day = (x) => (x instanceof Date ? Utilities.formatDate(x, 'Asia/Seoul', 'yyyy-MM-dd') : String(x == null ? '' : x).trim().slice(0, 10));
   const rows = [QUOTE_STATS_EXTRA_HEAD];
   read_(ss, 'quotes_raw_sites').forEach((r) => {
-    if (quoteMonth_(day(r.date))) rows.push([day(r.date), String(r.site), String(r.category || '기타'), String(r.source || '미수집'), String(r.sales_rep || ''), String(r.sno || '')]);
+    if (quoteMonth_(day(r.date))) rows.push([day(r.date), String(r.site), String(r.category || '기타'), String(r.source || '미수집'), String(r.sales_rep || ''), String(r.sno || ''), r.hour == null ? '' : r.hour]);
   });
   read_(ss, 'quotes_phone').forEach((r) => {
-    if (quoteMonth_(day(r.received_at))) rows.push([day(r.received_at), 'phone', phoneCategory_(r.category, r.memo), String(r.source || '미수집'), String(r.sales_rep || ''), String(r.sno || '')]);
+    if (quoteMonth_(day(r.received_at))) rows.push([day(r.received_at), 'phone', phoneCategory_(r.category, r.memo), String(r.source || '미수집'), String(r.sales_rep || ''), String(r.sno || ''), quoteHourOf_(r.received_at)]);
   });
   put_(ss, 'quotes_stats_extra', rows);
 }
@@ -1227,7 +1228,8 @@ function phoneText_(x) {
 }
 
 // source 는 집계용으로 정리한 값, source_raw 는 시트 원문 (예: "네이버(광고) - ROSEHA" — 어느 광고로 들어왔는지)
-const QUOTE_RAW_HEAD = ['sno', 'subject', 'name', 'company', 'email', 'date', 'source', 'category', 'source_raw', 'sales_rep'];
+// hour 는 접수날짜 칸의 시(0~23). 시각이 없으면 빈 칸 — 'HH:mm' 글자는 시트가 시각 값으로 바꿔 버려 숫자로 둔다 (2026-12-09)
+const QUOTE_RAW_HEAD = ['sno', 'subject', 'name', 'company', 'email', 'date', 'source', 'category', 'source_raw', 'sales_rep', 'hour'];
 
 /** 견적 시트 한 장을 읽어 데이터 행(v)과 열 위치(c)를 돌려준다 */
 function readQuoteSheet_(id, tabName) {
@@ -1287,7 +1289,22 @@ function quoteRawRow_(r, c, sno, manualCategory, siteCategory) {
     currentCategory_(manualCategory) || siteCategory || quoteCategory_(r[c.sub], c.src < 0 ? '' : r[c.src]),
     c.src < 0 ? '' : String(r[c.src] || '').trim(),
     c.rep < 0 ? '' : String(r[c.rep] || '').trim(),
+    quoteHourOf_(d),
   ];
+}
+/** 접수날짜 칸(날짜 또는 "2026-10-12 9:30:00"·"2026. 11. 10 오전 9:28:55" 글자) → 접수 시(0~23). 날짜만 있거나 자정 정각이면 '' */
+function quoteHourOf_(d) {
+  if (d instanceof Date) {
+    const hms = Utilities.formatDate(d, 'Asia/Seoul', 'HH:mm:ss');
+    return hms === '00:00:00' ? '' : Number(hms.slice(0, 2));
+  }
+  const m = String(d || '').match(/^\d{4}\s*[-./]\s*\d{1,2}\s*[-./]\s*\d{1,2}\.?\s*(오전|오후|AM|PM)?\s*(\d{1,2}):(\d{2})/i);
+  if (!m) return '';
+  let h = Number(m[2]);
+  const ap = String(m[1] || '').toUpperCase();
+  if ((ap === '오후' || ap === 'PM') && h < 12) h += 12;
+  if ((ap === '오전' || ap === 'AM') && h === 12) h = 0;
+  return h >= 0 && h <= 23 ? h : '';
 }
 /** 접수날짜(날짜 또는 "2026-10-12 9:30:00"·"2026. 11. 10 오전 9:28:55" 글자) → "2026-10" */
 function quoteMonth_(d) {
