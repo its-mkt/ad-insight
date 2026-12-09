@@ -435,7 +435,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
         <TabButton className="btn-quotes-tab" data-btn="quotes-list" active={tab === 'list'} label="접수 목록" count={listRows.length} onClick={() => setTab('list')} />
       </TabBar>
 
-      {tab !== 'list' && <ChartTableToggle value={mode} onChange={setMode} />}
+      {tab === 'trend' && <ChartTableToggle value={mode} onChange={setMode} />}
 
       {tab === 'trend' && (
         <>
@@ -484,8 +484,8 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
         </>
       )}
 
-      {/* 접수 목록과 같은 기간·같은 행 — 시간대별·요일별 막대 + 요일 × 시 */}
-      {tab === 'hour' && <QuoteHourPanel rows={listRows} periodLabel={listPeriod} mode={mode} days={hourDays} today={today} />}
+      {/* 접수 목록과 같은 기간·같은 행 — 시간대별·요일별(날짜별) 막대 — 그래프만 있어 그래프/표 전환은 숨긴다 */}
+      {tab === 'hour' && <QuoteHourPanel rows={listRows} periodLabel={listPeriod} days={hourDays} today={today} />}
 
       {tab === 'list' && (
         <QuoteListTable rows={listRows} periodLabel={listPeriod} detailsPending={quoteDetailsPending(data, isSyncing)} resetKey={`${curM}|${allPeriod}|${yearTotal}|${period?.label ?? ''}`} />

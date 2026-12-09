@@ -46,7 +46,7 @@
 | 추이 카드 위 그래프/표 전환 바 | `ChartTableToggle` (`common/SegmentedControl`) — 보기 상태는 `useChartTableMode()` (`hooks/useChartTableMode`, 처음 보기 PC 그래프·휴대폰 배치 표. 데이터에 맞춰 정한다 — 흐름·비중을 한눈에 보는 추이는 그래프, 원 단위 상세 내역처럼 숫자를 정확히 읽어야 하는 표는 `useChartTableMode('table')` (2026-12-04: 매체 광고비 집행 상세(사용자 결정)·기기별 현황 추이(사용자 결정)·기기별 카드 안 비교 표·화면별 통계·종합 요약·검색 결과(2026-12-09 사용자 결정)는 표, 매체별 SA 비교는 지표마다 단위가 달라 표만(전환 없음), 견적 현황 추이 · 비중·구매·고객 설문은 그래프 — 표가 늘 기본은 아니고 그래프가 더 읽기 쉬운 곳은 그래프)) |
 | 카드 제목 줄의 그래프/표 탭 (표만 있던 카드에 그래프 보기 더하기) | `CardChartTableTabs` (`common/SegmentedControl`, Card 의 `tools`) |
 | 추이 차트 (꺾은선·그룹형 막대·원형 전환 카드) | `MultiChart` (`charts/MultiChart`, its-ui `MultiChart` 그대로 — 기간 칸 툴팁은 App 의 TipHost) |
-| 단일 계열 막대 (순서가 정해진 칸 — 시간대·요일, 최고값 강조·주말·합계 줄) | `BarSeriesChart` (`charts/BarSeriesChart`, its-ui 그대로 — 견적 현황 접수 시간대 탭. 요일 × 시 칸은 `quotes/QuoteHourPanel`, 계산은 `quoteHourGrid` (`utils/quoteHours`, 시각 없는 건은 채우지 않고 따로 셈)) |
+| 단일 계열 막대 (순서가 정해진 칸 — 시간대·요일, 최고값 강조·주말·합계 줄) | `BarSeriesChart` (`charts/BarSeriesChart`, its-ui 그대로 — 견적 현황 접수 시간대 탭 `quotes/QuoteHourPanel`, 계산은 `quoteHourCounts`·`quoteWeekdayCounts` (`utils/quoteHours`, 시간대는 시각 있는 건만·요일은 모든 건)) |
 | 줄마다 계열 비교 막대 — 비중(100% 누적)·지표 비교(나란히) | `RowBarsChart` (`charts/RowBarsChart`, `mode` share·compare, 미리보기 실제 비중은 `valuesHidden`) |
 | 입력칸 / 필터 초기화 버튼 | `TextInput`, `FilterReset` |
 | 이름표 + 입력칸 한 줄 (내 계정 설정·계정 정보 수정·마스터 이전 창) | `Field` (`common/Field`, `label`·`help`) |
