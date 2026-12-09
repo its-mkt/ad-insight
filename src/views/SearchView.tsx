@@ -152,7 +152,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   const quoteStats = useQuoteStats(data);
   const [tab, setTab] = useState<SearchTab | null>(initialTab || null);
   const [showAll, setShowAll] = useState(false);
-  const [trendMode, setTrendMode] = useChartTableMode();
+  const [trendMode, setTrendMode] = useChartTableMode('table'); // 처음 보기는 표 (2026-12-09 사용자 결정)
   // 견적 구성(카테고리·유입 매체·문의 유형·담당자)은 표의 더보기와 따로 펼친다
   const [breakdownAll, setBreakdownAll] = useState(false);
   // 통계에서 뺀 '제목·고객 정보에만 언급된 견적' 목록 — 처음엔 접어 둔다

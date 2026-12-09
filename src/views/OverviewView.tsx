@@ -92,7 +92,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const hasSpend = data.spend.length > 0;
   const hasQuotes = data.quotes.length > 0;
   const more = useShowMore();
-  const [trendMode, setTrendMode] = useChartTableMode();
+  const [trendMode, setTrendMode] = useChartTableMode('table'); // 처음 보기는 표 (2026-12-09 사용자 결정)
 
   if (!hasSpend && !hasQuotes) {
     return (
