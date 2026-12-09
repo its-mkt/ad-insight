@@ -35,6 +35,9 @@ export const AI_ANSWER_SOURCE = 'AI 답변';
 export const quoteSourceOf = (source: string): string =>
   source === '직접·기타' ? '기타' : source === AI_SOURCE_SHEET ? AI_ANSWER_SOURCE : source;
 
+/** 주문 유입경로 → 화면 값. 수집기 orderSource_ 는 GA4 이름에 맞춰 ChatGPT 를 따로 두지만, 화면은 견적처럼 'AI 답변' 하나로 묶는다 */
+export const orderSourceOf = (source: string): string => (source === 'ChatGPT' ? AI_ANSWER_SOURCE : quoteSourceOf(source));
+
 /** 알려진 유입 출처(도메인·utm_source 일부) → 화면 이름. 위에서부터 먼저 맞는 것 */
 const REFERRER_NAMES: [RegExp, string][] = [
   [/chatgpt|openai/, 'ChatGPT'],
@@ -56,7 +59,8 @@ const REFERRER_NAMES: [RegExp, string][] = [
  */
 export function referrerNameOf(raw: string): string {
   const m = /^[^(]*\(([^)]+)\)/.exec(raw.trim());
-  const host = (m ? m[1] : raw.split(/\s+-\s+/)[0]).trim().toLowerCase().split('/')[0].replace(/^www\./, '');
+  // 주소 앞부분(https://)이 들어 있어도 도메인만 남긴다
+  const host = (m ? m[1] : raw.split(/\s+-\s+/)[0]).trim().toLowerCase().replace(/^[a-z]+:\/\//, '').split('/')[0].replace(/^www\./, '');
   return REFERRER_NAMES.find(([re]) => re.test(host))?.[1] ?? (m ? host : '');
 }
 
