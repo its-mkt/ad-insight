@@ -23,6 +23,7 @@ import { SITE_DEFAULT_CATEGORY } from '../utils/constants';
 import { setSalesSite, applyGodoDaily, applyGodoGoods, applyGodoGoodsInflow, applyGodoOrderCustomers, applyGodoOrderInflow, applyGodoOrderLines, applyGodoOrders } from './godomallOrders';
 import { applyAdDevices } from './deviceStats';
 import { quoteCategoryOf } from '../utils/categoryText';
+import { referrerNameOf } from '../utils/quoteOrigin';
 import { adStatKey } from '../utils/creativeImage';
 import { applyRepTitles, latestRepTitles, withCurrentQuoteCategories } from '../utils/quoteStats';
 
@@ -481,6 +482,8 @@ function toQuotePhoneRow(r: RawQuotePhoneApiRow, id: string): QuoteRawRow {
 /** 견적 시트 한 행 (quotes_raw · quotes_raw_sites 공통) */
 function toQuoteRawRow(r: RawQuoteRawApiRow, id: string): QuoteRawRow {
   const src = String(r.source || '').trim();
+  const raw = String(r.source_raw || '');
+  const source = src === '직접·기타' ? '기타' : src;
   return {
     id,
     sno: r.sno != null ? String(r.sno).trim() : undefined,
@@ -490,9 +493,11 @@ function toQuoteRawRow(r: RawQuoteRawApiRow, id: string): QuoteRawRow {
     email: r.email != null ? String(r.email).trim() : undefined,
     date: String(r.date || '').trim(),
     category: String(r.category || '').trim(),
-    source: src === '직접·기타' ? '기타' : src,
+    source,
     // "네이버(광고) - ROSEHA" 처럼 " - " 뒤에 붙은 광고 꼬리표만 따로 둔다
-    sourceDetail: String(r.source_raw || '').split(/\s+-\s+/).slice(1).join(' - ').trim(),
+    sourceDetail: raw.split(/\s+-\s+/).slice(1).join(' - ').trim(),
+    // '기타'는 꼬리표(상품·페이지) 대신 어디서 왔는지(ChatGPT·Bing 등)를 보여 준다
+    sourceVia: source === '기타' ? referrerNameOf(raw) || undefined : undefined,
     salesRep: String(r.sales_rep || '').trim().replace(/\s+/g, ' '),
     hour: hourOf(r.hour),
   };
