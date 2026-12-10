@@ -20,7 +20,7 @@ import { isClosedAiPeriod } from '../utils/aiFacts';
 import { quoteInsights, INSIGHT_FOOT_QUOTE } from '../utils/insights';
 import { categoryKeyScope } from '../utils/search';
 import { quoteDetailsPending } from '../utils/quoteStats';
-import { cmpCaptionOf, daysBetween, inDayRange, lastDayOf, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
+import { cmpCaptionOf, daysBetween, inDayRange, isLongRange, lastDayOf, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
 import { todayKey } from '../utils/guestCutoff';
 import { QuoteListTable } from '../components/quotes/QuoteListTable';
 import { adQuoteFirstMonth, isAdQuoteSource, originGroupCounts, originOf, PHONE_ORIGIN_GROUP, SOURCE_UNTRACKED_LABEL } from '../utils/quoteOrigin';
@@ -291,10 +291,12 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
     return yearTotal ? mo.startsWith(yr) && mo <= curM : mo === curM;
   });
   const listPeriod = period ? period.label : allPeriod ? '전체 기간' : kpiLabel;
-  // 접수 시간대 탭의 날짜별 막대 — 한 달·일·기간 보기만 (연도·전체 기간은 날짜가 너무 많아 요일별만). 오늘 뒤 날짜는 그리지 않는다
+  // 접수 시간대 탭의 날짜별 막대 — 한 달·31일까지의 일·기간 보기만 (연도·전체 기간·긴 기간은 날짜가 너무 많아 요일별만). 오늘 뒤 날짜는 그리지 않는다
   const today = todayKey();
   const hourDays = period
-    ? daysBetween(period.range.from, period.range.to).filter((d) => d <= today)
+    ? isLongRange(period.range)
+      ? undefined
+      : daysBetween(period.range.from, period.range.to).filter((d) => d <= today)
     : allPeriod || yearTotal
       ? undefined
       : daysBetween(`${curM}-01`, lastDayOf(curM)).filter((d) => d <= today);

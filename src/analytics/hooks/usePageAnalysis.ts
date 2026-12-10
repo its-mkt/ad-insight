@@ -3,7 +3,7 @@ import type { MonthData, PageAnalysisResult } from '../types/analytics';
 import { isGap, lastCollectedDay, prevKey } from '../utils/metrics';
 import { wrongSite } from '../utils/site';
 import { fetchWebapp } from '../lib/webapp';
-import { sameRangeLastMonth, type DayRange } from '../../utils/dayRange';
+import { compareRangeOf, type DayRange } from '../../utils/dayRange';
 import { THIS_M } from '../../utils/format';
 
 const PAGE_CACHE_TTL_MS = 120_000; // 2 minutes
@@ -40,9 +40,9 @@ function prevSameOf(prev: PageAnalysisResult, day: number): PrevSame {
 /** 일·기간 조회 주소 꼬리 (월 단위면 빈 문자열) */
 const rangeParam = (range?: DayRange | null) => (range ? `&from=${range.from}&to=${range.to}` : '');
 
-/** 전월 같은 날짜 구간의 조회수·방문자 — 일·기간을 골랐을 때의 비교 값. 수집기가 기간 조회를 모르거나 실패하면 null */
+/** 비교 구간(전월 같은 날짜, 31일 넘으면 직전 기간)의 조회수·방문자 — 일·기간을 골랐을 때의 비교 값. 수집기가 기간 조회를 모르거나 실패하면 null */
 async function fetchPrevRange(liveUrl: string, q: string, range: DayRange): Promise<PrevSame | null> {
-  const pr = sameRangeLastMonth(range);
+  const pr = compareRangeOf(range);
   const prev = await cachedPage(
     liveUrl,
     `${pr.from}~${pr.to}|${q.toLowerCase()}`,
@@ -76,7 +76,7 @@ export function usePageAnalysis(
   liveUrl: string,
   keys: string[],
   months: Record<string, MonthData>,
-  /** 기간 선택 바에서 고른 일·기간 — 있으면 그 기간으로 조회하고 전월 같은 날짜 구간과 비교한다 (없으면 pageM 한 달) */
+  /** 기간 선택 바에서 고른 일·기간 — 있으면 그 기간으로 조회하고 비교 구간(전월 같은 날짜, 31일 넘으면 직전 기간)과 비교한다 (없으면 pageM 한 달) */
   range?: DayRange | null,
 ) {
   const rangeKey = range ? `${range.from}~${range.to}` : '';
@@ -142,7 +142,7 @@ export function usePageAnalysis(
           setPageRes(next);
         };
         if (prevRangeP && !base.rangeUnsupported && !base.rangeAdjusted) {
-          // 일·기간은 전월 같은 날짜 구간과 비교한다 (다른 메뉴의 일·기간 비교와 같은 규칙)
+          // 일·기간은 비교 구간(전월 같은 날짜, 31일 넘으면 직전 기간)과 비교한다 (다른 메뉴의 일·기간 비교와 같은 규칙)
           prevRangeP.then(apply);
         } else if (base.partial && base.daily?.length) {
           const day = lastCollectedDay({ daily: base.daily });

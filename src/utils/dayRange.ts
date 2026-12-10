@@ -5,13 +5,10 @@ import { ym, addDays, rangeDays, rangeLabel, type DayRange } from '@its-mkt/its-
 export { toDayKey, fromDayKey, addDays, dayLabel, rangeLabel, rangeDays, type DayRange } from '@its-mkt/its-ui';
 
 /**
- * 일·기간으로 고를 수 있는 가장 긴 일수 (2026-12-04 사용자 결정). 비교 구간은 '전월 같은 날짜'라
- * 한 달이 넘으면 비교 구간이 겹치고 날짜가 끝 달로 밀린다 — 더 긴 기간은 월·연도 합계로 본다
+ * 전월 같은 날짜와 비교하는 가장 긴 일수. 기간 길이는 제한하지 않는다 (2026-12-10 사용자 지시 — 12-04 의 31일 제한을 뒤집음).
+ * 이보다 길면 '전월 같은 날짜' 구간이 고른 기간과 겹치므로 바로 앞 같은 일수(직전 기간)와 비교한다
  */
-export const MAX_RANGE_DAYS = 31;
-
-/** 가장 긴 일수를 넘는 범위는 종료일 기준으로 MAX_RANGE_DAYS 일까지 줄인다 (주소로 들어온 기간 — 기준월은 종료일의 달이라 끝을 남긴다) */
-export const clampRange = (r: DayRange): DayRange => (rangeDays(r) > MAX_RANGE_DAYS ? { from: addDays(r.to, -(MAX_RANGE_DAYS - 1)), to: r.to } : r);
+export const SAME_DATE_COMPARE_MAX_DAYS = 31;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -84,6 +81,22 @@ export const sameRangeLastMonth = (r: DayRange): DayRange => {
   return { from: shift(r.from), to: shift(r.to) };
 };
 
+/** 긴 기간(SAME_DATE_COMPARE_MAX_DAYS 초과)인지 — 비교는 직전 기간, 날짜를 하루씩 늘어놓는 표시(날짜별 막대)는 숨긴다 */
+export const isLongRange = (r: DayRange): boolean => rangeDays(r) > SAME_DATE_COMPARE_MAX_DAYS;
+
+/**
+ * 일·기간의 비교 구간 — 31일까지는 전월 같은 날짜(sameRangeLastMonth), 더 길면 바로 앞 같은 일수.
+ * 09.01~12.10(101일) → 05.23~08.31
+ */
+export const compareRangeOf = (r: DayRange): DayRange => {
+  if (!isLongRange(r)) return sameRangeLastMonth(r);
+  const days = rangeDays(r);
+  return { from: addDays(r.from, -days), to: addDays(r.from, -1) };
+};
+
+/** 일·기간의 비교 이름 — '전월 동기간', 31일 넘는 기간은 '직전 기간' */
+export const compareLabelOf = (r: DayRange): string => (isLongRange(r) ? '직전 기간' : '전월 동기간');
+
 /** 일·기간 보기에서 화면 문구와 계산에 쓰는 값 */
 /**
  * 월별 표에서 강조할 달 — 기간 바로 고른 한 달(일·기간 선택이면 그 범위가 걸친 달). 연도 합계·전체 기간은 모든 열이 기간이라 강조하지 않는다
@@ -97,11 +110,11 @@ export interface DayPeriod {
   label: string;
   /** 선택한 일수 */
   days: number;
-  /** 비교 문구 — '전월 동기간' */
+  /** 비교 문구 — '전월 동기간' (31일 넘는 기간은 '직전 기간') */
   cmpLabel: string;
   /** 선택한 날짜 범위 */
   range: DayRange;
-  /** 비교 범위 — 전월 같은 날짜 (말일은 전월 말일로 맞춤) */
+  /** 비교 범위 — 전월 같은 날짜 (말일은 전월 말일로 맞춤), 31일 넘는 기간은 바로 앞 같은 일수 */
   prevRange: DayRange;
   /** 비교 범위 일수 — 말일을 맞추면 선택한 일수보다 적을 수 있다 */
   prevDays: number;
@@ -111,8 +124,8 @@ export const dayPeriodOf = (r: DayRange): DayPeriod => {
   const short = (day: string) => day.slice(5).replace('-', '.');
   const days = rangeDays(r);
   const label = r.from === r.to ? short(r.to) : r.from.slice(0, 4) === r.to.slice(0, 4) ? `${short(r.from)}~${short(r.to)}` : rangeLabel(r);
-  const prevRange = sameRangeLastMonth(r);
-  return { label, days, cmpLabel: '전월 동기간', range: r, prevRange, prevDays: rangeDays(prevRange) };
+  const prevRange = compareRangeOf(r);
+  return { label, days, cmpLabel: compareLabelOf(r), range: r, prevRange, prevDays: rangeDays(prevRange) };
 };
 
 /** 증감 비교 문구 — 일·기간 선택이면 그 기준, 진행 중인 달이면 전월 동기간, 아니면 '전월' */

@@ -291,7 +291,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     : yearTotal
       ? buildSourceShareData(srcRaw, String(+yr - 1), stats.quotes, ym(String(+yr - 1), mm))
       : buildSourceShareData(srcRaw, pv, stats.quotes, pv);
-  const srcItems = srcPrev ? withSourceCompare(srcCur.items, srcPrev.items) : srcCur.items;
+  // 비교 기간에 유입 경로 기록이 하나도 없으면(기록 시작 전) 0% 와 비교하지 않고 비교를 숨긴다 — 긴 기간의 직전 기간 등
+  const srcHasPrev = !!srcCompareLabel && !!srcPrev?.items.length;
+  const srcItems = srcHasPrev && srcPrev ? withSourceCompare(srcCur.items, srcPrev.items) : srcCur.items;
 
   // 자동 인사이트: KPI 카드와 같은 합계로 요약하고, CPA 를 낼 수 있는 달만으로 카테고리·키워드 추천을 만든다
   const insightTotals: InsightTotals = allPeriod
@@ -527,17 +529,17 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <Card
           name="overview-src"
           id="overview-src"
-          title={`유입 매체 비중${allPeriod ? '' : yearTotal ? (hideYearCmp ? ` (${yearLabel})` : ` (${yearLabel} vs 전년 동기)`) : ` (${curCaption} vs ${pvCaption})`}`}
+          title={`유입 매체 비중${allPeriod ? '' : yearTotal ? (srcHasPrev ? ` (${yearLabel} vs 전년 동기)` : ` (${yearLabel})`) : srcHasPrev ? ` (${curCaption} vs ${pvCaption})` : ` (${curCaption})`}`}
         >
           <SourceBarChart
             id="chOverviewSrc"
             items={srcItems}
-            compareLabel={srcCompareLabel ? (yearTotal ? '전년 동기' : pvCaption) : undefined}
+            compareLabel={srcHasPrev ? (yearTotal ? '전년 동기' : pvCaption) : undefined}
             curLabel={allPeriod ? '전체 기간' : yearTotal ? yearLabel : curCaption}
             emptyMessage="취합된 유입 매체 데이터가 없습니다."
             onSelect={onSearchName && ((k) => onSearchName(formatSourceScope(k)))}
           />
-          {srcCompareLabel && (
+          {srcHasPrev && (
             <CompareLegend
               className="src-bar-leg"
               curLabel={`${yearTotal ? yearLabel : curCaption} (굵은 막대)`}
