@@ -13,7 +13,7 @@ import {
   ym,
 } from '../utils/format';
 import { EXTERNAL_LINKS, SOURCE_LINKS } from '../utils/constants';
-import { activeMonthsOf, cmpCaptionOf, daysOfMonth, lastDataDay, lastYearRange, sameRangeLastMonth, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
+import { activeMonthsOf, cmpCaptionOf, daysOfMonth, lastDataDay, lastYearRange, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
 import { rangeCovered, spendRowsInRange } from '../utils/dayData';
 import { isMdfRow, isStoreRow, type SpendSide } from '../components/ads/SpendMonthTable';
 import { View } from '../components/common/View';
@@ -244,7 +244,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
   const sideOfMonth = (mo: string, cut: boolean): SpendSide => ({ rows: at(mo), mdf: mdfCost(mo), store: storeOfView(mo), cut });
   const curSide = sideOfMonth(curM, cutMode);
   // 전월 — 진행 중인 달·일·기간은 앱이 같은 날짜 구간으로 바꿔 둔 값(전월 동기간). 그렇게 못 했으면 비교하지 않는다
-  const prevCovered = period ? rangeCovered(data, sameRangeLastMonth(period.range)) : !openMonth || !!compare;
+  const prevCovered = period ? rangeCovered(data, period.prevRange) : !openMonth || !!compare;
   const prevBase = prevCovered ? sideOfMonth(pv, cutMode) : null;
   // MDF·스토어 수동 입력은 달 전체 금액 — 양쪽 다 수동이면 달 전체끼리, 한쪽만이면 비교하지 않는다
   const prevSide: SpendSide | null = prevBase && {

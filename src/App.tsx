@@ -37,12 +37,12 @@ import { MembersView } from './views/MembersView';
 import { applyThemeMode, getThemeMode, type ThemeMode } from './utils/theme';
 import { useViewUsage } from './hooks/useViewUsage';
 import { LoginModal } from './components/Layout/LoginModal';
-import { showToast, ToastHost } from './components/common/Toast';
+import { ToastHost } from './components/common/Toast';
 import { SearchDialog } from './components/Layout/SearchDialog';
 import { isPermissionView, VIEW_PERMISSION } from './lib/permissions';
 import { useAuth } from './context/AuthContext';
 import { openPreviewLogin, usePreviewMode } from './context/PreviewModeContext';
-import { MAX_RANGE_DAYS, rangeDays, rangeLabel, sameRangeLastMonth, type DayRange } from './utils/dayRange';
+import { compareLabelOf, compareRangeOf, rangeDays, rangeLabel, type DayRange } from './utils/dayRange';
 import { useAvailableMonths } from './hooks/useAvailableMonths';
 import { useDayPeriodData } from './hooks/useDayPeriodData';
 import { clipForGuest, guestLastDay, todayKey } from './utils/guestCutoff';
@@ -50,10 +50,10 @@ import { setSalesCutoff } from './data/godomallOrders';
 import { AiInsightContext } from './lib/aiInsight';
 import { CategoryHierarchyContext, categoryHierarchyOf } from './utils/categoryHierarchy';
 
-/** 기간 선택 안내문의 비교 구간 — 말일을 맞춰 일수가 줄면 일수도 붙인다 */
+/** 기간 선택 안내문의 비교 — '전월 동기간 11.10~11.16'(31일 넘으면 '직전 기간'), 말일을 맞춰 일수가 줄면 일수도 붙인다 */
 const cmpRangeText = (r: DayRange): string => {
-  const prev = sameRangeLastMonth(r);
-  return `${rangeLabel(prev)}${rangeDays(prev) !== rangeDays(r) ? ` · ${rangeDays(prev)}일` : ''}`;
+  const prev = compareRangeOf(r);
+  return `${compareLabelOf(r)} ${rangeLabel(prev)}${rangeDays(prev) !== rangeDays(r) ? ` · ${rangeDays(prev)}일` : ''}`;
 };
 
 /** 화면별 통계(GA4) — 처음 열 때만 받는다 (예전 analytics 대시보드 코드라 첫 화면 묶음을 키우지 않게) */
@@ -226,11 +226,7 @@ export const App: React.FC = () => {
 
   // 일·기간 선택 — 기간 선택 바의 달력 (모든 메뉴가 함께 쓴다)
   const selectDayRange = (r: DayRange | null) => {
-    // 31일이 넘는 기간은 적용하지 않는다 — 비교 구간(전월 같은 날짜)이 겹치고 날짜가 밀린다 (2026-12-04 사용자 결정). 더 긴 기간은 월·연도 합계로
-    if (r && rangeDays(r) > MAX_RANGE_DAYS) {
-      showToast(`기간은 ${MAX_RANGE_DAYS}일까지 고를 수 있습니다. 더 긴 기간은 월·연도 합계로 보세요.`, 'warn');
-      return;
-    }
+    // 기간 길이는 제한하지 않는다 (2026-12-10 사용자 지시) — 31일이 넘으면 비교는 직전 같은 일수 (dayRange compareRangeOf)
     setSearchDay(r);
     if (!r) return;
     const month = r.to.slice(0, 7);
@@ -425,14 +421,14 @@ export const App: React.FC = () => {
               maxDay={guest ? guestLastDay() : undefined}
               dayNote={
                 searchDay && currentView === 'analytics'
-                  ? `페이지 분석은 선택한 기간(비교는 전월 동기간 ${cmpRangeText(searchDay)}), 다른 탭은 월 단위라 ${+searchDay.to.slice(5, 7)}월 전체 기준입니다`
+                  ? `페이지 분석은 선택한 기간(비교는 ${cmpRangeText(searchDay)}), 다른 탭은 월 단위라 ${+searchDay.to.slice(5, 7)}월 전체 기준입니다`
                   : searchDay && currentView === 'survey'
-                  ? `설문은 선택한 기간, 비교는 전월 동기간(${cmpRangeText(searchDay)}) 기준입니다`
+                  ? `설문은 선택한 기간, 비교는 ${cmpRangeText(searchDay)} 기준입니다`
                   : searchDay && (currentView === 'purchases' || currentView === 'devices' || currentView === 'newsletter')
                   ? `${VIEW_TITLES[currentView]}는 월 단위라 ${+searchDay.to.slice(5, 7)}월 전체 기준으로 표시됩니다`
                   : searchDay && !isSearchView && currentView !== 'admin' && currentView !== 'usage'
                   ? dayCovered
-                    ? `광고비·견적은 선택한 기간, 비교는 전월 동기간(${cmpRangeText(searchDay)}) 기준입니다 (키워드·소재 성과는 월 단위)`
+                    ? `광고비·견적은 선택한 기간, 비교는 ${cmpRangeText(searchDay)} 기준입니다 (키워드·소재 성과는 월 단위)`
                     : dailyLoading
                       ? '일별 데이터를 불러오는 중입니다…'
                       : `이 기간은 일별 광고비 수집 전이라 ${+searchDay.to.slice(5, 7)}월 전체 기준으로 표시됩니다`

@@ -1,5 +1,5 @@
 import { yearRangeLabel } from './allPeriod';
-import { daysOfMonth, lastDayOf, lastYearDay, rangeLabel, sameRangeLastMonth, type DayRange } from './dayRange';
+import { compareLabelOf, compareRangeOf, daysOfMonth, lastDayOf, lastYearDay, rangeLabel, type DayRange } from './dayRange';
 import { prevM } from './format';
 
 /** 이용 현황 수집을 시작한 달 — '전체' 기간의 시작 */
@@ -19,7 +19,7 @@ export function usagePeriodOf(month: string, allPeriod: boolean, yearTotal: bool
   const clip = (r: DayRange): DayRange => ({ from: r.from, to: r.to > today ? today : r.to });
   if (dayRange) {
     const cur = clip(dayRange);
-    return { cur, prev: sameRangeLastMonth(cur), label: rangeLabel(cur), cmpLabel: '전월 동기간 대비' };
+    return { cur, prev: compareRangeOf(cur), label: rangeLabel(cur), cmpLabel: `${compareLabelOf(cur)} 대비` };
   }
   if (allPeriod) return { cur: { from: USAGE_START, to: today }, prev: null, label: '전체 기간' };
   if (yearTotal) {

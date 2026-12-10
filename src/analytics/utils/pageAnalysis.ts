@@ -2,7 +2,7 @@ import type { NamesMap, PageAnalysisResult } from '../types/analytics';
 import type { KpiItem } from '../components/KpiCardsGrid';
 import { dur, fmt, pct } from './format';
 import { prevKey } from './metrics';
-import { daysBetween } from '../../utils/dayRange';
+import { compareLabelOf, daysBetween } from '../../utils/dayRange';
 import { pageLabelOf } from './pageNames';
 
 /** 결과의 기간 이름 — 일·기간 조회면 '12.1' · '11.10~11.16', 아니면 '12월' (KPI 이름 앞에 붙인다) */
@@ -84,7 +84,7 @@ export function buildPageDailySeries(
  * 페이지 분석 KPI 4장 — 월 화면과 같은 규칙(ad-insight KpiCard): 이름에 기간, 단위, 비교 하나(전월), 아래 줄.
  * 마감된 달의 조회수·방문자는 페이지 월별 값(monthly)과, 처음 들어온 방문·방문자당 체류는 전월 조회(result.prevSame)와 비교한다 (진행 중인 달은 두 지표를 비교하지 않음).
  * 진행 중인 달은 전월 동기간(전월 1일~같은 날짜, result.prevSame) 비교 — 방문자 증감은 양쪽 모두 일별 방문자 합으로 잰다 (2026-12-02)
- * 일·기간 조회(result.from·to)는 전월 같은 날짜 구간(result.prevSame)과 비교 — 방문자는 양쪽 모두 그 구간의 방문자 수
+ * 일·기간 조회(result.from·to)는 전월 같은 날짜 구간(31일 넘으면 직전 기간, result.prevSame)과 비교 — 방문자는 양쪽 모두 그 구간의 방문자 수
  */
 export function buildPageKpis(result: PageAnalysisResult): KpiItem[] {
   const t = result.total || {};
@@ -97,7 +97,7 @@ export function buildPageKpis(result: PageAnalysisResult): KpiItem[] {
   const prevRow = month ? (result.monthly || []).find((r) => r.month === prevKey(month)) : undefined;
   const range = !!(result.from && result.to);
   const mtd = !!result.partial && !range;
-  const cmpLabel = mtd || range ? '전월 동기간' : '전월';
+  const cmpLabel = range ? compareLabelOf({ from: result.from!, to: result.to! }) : mtd ? '전월 동기간' : '전월';
   const ps = result.prevSame;
   const dayUsers = (result.daily || []).every((r) => typeof r.activeUsers === 'number')
     ? (result.daily || []).reduce((a, r) => a + (r.activeUsers || 0), 0)
