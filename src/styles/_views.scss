@@ -3429,6 +3429,35 @@ col.col-proposal {
   }
 }
 
+// 답글 아래 '답글' 글자 버튼과 그 자리에 열리는 입력칸
+.proposal-answer {
+  display: block;
+  margin-top: 0.125rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  + .proposal-reply {
+    margin-top: 0.5rem;
+  }
+
+  @include mixins.touch-target($axis: y);
+}
+
+.proposal-mention {
+  color: var(--acc);
+}
+
 // '이전 대화 보기' 줄
 .proposal-more {
   margin-left: var(--pp-indent);

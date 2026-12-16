@@ -60,6 +60,9 @@ const threadEntries = (replies: ProposalReply[]): ThreadEntry[] => {
   return entries;
 };
 
+/** 답글에 답할 때 앞에 붙이는 '@이름 ' — 들여쓰기를 더 늘리지 않고 누구에게 쓴 답인지 보인다 (유튜브 방식) */
+const mentionOf = (r: ProposalReply): string => (r.author_name ? `@${r.author_name} ` : '');
+
 /** 제안 하나의 대화 창 — 제안 당시 수치 · 처리 상태 · 의견과 답글 (유튜브 댓글 모양, 2026-12-16 사용자 요청) */
 export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, proposal: p, onClose, onWriteNew }) => {
   const { user, can } = useAuth();
@@ -75,6 +78,9 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   const hidden = showAll || entries.length <= RECENT_REPLIES + 1 ? 0 : entries.length - RECENT_REPLIES;
   /** 고치는 중인 글 — 제안은 0, 답글은 답글 번호 */
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null);
+  /** 답글에 답하는 중인 글 — id 는 답할 답글 번호 */
+  const [answering, setAnswering] = useState<{ id: number; text: string; mention: string } | null>(null);
+  const answerBody = answering && answering.text.trim() !== answering.mention.trim() ? answering.text.trim() : '';
   const { busy, error, run } = useSubmit<ProposalResponse>();
   /** 지금 보내는 일 — 누른 버튼에만 '처리 중' 을 보인다 */
   const [acting, setActing] = useState<ProposalRequest['action'] | null>(null);
@@ -87,7 +93,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
 
   // 저장하지 않은 글·상태가 있으면 닫기 전에 묻는다
   const original = editing && (editing.id ? p.replies.find((r) => r.id === editing.id)?.body : p.body);
-  const { guard, dialog } = useDiscardGuard(!!reply.trim() || status !== p.status || (!!editing && editing.text !== original));
+  const { guard, dialog } = useDiscardGuard(!!reply.trim() || !!answerBody || status !== p.status || (!!editing && editing.text !== original));
 
   // 누른 버튼이 사라질 때 키보드 위치를 잃지 않게 옮겨 둘 곳
   const threadRef = useRef<HTMLDivElement>(null);
@@ -104,6 +110,32 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   const closeEdit = () => {
     setEditing(null);
     threadRef.current?.focus();
+  };
+  const openAnswer = (r: ProposalReply) => {
+    const open = () => setAnswering({ id: r.id, text: mentionOf(r), mention: mentionOf(r) });
+    if (answerBody && answering?.id !== r.id) guard(open);
+    else if (answering?.id !== r.id) open();
+  };
+  const closeAnswer = () => {
+    setAnswering(null);
+    threadRef.current?.focus({ preventScroll: true });
+  };
+  const saveAnswer = async () => {
+    if (!answerBody || busy || !(await send({ action: 'reply', id: p.id, body: answerBody }))) return;
+    closeAnswer();
+    // 새 답글은 대화 맨 끝에 붙는다 — 화면 밖이면 보이게
+    setTimeout(() => threadRef.current?.lastElementChild?.scrollIntoView({ block: 'nearest' }), 0);
+  };
+  /** '@이름' 으로 시작하면 이름만 강조 (이 대화에 있는 사람일 때만) */
+  const bodyOf = (body: string): React.ReactNode => {
+    const mention = [p, ...p.replies].map((r) => r.author_name && `@${r.author_name}`).find((m) => m && body.startsWith(`${m} `));
+    if (!mention) return body;
+    return (
+      <>
+        <span className="proposal-mention">{mention}</span>
+        {body.slice(mention.length)}
+      </>
+    );
   };
   // 비어 있는 답글 칸은 다른 곳으로 가면 접는다 — blur 때 접으면 누르던 버튼이 밀려 클릭이 빗나가므로 누르기가 끝난 뒤에
   const idle = writing && !reply.trim();
@@ -172,7 +204,34 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
               </div>
             </div>
           ) : (
-            x.body && <p>{x.body}</p>
+            x.body && <p>{bodyOf(x.body)}</p>
+          )}
+          {replyId > 0 && editing?.id !== replyId && (
+            <button type="button" className="proposal-answer" data-btn="proposal-answer" aria-label={`${x.author_name || '이름 없음'}에게 답글`} disabled={busy} onClick={() => openAnswer(x as ProposalReply)}>
+              답글
+            </button>
+          )}
+          {replyId > 0 && answering?.id === replyId && (
+            <form
+              className="proposal-reply"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void saveAnswer();
+              }}
+            >
+              <Avatar name={user?.name || user?.email} size="sm" />
+              <div className="proposal-comment-box">
+                <ProposalTextarea compact focusOnMount label="답글" rows={1} value={answering.text} onChange={(text) => setAnswering({ ...answering, text })} placeholder="답글 추가..." />
+                <div className="proposal-actions">
+                  <Button type="button" size="sm" className="proposal-comment-cancel" disabled={busy} onClick={closeAnswer}>
+                    취소
+                  </Button>
+                  <Button type="submit" size="sm" variant="primary" disabled={!answerBody || busy} data-btn="proposal-answer-save">
+                    {acting === 'reply' ? '등록 중...' : '등록'}
+                  </Button>
+                </div>
+              </div>
+            </form>
           )}
         </div>
       </article>
