@@ -248,12 +248,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
             </div>
             {writing && (
               <div className="proposal-actions">
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={busy}
-                  onClick={closeReply}
-                >
+                <Button type="button" size="sm" className="proposal-comment-cancel" disabled={busy} onClick={closeReply}>
                   취소
                 </Button>
                 <Button type="submit" size="sm" variant="primary" disabled={!reply.trim() || busy} data-btn="proposal-reply">

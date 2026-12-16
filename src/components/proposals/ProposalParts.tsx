@@ -101,6 +101,7 @@ export const ProposalTextarea: React.FC<ProposalTextareaProps> = ({ label, value
       )}
       <textarea
         ref={ref}
+        spellCheck={false} // 광고 용어·제품명마다 빨간 밑줄이 생겨 끈다
         id={id}
         aria-label={compact ? label : undefined}
         className={compact ? 'proposal-comment-input' : 'its-input its-textarea'}
