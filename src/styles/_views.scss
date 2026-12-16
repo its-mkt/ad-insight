@@ -3275,6 +3275,8 @@ col.col-proposal {
 }
 
 .proposal-body {
+  --pp-avatar: 1.75rem; // 댓글 프로필 크기
+  --pp-indent: calc(var(--pp-avatar) + 0.625rem); // 프로필 + 간격 = 본문 시작선
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.125rem;
@@ -3362,7 +3364,7 @@ col.col-proposal {
     content: '';
     position: absolute;
     top: -0.875rem; // 위 글과의 간격까지 잇는다
-    left: -1.25rem; // 제안 프로필의 가운데
+    left: calc(var(--pp-avatar) / 2 - var(--pp-indent)); // 제안 프로필의 가운데
     border-left: 1px solid var(--line2);
     pointer-events: none;
   }
@@ -3372,13 +3374,13 @@ col.col-proposal {
   }
 
   > .proposal-post:not(.is-reply)::after {
-    top: 1.5rem;
-    left: 0.625rem;
+    top: calc(var(--pp-avatar) + 0.25rem);
+    left: calc(var(--pp-avatar) / 2);
   }
 
   > .is-reply::before {
-    width: 1rem;
-    height: 1.5rem; // 간격 + 답글 프로필의 가운데까지
+    width: calc(var(--pp-indent) - var(--pp-avatar) / 2 - 0.25rem);
+    height: calc(0.875rem + var(--pp-avatar) / 2); // 간격 + 답글 프로필의 가운데까지
     border-bottom: 1px solid var(--line2);
   }
 
@@ -3399,9 +3401,9 @@ col.col-proposal {
 .proposal-post {
   position: relative;
 
-  // 프로필(1.25rem) + 간격(0.625rem) — 의견 본문 시작선에 맞춘다
+  // 의견 본문 시작선에 맞춘다
   &.is-reply {
-    margin-left: 1.875rem;
+    margin-left: var(--pp-indent);
   }
 
   header {
@@ -3429,12 +3431,12 @@ col.col-proposal {
 
 // '이전 대화 보기' 줄
 .proposal-more {
-  margin-left: 1.875rem;
+  margin-left: var(--pp-indent);
 }
 
 // 처리 상태를 바꾼 기록 한 줄
 .proposal-log {
-  margin: -0.375rem 0 -0.375rem 1.875rem !important; // 댓글보다 좁은 간격으로 붙인다
+  margin: -0.375rem 0 -0.375rem var(--pp-indent) !important; // 댓글보다 좁은 간격으로 붙인다
   color: var(--sub);
   font-size: 0.75rem;
   line-height: 1.4;
@@ -3489,9 +3491,14 @@ col.col-proposal {
   gap: 0 0.5rem;
 }
 
-// 프로필을 첫 줄 글자 가운데에 맞춘다
-.proposal-reply > :first-child {
-  margin-top: 0.25rem;
+// 대화 창 프로필 — 공용 sm(1.25rem)보다 조금 크게
+.proposal-post,
+.proposal-reply {
+  > .its-avatar {
+    width: var(--pp-avatar);
+    height: var(--pp-avatar);
+    font-size: 0.875rem;
+  }
 }
 
 // 답글 칸 — 유튜브 댓글처럼 밑줄만 두고, 누르면 밑줄이 진해지며 아래 오른쪽에 취소 · 등록
