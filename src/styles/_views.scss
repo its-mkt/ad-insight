@@ -3354,7 +3354,12 @@ col.col-proposal {
 
   .its-more-btn {
     justify-self: start;
-    margin-left: 2.125rem;
+    margin-left: 1.875rem;
+  }
+
+  // 키보드 위치를 옮겨 두는 자리일 뿐 누르는 것이 아니라 테두리는 그리지 않는다
+  &:focus {
+    outline: 0;
   }
 }
 
@@ -3369,8 +3374,9 @@ col.col-proposal {
 .proposal-post {
   position: relative;
 
+  // 프로필(1.25rem) + 간격(0.625rem) — 의견 본문 시작선에 맞춘다
   &.is-reply {
-    margin-left: 2.125rem;
+    margin-left: 1.875rem;
   }
 
   header {
@@ -3398,7 +3404,7 @@ col.col-proposal {
 
 // 처리 상태를 바꾼 기록 한 줄
 .proposal-log {
-  margin-left: 2.125rem !important;
+  margin-left: 1.875rem !important;
   color: var(--sub);
   font-size: 0.75rem;
 }
@@ -3465,6 +3471,22 @@ col.col-proposal {
 
 .proposal-actions.proposal-foot {
   margin-top: 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+// 고르고 아직 저장하지 않은 처리 상태
+.proposal-unsaved {
+  color: var(--warn);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+// 남은 글자 수
+.proposal-left {
+  margin-top: 0.25rem;
+  color: var(--warn);
+  font-size: 0.75rem;
 }
 
 .proposal-comment-input {

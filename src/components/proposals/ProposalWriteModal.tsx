@@ -9,6 +9,7 @@ import { Notice } from '../common/Notice';
 import { SegmentedControl } from '../common/SegmentedControl';
 import { showToast } from '../common/Toast';
 import { ProposalKeyword, ProposalSnapshotBox, ProposalTextarea } from './ProposalParts';
+import { useDiscardGuard } from './useDiscardGuard';
 
 interface ProposalWriteModalProps {
   site: SiteId;
@@ -26,6 +27,7 @@ export const ProposalWriteModal: React.FC<ProposalWriteModalProps> = ({ site, ta
   const [kind, setKind] = useState<ProposalKind>('stop');
   const [text, setText] = useState('');
   const { busy, error, run } = useSubmit<ProposalResponse>();
+  const { guard, dialog } = useDiscardGuard(!!text.trim());
   const submit = async () => {
     const { target: type = 'keyword', media, campaign, adgroup, keyword, match } = target;
     const res = await run(() => sendProposal(site, { action: 'create', kind, body: text.trim(), keyword: { target: type, media, campaign, adgroup, keyword, match: match || '' }, snapshot }));
@@ -34,7 +36,7 @@ export const ProposalWriteModal: React.FC<ProposalWriteModalProps> = ({ site, ta
     onCreated(res.id);
   };
   return (
-    <Modal open onClose={onClose} title="개선 제안하기" size="lg" className="proposal-modal" dismissible={!busy}>
+    <Modal open onClose={() => guard(onClose)} title="개선 제안하기" size="lg" className="proposal-modal" dismissible={!busy}>
       <form
         className="proposal-body"
         onSubmit={(e) => {
@@ -59,7 +61,7 @@ export const ProposalWriteModal: React.FC<ProposalWriteModalProps> = ({ site, ta
         />
         {error && <Notice tone="error">{error}</Notice>}
         <div className="proposal-actions">
-          <Button type="button" onClick={onClose} disabled={busy}>
+          <Button type="button" onClick={() => guard(onClose)} disabled={busy}>
             취소
           </Button>
           <Button type="submit" variant="primary" disabled={!text.trim() || busy} data-btn="proposal-create">
@@ -67,6 +69,7 @@ export const ProposalWriteModal: React.FC<ProposalWriteModalProps> = ({ site, ta
           </Button>
         </div>
       </form>
+      {dialog}
     </Modal>
   );
 };

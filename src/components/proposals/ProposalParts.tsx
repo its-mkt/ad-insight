@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { fmt } from '../../utils/format';
 import { mediaKo } from '../../utils/constants';
 import { PROPOSAL_MAX_TEXT, statusOf, targetName, targetOf, type ProposalSnapshot, type ProposalStatus, type ProposalTarget } from '../../lib/proposals';
@@ -70,11 +70,28 @@ interface ProposalTextareaProps {
   help?: string;
   /** 댓글 칸 모양 — 이름표를 숨기고 밑줄만, 쓰는 만큼 늘어난다 */
   compact?: boolean;
+  /** 나타날 때 글 끝에 커서를 둔다 — '고치기' 처럼 눌러서 연 칸에만 */
+  focusOnMount?: boolean;
 }
 
+/** 남은 글자가 이만큼 이하일 때부터 알려 준다 */
+const LEFT_NOTICE = 50;
+
 /** 이름표 + 여러 줄 입력칸 */
-export const ProposalTextarea: React.FC<ProposalTextareaProps> = ({ label, value, onChange, rows = 2, placeholder, help, compact }) => {
+export const ProposalTextarea: React.FC<ProposalTextareaProps> = ({ label, value, onChange, rows = 2, placeholder, help, compact, focusOnMount }) => {
   const id = useId();
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const left = PROPOSAL_MAX_TEXT - value.length;
+  useEffect(() => {
+    if (!focusOnMount) return;
+    // 고치기 메뉴가 닫히며 포커스를 되돌린 다음에
+    const t = setTimeout(() => {
+      const el = ref.current;
+      el?.focus();
+      el?.setSelectionRange(el.value.length, el.value.length);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [focusOnMount]);
   return (
     <div>
       {!compact && (
@@ -83,6 +100,7 @@ export const ProposalTextarea: React.FC<ProposalTextareaProps> = ({ label, value
         </label>
       )}
       <textarea
+        ref={ref}
         id={id}
         aria-label={compact ? label : undefined}
         className={compact ? 'proposal-comment-input' : 'its-input its-textarea'}
@@ -97,6 +115,11 @@ export const ProposalTextarea: React.FC<ProposalTextareaProps> = ({ label, value
         <Muted as="p" small>
           <span id={`${id}-help`}>{help}</span>
         </Muted>
+      )}
+      {left <= LEFT_NOTICE && (
+        <p className="proposal-left" role="status">
+          {left > 0 ? `${left}자 더 쓸 수 있습니다.` : `최대 ${PROPOSAL_MAX_TEXT}자까지 쓸 수 있습니다.`}
+        </p>
       )}
     </div>
   );
