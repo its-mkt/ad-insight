@@ -6,15 +6,17 @@ import { supabase, SUPABASE_URL } from './supabase';
 import { readJSON, writeJSON } from '../utils/storage';
 
 /**
- * 개선 제안 — 키워드에 남기는 제안·답글·처리 상태 (서버 함수 supabase/functions/proposals, 표 supabase/proposals.sql).
+ * 개선 제안 — 키워드·광고그룹·캠페인·소재·카테고리에 남기는 제안·답글·처리 상태 (서버 함수 supabase/functions/proposals, 표 supabase/proposals.sql).
  * 요청마다 바뀐 목록 전체를 돌려받는다. 권한은 서버가 확인한다 (상태 변경은 에디터·마스터, 고치기·지우기는 본인 글)
  */
-export type ProposalKind = 'stop' | 'bid' | 'keep' | 'etc';
+export type ProposalKind = 'stop' | 'bid' | 'budget' | 'edit' | 'keep' | 'etc';
 export type ProposalStatus = 'open' | 'review' | 'done' | 'hold';
 
 export const PROPOSAL_KINDS: { value: ProposalKind; label: string }[] = [
   { value: 'stop', label: '중지' },
   { value: 'bid', label: '입찰가 조정' },
+  { value: 'budget', label: '예산 조정' },
+  { value: 'edit', label: '문구 · 이미지 교체' },
   { value: 'keep', label: '유지 · 확대' },
   { value: 'etc', label: '기타' },
 ];
@@ -24,6 +26,16 @@ export const PROPOSAL_STATUSES: { value: ProposalStatus; label: string; level: S
   { value: 'done', label: '반영', level: 'ok', desc: '광고에 반영함' },
   { value: 'hold', label: '보류', level: 'neutral', desc: '지금은 반영하지 않음' },
 ];
+/** 제안이 붙는 대상 */
+export type ProposalTargetType = 'keyword' | 'adgroup' | 'campaign' | 'creative' | 'category';
+/** 대상 이름과, 그 대상에 고를 수 있는 제안 종류 */
+export const PROPOSAL_TARGETS: Record<ProposalTargetType, { label: string; kinds: ProposalKind[] }> = {
+  keyword: { label: '키워드', kinds: ['stop', 'bid', 'keep', 'etc'] },
+  adgroup: { label: '광고그룹', kinds: ['stop', 'bid', 'keep', 'etc'] },
+  campaign: { label: '캠페인', kinds: ['stop', 'budget', 'keep', 'etc'] },
+  creative: { label: '소재', kinds: ['stop', 'edit', 'keep', 'etc'] },
+  category: { label: '카테고리', kinds: ['stop', 'budget', 'keep', 'etc'] },
+};
 export const kindLabel = (k: ProposalKind): string => PROPOSAL_KINDS.find((x) => x.value === k)?.label || k;
 export const statusOf = (s: ProposalStatus) => PROPOSAL_STATUSES.find((x) => x.value === s) || PROPOSAL_STATUSES[0];
 /** 아직 처리하지 않은 제안인지 (대기·검토 중) */
@@ -40,6 +52,8 @@ export interface ProposalSnapshot {
   clk: number;
   conv: number;
   bid: number;
+  /** 총 접수 견적 — 카테고리 제안만 */
+  quotes?: number;
 }
 interface Post {
   id: number;
@@ -55,8 +69,13 @@ export interface ProposalReply extends Post {
   /** 상태를 바꾼 기록이면 바꾼 상태 */
   status: ProposalStatus | null;
 }
-/** 제안이 붙는 키워드 — 매체·캠페인·광고그룹·키워드·일치 유형이 같으면 같은 키워드 */
-export type ProposalTarget = Pick<KeywordRow, 'media' | 'campaign' | 'adgroup' | 'keyword' | 'match'>;
+/**
+ * 제안이 붙는 대상 — target 이 없으면 키워드 (키워드 표의 행을 그대로 넘긴다).
+ * keyword 칸에는 소재면 대표 제목, 카테고리면 '1차 > 2차' 이름을, match 칸에는 소재 ID 를 둔다. 카테고리는 매체가 없다('')
+ */
+export type ProposalTarget = Pick<KeywordRow, 'media' | 'campaign' | 'adgroup' | 'keyword' | 'match'> & { target?: ProposalTargetType };
+/** 제안할 대상 + 화면에 보이는 실적 */
+export type ProposalSubject = ProposalTarget & Pick<KeywordRow, 'cost' | 'imp' | 'clk' | 'conv'> & { bid?: number; quotes?: number };
 export interface Proposal extends Post, ProposalTarget {
   kind: ProposalKind;
   status: ProposalStatus;
@@ -64,7 +83,12 @@ export interface Proposal extends Post, ProposalTarget {
   replies: ProposalReply[];
 }
 
-export const proposalKey = (k: ProposalTarget): string => [k.media, k.campaign, k.adgroup, k.keyword, k.match || ''].join('\u0001');
+export const targetOf = (t: ProposalTarget) => PROPOSAL_TARGETS[t.target || 'keyword'];
+/** 대상의 이름 */
+export const targetName = (t: ProposalTarget): string => t.keyword || t.adgroup || t.campaign;
+/** 같은 대상이면 같은 키 — 소재는 문구가 바뀌어도 소재 ID 로 찾는다 */
+export const proposalKey = (k: ProposalTarget): string =>
+  (k.target === 'creative' && k.match ? ['creative', k.media, k.match] : [k.target || 'keyword', k.media, k.campaign.trim(), k.adgroup.trim(), k.keyword, k.match || '']).join('\u0001');
 
 export type ProposalRequest =
   | { action: 'list' }

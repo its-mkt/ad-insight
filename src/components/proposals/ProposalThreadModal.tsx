@@ -8,6 +8,7 @@ import {
   isOpenProposal,
   kindLabel,
   statusOf,
+  targetOf,
   type Proposal,
   type ProposalReply,
   type ProposalRequest,
@@ -28,7 +29,7 @@ interface ProposalThreadModalProps {
   site: SiteId;
   proposal: Proposal;
   onClose: () => void;
-  /** 처리가 끝난(반영·보류) 키워드에 새 제안을 쓸 때 — 없으면 버튼을 두지 않는다 */
+  /** 처리가 끝난(반영·보류) 대상에 새 제안을 쓸 때 — 없으면 버튼을 두지 않는다 */
   onWriteNew?: () => void;
 }
 
@@ -132,7 +133,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
           <div className="proposal-actions">
             {onWriteNew && !isOpenProposal(p) && (
               <Button type="button" onClick={onWriteNew} disabled={busy}>
-                이 키워드에 새 제안
+                이 {targetOf(p).label}에 새 제안
               </Button>
             )}
             <Button type="submit" variant="primary" disabled={!reply.trim() || busy} data-btn="proposal-reply">

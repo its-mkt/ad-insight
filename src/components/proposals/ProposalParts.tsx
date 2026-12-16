@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
 import { fmt } from '../../utils/format';
 import { mediaKo } from '../../utils/constants';
-import { PROPOSAL_MAX_TEXT, statusOf, type ProposalSnapshot, type ProposalStatus, type ProposalTarget } from '../../lib/proposals';
+import { PROPOSAL_MAX_TEXT, statusOf, targetName, targetOf, type ProposalSnapshot, type ProposalStatus, type ProposalTarget } from '../../lib/proposals';
 import { MediaPill } from '../common/MediaPill';
 import { Muted } from '../common/Muted';
 import { StatusBadge } from '../common/StatusBadge';
@@ -15,15 +15,15 @@ export const ProposalStatusBadge: React.FC<{ status: ProposalStatus }> = ({ stat
   <StatusBadge level={statusOf(status).level}>{statusOf(status).label}</StatusBadge>
 );
 
-/** 창 위쪽 키워드 이름 + 매체·캠페인·광고그룹 (오른쪽 끝에 children) */
+/** 창 위쪽 대상 이름 + 매체·캠페인·광고그룹 (오른쪽 끝에 children) */
 export const ProposalKeyword: React.FC<{ target: ProposalTarget; children?: React.ReactNode }> = ({ target, children }) => (
   <div className="proposal-keyword">
     <div>
       <b>
-        <MediaPill media={target.media} iconOnly size="0.875rem" /> {target.keyword}
+        {target.media && <MediaPill media={target.media} iconOnly size="0.875rem" />} {targetName(target)}
       </b>
       <Muted as="p" small>
-        {[mediaKo(target.media), [target.campaign, target.adgroup].filter(Boolean).join(' › ')].filter(Boolean).join(' · ')}
+        {[targetOf(target).label, target.media && mediaKo(target.media), [target.campaign, target.adgroup].filter((n) => n && n !== targetName(target)).join(' › ')].filter(Boolean).join(' · ')}
       </Muted>
     </div>
     {children}
@@ -41,7 +41,7 @@ export const ProposalSnapshotBox: React.FC<{ label: string; snapshot: ProposalSn
         ['광고비', `${fmt(s.cost)}원`],
         ['클릭', `${fmt(s.clk)}회`],
         ['광고전환', `${fmt(s.conv)}건`],
-        ['평균 CPC', s.clk > 0 ? `${fmt(s.cost / s.clk)}원` : '–'],
+        s.quotes != null ? ['총 접수 견적', `${fmt(s.quotes)}건`] : ['평균 CPC', s.clk > 0 ? `${fmt(s.cost / s.clk)}원` : '–'],
       ].map(([k, v]) => (
         <div key={k}>
           <dt>{k}</dt>

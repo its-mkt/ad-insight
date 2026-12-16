@@ -350,7 +350,7 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
       )}
 
       {shownView === 'creative' && (type === 'SA' || adGroups.length > 0) && (
-        <AdCreativesList groups={adGroups} stats={adStats} loading={isSyncing} periodLabel={periodLabel} media={media} type={type} />
+        <AdCreativesList site={data.site ?? 'itket'} groups={adGroups} stats={adStats} loading={isSyncing} periodLabel={periodLabel} media={media} type={type} />
       )}
       <SecSrc sources={KEYWORDS_SOURCES} />
     </View>

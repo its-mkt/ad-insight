@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import type { SiteId } from '../../types/dashboard';
 import { sendProposal } from '../../hooks/useProposals';
 import { useSubmit } from '../../hooks/useSubmit';
-import { PROPOSAL_KINDS, PROPOSAL_MAX_TEXT, type ProposalKind, type ProposalResponse, type ProposalSnapshot, type ProposalTarget } from '../../lib/proposals';
+import { PROPOSAL_KINDS, PROPOSAL_MAX_TEXT, targetOf, type ProposalKind, type ProposalResponse, type ProposalSnapshot, type ProposalTarget } from '../../lib/proposals';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { Notice } from '../common/Notice';
@@ -12,7 +12,7 @@ import { ProposalKeyword, ProposalSnapshotBox, ProposalTextarea } from './Propos
 
 interface ProposalWriteModalProps {
   site: SiteId;
-  /** 제안할 키워드 */
+  /** 제안할 대상 */
   target: ProposalTarget;
   /** 지금 화면에 보이는 값 — 제안과 함께 저장한다 */
   snapshot: ProposalSnapshot;
@@ -21,14 +21,14 @@ interface ProposalWriteModalProps {
   onCreated: (id: number) => void;
 }
 
-/** 개선 제안하기 창 — 검색 결과 키워드 표의 '제안하기' */
+/** 개선 제안하기 창 — 표의 '제안하기' */
 export const ProposalWriteModal: React.FC<ProposalWriteModalProps> = ({ site, target, snapshot, onClose, onCreated }) => {
   const [kind, setKind] = useState<ProposalKind>('stop');
   const [text, setText] = useState('');
   const { busy, error, run } = useSubmit<ProposalResponse>();
   const submit = async () => {
-    const { media, campaign, adgroup, keyword, match } = target;
-    const res = await run(() => sendProposal(site, { action: 'create', kind, body: text.trim(), keyword: { media, campaign, adgroup, keyword, match: match || '' }, snapshot }));
+    const { target: type = 'keyword', media, campaign, adgroup, keyword, match } = target;
+    const res = await run(() => sendProposal(site, { action: 'create', kind, body: text.trim(), keyword: { target: type, media, campaign, adgroup, keyword, match: match || '' }, snapshot }));
     if (res.error || !res.id) return;
     showToast('제안을 등록했습니다.');
     onCreated(res.id);
@@ -44,10 +44,10 @@ export const ProposalWriteModal: React.FC<ProposalWriteModalProps> = ({ site, ta
       >
         <ProposalKeyword target={target} />
         <ProposalSnapshotBox label="함께 저장되는 수치" snapshot={snapshot} />
-        {snapshot.conv === 0 && <p className="proposal-hint">광고전환 0건이어도 전화 문의나 나중에 접수된 견적으로 이어졌을 수 있습니다.</p>}
+        {snapshot.conv === 0 && snapshot.quotes == null && <p className="proposal-hint">광고전환 0건이어도 전화 문의나 나중에 접수된 견적으로 이어졌을 수 있습니다.</p>}
         <div>
           <p className="proposal-label">어떻게 하면 좋을까요?</p>
-          <SegmentedControl<ProposalKind> aria-label="제안 종류" options={PROPOSAL_KINDS} value={kind} onChange={setKind} />
+          <SegmentedControl<ProposalKind> aria-label="제안 종류" options={PROPOSAL_KINDS.filter((k) => targetOf(target).kinds.includes(k.value))} value={kind} onChange={setKind} />
         </div>
         <ProposalTextarea
           label="의견"

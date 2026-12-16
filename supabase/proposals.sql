@@ -1,5 +1,5 @@
 -- ===============================================================
--- ad-insight 개선 제안 — 키워드에 남기는 제안·답글·처리 상태 (2026-12-16)
+-- ad-insight 개선 제안 — 키워드·광고그룹·캠페인·소재·카테고리에 남기는 제안·답글·처리 상태 (2026-12-16)
 -- Supabase 대시보드 > SQL Editor 에 붙여넣고 [Run] — 여러 번 실행해도 된다
 --
 -- 읽기·쓰기는 서버 함수(proposals)만 서비스 키로 한다 (RLS 를 켜고 정책을 두지 않아 직접 접근은 모두 막힌다)
@@ -9,15 +9,16 @@
 create table if not exists public.keyword_proposals (
   id bigint generated always as identity primary key,
   site text not null check (site in ('itket', 'oncore')),
-  media text not null,
+  target text not null default 'keyword' check (target in ('keyword', 'adgroup', 'campaign', 'creative', 'category')),
+  media text not null default '',                -- 카테고리는 매체가 없다
   campaign text not null default '',
   adgroup text not null default '',
-  keyword text not null,
-  match text not null default '',
-  kind text not null check (kind in ('stop', 'bid', 'keep', 'etc')),                -- 중지 · 입찰가 조정 · 유지·확대 · 기타
+  keyword text not null default '',              -- 키워드 · 소재 대표 제목 · 카테고리 이름 (광고그룹·캠페인은 빈 값)
+  match text not null default '',                -- 키워드 일치 유형 · 소재 ID
+  kind text not null check (kind in ('stop', 'bid', 'budget', 'edit', 'keep', 'etc')), -- 중지 · 입찰가 · 예산 · 문구·이미지 교체 · 유지·확대 · 기타
   status text not null default 'open' check (status in ('open', 'review', 'done', 'hold')), -- 대기 · 검토 중 · 반영 · 보류
   body text not null check (char_length(body) between 1 and 500),
-  snapshot jsonb not null,                       -- 제안할 때 화면에 보이던 값 { period, cost, imp, clk, conv, bid }
+  snapshot jsonb not null,                       -- 제안할 때 화면에 보이던 값 { period, cost, imp, clk, conv, bid, quotes(카테고리만) }
   author_id text not null,                       -- 확인된 계정 (gw:아이디 또는 Supabase uid) — 화면에는 보내지 않는다
   author_name text not null default '',
   author_team text not null default '',

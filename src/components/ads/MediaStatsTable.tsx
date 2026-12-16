@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { toggledSet } from '../../utils/toggleSet';
-import type { SpendRow } from '../../types/dashboard';
+import type { SiteId, SpendRow } from '../../types/dashboard';
 import { ctrText, fmt } from '../../utils/format';
 import { EXTERNAL_LINKS, MEDIA_KO } from '../../utils/constants';
 import { useSort } from '../../hooks/useSort';
 import { Card } from '../common/Card';
+import { useKeywordProposals } from '../proposals/KeywordProposals';
 import { SortableTh } from '../common/SortableTh';
 import { NumTd, TotalCountLabel, TotalRow, TreeChildRow, TreeParentRow, EmptyRow } from '../common/TableRows';
 import { MediaPill } from '../common/MediaPill';
@@ -285,6 +286,8 @@ export const MediaCompareTable: React.FC<CompareProps> = ({ rows, prevRows, cmpL
 };
 
 interface MediaStatsTableProps {
+  /** 개선 제안을 저장할 사이트 */
+  site: SiteId;
   /** 매체 코드 — 'Naver' | 'Google' */
   media: 'Naver' | 'Google';
   /** 구분 — search: 키워드 검색광고(SA, 쇼핑검색 제외, 기본), shopping: 네이버 쇼핑검색, display: 디스플레이(DA) */
@@ -309,6 +312,7 @@ interface MediaStatsTableProps {
 
 /** 매체 하나(또는 네이버 쇼핑검색)의 광고 성과 표 — 캠페인 줄을 누르면 광고그룹이 펼쳐진다 */
 export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
+  site,
   media,
   segment = 'search',
   rows,
@@ -324,6 +328,7 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
   const { sortKey, sortOrder } = sort;
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [showAll, setShowAll] = useState(false);
+  const proposals = useKeywordProposals(site, periodLabel);
   const withDelta = !!prevRows;
   const label =
     segment === 'shopping' ? '네이버 쇼핑검색' : segment === 'display' ? `${MEDIA_KO[media]} 디스플레이(DA)` : `${MEDIA_KO[media]} 검색광고(SA)`;
@@ -389,6 +394,7 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
       subtitle={<>({periodLabel} · 캠페인 {fmt(camps.length)}개)</>}
       tools={tools}
     >
+      {proposals.modals}
       {tabs}
       <table className={`its-table-hover media-stats-table${withDelta ? ' with-delta' : ''}`}>
         <StatCols withDelta={withDelta} />
@@ -425,6 +431,7 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
                   <React.Fragment key={c.name}>
                     <TreeParentRow
                       label={c.name}
+                      action={c.name && proposals.cell?.({ ...c, target: 'campaign', media, campaign: c.name, adgroup: '', keyword: '' })}
                       childCount={c.groups.length}
                       countUnit="개 그룹"
                       open={isOpen}
@@ -435,7 +442,11 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
                     </TreeParentRow>
                     {isOpen &&
                       sortList(c.groups).map((g) => (
-                        <TreeChildRow key={g.name} label={g.name || '(이름 없음)'}>
+                        <TreeChildRow
+                          key={g.name}
+                          label={g.name || '(이름 없음)'}
+                          action={g.name && proposals.cell?.({ ...g, target: 'adgroup', media, campaign: c.name, adgroup: g.name, keyword: '' })}
+                        >
                           <StatCells s={g} total={total.cost} />
                           {withDelta && <NumTd><DeltaSpan a={g.cost} b={g.prevCost} /></NumTd>}
                         </TreeChildRow>

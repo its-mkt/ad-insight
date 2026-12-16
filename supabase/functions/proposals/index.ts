@@ -1,4 +1,4 @@
-// 개선 제안 — 키워드에 남기는 제안·답글·처리 상태 (표: supabase/proposals.sql)
+// 개선 제안 — 키워드·광고그룹·캠페인·소재·카테고리에 남기는 제안·답글·처리 상태 (표: supabase/proposals.sql)
 // 작성·답글·열람은 대시보드를 보는 모든 등급, 상태 변경은 에디터·마스터. 고치기·지우기는 본인 글만.
 // 등급은 수집기 웹앱 whoami 가 판정하고(ai-insight 와 같음), 작성자 아이디는 확인된 토큰에서만 얻는다. 이름·부서는 화면이 보낸 표시용 값이다.
 // 배포: supabase functions deploy proposals --no-verify-jwt   (그룹웨어 토큰은 Supabase JWT 가 아니라서)
@@ -14,7 +14,9 @@ const VIEW_ROLES = new Set(['admin', 'manager', 'full', 'member']);
 const STATUS_ROLES = new Set(['admin', 'manager']);
 
 const SITES = new Set(['itket', 'oncore']);
-const KINDS = new Set(['stop', 'bid', 'keep', 'etc']);
+const KINDS = new Set(['stop', 'bid', 'budget', 'edit', 'keep', 'etc']);
+/** 대상 종류 → 꼭 있어야 하는 이름 칸 */
+const TARGET_NAME: Record<string, string> = { keyword: 'keyword', adgroup: 'adgroup', campaign: 'campaign', creative: 'keyword', category: 'keyword' };
 const STATUSES = new Set(['open', 'review', 'done', 'hold']);
 const MAX_TEXT = 500;
 const LIST_LIMIT = 500;
@@ -67,7 +69,7 @@ const textOf = (v: unknown): string | null => {
   return s && s.length <= MAX_TEXT ? s : null;
 };
 
-const P_COLS = 'id, media, campaign, adgroup, keyword, match, kind, status, body, snapshot, author_id, author_name, author_team, created_at, edited_at';
+const P_COLS = 'id, target, media, campaign, adgroup, keyword, match, kind, status, body, snapshot, author_id, author_name, author_team, created_at, edited_at';
 const R_COLS = 'id, proposal_id, body, status, author_id, author_name, author_team, created_at, edited_at';
 
 /** 사이트의 제안 목록 (최근 순, 답글은 오래된 순) — 작성자 아이디 대신 내 글인지(mine)만 보낸다 */
@@ -117,11 +119,14 @@ Deno.serve(async (req: Request) => {
       const body = textOf(b.body);
       const k = (b.keyword || {}) as Record<string, unknown>;
       const s = (b.snapshot || {}) as Record<string, unknown>;
-      if (!body || !KINDS.has(String(b.kind)) || !str(k.keyword, 200) || !str(k.media, 20)) return bad();
+      const target = String(k.target || 'keyword');
+      const nameCol = Object.hasOwn(TARGET_NAME, target) ? TARGET_NAME[target] : '';
+      if (!body || !KINDS.has(String(b.kind)) || !nameCol || !str(k[nameCol], 200) || (target !== 'category' && !str(k.media, 20))) return bad();
       const { data, error } = await db
         .from('keyword_proposals')
         .insert({
           site,
+          target,
           media: str(k.media, 20),
           campaign: str(k.campaign, 200),
           adgroup: str(k.adgroup, 200),
@@ -129,7 +134,7 @@ Deno.serve(async (req: Request) => {
           match: str(k.match, 40),
           kind: b.kind,
           body,
-          snapshot: { period: str(s.period, 60), cost: num(s.cost), imp: num(s.imp), clk: num(s.clk), conv: num(s.conv), bid: num(s.bid) },
+          snapshot: { period: str(s.period, 60), cost: num(s.cost), imp: num(s.imp), clk: num(s.clk), conv: num(s.conv), bid: num(s.bid), ...(target === 'category' ? { quotes: num(s.quotes) } : {}) },
           ...author,
         })
         .select('id')

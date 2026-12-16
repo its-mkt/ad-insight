@@ -4,7 +4,7 @@ import type { KeywordRow, SiteId, SyncStatus } from '../types/dashboard';
 import { useAuth } from '../context/AuthContext';
 import { reloadProposals, useProposals } from '../hooks/useProposals';
 import { usePagedRows } from '../hooks/usePagedRows';
-import { PROPOSALS_LOCAL, PROPOSAL_STATUSES, kindLabel, statusOf, type ProposalStatus } from '../lib/proposals';
+import { PROPOSALS_LOCAL, PROPOSAL_STATUSES, kindLabel, statusOf, targetName, targetOf, type ProposalStatus } from '../lib/proposals';
 import { ymLabel } from '../utils/allPeriod';
 import { fmt } from '../utils/format';
 import { KpiCard, KpiSection } from '../components/charts/KpiCard';
@@ -35,7 +35,7 @@ interface ProposalsViewProps {
   keywords: KeywordRow[];
 }
 
-/** 개선 제안 — 키워드에 남긴 제안을 처리 상태별로 모아 본다 */
+/** 개선 제안 — 키워드·광고그룹·캠페인·소재·카테고리에 남긴 제안을 처리 상태별로 모아 본다 */
 export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keywords }) => {
   const { user, canView } = useAuth();
   const { rows, error } = useProposals(site, canView && user ? user.id : '');
@@ -58,7 +58,7 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
 
   return (
     <View name="proposals" title={TITLE}>
-      <ViewHeader title={TITLE} description="키워드에 남긴 제안과 처리 상태를 한곳에서 봅니다" status={status} />
+      <ViewHeader title={TITLE} description="광고에 남긴 제안과 처리 상태를 한곳에서 봅니다" status={status} />
       {!rows && error && (
         <Notice tone="error">
           {error}{' '}
@@ -86,7 +86,7 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
           </KpiSection>
           {PROPOSALS_LOCAL && <Notice tone="info">로컬 개발 서버라 제안이 이 브라우저에만 저장됩니다.</Notice>}
           <div className="proposal-start">
-            <p>효율이 아쉬운 키워드가 있으면 의견을 남겨 주세요. 누구나 쓸 수 있습니다.</p>
+            <p>효율이 아쉬운 키워드가 있으면 의견을 남겨 주세요. 캠페인 · 소재 · 카테고리는 각 화면의 표에서 제안할 수 있습니다.</p>
             <Button variant="primary" icon={MessageSquarePlus} data-btn="proposal-start" disabled={!monthKeywords.length} onClick={() => setPicking(true)}>
               제안하기
             </Button>
@@ -112,7 +112,7 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
                 <thead>
                   <tr>
                     <Th className="its-center">상태</Th>
-                    <Th>키워드</Th>
+                    <Th>대상</Th>
                     <Th>제안</Th>
                     <Th>의견</Th>
                     <Th>작성자</Th>
@@ -134,10 +134,11 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
                         <ProposalStatusBadge status={p.status} />
                       </td>
                       <td>
-                        <MediaPill media={p.media} iconOnly size="0.875rem" />{' '}
+                        {p.media && <MediaPill media={p.media} iconOnly size="0.875rem" />}{' '}
                         <button type="button" className="proposal-open" data-btn="proposal-open">
-                          {p.keyword}
-                        </button>
+                          {targetName(p)}
+                        </button>{' '}
+                        <Muted small>{targetOf(p).label}</Muted>
                       </td>
                       <td>{kindLabel(p.kind)}</td>
                       <TextTd value={p.body} />

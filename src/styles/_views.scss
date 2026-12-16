@@ -243,11 +243,11 @@ p.small {
 .media-stats-table {
   table-layout: fixed;
   width: 100%;
-  min-width: 72rem;
+  min-width: 78rem;
 
   // 광고비 증감 칸이 붙은 표
   &.with-delta {
-    min-width: 78rem;
+    min-width: 84rem;
   }
 
   .col-ms-count {
@@ -428,11 +428,11 @@ tr.kw-cat-child {
 #tbCatEfficiency {
   table-layout: fixed;
   width: 100%;
-  min-width: 61.5rem;
+  min-width: 67rem;
 
   // 광고 유입 견적·CPA 칸이 붙은 표
   &.with-ad {
-    min-width: 74.5rem;
+    min-width: 80rem;
   }
 
   // 카테고리 칸은 남는 폭을 모두 쓴다. 숫자 칸은 공통 열 너비(_variables --col-*)
@@ -511,7 +511,7 @@ tr.kw-more-row td {
   // 펼친 행 바탕: 머리 줄(회색)과 구분되게 강조 바탕색을 깐다 (펼쳤을 때만)
   --cr-open-bg: var(--accbg);
 
-  min-width: 67rem;
+  min-width: 73rem;
   table-layout: fixed;
 
   .col-cr-img {
@@ -3187,6 +3187,40 @@ td > .its-empty {
   &.is-hold {
     background: var(--bg);
     color: var(--ink2);
+  }
+}
+
+// 이름 칸 글자 + 버튼 (TableRows withAction) — 이름만 줄고 버튼은 늘 보인다
+.cell-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 100%;
+  vertical-align: middle;
+
+  .kw-cat-child-label > & {
+    max-width: calc(100% - 1.5rem);
+  }
+}
+
+.cell-action-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// 소재 표 이름 칸 — 이름 옆에 버튼
+.cr-meta.has-action {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+
+  // 휴대폰은 이름 옆 버튼이 화면 밖으로 밀려 이름 아래에 둔다
+  @include mixins.mobile {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
   }
 }
 

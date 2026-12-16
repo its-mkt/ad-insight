@@ -18,6 +18,7 @@ import { Card } from '../common/Card';
 import { AdApiSource } from '../common/ExtLink';
 import { NumShareTd, NumTd, TotalCountLabel, TotalRow, EmptyRow } from '../common/TableRows';
 import { Muted } from '../common/Muted';
+import type { ProposalSubject } from '../../lib/proposals';
 import { GroupAccordionRow, GroupChildRow } from '../common/GroupAccordionRow';
 import { koText, sortRows, sortThProps } from '../../utils/sortRows';
 
@@ -37,8 +38,8 @@ interface KeywordAccordionTableProps {
   title?: string;
   /** 매체 로고와 키워드의 입찰가·품질지수까지 보여 준다 (검색 결과) */
   detailed?: boolean;
-  /** 펼친 키워드 이름 옆에 둘 것 (개선 제안 버튼) */
-  proposalCell?: (k: KeywordRow) => React.ReactNode;
+  /** 펼친 광고그룹·키워드 이름 옆에 둘 것 (개선 제안 버튼) */
+  proposalCell?: (k: ProposalSubject) => React.ReactNode;
 }
 
 // 평균 CPC = 광고비 ÷ 클릭 (클릭 0 이면 – , 정렬에서는 맨 뒤로 가도록 -1)
@@ -435,6 +436,16 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                         <NumShareTd value={g.cost} unit="원" total={kwTotal.cost} bold shareTitle="표 전체 광고비 중 비중" />
                       </GroupAccordionRow>
 
+                      {isOpen && proposalCell && (
+                        <tr className="its-group-child-row">
+                          <td className="its-group-child-label" colSpan={7}>
+                            <b>광고그룹 전체</b>
+                            <span className="kw-proposal">
+                              {proposalCell({ target: 'adgroup', media: g.media, campaign: g.campaign, adgroup: g.adgroup, keyword: '', cost: g.cost, imp: grpImp, clk: grpClk, conv: grpConv })}
+                            </span>
+                          </td>
+                        </tr>
+                      )}
                       {isOpen &&
                         sortedKws.map((k, ki) => (
                           <GroupChildRow

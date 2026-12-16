@@ -88,8 +88,22 @@ export const NumShareTd: React.FC<NumShareTdProps> = ({ value, unit = '', total,
   );
 };
 
+/** 이름 칸 글자 + 옆 버튼 — 이름만 말줄임되고 버튼은 늘 보인다. 버튼을 눌러도 줄은 펼쳐지지 않는다 */
+const withAction = (name: React.ReactNode, action: React.ReactNode, title?: string) =>
+  action ? (
+    <span className="cell-action">
+      <span className="cell-action-name" title={title}>{name}</span>
+      <span onClick={(e) => e.stopPropagation()}>{action}</span>
+    </span>
+  ) : (
+    name
+  );
+const titleOf = (label: React.ReactNode) => (typeof label === 'string' ? label : undefined);
+
 interface TreeParentRowProps {
   label: React.ReactNode;
+  /** 이름 옆 버튼 (개선 제안 등) */
+  action?: React.ReactNode;
   /** 하위 항목 수 — 0 이면 펼침 화살표 없이 일반 줄로 그린다 */
   childCount?: number;
   open?: boolean;
@@ -107,7 +121,7 @@ interface TreeParentRowProps {
 }
 
 /** 1차 항목 줄 — 하위 항목이 있으면 눌러서 펼친다 */
-export const TreeParentRow: React.FC<TreeParentRowProps> = ({ label, childCount = 0, open = false, onToggle, countUnit = '개', showCount = true, sub, className, children }) => {
+export const TreeParentRow: React.FC<TreeParentRowProps> = ({ label, action, childCount = 0, open = false, onToggle, countUnit = '개', showCount = true, sub, className, children }) => {
   const expandable = childCount > 0;
   return (
     <tr
@@ -116,10 +130,16 @@ export const TreeParentRow: React.FC<TreeParentRowProps> = ({ label, childCount 
       style={expandable ? { cursor: 'pointer' } : undefined}
     >
       <td>
-        {expandable && <AccordionChevron variant="tree" open={open} />}
-        <b>{label}</b>
-        {expandable && showCount && <span className="kw-cat-child-count">{childCount}{countUnit}</span>}
-        {sub != null && <small className="tree-row-sub">{sub}</small>}
+        {withAction(
+          <>
+            {expandable && <AccordionChevron variant="tree" open={open} />}
+            <b>{label}</b>
+            {expandable && showCount && <span className="kw-cat-child-count">{childCount}{countUnit}</span>}
+            {sub != null && <small className="tree-row-sub">{sub}</small>}
+          </>,
+          action,
+          titleOf(label)
+        )}
       </td>
       {children}
     </tr>
@@ -129,12 +149,14 @@ export const TreeParentRow: React.FC<TreeParentRowProps> = ({ label, childCount 
 /** 펼쳐진 하위 항목 줄 */
 export const TreeChildRow: React.FC<{
   label: React.ReactNode;
+  /** 이름 옆 버튼 (개선 제안 등) */
+  action?: React.ReactNode;
   /** 이름 칸이 차지할 칸 수 — 부모 줄에 글자 칸이 여럿이면(담당자·회사·팀·이메일) 그만큼 합쳐 쓴다 */
   labelColSpan?: number;
   children: React.ReactNode;
-}> = ({ label, labelColSpan, children }) => (
+}> = ({ label, action, labelColSpan, children }) => (
   <tr className="kw-cat-child">
-    <td className="kw-cat-child-label" colSpan={labelColSpan}>{label}</td>
+    <td className="kw-cat-child-label" colSpan={labelColSpan}>{withAction(label, action, titleOf(label))}</td>
     {children}
   </tr>
 );

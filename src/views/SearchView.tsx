@@ -667,7 +667,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
         )}
 
         {activeTab === 'ads' && (
-          <AdCreativesList groups={adCreatives} stats={adStats} loading={false} periodLabel={periodLabel} media="all" type="SA" />
+          <AdCreativesList site={data.site ?? 'itket'} groups={adCreatives} stats={adStats} loading={false} periodLabel={periodLabel} media="all" type="SA" />
         )}
 
         {activeTab === 'keywords' && (
