@@ -192,16 +192,21 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
             <div className="proposal-status-head">
               <b>처리 상태</b>
               <span role="status">
-                {status === p.status ? <Muted small>기록용 · 실제 광고는 바뀌지 않음</Muted> : <span className="proposal-unsaved">저장 전 · 아래에서 저장하세요</span>}
+                {status === p.status ? <Muted small>기록용 · 실제 광고는 바뀌지 않음</Muted> : <span className="proposal-unsaved">아직 저장하지 않았습니다</span>}
               </span>
             </div>
-            <SegmentedControl<ProposalStatus>
-              size="sm"
-              aria-label="처리 상태"
-              options={PROPOSAL_STATUSES.map(({ value, label }) => ({ value, label, disabled: busy }))}
-              value={status}
-              onChange={setPicked}
-            />
+            <div className="proposal-status-row">
+              <SegmentedControl<ProposalStatus>
+                size="sm"
+                aria-label="처리 상태"
+                options={PROPOSAL_STATUSES.map(({ value, label }) => ({ value, label, disabled: busy }))}
+                value={status}
+                onChange={setPicked}
+              />
+              <Button type="button" size="sm" variant="primary" data-btn="proposal-status-save" disabled={busy || status === p.status} onClick={() => void saveStatus()}>
+                {acting === 'status' ? '저장 중' : '저장'}
+              </Button>
+            </div>
           </div>
         )}
         <div className="proposal-thread" ref={threadRef} tabIndex={-1}>
@@ -259,19 +264,11 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
             )}
           </div>
         </form>
-        {(canStatus || (onWriteNew && !isOpenProposal(p))) && (
+        {onWriteNew && !isOpenProposal(p) && (
           <div className="proposal-actions proposal-foot">
-            {onWriteNew && !isOpenProposal(p) && (
-              <Button type="button" onClick={() => guard(onWriteNew)} disabled={busy}>
-                이 {targetOf(p).label}에 새 제안
-              </Button>
-            )}
-            {canStatus && (
-              // 답글 '등록'과 헷갈리지 않게 무엇을 저장하는지 적는다
-              <Button type="button" variant="primary" data-btn="proposal-status-save" disabled={busy || status === p.status} onClick={() => void saveStatus()}>
-                {acting === 'status' ? '저장 중...' : '상태 저장'}
-              </Button>
-            )}
+            <Button type="button" onClick={() => guard(onWriteNew)} disabled={busy}>
+              이 {targetOf(p).label}에 새 제안
+            </Button>
           </div>
         )}
       </div>
