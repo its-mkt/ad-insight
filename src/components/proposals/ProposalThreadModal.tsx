@@ -241,7 +241,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
         >
           <div className="proposal-comment-box">
             <div onFocus={() => !quietFocus.current && setWriting(true)} onClick={() => setWriting(true)} onInput={() => setWriting(true)}>
-              <ProposalTextarea compact label="답글" rows={1} value={reply} onChange={setReply} placeholder="답글 추가" />
+              <ProposalTextarea compact label="답글" rows={1} value={reply} onChange={setReply} placeholder="답글 추가..." />
             </div>
             {writing && (
               <div className="proposal-actions">

@@ -3485,35 +3485,18 @@ col.col-proposal {
   gap: 0 0.5rem;
 }
 
-// 댓글 상자 — 평소 한 줄, 누르면 안쪽 오른쪽 아래에 취소 · 등록이 나오고 쓰는 만큼 늘어난다
+// 답글 칸 — 유튜브 댓글처럼 밑줄만 두고, 누르면 밑줄이 진해지며 아래 오른쪽에 취소 · 등록
 .proposal-comment-box {
-  border: 1px solid var(--line2);
-  background: var(--card);
-
-  &:hover {
-    border-color: var(--sub);
-  }
-
-  &:focus-within {
-    border-color: var(--acc);
-    box-shadow: 0 0 0 1px var(--acc);
-  }
-
   .proposal-actions {
     gap: 0.25rem;
-    margin-top: 0;
-    padding: 0 0.375rem 0.375rem;
+    margin-top: 0.5rem;
   }
 
-  // 상자 안에 또 상자가 보이지 않게 취소는 글자만
+  // 취소는 글자만
   .proposal-comment-cancel:not(:hover, :focus-visible) {
     border-color: transparent;
     background: none;
     color: var(--sub);
-  }
-
-  .proposal-left {
-    margin: 0 0.75rem 0.5rem;
   }
 }
 
@@ -3538,12 +3521,13 @@ col.col-proposal {
 .proposal-comment-input {
   display: block;
   width: 100%;
-  min-height: 2.25rem;
+  min-height: 2rem;
   max-height: 12rem;
-  padding: 0.4375rem 0.75rem;
+  padding: 0.25rem 0 0.375rem;
   border: 0;
+  border-bottom: 1px solid var(--line2);
   border-radius: 0;
-  outline: 0; // 포커스는 감싼 상자 테두리로 보인다
+  outline: 0; // 포커스는 진한 밑줄로 보인다
   background: none;
   color: inherit;
   font: inherit;
@@ -3554,6 +3538,15 @@ col.col-proposal {
 
   &::placeholder {
     color: var(--sub);
+  }
+
+  &:hover {
+    border-bottom-color: var(--sub);
+  }
+
+  &:focus {
+    border-bottom-color: var(--ink);
+    box-shadow: 0 1px 0 var(--ink); // 높이를 바꾸지 않고 2px 로 보이게
   }
 }
 
