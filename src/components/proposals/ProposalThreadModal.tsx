@@ -85,7 +85,9 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   const [reply, setReply] = useState('');
   const [showAll, setShowAll] = useState(false);
   const entries = threadEntries(p.replies);
-  const hiddenEntries = showAll || entries.length <= RECENT_REPLIES + 1 ? 0 : entries.length - RECENT_REPLIES;
+  /** 접을 수 있는 이전 대화 줄 수 */
+  const olderEntries = entries.length <= RECENT_REPLIES + 1 ? 0 : entries.length - RECENT_REPLIES;
+  const hiddenEntries = showAll ? 0 : olderEntries;
   const hidden = entries.slice(0, hiddenEntries).reduce((n, e) => n + 1 + e.children.length, 0);
   /** 고치는 중인 글 — 제안은 0, 답글은 답글 번호 */
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null);
@@ -114,6 +116,8 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
     setReply('');
     formRef.current?.querySelector('textarea')?.focus();
   };
+  /** 대화가 길어 스크롤될 때 방금 남긴 맨 끝 글이 보이게 */
+  const showLatest = () => setTimeout(() => threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight }), 0);
   const closeEdit = () => {
     setEditing(null);
     threadRef.current?.focus();
@@ -168,6 +172,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   const saveStatus = async () => {
     if (!(await send({ action: 'status', id: p.id, status }))) return;
     setPicked(null);
+    showLatest();
     showToast(`처리 상태를 저장했습니다. (${statusOf(status).label})`);
   };
   const remove = async (replyId: number) => {
@@ -278,15 +283,13 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
         )}
         <div className="proposal-thread" ref={threadRef} tabIndex={-1}>
           {post(p, 0)}
-          {hidden > 0 && (
+          {olderEntries > 0 && (
             <div className="proposal-more">
               <MoreButton
-                label={`이전 대화 ${hidden}개 보기`}
+                label={showAll ? '이전 대화 접기' : `이전 대화 ${hidden}개 보기`}
+                open={showAll}
                 dataBtn="proposal-replies-more"
-                onClick={() => {
-                  setShowAll(true);
-                  threadRef.current?.focus();
-                }}
+                onClick={() => setShowAll((v) => !v)}
               />
             </div>
           )}
@@ -318,6 +321,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
             e.preventDefault();
             if (reply.trim() && !busy && (await send({ action: 'reply', id: p.id, body: reply.trim() }))) {
               closeReply();
+              showLatest();
             }
           }}
         >

@@ -3389,6 +3389,21 @@ col.col-proposal {
     margin-left: var(--pp-indent);
   }
 
+  // 대화가 길면 이 부분만 스크롤한다 — 위 수치·상태와 아래 답글 칸은 늘 보이게 나머지 높이(34rem)를 뺀다
+  .proposal-body > & {
+    max-height: max(14rem, calc(100dvh - 34rem));
+    overflow: hidden auto;
+    // 스크롤바는 창 여백에 두어 글 오른쪽 끝이 다른 칸과 맞게 하고, ···버튼이 위·오른쪽으로 넘치는 만큼은 안쪽 여백으로 받는다
+    margin: -0.375rem -1.25rem 0 0;
+    padding: 0.375rem 0.5rem 0 0;
+    @include mixins.thin-scrollbar;
+
+    // 휴대폰은 스크롤바가 자리를 차지하지 않는다
+    @include mixins.mobile {
+      margin-right: -0.5rem;
+    }
+  }
+
   // 키보드 위치를 옮겨 두는 자리일 뿐 누르는 것이 아니라 테두리는 그리지 않는다
   &:focus {
     outline: 0;
