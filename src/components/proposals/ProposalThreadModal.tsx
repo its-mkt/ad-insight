@@ -242,24 +242,26 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
           }}
         >
           <Avatar src={user?.avatarUrl} name={user?.name || user?.email} size="sm" />
-          <div className="proposal-post-main" onFocus={() => !quietFocus.current && setWriting(true)} onClick={() => setWriting(true)} onInput={() => setWriting(true)}>
-            <ProposalTextarea compact label="답글" rows={1} value={reply} onChange={setReply} placeholder="답글 추가" />
-          </div>
-          {writing && (
-            <div className="proposal-actions">
-              <Button
-                type="button"
-                size="sm"
-                disabled={busy}
-                onClick={closeReply}
-              >
-                취소
-              </Button>
-              <Button type="submit" size="sm" variant="primary" disabled={!reply.trim() || busy} data-btn="proposal-reply">
-                {acting === 'reply' ? '등록 중...' : '등록'}
-              </Button>
+          <div className="proposal-comment-box">
+            <div onFocus={() => !quietFocus.current && setWriting(true)} onClick={() => setWriting(true)} onInput={() => setWriting(true)}>
+              <ProposalTextarea compact label="답글" rows={1} value={reply} onChange={setReply} placeholder="답글 추가" />
             </div>
-          )}
+            {writing && (
+              <div className="proposal-actions">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={busy}
+                  onClick={closeReply}
+                >
+                  취소
+                </Button>
+                <Button type="submit" size="sm" variant="primary" disabled={!reply.trim() || busy} data-btn="proposal-reply">
+                  {acting === 'reply' ? '등록 중...' : '등록'}
+                </Button>
+              </div>
+            )}
+          </div>
         </form>
         {(canStatus || (onWriteNew && !isOpenProposal(p))) && (
           <div className="proposal-actions proposal-foot">

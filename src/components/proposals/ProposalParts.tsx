@@ -68,7 +68,7 @@ interface ProposalTextareaProps {
   placeholder?: string;
   /** 입력칸 아래 흐린 도움말 */
   help?: string;
-  /** 댓글 칸 모양 — 이름표를 숨기고 밑줄만, 쓰는 만큼 늘어난다 */
+  /** 댓글 칸 모양 — 이름표와 테두리를 빼고(테두리는 감싼 .proposal-comment-box), 쓰는 만큼 늘어난다 */
   compact?: boolean;
   /** 나타날 때 글 끝에 커서를 둔다 — '고치기' 처럼 눌러서 연 칸에만 */
   focusOnMount?: boolean;

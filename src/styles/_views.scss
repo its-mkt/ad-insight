@@ -3490,22 +3490,37 @@ col.col-proposal {
 }
 
 .proposal-reply {
-  // 쓰는 동안 입력칸 오른쪽에 취소 · 등록 (휴대폰은 좁아 아래 줄)
-  &:has(.proposal-actions) {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+  // 한 줄 상자의 가운데에 프로필을 맞춘다
+  > :first-child {
+    margin-top: 0.5rem;
+  }
+}
 
-    @include mixins.mobile {
-      grid-template-columns: auto minmax(0, 1fr);
-    }
+// 댓글 상자 — 평소 한 줄, 누르면 두 줄 높이로 커지고 안쪽 오른쪽 아래에 취소 · 등록
+.proposal-comment-box {
+  border: 1px solid var(--line2);
+  background: var(--card);
+
+  &:hover {
+    border-color: var(--sub);
+  }
+
+  &:focus-within {
+    border-color: var(--acc);
+    box-shadow: 0 0 0 1px var(--acc);
+  }
+
+  &:has(.proposal-actions) .proposal-comment-input {
+    min-height: 3.75rem;
   }
 
   .proposal-actions {
     margin-top: 0;
+    padding: 0 0.5rem 0.5rem;
+  }
 
-    @include mixins.mobile {
-      grid-column: 1 / -1;
-      margin-top: 0.75rem;
-    }
+  .proposal-left {
+    margin: 0 0.75rem 0.5rem;
   }
 }
 
@@ -3530,13 +3545,12 @@ col.col-proposal {
 .proposal-comment-input {
   display: block;
   width: 100%;
-  min-height: 1.75rem;
-  max-height: 10rem;
-  padding: 0.125rem 0 0.25rem;
+  min-height: 2.25rem;
+  max-height: 12rem;
+  padding: 0.4375rem 0.75rem;
   border: 0;
-  border-bottom: 1px solid var(--line2);
   border-radius: 0;
-  outline: 0;
+  outline: 0; // 포커스는 감싼 상자 테두리로 보인다
   background: none;
   color: inherit;
   font: inherit;
@@ -3547,15 +3561,6 @@ col.col-proposal {
 
   &::placeholder {
     color: var(--sub);
-  }
-
-  &:focus {
-    border-bottom-color: var(--acc);
-    box-shadow: 0 1px 0 var(--acc);
-  }
-
-  + p {
-    margin-top: 0.375rem;
   }
 }
 
