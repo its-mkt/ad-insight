@@ -3388,11 +3388,15 @@ col.col-proposal {
   }
 }
 
-.proposal-post {
+.proposal-post,
+.proposal-reply {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0 0.625rem;
   align-items: start;
+}
+
+.proposal-post {
   position: relative;
 
   // 프로필(1.25rem) + 간격(0.625rem) — 의견 본문 시작선에 맞춘다
@@ -3483,6 +3487,11 @@ col.col-proposal {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 0.5rem;
+}
+
+// 프로필을 첫 줄 글자 가운데에 맞춘다
+.proposal-reply > :first-child {
+  margin-top: 0.25rem;
 }
 
 // 답글 칸 — 유튜브 댓글처럼 밑줄만 두고, 누르면 밑줄이 진해지며 아래 오른쪽에 취소 · 등록
