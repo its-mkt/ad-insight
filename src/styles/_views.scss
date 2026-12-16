@@ -3384,6 +3384,11 @@ col.col-proposal {
     border-bottom: 1px solid var(--line2);
   }
 
+  // 답글은 위 글의 본문 시작선에 맞춰 들여 쓴다
+  > .is-reply {
+    margin-left: var(--pp-indent);
+  }
+
   // 키보드 위치를 옮겨 두는 자리일 뿐 누르는 것이 아니라 테두리는 그리지 않는다
   &:focus {
     outline: 0;
@@ -3400,11 +3405,6 @@ col.col-proposal {
 
 .proposal-post {
   position: relative;
-
-  // 의견 본문 시작선에 맞춘다
-  &.is-reply {
-    margin-left: var(--pp-indent);
-  }
 
   header {
     display: flex;
@@ -3429,7 +3429,7 @@ col.col-proposal {
   }
 }
 
-// 답글 아래 '답글' 글자 버튼과 그 자리에 열리는 입력칸
+// 답글 아래 '답글' 글자 버튼
 .proposal-answer {
   display: block;
   margin-top: 0.125rem;
@@ -3445,10 +3445,6 @@ col.col-proposal {
 
   &:hover {
     color: var(--ink);
-  }
-
-  + .proposal-reply {
-    margin-top: 0.5rem;
   }
 
   @include mixins.touch-target($axis: y);

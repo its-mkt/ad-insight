@@ -31,6 +31,7 @@ create index if not exists keyword_proposals_site_idx on public.keyword_proposal
 create table if not exists public.keyword_proposal_replies (
   id bigint generated always as identity primary key,
   proposal_id bigint not null references public.keyword_proposals (id) on delete cascade,
+  parent_id bigint references public.keyword_proposal_replies (id) on delete set null, -- 답글에 단 답글이면 맨 위 답글 (한 단계만)
   body text not null default '' check (char_length(body) <= 500),
   status text check (status in ('open', 'review', 'done', 'hold')),                 -- 상태를 바꾼 기록이면 바꾼 상태
   author_id text not null,

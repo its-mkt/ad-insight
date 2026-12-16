@@ -70,7 +70,7 @@ const textOf = (v: unknown): string | null => {
 };
 
 const P_COLS = 'id, target, media, campaign, adgroup, keyword, match, kind, status, body, snapshot, author_id, author_name, author_team, created_at, edited_at';
-const R_COLS = 'id, proposal_id, body, status, author_id, author_name, author_team, created_at, edited_at';
+const R_COLS = 'id, proposal_id, parent_id, body, status, author_id, author_name, author_team, created_at, edited_at';
 
 /** 사이트의 제안 목록 (최근 순, 답글은 오래된 순) — 작성자 아이디 대신 내 글인지(mine)만 보낸다 */
 async function listOf(db: Db, site: string, me: Actor) {
@@ -149,7 +149,22 @@ Deno.serve(async (req: Request) => {
       if (b.action === 'reply') {
         const body = textOf(b.body);
         if (!body) return bad();
-        const r = await db.from('keyword_proposal_replies').insert({ proposal_id: id, body, ...author });
+        // 답글에 단 답글 — 같은 제안에 남아 있는 답글이어야 하고, 들여쓰기는 한 단계라 맨 위 답글에 붙인다
+        let parentId: number | null = null;
+        if (b.parent_id != null) {
+          const { data: parent, error: e } = await db
+            .from('keyword_proposal_replies')
+            .select('id, parent_id')
+            .eq('id', Number(b.parent_id) || 0)
+            .eq('proposal_id', id)
+            .is('status', null)
+            .is('deleted_at', null)
+            .maybeSingle();
+          if (e) throw e;
+          if (!parent) return bad();
+          parentId = parent.parent_id ?? parent.id;
+        }
+        const r = await db.from('keyword_proposal_replies').insert({ proposal_id: id, parent_id: parentId, body, ...author });
         if (r.error) throw r.error;
       } else if (b.action === 'status') {
         if (!STATUS_ROLES.has(me.role)) return json({ error: 'forbidden' }, 403, origin);

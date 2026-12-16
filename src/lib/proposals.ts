@@ -68,6 +68,8 @@ interface Post {
 export interface ProposalReply extends Post {
   /** 상태를 바꾼 기록이면 바꾼 상태 */
   status: ProposalStatus | null;
+  /** 답글에 단 답글이면 맨 위 답글의 번호 (들여쓰기는 한 단계뿐) */
+  parent_id?: number | null;
 }
 /**
  * 제안이 붙는 대상 — target 이 없으면 키워드 (키워드 표의 행을 그대로 넘긴다).
@@ -93,7 +95,7 @@ export const proposalKey = (k: ProposalTarget): string =>
 export type ProposalRequest =
   | { action: 'list' }
   | { action: 'create'; kind: ProposalKind; body: string; keyword: ProposalTarget; snapshot: ProposalSnapshot }
-  | { action: 'reply'; id: number; body: string }
+  | { action: 'reply'; id: number; body: string; parent_id?: number }
   | { action: 'status'; id: number; status: ProposalStatus }
   | { action: 'edit'; id: number; reply_id?: number; body: string }
   | { action: 'delete'; id: number; reply_id?: number };
@@ -157,7 +159,7 @@ async function localRequest(site: SiteId, req: ProposalRequest): Promise<Proposa
     const p: Proposal = { ...post(req.body), ...req.keyword, kind: req.kind, status: 'open', snapshot: req.snapshot, replies: [] };
     id = p.id;
     rows = [p, ...rows];
-  } else if (req.action === 'reply') patch((p) => ({ ...p, replies: [...p.replies, { ...post(req.body), status: null }] }));
+  } else if (req.action === 'reply') patch((p) => ({ ...p, replies: [...p.replies, { ...post(req.body), status: null, parent_id: req.parent_id ?? null }] }));
   else if (req.action === 'status') patch((p) => ({ ...p, status: req.status, replies: [...p.replies, { ...post(''), status: req.status }] }));
   else if (req.action === 'edit') {
     const edit = { body: req.body, edited_at: new Date().toISOString() };

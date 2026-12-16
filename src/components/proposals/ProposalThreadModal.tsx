@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Fragment, useEffect, useRef, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import type { SiteId } from '../../types/dashboard';
 import { useAuth } from '../../context/AuthContext';
@@ -43,25 +43,37 @@ const RECENT_REPLIES = 3;
 interface ThreadEntry {
   reply: ProposalReply;
   path?: ProposalStatus[];
+  /** 이 답글에 달린 답글 */
+  children: ProposalReply[];
 }
 
 /** 같은 사람이 연달아 바꾼 상태는 한 줄로 합친다 ('검토 중 → 반영 → 검토 중', 시각은 마지막). 제안은 늘 대기로 시작한다 */
 const threadEntries = (replies: ProposalReply[]): ThreadEntry[] => {
   const entries: ThreadEntry[] = [];
+  const tops = new Map<number, ThreadEntry>();
   let status: ProposalStatus = 'open';
   for (const reply of replies) {
+    // 위 답글이 지워졌으면 제안에 바로 단 답글처럼 보인다
+    const parent = reply.parent_id ? tops.get(reply.parent_id) : undefined;
+    if (parent) {
+      parent.children.push(reply);
+      continue;
+    }
     const last = entries[entries.length - 1];
-    if (!reply.status || reply.body) entries.push({ reply });
-    else if (last?.path && last.reply.author_name === reply.author_name && last.reply.author_team === reply.author_team)
-      entries[entries.length - 1] = { reply, path: [...last.path, reply.status] };
-    else entries.push({ reply, path: [status, reply.status] });
+    if (!reply.status || reply.body) {
+      const entry = { reply, children: [] };
+      entries.push(entry);
+      tops.set(reply.id, entry);
+    } else if (last?.path && last.reply.author_name === reply.author_name && last.reply.author_team === reply.author_team)
+      entries[entries.length - 1] = { reply, path: [...last.path, reply.status], children: [] };
+    else entries.push({ reply, path: [status, reply.status], children: [] });
     status = reply.status || status;
   }
   return entries;
 };
 
-/** 답글에 답할 때 앞에 붙이는 '@이름 ' — 들여쓰기를 더 늘리지 않고 누구에게 쓴 답인지 보인다 (유튜브 방식) */
-const mentionOf = (r: ProposalReply): string => (r.author_name ? `@${r.author_name} ` : '');
+/** 안쪽 답글에 답할 때 앞에 붙이는 '@이름 ' — 들여쓰기는 한 단계뿐이라 누구에게 쓴 답인지 이름으로 보인다. 맨 위 답글은 연결선으로 보이므로 붙이지 않는다 */
+const mentionOf = (r: ProposalReply): string => (r.parent_id && r.author_name ? `@${r.author_name} ` : '');
 
 /** 제안 하나의 대화 창 — 제안 당시 수치 · 처리 상태 · 의견과 답글 (유튜브 댓글 모양, 2026-12-16 사용자 요청) */
 export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, proposal: p, onClose, onWriteNew }) => {
@@ -75,11 +87,12 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   const [writing, setWriting] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const entries = threadEntries(p.replies);
-  const hidden = showAll || entries.length <= RECENT_REPLIES + 1 ? 0 : entries.length - RECENT_REPLIES;
+  const hiddenEntries = showAll || entries.length <= RECENT_REPLIES + 1 ? 0 : entries.length - RECENT_REPLIES;
+  const hidden = entries.slice(0, hiddenEntries).reduce((n, e) => n + 1 + e.children.length, 0);
   /** 고치는 중인 글 — 제안은 0, 답글은 답글 번호 */
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null);
-  /** 답글에 답하는 중인 글 — id 는 답할 답글 번호 */
-  const [answering, setAnswering] = useState<{ id: number; text: string; mention: string } | null>(null);
+  /** 답글에 답하는 중인 글 — id 는 답할 답글, topId 는 그 묶음의 맨 위 답글 번호 */
+  const [answering, setAnswering] = useState<{ id: number; topId: number; text: string; mention: string } | null>(null);
   const answerBody = answering && answering.text.trim() !== answering.mention.trim() ? answering.text.trim() : '';
   const { busy, error, run } = useSubmit<ProposalResponse>();
   /** 지금 보내는 일 — 누른 버튼에만 '처리 중' 을 보인다 */
@@ -111,8 +124,8 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
     setEditing(null);
     threadRef.current?.focus();
   };
-  const openAnswer = (r: ProposalReply) => {
-    const open = () => setAnswering({ id: r.id, text: mentionOf(r), mention: mentionOf(r) });
+  const openAnswer = (r: ProposalReply, topId: number) => {
+    const open = () => setAnswering({ id: r.id, topId, text: mentionOf(r), mention: mentionOf(r) });
     if (answerBody && answering?.id !== r.id) guard(open);
     else if (answering?.id !== r.id) open();
   };
@@ -121,10 +134,11 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
     threadRef.current?.focus({ preventScroll: true });
   };
   const saveAnswer = async () => {
-    if (!answerBody || busy || !(await send({ action: 'reply', id: p.id, body: answerBody }))) return;
+    if (!answering || !answerBody || busy || !(await send({ action: 'reply', id: p.id, body: answerBody, parent_id: answering.topId }))) return;
+    const { topId } = answering;
     closeAnswer();
-    // 새 답글은 대화 맨 끝에 붙는다 — 화면 밖이면 보이게
-    setTimeout(() => threadRef.current?.lastElementChild?.scrollIntoView({ block: 'nearest' }), 0);
+    // 새 답글은 그 묶음의 끝에 붙는다 — 화면 밖이면 보이게
+    setTimeout(() => threadRef.current?.querySelector(`[data-branch="${topId}"]`)?.lastElementChild?.scrollIntoView({ block: 'nearest' }), 0);
   };
   /** '@이름' 으로 시작하면 이름만 강조 (이 대화에 있는 사람일 때만) */
   const bodyOf = (body: string): React.ReactNode => {
@@ -168,10 +182,11 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
     if (!replyId) onClose();
   };
 
-  const post = (x: Proposal | ProposalReply, replyId: number) => {
+  /** 글 하나 — topId 는 답글 묶음의 맨 위 답글 번호 (제안은 0), 안쪽 답글이면 들여 쓴다 */
+  const post = (x: Proposal | ProposalReply, replyId: number, topId = 0) => {
     const menu = x.mine && !!x.body && editing?.id !== replyId;
     return (
-      <article key={replyId} className={`proposal-post${replyId ? ' is-reply' : ''}${menu ? ' is-mine' : ''}`}>
+      <article key={replyId} className={`proposal-post${replyId !== topId ? ' is-reply' : ''}${menu ? ' is-mine' : ''}`}>
         <Avatar name={x.author_name} size="sm" />
         <div className="proposal-post-main">
           <header>
@@ -207,36 +222,38 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
             x.body && <p>{bodyOf(x.body)}</p>
           )}
           {replyId > 0 && editing?.id !== replyId && (
-            <button type="button" className="proposal-answer" data-btn="proposal-answer" aria-label={`${x.author_name || '이름 없음'}에게 답글`} disabled={busy} onClick={() => openAnswer(x as ProposalReply)}>
+            <button type="button" className="proposal-answer" data-btn="proposal-answer" aria-label={`${x.author_name || '이름 없음'}에게 답글`} disabled={busy} onClick={() => openAnswer(x as ProposalReply, topId)}>
               답글
             </button>
-          )}
-          {replyId > 0 && answering?.id === replyId && (
-            <form
-              className="proposal-reply"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void saveAnswer();
-              }}
-            >
-              <Avatar name={user?.name || user?.email} size="sm" />
-              <div className="proposal-comment-box">
-                <ProposalTextarea compact focusOnMount label="답글" rows={1} value={answering.text} onChange={(text) => setAnswering({ ...answering, text })} placeholder="답글 추가..." />
-                <div className="proposal-actions">
-                  <Button type="button" size="sm" className="proposal-comment-cancel" disabled={busy} onClick={closeAnswer}>
-                    취소
-                  </Button>
-                  <Button type="submit" size="sm" variant="primary" disabled={!answerBody || busy} data-btn="proposal-answer-save">
-                    {acting === 'reply' ? '등록 중...' : '등록'}
-                  </Button>
-                </div>
-              </div>
-            </form>
           )}
         </div>
       </article>
     );
   };
+
+  /** 답글 바로 밑에 열리는 답글 칸 */
+  const answerForm = answering && (
+    <form
+      className="proposal-reply is-reply"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void saveAnswer();
+      }}
+    >
+      <Avatar name={user?.name || user?.email} size="sm" />
+      <div className="proposal-comment-box">
+        <ProposalTextarea compact focusOnMount label="답글" rows={1} value={answering.text} onChange={(text) => setAnswering({ ...answering, text })} placeholder="답글 추가..." />
+        <div className="proposal-actions">
+          <Button type="button" size="sm" className="proposal-comment-cancel" disabled={busy} onClick={closeAnswer}>
+            취소
+          </Button>
+          <Button type="submit" size="sm" variant="primary" disabled={!answerBody || busy} data-btn="proposal-answer-save">
+            {acting === 'reply' ? '등록 중...' : '등록'}
+          </Button>
+        </div>
+      </div>
+    </form>
+  );
 
   return (
     <Modal open onClose={() => guard(onClose)} title="개선 제안" size="lg" className="proposal-modal">
@@ -277,7 +294,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
               />
             </div>
           )}
-          {entries.slice(hidden).map(({ reply: r, path }) =>
+          {entries.slice(hiddenEntries).map(({ reply: r, path, children }) =>
             path ? (
               // 상태를 바꾼 기록은 댓글이 아니라 한 줄로
               <p key={r.id} className="proposal-log">
@@ -285,7 +302,15 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
                 <b>{statusOf(path[path.length - 1]).label}</b> · {proposalTime(r.created_at)}
               </p>
             ) : (
-              post(r, r.id)
+              // 답글 + 그 답글에 달린 답글 — 바깥 대화와 같은 모양(연결선)을 한 단계 안에서 되풀이한다
+              <div key={r.id} className="proposal-thread is-reply" data-branch={r.id}>
+                {[r, ...children].map((x) => (
+                  <Fragment key={x.id}>
+                    {post(x, x.id, r.id)}
+                    {answering?.id === x.id && answerForm}
+                  </Fragment>
+                ))}
+              </div>
             ),
           )}
         </div>
