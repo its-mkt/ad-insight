@@ -41,6 +41,8 @@ export const statusOf = (s: ProposalStatus) => PROPOSAL_STATUSES.find((x) => x.v
 /** 아직 처리하지 않은 제안인지 (대기·검토 중) */
 export const isOpenProposal = (p: { status: ProposalStatus }): boolean => p.status === 'open' || p.status === 'review';
 
+/** 상태를 바꾼 사유 최대 글자 수 (서버와 같은 값) */
+export const PROPOSAL_MAX_REASON = 200;
 /** 본문 최대 글자 수 (서버·표와 같은 값) */
 export const PROPOSAL_MAX_TEXT = 500;
 
@@ -66,7 +68,7 @@ interface Post {
   mine: boolean;
 }
 export interface ProposalReply extends Post {
-  /** 상태를 바꾼 기록이면 바꾼 상태 */
+  /** 상태를 바꾼 기록이면 바꾼 상태 (이때 body 는 사유, 없으면 '') */
   status: ProposalStatus | null;
   /** 답글에 단 답글이면 맨 위 답글의 번호 (들여쓰기는 한 단계뿐) */
   parent_id?: number | null;
@@ -96,7 +98,7 @@ export type ProposalRequest =
   | { action: 'list' }
   | { action: 'create'; kind: ProposalKind; body: string; keyword: ProposalTarget; snapshot: ProposalSnapshot }
   | { action: 'reply'; id: number; body: string; parent_id?: number }
-  | { action: 'status'; id: number; status: ProposalStatus }
+  | { action: 'status'; id: number; status: ProposalStatus; body?: string }
   | { action: 'edit'; id: number; reply_id?: number; body: string }
   | { action: 'delete'; id: number; reply_id?: number };
 
@@ -160,7 +162,7 @@ async function localRequest(site: SiteId, req: ProposalRequest): Promise<Proposa
     id = p.id;
     rows = [p, ...rows];
   } else if (req.action === 'reply') patch((p) => ({ ...p, replies: [...p.replies, { ...post(req.body), status: null, parent_id: req.parent_id ?? null }] }));
-  else if (req.action === 'status') patch((p) => ({ ...p, status: req.status, replies: [...p.replies, { ...post(''), status: req.status }] }));
+  else if (req.action === 'status') patch((p) => ({ ...p, status: req.status, replies: [...p.replies, { ...post(req.body || ''), status: req.status }] }));
   else if (req.action === 'edit') {
     const edit = { body: req.body, edited_at: new Date().toISOString() };
     patch((p) => (req.reply_id ? { ...p, replies: p.replies.map((r) => (r.id === req.reply_id ? { ...r, ...edit } : r)) } : { ...p, ...edit }));

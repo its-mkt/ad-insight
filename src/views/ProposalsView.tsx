@@ -23,7 +23,7 @@ import { View } from '../components/common/View';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { useKeywordProposals } from '../components/proposals/KeywordProposals';
 import { ProposalPickModal } from '../components/proposals/ProposalPickModal';
-import { ProposalStatusBadge, proposalTime } from '../components/proposals/ProposalParts';
+import { ProposalNewDot, ProposalStatusBadge, proposalTime } from '../components/proposals/ProposalParts';
 import { ProposalThreadModal } from '../components/proposals/ProposalThreadModal';
 
 const TITLE = '개선 제안';
@@ -39,7 +39,7 @@ interface ProposalsViewProps {
 /** 개선 제안 — 키워드·광고그룹·캠페인·소재·카테고리에 남긴 제안을 처리 상태별로 모아 본다 */
 export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keywords }) => {
   const { user, canView } = useAuth();
-  const { rows, error } = useProposals(site, canView && user ? user.id : '');
+  const { rows, error, fresh } = useProposals(site, canView && user ? user.id : '');
   const [tab, setTab] = useState<ProposalStatus | 'all'>('all');
   const [openId, setOpenId] = useState(0);
   const [picking, setPicking] = useState(false);
@@ -138,7 +138,10 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
                       </td>
                       <td>{kindLabel(p.kind)}</td>
                       <TextTd value={p.body} />
-                      <td className="its-center">{p.replies.filter((r) => r.body).length || '–'}</td>
+                      <td className="its-center">
+                        {p.replies.filter((r) => !r.status).length || '–'}
+                        {fresh.has(p.id) && <ProposalNewDot />}
+                      </td>
                       <td>
                         {p.author_name} <Muted small>{p.author_team}</Muted>
                       </td>

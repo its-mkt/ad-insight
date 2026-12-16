@@ -7,7 +7,9 @@ import { isPermissionView, VIEW_PERMISSION } from '../../lib/permissions';
 import { Activity, AppWindow, ChartColumnIncreasing, ChartLine, ClipboardList, Database, DollarSign, FileText, LayoutGrid, Mail, MessageSquareText, MonitorSmartphone, Search, ShoppingCart, SmilePlus, UserCog, type LucideIcon } from 'lucide-react';
 import { AppSidebar, LiveStatus, NavItem as ItsNavItem, NavSection } from '@its-mkt/its-ui';
 import { useMembers } from '../../hooks/useMembers';
-import { useProposals } from '../../hooks/useProposals';
+import { reloadProposals, useProposals } from '../../hooks/useProposals';
+import { useVisiblePolling } from '../../hooks/useVisiblePolling';
+import { ProposalNewDot } from '../proposals/ProposalParts';
 import { Button } from '../common/Button';
 
 interface SidebarProps {
@@ -106,7 +108,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // 계정 관리 메뉴 옆 승인 대기 건수 — 계정 관리 권한이 있을 때만 명단을 받는다
   const { pending } = useMembers(can('members'));
   // 개선 제안 메뉴 옆 미처리(대기·검토 중) 건수
-  const { open: openProposals } = useProposals(site, canView && !preview && user ? user.id : '');
+  const proposalUser = canView && !preview && user ? user.id : '';
+  const { open: openProposals, fresh } = useProposals(site, proposalUser);
+  // 다른 직원이 남긴 답글을 메뉴에서 알 수 있게 5분마다 다시 받는다
+  useVisiblePolling(() => void reloadProposals(site), 5 * 60 * 1000, { enabled: !!proposalUser, onVisible: false, restartKey: `${site}|${proposalUser}` });
+  const proposalTitle = [fresh.size > 0 && `새 글 ${fresh.size}건`, openProposals > 0 && `미처리 ${openProposals}건`].filter(Boolean).join(' · ');
   const countOf = (id: ViewId): number | undefined => (id === 'members' ? pending : id === 'proposals' ? openProposals : undefined);
   // 운영 · 관리 — 등급에 있는 화면만 (권한 표는 lib/permissions)
   const adminItems = ADMIN_NAV_ITEMS.filter((item) => isPermissionView(item.id) && can(VIEW_PERMISSION[item.id]));
@@ -121,10 +127,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
       data-v={item.id}
       data-btn={item.id}
       icon={item.icon}
-      label={item.label}
+      label={
+        item.id === 'proposals' && fresh.size > 0 ? (
+          <>
+            {item.label}
+            <ProposalNewDot />
+          </>
+        ) : (
+          item.label
+        )
+      }
       active={currentView === item.id}
       count={countOf(item.id)}
-      title={item.id === 'members' && pending > 0 ? `승인 대기 ${pending}건` : item.id === 'proposals' && openProposals > 0 ? `미처리 ${openProposals}건` : undefined}
+      title={item.id === 'members' && pending > 0 ? `승인 대기 ${pending}건` : item.id === 'proposals' ? proposalTitle || undefined : undefined}
       onClick={() => onNavigate(item.id)}
     />
   );

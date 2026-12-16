@@ -2,9 +2,10 @@ import React, { Fragment, useEffect, useRef, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import type { SiteId } from '../../types/dashboard';
 import { useAuth } from '../../context/AuthContext';
-import { sendProposal } from '../../hooks/useProposals';
+import { markProposalSeen, sendProposal } from '../../hooks/useProposals';
 import { useSubmit } from '../../hooks/useSubmit';
 import {
+  PROPOSAL_MAX_REASON,
   PROPOSAL_STATUSES,
   isOpenProposal,
   kindLabel,
@@ -25,6 +26,7 @@ import { Muted } from '../common/Muted';
 import { Notice } from '../common/Notice';
 import { SegmentedControl } from '../common/SegmentedControl';
 import { showToast } from '../common/Toast';
+import { TextInput } from '../common/TextInput';
 import { ProposalKeyword, ProposalSnapshotBox, ProposalStatusBadge, ProposalTextarea, proposalTime } from './ProposalParts';
 import { useDiscardGuard } from './useDiscardGuard';
 
@@ -47,7 +49,7 @@ interface ThreadEntry {
   children: ProposalReply[];
 }
 
-/** 같은 사람이 연달아 바꾼 상태는 한 줄로 합친다 ('검토 중 → 반영 → 검토 중', 시각은 마지막). 제안은 늘 대기로 시작한다 */
+/** 같은 사람이 연달아 바꾼 상태는 한 줄로 합친다 — 앞 기록에 사유가 있으면 따로 둔다 ('검토 중 → 반영 → 검토 중', 시각은 마지막). 제안은 늘 대기로 시작한다 */
 const threadEntries = (replies: ProposalReply[]): ThreadEntry[] => {
   const entries: ThreadEntry[] = [];
   const tops = new Map<number, ThreadEntry>();
@@ -60,11 +62,11 @@ const threadEntries = (replies: ProposalReply[]): ThreadEntry[] => {
       continue;
     }
     const last = entries[entries.length - 1];
-    if (!reply.status || reply.body) {
+    if (!reply.status) {
       const entry = { reply, children: [] };
       entries.push(entry);
       tops.set(reply.id, entry);
-    } else if (last?.path && last.reply.author_name === reply.author_name && last.reply.author_team === reply.author_team)
+    } else if (last?.path && !last.reply.body && last.reply.author_name === reply.author_name && last.reply.author_team === reply.author_team)
       entries[entries.length - 1] = { reply, path: [...last.path, reply.status], children: [] };
     else entries.push({ reply, path: [status, reply.status], children: [] });
     status = reply.status || status;
@@ -82,6 +84,10 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   /** 고르기만 하고 아직 저장하지 않은 처리 상태 — 저장 버튼을 눌러야 기록된다 */
   const [picked, setPicked] = useState<ProposalStatus | null>(null);
   const status = picked ?? p.status;
+  /** 상태를 바꾸는 사유 (선택) */
+  const [reason, setReason] = useState('');
+  // 열어 두는 동안 들어온 글도 읽은 것으로 본다
+  useEffect(() => markProposalSeen(p), [p]);
   const [reply, setReply] = useState('');
   const [showAll, setShowAll] = useState(false);
   const entries = threadEntries(p.replies);
@@ -170,8 +176,9 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
     if (editing && body && !busy && (await send({ action: 'edit', id: p.id, reply_id: editing.id || undefined, body }))) closeEdit();
   };
   const saveStatus = async () => {
-    if (!(await send({ action: 'status', id: p.id, status }))) return;
+    if (busy || !(await send({ action: 'status', id: p.id, status, body: reason.trim() || undefined }))) return;
     setPicked(null);
+    setReason('');
     showLatest();
     showToast(`처리 상태를 저장했습니다. (${statusOf(status).label})`);
   };
@@ -279,6 +286,23 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
               value={status}
               onChange={setPicked}
             />
+            {status !== p.status && (
+              <form
+                className="proposal-reason"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void saveStatus();
+                }}
+              >
+                <TextInput
+                  aria-label="상태를 바꾸는 사유 (선택)"
+                  placeholder={`${statusOf(status).label} 사유 (선택)`}
+                  maxLength={PROPOSAL_MAX_REASON}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </form>
+            )}
           </div>
         )}
         <div className="proposal-thread" ref={threadRef} tabIndex={-1}>
@@ -299,6 +323,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
               <p key={r.id} className="proposal-log">
                 {r.author_name || '이름 없음'} · {path.slice(0, -1).map((s) => `${statusOf(s).label} → `)}
                 <b>{statusOf(path[path.length - 1]).label}</b> · {proposalTime(r.created_at)}
+                {r.body && <span className="proposal-log-reason">{r.body}</span>}
               </p>
             ) : (
               // 답글 + 그 답글에 달린 답글 — 바깥 대화와 같은 모양(연결선)을 한 단계 안에서 되풀이한다

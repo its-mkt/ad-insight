@@ -19,6 +19,7 @@ const KINDS = new Set(['stop', 'bid', 'budget', 'edit', 'keep', 'etc']);
 const TARGET_NAME: Record<string, string> = { keyword: 'keyword', adgroup: 'adgroup', campaign: 'campaign', creative: 'keyword', category: 'keyword' };
 const STATUSES = new Set(['open', 'review', 'done', 'hold']);
 const MAX_TEXT = 500;
+const MAX_REASON = 200;
 const LIST_LIMIT = 500;
 
 const cors = (origin: string | null): Record<string, string> => ({
@@ -169,11 +170,12 @@ Deno.serve(async (req: Request) => {
       } else if (b.action === 'status') {
         if (!STATUS_ROLES.has(me.role)) return json({ error: 'forbidden' }, 403, origin);
         const status = String(b.status);
-        if (!STATUSES.has(status)) return bad();
+        const reason = String(b.body ?? '').trim(); // 바꾼 사유 (선택)
+        if (!STATUSES.has(status) || reason.length > MAX_REASON) return bad();
         if (status !== p.status) {
           const u = await db.from('keyword_proposals').update({ status }).eq('id', id);
           if (u.error) throw u.error;
-          const r = await db.from('keyword_proposal_replies').insert({ proposal_id: id, status, ...author });
+          const r = await db.from('keyword_proposal_replies').insert({ proposal_id: id, status, body: reason, ...author });
           if (r.error) throw r.error;
         }
       } else if (b.action === 'edit' || b.action === 'delete') {

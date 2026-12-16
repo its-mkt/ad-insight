@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { SiteId } from '../types/dashboard';
 import { isOpenProposal, requestProposals, type Proposal, type ProposalRequest, type ProposalResponse } from '../lib/proposals';
+import { readJSON, writeJSON } from '../utils/storage';
 
 interface ProposalsState {
   /** 받아 둔 목록의 사이트·계정 ('itket|계정') */
@@ -8,13 +9,24 @@ interface ProposalsState {
   /** 아직 받지 않았으면 null */
   rows: Proposal[] | null;
   error: string;
+  /** 제안 번호 → 마지막으로 읽은 글 번호 (이 브라우저에만 저장) */
+  seen: Record<number, number>;
 }
+
+const seenKey = (key: string) => `adi:proposals-seen:${key}`;
+/** 남이 쓴 글(상태 변경 포함) 중 마지막 번호 */
+const lastOther = (p: Proposal): number => p.replies.reduce((n, r) => (r.mine ? n : Math.max(n, r.id)), 0);
+/** 내가 쓰거나 답한 제안에, 내 마지막 글과 마지막으로 읽은 글보다 뒤에 남이 남긴 글이 있는지 */
+const hasNew = (p: Proposal, seen: Record<number, number>): boolean => {
+  const myLast = p.replies.reduce((n, r) => (r.mine ? Math.max(n, r.id) : n), 0);
+  return (p.mine || myLast > 0) && lastOther(p) > Math.max(myLast, seen[p.id] || 0);
+};
 
 /**
  * 개선 제안 목록 — 검색 결과의 제안 버튼·개선 제안 화면·사이드바 미처리 건수가 같은 목록을 쓴다.
  * 한 곳에서 남기면 다른 곳도 바로 바뀌도록 화면 밖(모듈)에 한 벌만 둔다 (useMembers 와 같은 방식)
  */
-let state: ProposalsState = { key: '', rows: null, error: '' };
+let state: ProposalsState = { key: '', rows: null, error: '', seen: {} };
 /** 요청 순번과 마지막으로 반영한 순번 — 늦게 온 옛 답이 새 목록을 덮지 않게 */
 let sent = 0;
 let applied = 0;
@@ -45,19 +57,30 @@ export async function sendProposal(site: SiteId, req: ProposalRequest): Promise<
   return res;
 }
 
+/** 대화를 열어 본 제안 — 새 글 표시를 끈다 */
+export function markProposalSeen(p: Proposal): void {
+  const last = lastOther(p);
+  if (!state.key || last <= (state.seen[p.id] || 0)) return;
+  const seen = { ...state.seen, [p.id]: last };
+  writeJSON(seenKey(state.key), seen);
+  setState({ seen });
+}
+
 /** 목록을 다시 받는다 */
 export const reloadProposals = (site: SiteId): Promise<ProposalResponse> => sendProposal(site, { action: 'list' });
 
 /** 개선 제안 목록. userId 가 비어 있으면(볼 수 없는 계정) 받지 않는다 */
-export function useProposals(site: SiteId, userId: string): ProposalsState & { open: number } {
+export function useProposals(site: SiteId, userId: string): ProposalsState & { open: number; fresh: Set<number> } {
   const snap = useSyncExternalStore(subscribe, getSnapshot);
   const key = userId ? `${site}|${userId}` : '';
   useEffect(() => {
     if (state.key === key) return;
-    setState({ key, rows: null, error: '' });
+    setState({ key, rows: null, error: '', seen: key ? readJSON(seenKey(key), {}) : {} });
     if (key) void reloadProposals(site);
   }, [key, site]);
   // 사이트·계정이 바뀐 직후 한 번은 이전 목록이 남아 있으므로 비운 값으로 보인다
-  const now = snap.key === key ? snap : { key, rows: null, error: '' };
-  return { ...now, open: now.rows?.filter(isOpenProposal).length || 0 };
+  const now = snap.key === key ? snap : { key, rows: null, error: '', seen: {} };
+  // 새 글(답글·상태 변경)이 있는 제안 번호
+  const fresh = new Set(now.rows?.filter((p) => hasNew(p, now.seen)).map((p) => p.id));
+  return { ...now, fresh, open: now.rows?.filter(isOpenProposal).length || 0 };
 }

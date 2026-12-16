@@ -3481,6 +3481,14 @@ col.col-proposal {
   font-size: 0.75rem;
   line-height: 1.4;
 
+  // 바꾼 사유
+  .proposal-log-reason {
+    display: block;
+    color: var(--ink);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+
   // 맨 끝이면 아래 선에 붙지 않게
   &:last-child {
     margin-bottom: 0 !important;
@@ -3558,6 +3566,27 @@ col.col-proposal {
 
 .proposal-actions.proposal-foot {
   margin-top: 0;
+}
+
+// 상태를 바꾸는 사유 — 상태를 바꿨을 때만 나온다
+.proposal-reason {
+  width: 100%;
+
+  input {
+    width: 100%;
+  }
+}
+
+// 새 답글·상태 변경이 있다는 점 (제안 목록의 답글 수·메뉴 이름 옆)
+.proposal-new {
+  position: relative;
+  display: inline-block;
+  width: 0.375rem;
+  height: 0.375rem;
+  margin-left: 0.375rem;
+  border-radius: 50%;
+  background: var(--acc);
+  vertical-align: middle;
 }
 
 // 고르고 아직 저장하지 않은 처리 상태
