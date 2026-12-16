@@ -2,7 +2,7 @@ import React from 'react';
 import { KpiCard as ItsKpiCard, KpiSubValue, KpiDetailItems, type KpiCardProps as ItsKpiCardProps } from '@its-mkt/its-ui';
 import type { ViewId } from '../../types/dashboard';
 import { VIEW_TITLES } from '../../utils/constants';
-import { navigateTo, parseRoute, routePath } from '../../utils/route';
+import { viewLinkProps } from '../common/ViewLink';
 import { fmt, fmtWon, pct } from '../../utils/format';
 
 // 지표 카드 묶음·보조 값·보조 줄·빈 카드는 its-ui 것을 그대로 쓴다 (클래스 .its-kpi-section · .its-kpi-card)
@@ -30,19 +30,11 @@ const VIEW_TIPS: Partial<Record<ViewId, string>> = {
  */
 export const KpiCard: React.FC<KpiCardProps> = ({ to, ...rest }) => {
   if (!to) return <ItsKpiCard {...rest} />;
-  const href = routePath(parseRoute().site, to);
   return (
     <ItsKpiCard
       {...rest}
-      href={href}
+      {...viewLinkProps(to)}
       tip={`${VIEW_TITLES[to]}에서 자세히 보기|${VIEW_TIPS[to] ?? '눌러서 관련 화면으로 이동합니다.'}`}
-      onClick={(e) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
-        e.preventDefault();
-        navigateTo(href);
-        // 화면이 바뀐 뒤 새 화면의 맨 위부터 보이게 한다
-        window.scrollTo({ top: 0 });
-      }}
     />
   );
 };

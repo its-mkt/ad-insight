@@ -188,6 +188,13 @@ const parsed = new WeakMap<Ga4MonthFile, Ga4DeviceMonth>();
 export const GA4_FIRST_MONTH = '2025-01';
 
 /** 고른 달들의 GA4 기기 자료를 받는다. 받지 못했거나 측정이 없는 달은 결과에 없다 (0 이 아니다). 온코어는 온코어 GA4 속성 값 */
+/** GA4 수집 첫 달부터 until 달까지 */
+export const ga4MonthsUntil = (until: string): string[] => {
+  const out: string[] = [];
+  for (let y = +GA4_FIRST_MONTH.slice(0, 4); y <= +until.slice(0, 4); y++) for (let m = 1; m <= 12; m++) out.push(`${y}-${String(m).padStart(2, '0')}`);
+  return out.filter((mo) => mo >= GA4_FIRST_MONTH && mo <= until);
+};
+
 export async function loadGa4Devices(months: string[], site: SiteId = 'itket'): Promise<Record<string, Ga4DeviceMonth>> {
   const wanted = months.filter((m) => m >= GA4_FIRST_MONTH && m <= THIS_M);
   const all = await loadGa4Months<Ga4MonthFile>(site);

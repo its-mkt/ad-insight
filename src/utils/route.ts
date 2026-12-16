@@ -60,11 +60,16 @@ export function routePath(site: SiteId, view: ViewId, query = ''): string {
 /** 화면별 통계의 탭·검색어 → 앱 주소 (예: '/ad-insight/itket/analytics?tab=conversion') */
 export const analyticsHref = (site: SiteId, route: AnalyticsRoute): string => routePath(site, 'analytics', analyticsQuery(route));
 
+/** 화면 탭을 ?tab= 으로 남기는 화면 (hooks/useUrlTab) — 정식 경로로 바꿀 때 이 값을 지우지 않는다 */
+const TAB_VIEWS: ViewId[] = ['overview', 'survey'];
+
 /** 지금 주소가 정식 경로와 다르면(사이트 없는 '/', 예전 해시 '#quotes' 등) 기록을 남기지 않고 정식 경로로 바꾼다. 읽은 경로를 돌려준다.
  * 기간 매개변수(m·yt·all·from·to, utils/periodQuery)는 남긴다 */
 export function normalizeRoutePath(): Route {
   const route = parseRoute();
-  const [base, q = ''] = routePath(route.site, route.view, route.query).split('?');
+  const [base, query = ''] = routePath(route.site, route.view, route.query).split('?');
+  const tab = TAB_VIEWS.includes(route.view) ? new URLSearchParams(window.location.search).get('tab') : null;
+  const q = tab ? new URLSearchParams({ tab }).toString() : query;
   const path = base + withPeriodQuery(q, readPeriodQuery(window.location.search));
   if (window.location.pathname + window.location.search + window.location.hash !== path) window.history.replaceState(null, '', path);
   return route;

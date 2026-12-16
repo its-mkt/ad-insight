@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { useUrlTab } from '../hooks/useUrlTab';
 import type { DashboardData, QuoteSurveyRow, SyncStatus } from '../types/dashboard';
 import { fmt, isOpenPeriod, mLabel, pctLabel } from '../utils/format';
 import { useQuoteStats } from '../hooks/useQuoteStats';
@@ -62,28 +63,11 @@ const SURVEY_TABS: { id: SurveyTab; label: string }[] = [
   { id: 'people', label: '설문 응답자' },
   { id: 'trend', label: '추이 · 별점 분포' },
 ];
-/** 주소의 ?tab= → 탭 (모르는 값·없음은 응답자) */
-const readSurveyTab = (): SurveyTab => (new URLSearchParams(window.location.search).get('tab') === 'trend' ? 'trend' : 'people');
+const SURVEY_TAB_IDS = SURVEY_TABS.map((t) => t.id);
 
 export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMonth, allPeriod = false, yearTotal = false, dayRange, lastDay, rawPending = false }) => {
   const [mode, setMode] = useChartTableMode();
-  const [tab, setTab] = useState<SurveyTab>(readSurveyTab);
-  // 뒤로·앞으로 가기로 주소의 탭이 바뀌면 따라간다
-  useEffect(() => {
-    const onPopState = () => setTab(readSurveyTab());
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
-  /** 탭을 바꾸고 주소에 남긴다 — 기간 매개변수 등 다른 값은 그대로, 기본 탭은 ?tab= 을 뺀다 */
-  const goTab = (next: SurveyTab) => {
-    if (next === tab) return;
-    const q = new URLSearchParams(window.location.search);
-    if (next === 'people') q.delete('tab');
-    else q.set('tab', next);
-    const qs = q.toString();
-    window.history.pushState(null, '', window.location.pathname + (qs ? `?${qs}` : ''));
-    setTab(next);
-  };
+  const [tab, goTab] = useUrlTab(SURVEY_TAB_IDS);
   const { quotesRaw } = useQuoteStats(data);
   const canRaw = useAuth().can('raw');
   // 설문 창은 아이티켓 견적 신청서에만 있어 응답률 분모는 아이티켓 접수 건이다 (zbyhp·cadkorea·전화문의 제외)

@@ -54,6 +54,9 @@
 | 1차·2차 카테고리 필터 | `CategoryFilter` + `useCategoryFilterState`·`buildCategoryFilter`·`matchesCategory` — 자체 드롭다운을 쓰는 견적 표(견적 목록·견적 데이터 관리)의 선택지는 `categoryFilterOptions` (`utils/categoryHierarchy`) — 자체 필터를 쓰는 표도 이용 현황 기록은 `useTrackCategoryFilter(cat1, cat2)` |
 | 마우스를 올리면 뜨는 설명 (요소 감싸기) | `Tooltip` (`common/Tooltip`, 표 머리글은 `Th` 의 `tip`) |
 | 더보기·접기 | `MoreButton`, `ShowMoreButton` — 펼침 상태·기간이 바뀌면 다시 접기는 `useShowMore()` (`hooks/useShowMore`, `shown(list)`·`buttonProps(total)`·렌더 중 `resetOn(key)`) · 10개씩 늘려 보는 목록(키워드 그룹·소재 광고그룹)은 `useStepMore(step)` (`count`·`shown`·`more(total)`·`reset`·`resetOn`) |
+| 요약 카드에서 원래 화면으로 가는 "자세히" 링크 | `ViewLink` (`common/ViewLink`, `to`, 카드·추이 표·차트의 `tools` 에) — 링크 모양이 다르면 `viewLinkProps(to)` (`KpiCard` 의 `to` 도 이걸 씀) |
+| 화면 탭을 주소 `?tab=` 에 남기기 (뒤로 가기·새로고침에도 유지) | `useUrlTab(ids)` (`hooks/useUrlTab`, 첫 탭이 기본) — 쓰는 화면은 `utils/route` 의 `TAB_VIEWS` 에도 넣는다 (종합 요약·고객 설문) |
+| 종합 요약 탭(광고·견적 · 설문·판매 · 방문)의 요약 카드 | `components/overview/` — 탭마다 카드 3개까지, 목록은 `SUMMARY_LIMIT`(5)줄까지, 필터·정렬·페이지 없이 "자세히" 만 둔다. 숫자는 원래 화면과 같은 계산 (2026-12-16 사용자 결정) |
 | 몇 분마다 다시 받기 (숨긴 탭은 쉬고 돌아오면 바로) | `useVisiblePolling(fn, ms, { enabled, immediate, skipHidden, onVisible, restartKey })` (사이트·계정이 바뀌면 `restartKey` 로 다시 걸기) (`hooks/useVisiblePolling`) — `setInterval`·`visibilitychange` 를 직접 쓰지 않는다 |
 | 값 받아 오기 (받는 동안 undefined, 조건이 바뀌면 다시, 늦게 온 옛 답은 버림) | `useAsyncData(load, deps, keep?)` (`hooks/useAsyncData`) — `let alive` + `useEffect` 를 화면마다 복사하지 않는다 |
 | 표 페이지 나누기 (필터·정렬이 바뀌면 첫 페이지) | `usePagedRows(rows, resetKey, pageSize)` (`hooks/usePagedRows`) + `Pagination` — `setPage(1)` 을 손으로 부르지 않는다 |
@@ -106,7 +109,7 @@
 | 개수 | 제한 없음, 데이터에서 만들어져 늘고 줄 수 있음 | 고정 2~4개, 짧은 이름 |
 | 건수 | 붙일 수 있음 (`count`) | 붙이지 않음 — 필요하면 카드 부제에 |
 | 자리 | 내용 바로 위 가로줄 | 카드 제목 줄 오른쪽(`Card` 의 `tools`)·툴바 안 |
-| 지금 쓰는 곳 | 유입 · 전환 화면 탭, 견적 현황(추이 · 비중·접수 목록·접수 시간대), 매체 광고비(집행 · 매체 비교·캠페인 성과), 키워드 · 소재(키워드·소재, DA 는 소재만이라 숨김), 키워드 캠페인 탭, 검색 카테고리·일치 항목, 견적 데이터 관리 문의 종류(견적문의·전화문의), 기기별 현황(방문 · 전환·광고 · 판매), 데이터 연결(수집 · 검증·연결 · 정책), 구매(판매 추이·판매 제품, 한 달 보기는 숨김), 카테고리 효율(요약·상세 표), 매체별 성과(검색광고·쇼핑검색, 매체), 이용 현황 상세, 내 계정 설정(기본 정보·비밀번호) | 그래프/표 전환, SA/DA, 매체(전체·Google·Naver), 매체별/합계·비교, 견적 그래프 누적 범위, 기기별 추이 방문·견적 완료(카드 제목 줄), 견적 접수 시간대 요일·날짜(카드 제목 줄, 연도·전체 기간은 숨김), 전환 분석 기준, 연간 지표, 검색창 찾는 방식, 사이트 전환, 테마 |
+| 지금 쓰는 곳 | 종합 요약(광고·견적 · 설문·판매 · 방문), 유입 · 전환 화면 탭, 견적 현황(추이 · 비중·접수 목록·접수 시간대), 매체 광고비(집행 · 매체 비교·캠페인 성과), 키워드 · 소재(키워드·소재, DA 는 소재만이라 숨김), 키워드 캠페인 탭, 검색 카테고리·일치 항목, 견적 데이터 관리 문의 종류(견적문의·전화문의), 기기별 현황(방문 · 전환·광고 · 판매), 데이터 연결(수집 · 검증·연결 · 정책), 구매(판매 추이·판매 제품, 한 달 보기는 숨김), 카테고리 효율(요약·상세 표), 매체별 성과(검색광고·쇼핑검색, 매체), 이용 현황 상세, 내 계정 설정(기본 정보·비밀번호) | 그래프/표 전환, SA/DA, 매체(전체·Google·Naver), 매체별/합계·비교, 견적 그래프 누적 범위, 기기별 추이 방문·견적 완료(카드 제목 줄), 견적 접수 시간대 요일·날짜(카드 제목 줄, 연도·전체 기간은 숨김), 전환 분석 기준, 연간 지표, 검색창 찾는 방식, 사이트 전환, 테마 |
 
 - 탭은 꼭 필요한 만큼만 둔다 — 한 탭에 함께 봐도 되는 카드(같은 출처·같은 주제)는 합쳐서 화면당 2~3개로 (2026-12-04 사용자 지시)
 - 탭 안에서 또 나눌 때는 구간 선택을 쓴다 — 탭 줄을 두 겹으로 두지 않는다 (예: 유입 · 전환 '페이지 · 상품' 탭 안의 볼 표 고르기)

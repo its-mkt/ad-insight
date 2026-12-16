@@ -3641,3 +3641,54 @@ col.col-proposal {
   gap: 0.5rem;
   margin-top: 0.75rem;
 }
+
+/* ── 종합 요약 탭의 요약 카드 (components/overview) ── */
+.overview-tbl {
+  table-layout: fixed;
+
+  .ov-amount {
+    width: var(--col-amount);
+  }
+  .ov-count {
+    width: var(--col-count-compact);
+  }
+}
+
+.its-btn.link.view-link {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  @include mixins.touch-target($axis: y);
+}
+
+// 최근 개선 의견 — 길면 두 줄까지만 (전문은 마우스를 올리거나 고객 설문 화면에서)
+.overview-opinions-title {
+  margin: 1rem 0 0.5rem;
+}
+
+.overview-opinions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--line);
+  }
+
+  span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .its-muted {
+    flex: none;
+  }
+}

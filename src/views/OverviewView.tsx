@@ -34,7 +34,14 @@ import { TrendTable } from '../components/quotes/TrendTable';
 import { CategoryBarChart } from '../components/charts/CategoryBarChart';
 import { SourceBarChart } from '../components/charts/SourceBarChart';
 import { categoryKeyScope, formatSourceScope } from '../utils/search';
-import { ShowMoreButton } from '../components/common/MoreButton';
+import { TabBar, TabButton } from '../components/common/TabButton';
+import { ViewLink } from '../components/common/ViewLink';
+import { TopKeywordsCard } from '../components/overview/TopKeywordsCard';
+import { SurveySummaryCard } from '../components/overview/SurveySummaryCard';
+import { DeviceShareCard } from '../components/overview/DeviceShareCard';
+import { NewsletterSummaryCard } from '../components/overview/NewsletterSummaryCard';
+import { SUMMARY_LIMIT } from '../components/overview/limits';
+import { todayKey } from '../utils/guestCutoff';
 import { Card } from '../components/common/Card';
 import { cmpLabelOf, dotYm, firstMonth, inMonths, monthsAfter, monthsUpTo, periodStartsOf, sameMonthsLastYear, yearRangeLabel, yearsOf } from '../utils/allPeriod';
 import { quoteSeriesOf, spendSeriesOf } from '../utils/chartSeries';
@@ -49,7 +56,7 @@ import { useAsyncData } from '../hooks/useAsyncData';
 import { loadSitePayload } from '../analytics/hooks/useDashboardData';
 import { visitorsIn } from '../utils/ga4Visitors';
 import { ga4ConvRateOf, ga4VisitorsOf } from '../utils/ga4Source';
-import { useShowMore } from '../hooks/useShowMore';
+import { useUrlTab } from '../hooks/useUrlTab';
 
 interface OverviewViewProps {
   data: DashboardData;
@@ -83,6 +90,15 @@ const OVERVIEW_SOURCES: SourceLinkItem[] = [
   { label: '1시간 자동 동기화' },
 ];
 
+/** KPI 아래 탭 — 메뉴마다 두지 않고 주제 셋으로 묶어 화면별 요약을 보인다 (2026-12-16 사용자 결정). 자세한 값은 카드의 "자세히" 로 */
+type OverviewTab = 'ad' | 'quote' | 'sales';
+const OVERVIEW_TABS: { id: OverviewTab; label: string }[] = [
+  { id: 'ad', label: '광고' },
+  { id: 'quote', label: '견적 · 설문' },
+  { id: 'sales', label: '판매 · 방문' },
+];
+const OVERVIEW_TAB_IDS = OVERVIEW_TABS.map((t) => t.id);
+
 export const OverviewView: React.FC<OverviewViewProps> = ({
   data,
   categoryMap,
@@ -103,7 +119,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const trendStats = useQuoteStats(monthly ?? data);
   const hasSpend = data.spend.length > 0;
   const hasQuotes = data.quotes.length > 0;
-  const more = useShowMore();
+  const [tab, goTab] = useUrlTab(OVERVIEW_TAB_IDS);
   // 유입 매체 1위 카드의 방문자 수 — 유입 · 전환 화면과 같은 GA4 달별 값 (받지 못하면 빈 값)
   const ga4Months = useAsyncData(() => loadSitePayload(data.site ?? 'itket').then((r) => r.data?.months ?? {}), [data.site]);
   const [trendMode, setTrendMode] = useChartTableMode('table'); // 처음 보기는 표 (2026-12-09 사용자 결정)
@@ -308,9 +324,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     Infinity
   );
 
-  // 기간을 바꾸면 다시 접는다
-  more.resetOn(allPeriod ? 'ALL' : yearTotal ? `Y${curM}` : curM);
-  const list = more.shown(fullList);
+  const list = fullList.slice(0, SUMMARY_LIMIT);
 
   // 유입 매체 비중
   // 월별: 선택한 달 vs 전월 / 연간: 1~선택월 vs 전년 동기 / 전체 기간: 비교 없음
@@ -400,6 +414,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       detail={<KpiDetailItems items={[subsSnap.size || !subsFirst ? ['기준일', subsDay ? subsDay.slice(5).replace('-', '.') : '–'] : ['수집 시작', subsFirst.replace(/-/g, '.')]]} />}
     />
   );
+
+  // 판매 추이 — 판매 현황과 같은 고도몰 결제완료 건수. 수집 전인 사이트는 0 대신 빈 상태
+  const salesMonths = Object.keys(GODOMALL_ORDERS).sort();
+  const salesYears = yearsOf(salesMonths);
+  const salesSeries = salesMonths.length
+    ? [{ k: '판매 건수', c: '--acc', v: allPeriod ? salesYears.map((y) => salesInMonths(salesMonths.filter((m) => m.startsWith(y))) ?? 0) : months.map((m) => salesInMonths([m]) ?? 0) }]
+    : [];
+  // 키워드·기기 값은 달 단위로만 있어 일·기간 보기에서는 종료일이 속한 달 전체를 보인다
+  const monthScopeLabel = period ? `${mLabel(curM)} 전체` : kpiCaption;
+  const inMonthScope = (mo: string) => allPeriod || (yearTotal ? months.includes(mo) : mo === curM);
 
   // 자동 인사이트: KPI 카드와 같은 합계로 요약하고, CPA 를 낼 수 있는 달만으로 카테고리·키워드 추천을 만든다
   const insightTotals: InsightTotals = allPeriod
@@ -565,104 +589,163 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </ViewNote>
       )}
 
-      <ChartTableToggle value={trendMode} onChange={setTrendMode} />
-      {trendMode === 'chart' ? (
-      <div className="grid">
-        <MultiChart
-          id="chOverviewSpend"
-          title={allPeriod ? '연도별 광고비 추이' : '월별 광고비 추이'}
-          labels={allPeriod ? spendYears.map((y) => `${y}년`) : months.map(mLabel)}
-          series={spendSeries}
-          unit="만원"
-          partialLast={isOpenPeriod(allPeriod ? spendYears.at(-1) : months.at(-1))}
-          emptyMessage="취합된 광고비 데이터가 없습니다."
-        />
-        <MultiChart
-          id="chOverviewQuotes"
-          title={allPeriod ? '연도별 견적 접수 추이' : '월별 견적 접수 추이'}
-          labels={allPeriod ? quoteYears.map((y) => `${y}년`) : months.map(mLabel)}
-          series={quoteSeries}
-          unit="건"
-          partialLast={isOpenPeriod(allPeriod ? quoteYears.at(-1) : months.at(-1))}
-          emptyMessage="취합된 견적 데이터가 없습니다."
-        />
-      </div>
-      ) : (
-        <>
-          {/* 표는 열이 많아 반 칸 대신 한 줄씩. 광고비는 그래프의 만원 대신 원 단위 그대로 */}
-          <TrendTable
-            id="tbOverviewSpend"
-            title={allPeriod ? '연도별 광고비' : '월별 광고비'}
-            subtitle="(단위: 원)"
-            nameLabel="매체"
-            labels={allPeriod ? spendYears.map((y) => `${y}년`) : months.map(mLabel)}
-            activeColumns={activeColumns}
-            series={spendSeries.map((s) => ({ k: s.k, c: s.c, v: s.raw }))}
-            restLabels={restLabels}
-            emptyMessage="취합된 광고비 데이터가 없습니다."
-          />
-          <TrendTable
-            id="tbOverviewQuotes"
-            title={allPeriod ? '연도별 견적 접수' : '월별 견적 접수'}
-            subtitle="(단위: 건)"
-            nameLabel="카테고리"
-            labels={allPeriod ? quoteYears.map((y) => `${y}년`) : months.map(mLabel)}
-            activeColumns={activeColumns}
-            series={quoteSeries}
-            restLabels={restLabels}
-            emptyMessage="취합된 견적 데이터가 없습니다."
-          />
-        </>
-      )}
+      <TabBar id="overviewTabs" role="group" aria-label="종합 요약 보기">
+        {OVERVIEW_TABS.map((t) => (
+          <TabButton key={t.id} data-btn={`overview-${t.id}`} active={tab === t.id} label={t.label} onClick={() => goTab(t.id)} />
+        ))}
+      </TabBar>
 
-      <div className="grid">
-        <Card
-          name="overview-cat"
-          id="overview-cat"
-          titleId="ttOverviewCat"
-          title={<>카테고리별 소진 ({allPeriod ? '전체 기간' : yearTotal ? (hideYearCmp ? yearLabel : `${yearLabel} vs 전년 동기`) : `${curCaption} vs ${pvCaption}`})</>}
-        >
-          <CategoryBarChart
-            id="chOverviewCat"
-            list={list}
-            hidePrev={allPeriod || hideYearCmp}
-            curLabel={yearTotal ? yearLabel : undefined}
-            totalCur={sumBy(fullList, (c) => c.cur)}
-            totalPrev={sumBy(fullList, (c) => c.prev)}
-            prevLabel={yearTotal ? yearCmp : period || compare ? cmp : undefined}
-            emptyMessage="취합된 카테고리 데이터가 없습니다."
-            onSelect={onSearchName && ((k) => onSearchName(categoryKeyScope(k)))}
-          />
-          <CompareLegend
-            id="lgOverviewCat"
-            unit="만원"
-            curLabel={allPeriod ? '전체 기간' : `${yearTotal ? yearLabel : period ? period.label : '기준월'} (굵은 막대)`}
-            prevLabel={srcCompareLabel}
-          />
-          <ShowMoreButton {...more.buttonProps(fullList.length)} />
-        </Card>
-        <Card
-          name="overview-src"
-          id="overview-src"
-          title={`유입 매체 비중${allPeriod ? '' : yearTotal ? (srcHasPrev ? ` (${yearLabel} vs 전년 동기)` : ` (${yearLabel})`) : srcHasPrev ? ` (${curCaption} vs ${pvCaption})` : ` (${curCaption})`}`}
-        >
-          <SourceBarChart
-            id="chOverviewSrc"
-            items={srcItems}
-            compareLabel={srcHasPrev ? (yearTotal ? '전년 동기' : pvCaption) : undefined}
-            curLabel={allPeriod ? '전체 기간' : yearTotal ? yearLabel : curCaption}
-            emptyMessage="취합된 유입 매체 데이터가 없습니다."
-            onSelect={onSearchName && ((k) => onSearchName(formatSourceScope(k)))}
-          />
-          {srcHasPrev && (
-            <CompareLegend
-              className="src-bar-leg"
-              curLabel={`${yearTotal ? yearLabel : curCaption} (굵은 막대)`}
-              prevLabel={`${yearTotal ? '전년 동기' : pvCaption} (얇은 막대)`}
+      <ChartTableToggle value={trendMode} onChange={setTrendMode} />
+      {tab === 'ad' && (
+        <>
+          {trendMode === 'chart' ? (
+            <MultiChart
+              id="chOverviewSpend"
+              title={allPeriod ? '연도별 광고비 추이' : '월별 광고비 추이'}
+              tools={<ViewLink to="ads" />}
+              labels={allPeriod ? spendYears.map((y) => `${y}년`) : months.map(mLabel)}
+              series={spendSeries}
+              unit="만원"
+              partialLast={isOpenPeriod(allPeriod ? spendYears.at(-1) : months.at(-1))}
+              emptyMessage="취합된 광고비 데이터가 없습니다."
+            />
+          ) : (
+            <TrendTable
+              id="tbOverviewSpend"
+              title={allPeriod ? '연도별 광고비' : '월별 광고비'}
+              subtitle="(단위: 원)"
+              nameLabel="매체"
+              tools={<ViewLink to="ads" />}
+              labels={allPeriod ? spendYears.map((y) => `${y}년`) : months.map(mLabel)}
+              activeColumns={activeColumns}
+              series={spendSeries.map((s) => ({ k: s.k, c: s.c, v: s.raw }))}
+              restLabels={restLabels}
+              emptyMessage="취합된 광고비 데이터가 없습니다."
             />
           )}
-        </Card>
-      </div>
+          <div className="grid">
+            <Card
+              name="overview-cat"
+              id="overview-cat"
+              titleId="ttOverviewCat"
+              tools={<ViewLink to="cat-efficiency" />}
+              title={<>카테고리별 소진 ({allPeriod ? '전체 기간' : yearTotal ? (hideYearCmp ? yearLabel : `${yearLabel} vs 전년 동기`) : `${curCaption} vs ${pvCaption}`})</>}
+            >
+              <CategoryBarChart
+                id="chOverviewCat"
+                list={list}
+                hidePrev={allPeriod || hideYearCmp}
+                curLabel={yearTotal ? yearLabel : undefined}
+                totalCur={sumBy(fullList, (c) => c.cur)}
+                totalPrev={sumBy(fullList, (c) => c.prev)}
+                prevLabel={yearTotal ? yearCmp : period || compare ? cmp : undefined}
+                emptyMessage="취합된 카테고리 데이터가 없습니다."
+                onSelect={onSearchName && ((k) => onSearchName(categoryKeyScope(k)))}
+              />
+              <CompareLegend
+                id="lgOverviewCat"
+                unit="만원"
+                curLabel={allPeriod ? '전체 기간' : `${yearTotal ? yearLabel : period ? period.label : '기준월'} (굵은 막대)`}
+                prevLabel={srcCompareLabel}
+              />
+            </Card>
+            <TopKeywordsCard keywords={(monthly ?? data).keywords} inScope={inMonthScope} periodLabel={monthScopeLabel} />
+          </div>
+        </>
+      )}
+      {tab === 'quote' && (
+        <>
+          {trendMode === 'chart' ? (
+            <MultiChart
+              id="chOverviewQuotes"
+              title={allPeriod ? '연도별 견적 접수 추이' : '월별 견적 접수 추이'}
+              tools={<ViewLink to="quotes" />}
+              labels={allPeriod ? quoteYears.map((y) => `${y}년`) : months.map(mLabel)}
+              series={quoteSeries}
+              unit="건"
+              partialLast={isOpenPeriod(allPeriod ? quoteYears.at(-1) : months.at(-1))}
+              emptyMessage="취합된 견적 데이터가 없습니다."
+            />
+          ) : (
+            <TrendTable
+              id="tbOverviewQuotes"
+              title={allPeriod ? '연도별 견적 접수' : '월별 견적 접수'}
+              subtitle="(단위: 건)"
+              nameLabel="카테고리"
+              tools={<ViewLink to="quotes" />}
+              labels={allPeriod ? quoteYears.map((y) => `${y}년`) : months.map(mLabel)}
+              activeColumns={activeColumns}
+              series={quoteSeries}
+              restLabels={restLabels}
+              emptyMessage="취합된 견적 데이터가 없습니다."
+            />
+          )}
+          <div className="grid">
+            <Card
+              name="overview-src"
+              id="overview-src"
+              tools={<ViewLink to="quotes" />}
+              title={`유입 매체 비중${allPeriod ? '' : yearTotal ? (srcHasPrev ? ` (${yearLabel} vs 전년 동기)` : ` (${yearLabel})`) : srcHasPrev ? ` (${curCaption} vs ${pvCaption})` : ` (${curCaption})`}`}
+            >
+              <SourceBarChart
+                id="chOverviewSrc"
+                items={srcItems.slice(0, SUMMARY_LIMIT)}
+                compareLabel={srcHasPrev ? (yearTotal ? '전년 동기' : pvCaption) : undefined}
+                curLabel={allPeriod ? '전체 기간' : yearTotal ? yearLabel : curCaption}
+                emptyMessage="취합된 유입 매체 데이터가 없습니다."
+                onSelect={onSearchName && ((k) => onSearchName(formatSourceScope(k)))}
+              />
+              {srcHasPrev && (
+                <CompareLegend
+                  className="src-bar-leg"
+                  curLabel={`${yearTotal ? yearLabel : curCaption} (굵은 막대)`}
+                  prevLabel={`${yearTotal ? '전년 동기' : pvCaption} (얇은 막대)`}
+                />
+              )}
+            </Card>
+            <SurveySummaryCard
+              rows={surveyCur}
+              opinions={(monthly ?? data).quoteSurveyOpinions.filter((r) => surveyWin.inCur(r.date))}
+              periodLabel={kpiCaption}
+              loading={pending}
+            />
+          </div>
+        </>
+      )}
+      {tab === 'sales' && (
+        <>
+          {trendMode === 'chart' ? (
+            <MultiChart
+              id="chOverviewSales"
+              title={allPeriod ? '연도별 판매 건수' : '월별 판매 건수'}
+              tools={<ViewLink to="purchases" />}
+              labels={allPeriod ? salesYears.map((y) => `${y}년`) : months.map(mLabel)}
+              series={salesSeries}
+              unit="건"
+              partialLast={isOpenPeriod(allPeriod ? salesYears.at(-1) : months.at(-1))}
+              emptyMessage="수집된 판매 데이터가 없습니다."
+            />
+          ) : (
+            <TrendTable
+              id="tbOverviewSales"
+              title={allPeriod ? '연도별 판매 건수' : '월별 판매 건수'}
+              subtitle="(단위: 건)"
+              tools={<ViewLink to="purchases" />}
+              nameLabel="구분"
+              labels={allPeriod ? salesYears.map((y) => `${y}년`) : months.map(mLabel)}
+              activeColumns={activeColumns}
+              series={salesSeries}
+              restLabels={restLabels}
+              totalRow={false}
+              emptyMessage="수집된 판매 데이터가 없습니다."
+            />
+          )}
+          <div className="grid">
+            <DeviceShareCard site={data.site ?? 'itket'} months={allPeriod ? undefined : yearTotal ? months : [curM]} periodLabel={monthScopeLabel} hideLiveMonth={lastDay < todayKey()} />
+            <NewsletterSummaryCard stibee={(monthly ?? data).stibee} month={curM} loading={pending} />
+          </div>
+        </>
+      )}
       <SecSrc sources={OVERVIEW_SOURCES} />
     </View>
   );
