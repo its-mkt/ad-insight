@@ -139,10 +139,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
               value={status}
               onChange={setPicked}
             />
-            <Button size="sm" variant="primary" data-btn="proposal-status-save" disabled={busy || status === p.status} onClick={() => void saveStatus()}>
-              저장
-            </Button>
-            <Muted small>실제 광고는 바뀌지 않음</Muted>
+            <Muted small>기록용 · 실제 광고는 바뀌지 않음</Muted>
           </div>
         )}
         <div className="proposal-thread">
@@ -179,16 +176,24 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
                 취소
               </Button>
               <Button type="submit" size="sm" variant="primary" disabled={!reply.trim() || busy} data-btn="proposal-reply">
-                {busy ? '처리 중...' : '답글 등록'}
+                등록
               </Button>
             </div>
           )}
         </form>
-        {onWriteNew && !isOpenProposal(p) && (
-          <div className="proposal-actions">
-            <Button type="button" size="sm" onClick={onWriteNew} disabled={busy}>
-              이 {targetOf(p).label}에 새 제안
-            </Button>
+        {(canStatus || (onWriteNew && !isOpenProposal(p))) && (
+          <div className="proposal-actions proposal-foot">
+            {onWriteNew && !isOpenProposal(p) && (
+              <Button type="button" onClick={onWriteNew} disabled={busy}>
+                이 {targetOf(p).label}에 새 제안
+              </Button>
+            )}
+            {canStatus && (
+              // 답글 '등록'과 헷갈리지 않게 무엇을 저장하는지 적는다
+              <Button type="button" variant="primary" data-btn="proposal-status-save" disabled={busy || status === p.status} onClick={() => void saveStatus()}>
+                상태 저장
+              </Button>
+            )}
           </div>
         )}
       </div>
