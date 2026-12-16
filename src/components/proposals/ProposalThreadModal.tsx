@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MoreHorizontal } from 'lucide-react';
 import type { SiteId } from '../../types/dashboard';
 import { useAuth } from '../../context/AuthContext';
 import { sendProposal } from '../../hooks/useProposals';
@@ -61,10 +62,10 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
           <Avatar name={x.author_name} size="sm" />
           <b>{x.author_name || '이름 없음'}</b>
           <Muted small>{[x.author_team, proposalTime(x.created_at), x.edited_at && '수정됨'].filter(Boolean).join(' · ')}</Muted>
-          {!replyId && <span className="proposal-kind">{kindLabel(p.kind)} 제안</span>}
           {menu && (
             <span className="proposal-menu">
               <ActionMenu
+                icon={MoreHorizontal}
                 aria-label={replyId ? '내 답글 관리' : '내 제안 관리'}
                 items={[
                   { key: 'edit', label: '고치기', onSelect: () => setEditing({ id: replyId, text: x.body }) },
@@ -74,6 +75,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
             </span>
           )}
         </header>
+        {!replyId && <p className="proposal-kind">{kindLabel(p.kind)} 제안</p>}
         {editing?.id === replyId ? (
           <div className="proposal-edit">
             <ProposalTextarea label="내용 고치기" rows={3} value={editing.text} onChange={(text) => setEditing({ id: replyId, text })} />
