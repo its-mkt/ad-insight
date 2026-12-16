@@ -19,6 +19,7 @@ import {
 import { ActionMenu } from '../common/ActionMenu';
 import { Avatar } from '../common/Avatar';
 import { Button } from '../common/Button';
+import { MoreButton } from '../common/MoreButton';
 import { Modal } from '../common/Modal';
 import { Muted } from '../common/Muted';
 import { Notice } from '../common/Notice';
@@ -34,10 +35,18 @@ interface ProposalThreadModalProps {
   onWriteNew?: () => void;
 }
 
-/** 제안 하나의 대화 창 — 제안 당시 수치 · 의견 · 답글 · 처리 상태 */
+/** 답글이 이보다 많으면 최근 것만 보이고 나머지는 '이전 대화 보기'로 접는다 */
+const RECENT_REPLIES = 3;
+
+/** 제안 하나의 대화 창 — 제안 당시 수치 · 처리 상태 · 의견과 답글 (유튜브 댓글 모양, 2026-12-16 사용자 요청) */
 export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, proposal: p, onClose, onWriteNew }) => {
-  const canStatus = useAuth().can('proposalStatus');
+  const { user, can } = useAuth();
+  const canStatus = can('proposalStatus');
   const [reply, setReply] = useState('');
+  /** 답글 칸을 눌러 펼친 상태 — 접혀 있으면 한 줄만 보인다 */
+  const [writing, setWriting] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const hidden = showAll || p.replies.length <= RECENT_REPLIES + 1 ? 0 : p.replies.length - RECENT_REPLIES;
   /** 고치는 중인 글 — 제안은 0, 답글은 답글 번호 */
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null);
   const { busy, error, run } = useSubmit<ProposalResponse>();
@@ -56,46 +65,50 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   const post = (x: Proposal | ProposalReply, replyId: number) => {
     const menu = x.mine && !!x.body && editing?.id !== replyId;
     const changed = replyId ? (x as ProposalReply).status : null;
+    // 상태를 바꾼 기록은 댓글이 아니라 한 줄로
+    if (changed && !x.body)
+      return (
+        <p key={replyId} className="proposal-log">
+          {x.author_name || '이름 없음'} · 상태 변경: <b>{statusOf(changed).label}</b> · {proposalTime(x.created_at)}
+        </p>
+      );
     return (
       <article key={replyId} className={`proposal-post${replyId ? ' is-reply' : ''}${menu ? ' is-mine' : ''}`}>
-        <header>
-          <Avatar name={x.author_name} size="sm" />
-          <b>{x.author_name || '이름 없음'}</b>
-          <Muted small>{[x.author_team, proposalTime(x.created_at), x.edited_at && '수정됨'].filter(Boolean).join(' · ')}</Muted>
-          {menu && (
-            <span className="proposal-menu">
-              <ActionMenu
-                icon={MoreHorizontal}
-                aria-label={replyId ? '내 답글 관리' : '내 제안 관리'}
-                items={[
-                  { key: 'edit', label: '고치기', onSelect: () => setEditing({ id: replyId, text: x.body }) },
-                  { key: 'delete', label: '지우기', danger: true, confirmLabel: '한 번 더 누르면 지웁니다', onSelect: () => void remove(replyId) },
-                ]}
-              />
-            </span>
-          )}
-        </header>
-        {!replyId && <p className="proposal-kind">{kindLabel(p.kind)} 제안</p>}
-        {editing?.id === replyId ? (
-          <div className="proposal-edit">
-            <ProposalTextarea label="내용 고치기" rows={3} value={editing.text} onChange={(text) => setEditing({ id: replyId, text })} />
-            <div className="proposal-actions">
-              <Button size="sm" onClick={() => setEditing(null)} disabled={busy}>
-                취소
-              </Button>
-              <Button size="sm" variant="primary" onClick={() => void saveEdit()} disabled={busy || !editing.text.trim()}>
-                저장
-              </Button>
+        <Avatar name={x.author_name} size="sm" />
+        <div className="proposal-post-main">
+          <header>
+            <b>{x.author_name || '이름 없음'}</b>
+            <Muted small>{[x.author_team, proposalTime(x.created_at), x.edited_at && '수정됨'].filter(Boolean).join(' · ')}</Muted>
+            {menu && (
+              <span className="proposal-menu">
+                <ActionMenu
+                  icon={MoreHorizontal}
+                  aria-label={replyId ? '내 답글 관리' : '내 제안 관리'}
+                  items={[
+                    { key: 'edit', label: '고치기', onSelect: () => setEditing({ id: replyId, text: x.body }) },
+                    { key: 'delete', label: '지우기', danger: true, confirmLabel: '한 번 더 누르면 지웁니다', onSelect: () => void remove(replyId) },
+                  ]}
+                />
+              </span>
+            )}
+          </header>
+          {!replyId && <p className="proposal-kind">{kindLabel(p.kind)} 제안</p>}
+          {editing?.id === replyId ? (
+            <div className="proposal-edit">
+              <ProposalTextarea label="내용 고치기" rows={3} value={editing.text} onChange={(text) => setEditing({ id: replyId, text })} />
+              <div className="proposal-actions">
+                <Button size="sm" onClick={() => setEditing(null)} disabled={busy}>
+                  취소
+                </Button>
+                <Button size="sm" variant="primary" onClick={() => void saveEdit()} disabled={busy || !editing.text.trim()}>
+                  저장
+                </Button>
+              </div>
             </div>
-          </div>
-        ) : (
-          x.body && <p>{x.body}</p>
-        )}
-        {changed && (
-          <Muted as="p" small>
-            처리 상태 변경: {statusOf(changed).label}
-          </Muted>
-        )}
+          ) : (
+            x.body && <p>{x.body}</p>
+          )}
+        </div>
       </article>
     );
   };
@@ -104,45 +117,69 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
     <Modal open onClose={onClose} title="개선 제안" size="lg" className="proposal-modal">
       <div className="proposal-body">
         <ProposalKeyword target={p}>
-          <ProposalStatusBadge status={p.status} />
+          {/* 상태를 바꿀 수 있으면 아래 단추가 지금 상태를 보여 준다 */}
+          {!canStatus && <ProposalStatusBadge status={p.status} />}
         </ProposalKeyword>
         <ProposalSnapshotBox label="제안 당시 수치" snapshot={p.snapshot} />
-        {post(p, 0)}
-        {p.replies.map((r) => post(r, r.id))}
         {canStatus && (
           <div className="proposal-status">
-            <p className="proposal-label">처리 상태</p>
+            <b>처리 상태</b>
             <SegmentedControl<ProposalStatus>
+              size="sm"
               aria-label="처리 상태"
               options={PROPOSAL_STATUSES.map(({ value, label }) => ({ value, label, disabled: busy }))}
               value={p.status}
               onChange={(status) => status !== p.status && void send({ action: 'status', id: p.id, status })}
             />
-            <Muted as="p" small>
-              기록만 바뀝니다. 실제 광고는 네이버 · 구글 광고 관리자에서 조정하세요.
-            </Muted>
+            <Muted small>기록용 · 실제 광고는 바뀌지 않음</Muted>
           </div>
         )}
+        <div className="proposal-thread">
+          {post(p, 0)}
+          {hidden > 0 && <MoreButton label={`이전 대화 ${hidden}개 보기`} dataBtn="proposal-replies-more" onClick={() => setShowAll(true)} />}
+          {p.replies.slice(hidden).map((r) => post(r, r.id))}
+        </div>
         {error && <Notice tone="error">{error}</Notice>}
         <form
           className="proposal-reply"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (reply.trim() && !busy && (await send({ action: 'reply', id: p.id, body: reply.trim() }))) setReply('');
+            if (reply.trim() && !busy && (await send({ action: 'reply', id: p.id, body: reply.trim() }))) {
+              setReply('');
+              setWriting(false);
+            }
           }}
         >
-          <ProposalTextarea label="답글" value={reply} onChange={setReply} placeholder="의견을 남겨 주세요" help="전 직원이 볼 수 있습니다. 고객사 이름과 연락처는 적지 마세요." />
-          <div className="proposal-actions">
-            {onWriteNew && !isOpenProposal(p) && (
-              <Button type="button" onClick={onWriteNew} disabled={busy}>
-                이 {targetOf(p).label}에 새 제안
+          <Avatar src={user?.avatarUrl} name={user?.name || user?.email} size="sm" />
+          <div className="proposal-post-main" onFocus={() => setWriting(true)}>
+            <ProposalTextarea compact label="답글" rows={1} value={reply} onChange={setReply} placeholder="답글 추가" help={writing ? '전 직원이 볼 수 있습니다. 고객사 이름과 연락처는 적지 마세요.' : undefined} />
+          </div>
+          {writing && (
+            <div className="proposal-actions">
+              <Button
+                type="button"
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  setReply('');
+                  setWriting(false);
+                }}
+              >
+                취소
               </Button>
-            )}
-            <Button type="submit" variant="primary" disabled={!reply.trim() || busy} data-btn="proposal-reply">
-              {busy ? '처리 중...' : '답글 등록'}
+              <Button type="submit" size="sm" variant="primary" disabled={!reply.trim() || busy} data-btn="proposal-reply">
+                {busy ? '처리 중...' : '답글 등록'}
+              </Button>
+            </div>
+          )}
+        </form>
+        {onWriteNew && !isOpenProposal(p) && (
+          <div className="proposal-actions">
+            <Button type="button" size="sm" onClick={onWriteNew} disabled={busy}>
+              이 {targetOf(p).label}에 새 제안
             </Button>
           </div>
-        </form>
+        )}
       </div>
     </Modal>
   );

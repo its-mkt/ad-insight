@@ -69,19 +69,24 @@ interface ProposalTextareaProps {
   placeholder?: string;
   /** 입력칸 아래 흐린 도움말 */
   help?: string;
+  /** 댓글 칸 모양 — 이름표를 숨기고 밑줄만, 쓰는 만큼 늘어난다 */
+  compact?: boolean;
 }
 
 /** 이름표 + 여러 줄 입력칸 */
-export const ProposalTextarea: React.FC<ProposalTextareaProps> = ({ label, value, onChange, rows = 2, placeholder, help }) => {
+export const ProposalTextarea: React.FC<ProposalTextareaProps> = ({ label, value, onChange, rows = 2, placeholder, help, compact }) => {
   const id = useId();
   return (
     <div>
-      <label className="proposal-label" htmlFor={id}>
-        {label}
-      </label>
+      {!compact && (
+        <label className="proposal-label" htmlFor={id}>
+          {label}
+        </label>
+      )}
       <textarea
         id={id}
-        className="its-input its-textarea"
+        aria-label={compact ? label : undefined}
+        className={compact ? 'proposal-comment-input' : 'its-input its-textarea'}
         rows={rows}
         maxLength={PROPOSAL_MAX_TEXT}
         value={value}
