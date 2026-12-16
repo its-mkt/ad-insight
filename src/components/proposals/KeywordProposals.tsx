@@ -33,11 +33,11 @@ export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?:
   const cell = (k: KeywordRow) => {
     const p = byKey.get(proposalKey(k));
     return p ? (
-      <Button size="sm" icon={MessageSquareText} data-btn="proposal-open" aria-label={`${k.keyword} 제안 보기 (${statusOf(p.status).label})`} onClick={() => setOpened({ id: p.id, row: k })}>
+      <Button size="sm" icon={MessageSquareText} className={`proposal-btn is-${p.status}`} data-btn="proposal-open" aria-label={`${k.keyword} 제안 보기 (${statusOf(p.status).label})`} onClick={() => setOpened({ id: p.id, row: k })}>
         {statusOf(p.status).label}
       </Button>
     ) : (
-      <Button size="sm" variant="link" icon={MessageSquarePlus} data-btn="proposal-write" aria-label={`${k.keyword} 제안하기`} onClick={() => setWriting(k)}>
+      <Button size="sm" icon={MessageSquarePlus} className="proposal-btn" data-btn="proposal-write" aria-label={`${k.keyword} 제안하기`} onClick={() => setWriting(k)}>
         제안하기
       </Button>
     );
