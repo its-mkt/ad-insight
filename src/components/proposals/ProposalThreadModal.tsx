@@ -167,7 +167,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
 
   const saveEdit = async () => {
     const body = editing?.text.trim();
-    if (editing && body && (await send({ action: 'edit', id: p.id, reply_id: editing.id || undefined, body }))) closeEdit();
+    if (editing && body && !busy && (await send({ action: 'edit', id: p.id, reply_id: editing.id || undefined, body }))) closeEdit();
   };
   const saveStatus = async () => {
     if (!(await send({ action: 'status', id: p.id, status }))) return;
@@ -207,7 +207,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
           {!replyId && <p className="proposal-kind">{kindLabel(p.kind)} 제안</p>}
           {editing?.id === replyId ? (
             <div className="proposal-edit">
-              <ProposalTextarea focusOnMount label="내용 고치기" rows={3} value={editing.text} onChange={(text) => setEditing({ id: replyId, text })} />
+              <ProposalTextarea focusOnMount label="내용 고치기" rows={3} value={editing.text} onChange={(text) => setEditing({ id: replyId, text })} onEnter={replyId ? () => void saveEdit() : undefined} />
               <div className="proposal-actions">
                 <Button size="sm" onClick={closeEdit} disabled={busy}>
                   취소

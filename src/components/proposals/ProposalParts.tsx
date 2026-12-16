@@ -72,13 +72,15 @@ interface ProposalTextareaProps {
   compact?: boolean;
   /** 나타날 때 글 끝에 커서를 둔다 — '고치기' 처럼 눌러서 연 칸에만 */
   focusOnMount?: boolean;
+  /** Enter 를 누르면 할 일 (줄바꿈은 Shift+Enter). 댓글 칸(compact)은 주지 않아도 폼을 보낸다 */
+  onEnter?: () => void;
 }
 
 /** 남은 글자가 이만큼 이하일 때부터 알려 준다 */
 const LEFT_NOTICE = 50;
 
 /** 이름표 + 여러 줄 입력칸 */
-export const ProposalTextarea: React.FC<ProposalTextareaProps> = ({ label, value, onChange, rows = 2, placeholder, help, compact, focusOnMount }) => {
+export const ProposalTextarea: React.FC<ProposalTextareaProps> = ({ label, value, onChange, rows = 2, placeholder, help, compact, focusOnMount, onEnter }) => {
   const id = useId();
   const ref = useRef<HTMLTextAreaElement>(null);
   const left = PROPOSAL_MAX_TEXT - value.length;
@@ -92,6 +94,32 @@ export const ProposalTextarea: React.FC<ProposalTextareaProps> = ({ label, value
     }, 0);
     return () => clearTimeout(t);
   }, [focusOnMount]);
+  // Enter 로 등록 — 줄바꿈이 실제로 들어가려는 순간에 가로챈다 (keydown 은 한글 조합을 끝내는 Enter 에도 일어나 글자가 빠지거나 두 번 등록될 수 있다)
+  const enterRef = useRef(onEnter);
+  useEffect(() => {
+    enterRef.current = onEnter;
+  });
+  const enterSends = compact || !!onEnter;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !enterSends) return;
+    let shift = false;
+    const onKey = (e: KeyboardEvent) => {
+      shift = e.shiftKey;
+    };
+    const onBefore = (e: InputEvent) => {
+      if (shift || (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph')) return;
+      e.preventDefault();
+      if (enterRef.current) enterRef.current();
+      else el.form?.requestSubmit();
+    };
+    el.addEventListener('keydown', onKey);
+    el.addEventListener('beforeinput', onBefore);
+    return () => {
+      el.removeEventListener('keydown', onKey);
+      el.removeEventListener('beforeinput', onBefore);
+    };
+  }, [enterSends]);
   return (
     <div>
       {!compact && (
@@ -106,6 +134,7 @@ export const ProposalTextarea: React.FC<ProposalTextareaProps> = ({ label, value
         aria-label={compact ? label : undefined}
         className={compact ? 'proposal-comment-input' : 'its-input its-textarea'}
         rows={rows}
+        enterKeyHint={enterSends ? 'send' : undefined}
         maxLength={PROPOSAL_MAX_TEXT}
         value={value}
         placeholder={placeholder}
