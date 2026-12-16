@@ -189,7 +189,12 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
         <ProposalSnapshotBox label="제안 당시 수치" snapshot={p.snapshot} />
         {canStatus && (
           <div className="proposal-status">
-            <b>처리 상태</b>
+            <div className="proposal-status-head">
+              <b>처리 상태</b>
+              <span role="status">
+                {status === p.status ? <Muted small>기록용 · 실제 광고는 바뀌지 않음</Muted> : <span className="proposal-unsaved">저장 전 · 아래에서 저장하세요</span>}
+              </span>
+            </div>
             <SegmentedControl<ProposalStatus>
               size="sm"
               aria-label="처리 상태"
@@ -197,9 +202,6 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
               value={status}
               onChange={setPicked}
             />
-            <span role="status">
-              {status === p.status ? <Muted small>기록용 · 실제 광고는 바뀌지 않음</Muted> : <span className="proposal-unsaved">저장 전 · 아래에서 저장하세요</span>}
-            </span>
           </div>
         )}
         <div className="proposal-thread" ref={threadRef} tabIndex={-1}>

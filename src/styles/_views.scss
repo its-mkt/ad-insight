@@ -3438,6 +3438,11 @@ col.col-proposal {
   color: var(--sub);
   font-size: 0.75rem;
   line-height: 1.4;
+
+  // 맨 끝이면 아래 선에 붙지 않게
+  &:last-child {
+    margin-bottom: 0 !important;
+  }
 }
 
 .proposal-menu {
@@ -3470,11 +3475,18 @@ col.col-proposal {
 }
 
 .proposal-status {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+// 이름표 + 안내(저장 전 표시) 한 줄
+.proposal-status-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  font-size: 0.8125rem;
+  align-items: baseline;
+  gap: 0 0.5rem;
 }
 
 .proposal-reply {
