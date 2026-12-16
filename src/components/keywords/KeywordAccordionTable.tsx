@@ -37,6 +37,8 @@ interface KeywordAccordionTableProps {
   title?: string;
   /** 매체 로고와 키워드의 입찰가·품질지수까지 보여 준다 (검색 결과) */
   detailed?: boolean;
+  /** 펼친 키워드 이름 옆에 둘 것 (개선 제안 버튼) */
+  proposalCell?: (k: KeywordRow) => React.ReactNode;
 }
 
 // 평균 CPC = 광고비 ÷ 클릭 (클릭 0 이면 – , 정렬에서는 맨 뒤로 가도록 -1)
@@ -132,6 +134,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
   onChangeTab,
   title = '키워드',
   detailed = false,
+  proposalCell,
 }) => {
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const [expandedKwGroups, setExpandedKwGroups] = useState<Set<string>>(new Set());
@@ -444,6 +447,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                                     {[k.bid > 0 && `입찰가 ${fmt(k.bid)}원`, k.quality > 0 && `품질지수 ${k.quality}`].filter(Boolean).join(' · ')}
                                   </Muted>
                                 )}
+                                {proposalCell && <span className="kw-proposal">{proposalCell(k)}</span>}
                               </>
                             }
                           >

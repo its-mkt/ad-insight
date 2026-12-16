@@ -3190,6 +3190,78 @@ td > .its-empty {
   }
 }
 
+// 펼친 키워드 이름 옆 제안 버튼 (키워드 · 소재, 검색 결과의 캠페인·광고그룹)
+.kw-proposal {
+  display: inline-block;
+  margin-left: 0.75rem;
+  vertical-align: middle;
+}
+
+// 개선 제안 화면 위쪽 — 안내 한 줄 + 제안하기
+.proposal-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--card);
+
+  p {
+    margin: 0;
+  }
+}
+
+.proposal-pick {
+  max-height: 24rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  list-style: none;
+
+  li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--accbg);
+    }
+  }
+}
+
+.proposal-pick-name,
+.proposal-pick-num {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.proposal-pick-name {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.proposal-pick-num {
+  flex: none;
+  text-align: right;
+}
+
 .proposal-row {
   cursor: pointer;
 }

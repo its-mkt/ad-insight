@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import type { SiteId, SyncStatus } from '../types/dashboard';
+import React, { useEffect, useMemo, useState } from 'react';
+import { MessageSquarePlus } from 'lucide-react';
+import type { KeywordRow, SiteId, SyncStatus } from '../types/dashboard';
 import { useAuth } from '../context/AuthContext';
 import { reloadProposals, useProposals } from '../hooks/useProposals';
 import { usePagedRows } from '../hooks/usePagedRows';
 import { PROPOSALS_LOCAL, PROPOSAL_STATUSES, kindLabel, statusOf, type ProposalStatus } from '../lib/proposals';
+import { ymLabel } from '../utils/allPeriod';
 import { fmt } from '../utils/format';
 import { KpiCard, KpiSection } from '../components/charts/KpiCard';
 import { Button } from '../components/common/Button';
@@ -18,6 +20,8 @@ import { EmptyRow, NumTd, TextTd } from '../components/common/TableRows';
 import { Th } from '../components/common/Th';
 import { View } from '../components/common/View';
 import { ViewHeader } from '../components/common/ViewHeader';
+import { useKeywordProposals } from '../components/proposals/KeywordProposals';
+import { ProposalPickModal } from '../components/proposals/ProposalPickModal';
 import { ProposalStatusBadge, proposalTime } from '../components/proposals/ProposalParts';
 import { ProposalThreadModal } from '../components/proposals/ProposalThreadModal';
 
@@ -27,14 +31,20 @@ const PAGE_SIZE = 20;
 interface ProposalsViewProps {
   site: SiteId;
   status: SyncStatus;
+  /** 키워드 실적 — 제안할 키워드를 고를 때 실적이 있는 마지막 달을 쓴다 */
+  keywords: KeywordRow[];
 }
 
 /** 개선 제안 — 키워드에 남긴 제안을 처리 상태별로 모아 본다 */
-export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status }) => {
+export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keywords }) => {
   const { user, canView } = useAuth();
   const { rows, error } = useProposals(site, canView && user ? user.id : '');
   const [tab, setTab] = useState<ProposalStatus | 'all'>('all');
   const [openId, setOpenId] = useState(0);
+  const [picking, setPicking] = useState(false);
+  const month = useMemo(() => keywords.reduce((m, k) => (k.month > m ? k.month : m), ''), [keywords]);
+  const monthKeywords = useMemo(() => keywords.filter((k) => k.month === month), [keywords, month]);
+  const write = useKeywordProposals(site, month ? ymLabel(month) : '');
   // 화면을 열 때마다 다른 직원이 남긴 글까지 다시 받는다 (받는 동안은 있던 목록을 그대로 보인다)
   useEffect(() => {
     if (canView) void reloadProposals(site);
@@ -75,6 +85,12 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status }) =>
             ))}
           </KpiSection>
           {PROPOSALS_LOCAL && <Notice tone="info">로컬 개발 서버라 제안이 이 브라우저에만 저장됩니다.</Notice>}
+          <div className="proposal-start">
+            <p>효율이 아쉬운 키워드가 있으면 의견을 남겨 주세요. 누구나 쓸 수 있습니다.</p>
+            <Button variant="primary" icon={MessageSquarePlus} data-btn="proposal-start" disabled={!monthKeywords.length} onClick={() => setPicking(true)}>
+              제안하기
+            </Button>
+          </div>
           <TabBar id="proposalTabs" role="group" aria-label="처리 상태별로 보기">
             <TabButton active={tab === 'all'} label="전체" count={rows.length} onClick={() => setTab('all')} />
             {PROPOSAL_STATUSES.map((s) => (
@@ -109,7 +125,7 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status }) =>
                     <EmptyRow
                       colSpan={7}
                       message={rows.length ? `${tabLabel} 상태인 제안이 없습니다.` : '아직 남긴 제안이 없습니다.'}
-                      description={rows.length ? undefined : '키워드를 검색한 뒤 일치 항목의 키워드 탭에서 제안하기를 눌러 보세요.'}
+                      description={rows.length ? undefined : '위의 제안하기 버튼을 눌러 첫 제안을 남겨 보세요.'}
                     />
                   )}
                   {paged.pageRows.map((p) => (
@@ -139,6 +155,18 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status }) =>
           </Card>
         </>
       )}
+      {picking && (
+        <ProposalPickModal
+          keywords={monthKeywords}
+          periodLabel={ymLabel(month)}
+          onClose={() => setPicking(false)}
+          onPick={(k) => {
+            setPicking(false);
+            write.start(k);
+          }}
+        />
+      )}
+      {write.modals}
       {opened && <ProposalThreadModal key={opened.id} site={site} proposal={opened} onClose={() => setOpenId(0)} />}
     </View>
   );

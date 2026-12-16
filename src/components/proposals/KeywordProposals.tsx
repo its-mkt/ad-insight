@@ -9,10 +9,10 @@ import { ProposalThreadModal } from './ProposalThreadModal';
 import { ProposalWriteModal } from './ProposalWriteModal';
 
 /**
- * 키워드 표에 붙이는 개선 제안 — 줄마다 놓을 버튼(cell)과 창(modals)을 돌려준다.
+ * 키워드 표에 붙이는 개선 제안 — 줄마다 놓을 버튼(cell)과 창(modals), 키워드를 골라 바로 여는 start 를 돌려준다.
  * 볼 수 없는 계정(로그인 전 미리보기)이거나 목록을 받지 못했으면 cell 이 없어 표에 칸을 두지 않는다
  */
-export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?: (k: KeywordRow) => React.ReactNode; modals: React.ReactNode } {
+export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?: (k: KeywordRow) => React.ReactNode; start: (k: KeywordRow) => void; modals: React.ReactNode } {
   const { user, canView } = useAuth();
   const { rows } = useProposals(site, canView && user ? user.id : '');
   const [writing, setWriting] = useState<KeywordRow | null>(null);
@@ -43,7 +43,15 @@ export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?:
     );
   };
 
+  /** 이미 제안이 있는 키워드면 그 대화를, 없으면 제안 쓰기를 연다 */
+  const start = (k: KeywordRow) => {
+    const p = byKey.get(proposalKey(k));
+    if (p) setOpened({ id: p.id, row: k });
+    else setWriting(k);
+  };
+
   return {
+    start,
     cell: rows ? cell : undefined,
     modals: (
       <>

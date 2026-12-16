@@ -631,6 +631,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
       </div>
       )}
 
+      {proposals.modals}
       <Card name="search-list" id="search-list">
         <h3>일치 항목</h3>
         <TabBar>
@@ -661,6 +662,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             type="SA"
             kwTabIdx={campTab}
             onChangeTab={setCampTab}
+            proposalCell={proposals.cell}
           />
         )}
 
@@ -671,7 +673,6 @@ export const SearchView: React.FC<SearchViewProps> = ({
         {activeTab === 'keywords' && (
           <>
             <SearchKeywordTable keywords={result.keywords} limit={limit} sortKey={kKey} order={kOrd} onSort={kSort} proposalCell={proposals.cell} />
-            {proposals.modals}
             <ShowMoreButton noun="키워드" total={counts.keywords} expanded={showAll} onToggle={() => setShowAll((v) => !v)} />
             <TableFootnote
               unit="원·회"

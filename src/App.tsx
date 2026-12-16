@@ -506,7 +506,7 @@ export const App: React.FC = () => {
                   yearTotal={yearTotal}
                 />
               )}
-              {viewShown && currentView === 'proposals' && <ProposalsView site={site} status={status} />}
+              {viewShown && currentView === 'proposals' && <ProposalsView site={site} status={status} keywords={baseData.keywords} />}
               {viewShown && currentView === 'quotes' && (
                 <QuotesView noYearCompare={noYearCompare} onSearchName={searchFromName} monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}
