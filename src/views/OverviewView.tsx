@@ -23,7 +23,7 @@ import { View } from '../components/common/View';
 import { PendingTag } from '../components/common/Muted';
 import { ViewNote } from '../components/common/Note';
 import { ViewHeader, SecSrc, type SourceLinkItem } from '../components/common/ViewHeader';
-import { KpiCard, KpiDetailItems, KpiPlaceholder, KpiSection, KpiSubValue, QuoteSalesValue } from '../components/charts/KpiCard';
+import { KpiCard, KpiDetailItems, KpiPlaceholder, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
 import { originGroupCounts } from '../utils/quoteOrigin';
 import { colTip } from '../utils/columnTips';
 import { GODOMALL_ORDERS, salesInMonths, salesInRange } from '../data/godomallOrders';
@@ -48,7 +48,7 @@ import { snapshotOf, sumOf } from '../utils/stibeeStats';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { loadSitePayload } from '../analytics/hooks/useDashboardData';
 import { visitorsIn } from '../utils/ga4Visitors';
-import { ga4ConvRateOf } from '../utils/ga4Source';
+import { ga4ConvRateOf, ga4VisitorsOf } from '../utils/ga4Source';
 import { useShowMore } from '../hooks/useShowMore';
 
 interface OverviewViewProps {
@@ -339,20 +339,24 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   // 전환율은 유입 · 전환 표와 같은 GA4 값 — 유입 경로가 기록된 달만 센다. 달 단위 값이라 일·기간 보기와 값이 없는 매체는 2위 매체로 대신한다 (2026-12-16 사용자 결정)
   const srcMonths = (allPeriod ? Object.keys(ga4Months ?? {}) : yearTotal ? months : [curM]).filter((mo) => !!srcFrom && mo >= srcFrom);
   const srcRate = !period && topSrc ? ga4ConvRateOf(srcMonths.map((mo) => ga4Months?.[mo]), topSrc.k) : null;
+  // 방문자는 달끼리 더할 수 없어 한 달 보기에만 — 못 내는 기간·매체는 순위를 정한 견적 건수를 같은 자리에 보인다
+  const srcVisitors = !period && !allPeriod && !yearTotal && topSrc ? ga4VisitorsOf(ga4Months?.[curM], topSrc.k) : null;
+  const srcWaiting = !period && !ga4Months;
   const srcSecond: [string, string] = [topSrc && secondSrc?.count === topSrc.count ? '공동 1위' : '2위', secondSrc ? `${secondSrc.k} ${fmt(secondSrc.count ?? 0)}건` : '–'];
   const srcDetail: [string, string][] = [
-    ['비중', topSrc ? `${topSrc.v}%` : '–'],
-    ...(srcRate !== null ? [['전환율', `${srcRate.toFixed(1)}%`] as [string, string]] : !period && !ga4Months ? [] : [srcSecond]),
+    ...(srcVisitors !== null ? [['방문자', `${fmt(srcVisitors)}명`] as [string, string]] : srcWaiting || !topSrc ? [] : [['견적', `${fmt(topSrc.count ?? 0)}건`] as [string, string]]),
+    ['견적 비중', topSrc ? `${topSrc.v}%` : '–'],
+    ...(srcRate !== null ? [['전환율', `${srcRate.toFixed(1)}%`] as [string, string]] : srcWaiting ? [] : [srcSecond]),
   ];
   // 누르면 유입 매체별 방문·전환을 보는 유입 · 전환 화면으로 (2026-12-16 사용자 결정 — 이 카드는 견적 건수, 그 화면은 GA4 방문 기준)
   const sourceCard = (
     <KpiCard
       to="analytics"
       label={<span data-tip="견적이 가장 많이 들어온 유입 경로입니다. 전화문의와 경로 기록이 없는 견적은 빼고 셉니다. 전환율은 이 경로로 들어온 방문(세션) 중 견적 요청·회원가입·주문까지 간 비율입니다 (GA4 기준)" data-tip-desc="">{kpiCaption} 유입 매체 1위</span>}
-      value={topSrc ? <KpiSubValue main={topSrc.k} sub={` ${fmt(topSrc.count ?? 0)}건`} /> : '–'}
+      value={topSrc?.k ?? '–'}
       cur={srcHasPrev && topSrc ? topSrc.count ?? null : null}
       prev={srcHasPrev && topSrc ? topSrc.prevCount || null : null}
-      cmpLabel={srcHasPrev ? srcCompareLabel : undefined}
+      cmpLabel={srcHasPrev ? `${srcCompareLabel} 견적 대비` : undefined}
       sub={srcFrom ? `유입 경로 기록 ${dotYm(srcFrom)}~` : undefined}
       detail={<KpiDetailItems items={srcDetail} />}
     />
