@@ -1,32 +1,23 @@
 import React from 'react';
-import type { DashboardData, SiteId, SyncStatus, ViewId } from '../../types/dashboard';
+import type { SiteId, ViewId } from '../../types/dashboard';
 import { SegmentedControl, type SegmentOption } from '../common/SegmentedControl';
 import { SITE_ENABLED } from '../../utils/route';
 import { useAuth } from '../../context/AuthContext';
 import { isPermissionView, VIEW_PERMISSION } from '../../lib/permissions';
 import { Activity, AppWindow, ChartColumnIncreasing, ChartLine, ClipboardList, Database, DollarSign, FileText, LayoutGrid, Mail, MessageSquareText, MonitorSmartphone, Search, ShoppingCart, SmilePlus, UserCog, type LucideIcon } from 'lucide-react';
-import { AppSidebar, LiveStatus, NavItem as ItsNavItem, NavSection } from '@its-mkt/its-ui';
+import { AppSidebar, NavItem as ItsNavItem, NavSection } from '@its-mkt/its-ui';
 import { useMembers } from '../../hooks/useMembers';
 import { reloadProposals, useProposals } from '../../hooks/useProposals';
 import { useVisiblePolling } from '../../hooks/useVisiblePolling';
 import { ProposalNewDot } from '../proposals/ProposalParts';
-import { Button } from '../common/Button';
 
 interface SidebarProps {
   currentView: ViewId;
-  status: SyncStatus;
-  updated: string;
-  /** 매체별 마지막 수집 시각 — 수집 배지에 마우스를 올리면 툴팁으로 보여 준다 */
-  sources?: DashboardData['sources'];
-  isSyncing: boolean;
-  /** 화면 데이터는 있는데 마지막 동기화가 실패함 — 배지를 경고색으로 바꾸고 다시 받기 버튼을 둔다 */
-  syncFailed?: boolean;
   onNavigate: (view: ViewId) => void;
-  onReload: () => void;
   /** 보고 있는 사이트 (아이티켓 / 온코어) */
   site: SiteId;
   onSiteChange: (site: SiteId) => void;
-  /** 로그인 전 둘러보기 — 수집 시각 배지를 빼고 버전만 둔다 */
+  /** 로그인 전 둘러보기 — 개선 제안 건수를 받지 않는다 */
   preview?: boolean;
 }
 
@@ -93,13 +84,7 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
 
 export const Sidebar: React.FC<SidebarProps> = ({
   currentView,
-  status,
-  updated,
-  sources,
-  isSyncing,
-  syncFailed,
   onNavigate,
-  onReload,
   site,
   onSiteChange,
   preview,
@@ -116,9 +101,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const countOf = (id: ViewId): number | undefined => (id === 'members' ? pending : id === 'proposals' ? openProposals : undefined);
   // 운영 · 관리 — 권한이 필요 없는 화면(개선 제안)은 늘, 나머지는 등급에 있는 화면만
   const adminItems = ADMIN_NAV_ITEMS.filter((item) => !isPermissionView(item.id) || can(VIEW_PERMISSION[item.id]));
-  const live = status === 'live';
-  // 데이터는 있지만 마지막 동기화가 실패 — 받아 둔 시각의 데이터를 그대로 보여 주되, 최신이 아님을 알린다
-  const stale = live && !!syncFailed;
   const navButton = (item: NavItem) => (
     <ItsNavItem
       key={item.id}
@@ -143,18 +125,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       onClick={() => onNavigate(item.id)}
     />
   );
-  // 배지 시각은 화면이 데이터를 받아 온 시각이다. 실제로 수집한 시각은 매체마다 다르므로 툴팁에서 나눠 보여 준다
-  const sourceLines = [
-    ['Google 광고비·키워드', sources?.google],
-    ['네이버 광고비·키워드', sources?.naver],
-    ['아이티켓 견적 접수', sources?.quote],
-    // 고도몰 수집 시각은 수집기가 기록하기 시작한 뒤부터 있다
-    ...(sources?.godo ? [['고도몰 주문·제품', sources.godo]] : []),
-  ]
-    .map(([label, at]) => `${label} · ${at || '기록 없음'}`)
-    .join('\n');
-  const restNote = `${sources?.godo ? '' : '고도몰 주문·'}GA4 등 나머지 값은 각 화면 안내 문구의 기준일을 따릅니다`;
-  const updTip = live ? `${updated || '취합본'} 기준 데이터|${sourceLines}\n${restNote}` : undefined;
   return (
     <AppSidebar
       className="side"
@@ -181,39 +151,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       }
       footer={
-        // 수집 상태 배지(연결된 뒤에만) + 배포 날짜 기준 릴리즈 (같은 날 여러 번이면 -2, -3 …)
-        // 잠깐 지나가는 상태(연결 중·연동 지연·동기화 중)는 버전 오른쪽에 둔다
-        <>
-          {!preview && live && (
-            <span className={`upd${!stale ? ' live' : ''}`} data-tip={updTip} data-tip-desc={updTip ? '' : undefined} data-tip-pos="top">
-              <span className="upd-body">
-                <span>{updated || '취합본'} 수집</span>
-                {!isSyncing && stale && (
-                  <>
-                    <span>최신 동기화 실패 · 이전 데이터 표시 중</span>
-                    <Button variant="link" className="btn-reload" id="btn-reload" data-btn="reload" onClick={onReload}>
-                      다시 받기
-                    </Button>
-                  </>
-                )}
-              </span>
-            </span>
-          )}
-          <span className="sfoot-ver">
-            <span className="rel" title={__APP_COMMIT__ ? `커밋 ${__APP_COMMIT__}` : undefined}>
-              {__APP_RELEASE__}
-            </span>
-            {!preview && live && isSyncing && <LiveStatus>동기화 중...</LiveStatus>}
-            {!preview && !live && (
-              <>
-                {status === 'error' ? <span className="sfoot-warn">연동 지연 (자동 재시도 중)</span> : <LiveStatus>실데이터 연결 중...</LiveStatus>}
-                <Button variant="link" className="btn-reload" id="btn-reload" data-btn="reload" onClick={onReload}>
-                  지금 새로고침
-                </Button>
-              </>
-            )}
-          </span>
-        </>
+        // 배포 날짜 기준 릴리즈 (같은 날 여러 번이면 -2, -3 …). 수집 상태는 헤더(Layout/SyncStatus)에 둔다
+        <span className="rel" title={__APP_COMMIT__ ? `커밋 ${__APP_COMMIT__}` : undefined}>
+          {__APP_RELEASE__}
+        </span>
       }
     >
       <div className="site-switch">

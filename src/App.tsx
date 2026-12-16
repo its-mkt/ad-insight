@@ -8,6 +8,7 @@ import { siteConnected, useDashboardData } from './hooks/useDashboardData';
 import { useCellOverflowTitle } from './hooks/useCellOverflowTitle';
 import { Sidebar } from './components/Layout/Sidebar';
 import { Header } from './components/Layout/Header';
+import { SyncStatus } from './components/Layout/SyncStatus';
 import { AppShell, TipHost, useSearchHotkey } from '@its-mkt/its-ui';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { Notice } from './components/common/Notice';
@@ -356,13 +357,7 @@ export const App: React.FC = () => {
         sidebar={
         <Sidebar
           currentView={currentView}
-          status={status}
-          updated={data.updated}
-          sources={data.sources}
-          isSyncing={isSyncing}
-          syncFailed={syncFailed}
           onNavigate={(v) => handleNavigate(v)}
-          onReload={load}
           site={site}
           onSiteChange={changeSite}
           preview={preview}
@@ -388,6 +383,11 @@ export const App: React.FC = () => {
                   <Star size="1rem" aria-hidden="true" />
                 </button>
               ) : undefined
+            }
+            syncStatus={
+              preview ? undefined : (
+                <SyncStatus status={status} updated={data.updated} sources={data.sources} isSyncing={isSyncing} syncFailed={syncFailed} onReload={load} />
+              )
             }
             themeMode={themeMode}
             onThemeMode={handleThemeMode}
