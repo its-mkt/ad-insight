@@ -4,9 +4,11 @@ import type { KeywordRow, SiteId, SyncStatus } from '../types/dashboard';
 import { useAuth } from '../context/AuthContext';
 import { reloadProposals, useProposals } from '../hooks/useProposals';
 import { usePagedRows } from '../hooks/usePagedRows';
-import { PROPOSALS_LOCAL, PROPOSAL_STATUSES, kindLabel, statusOf, targetName, targetOf, type ProposalStatus } from '../lib/proposals';
+import { useSort } from '../hooks/useSort';
+import { PROPOSALS_LOCAL, PROPOSAL_KINDS, PROPOSAL_STATUSES, kindLabel, statusOf, targetName, targetOf, type Proposal, type ProposalStatus } from '../lib/proposals';
 import { ymLabel } from '../utils/allPeriod';
 import { fmt } from '../utils/format';
+import { koText, sortLabelOf, sortRows, sortThProps, type SortValue } from '../utils/sortRows';
 import { KpiCard, KpiSection } from '../components/charts/KpiCard';
 import { Button } from '../components/common/Button';
 import { Card } from '../components/common/Card';
@@ -16,6 +18,7 @@ import { Muted } from '../components/common/Muted';
 import { Notice } from '../components/common/Notice';
 import { Pagination } from '../components/common/Pagination';
 import { SkelKpi, SkelTableCard } from '../components/common/SkeletonView';
+import { SortableTh } from '../components/common/SortableTh';
 import { TabBar, TabButton } from '../components/common/TabButton';
 import { EmptyRow, NumTd, TextTd } from '../components/common/TableRows';
 import { Th } from '../components/common/Th';
@@ -28,6 +31,29 @@ import { ProposalThreadModal } from '../components/proposals/ProposalThreadModal
 
 const TITLE = '개선 제안';
 const PAGE_SIZE = 20;
+
+/** 정렬 설명 — [내림차순, 오름차순] */
+const SORT_LABELS = {
+  target: ['대상 역순', '대상 가나다순'],
+  kind: ['제안 종류 역순', '제안 종류순'],
+  replies: ['답글 많은 순', '답글 적은 순'],
+  author: ['작성자 역순', '작성자 가나다순'],
+  created: ['최근 작성순', '오래된 작성순'],
+  status: ['처리 전 상태부터', '처리한 상태부터'],
+} as const;
+type SortKey = keyof typeof SORT_LABELS;
+
+/** 답글 수 — 상태를 바꾼 기록은 빼고 센다 */
+const replyCount = (p: Proposal): number => p.replies.filter((r) => !r.status).length;
+const SORT_VALUES: Record<SortKey, (p: Proposal) => SortValue> = {
+  target: targetName,
+  kind: (p) => PROPOSAL_KINDS.findIndex((k) => k.value === p.kind),
+  replies: replyCount,
+  author: (p) => p.author_name,
+  created: (p) => p.created_at,
+  // 처음 누르면(내림차순) 대기 → 검토 중 → 반영 → 보류
+  status: (p) => -PROPOSAL_STATUSES.findIndex((s) => s.value === p.status),
+};
 
 interface ProposalsViewProps {
   site: SiteId;
@@ -51,8 +77,16 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
     if (canView) void reloadProposals(site);
   }, [site, canView]);
 
-  const list = (rows || []).filter((p) => tab === 'all' || p.status === tab);
-  const paged = usePagedRows(list, `${site}|${tab}`, PAGE_SIZE);
+  const sort = useSort<SortKey>('created');
+  // 값이 같으면 받은 순서(최근 작성순) 그대로
+  const list = sortRows(
+    (rows || []).filter((p) => tab === 'all' || p.status === tab),
+    SORT_VALUES[sort.sortKey],
+    sort.sortOrder,
+    undefined,
+    sort.sortKey === 'created' ? undefined : koText,
+  );
+  const paged = usePagedRows(list, `${site}|${tab}|${sort.sortKey}|${sort.sortOrder}`, PAGE_SIZE);
   const opened = rows?.find((p) => p.id === openId);
   const countOf = (s: ProposalStatus) => (rows || []).filter((p) => p.status === s).length;
   const tabLabel = tab === 'all' ? '전체' : statusOf(tab).label;
@@ -98,7 +132,7 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
               <TabButton key={s.value} active={tab === s.value} label={s.label} count={countOf(s.value)} onClick={() => setTab(s.value)} />
             ))}
           </TabBar>
-          <Card name="proposals" title="제안 목록" subtitle={`(${tabLabel} · ${fmt(list.length)}건)`}>
+          <Card name="proposals" title="제안 목록" subtitle={`(${tabLabel} · ${fmt(list.length)}건 · ${sortLabelOf(SORT_LABELS, sort)})`}>
             <div className="its-table-wrap">
               <table className="its-table-hover" id="tbProposals">
                 <colgroup>
@@ -112,13 +146,13 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
                 </colgroup>
                 <thead>
                   <tr>
-                    <Th>대상</Th>
-                    <Th>제안</Th>
+                    <SortableTh<SortKey> sortKey="target" {...sortThProps(sort)}>대상</SortableTh>
+                    <SortableTh<SortKey> sortKey="kind" {...sortThProps(sort)}>제안</SortableTh>
                     <Th>의견</Th>
-                    <Th className="its-center">답글</Th>
-                    <Th>작성자</Th>
-                    <Th className="its-num">작성일</Th>
-                    <Th className="its-center">상태</Th>
+                    <SortableTh<SortKey> sortKey="replies" {...sortThProps(sort)} className="its-center">답글</SortableTh>
+                    <SortableTh<SortKey> sortKey="author" {...sortThProps(sort)}>작성자</SortableTh>
+                    <SortableTh<SortKey> sortKey="created" {...sortThProps(sort)} className="its-num">작성일</SortableTh>
+                    <SortableTh<SortKey> sortKey="status" {...sortThProps(sort)} className="its-center">상태</SortableTh>
                   </tr>
                 </thead>
                 <tbody>
@@ -139,7 +173,7 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
                       <td>{kindLabel(p.kind)}</td>
                       <TextTd value={p.body} />
                       <td className="its-center">
-                        {p.replies.filter((r) => !r.status).length || '–'}
+                        {replyCount(p) || '–'}
                         {fresh.has(p.id) && <ProposalNewDot />}
                       </td>
                       <td>
