@@ -23,13 +23,14 @@ import { View } from '../components/common/View';
 import { PendingTag } from '../components/common/Muted';
 import { ViewNote } from '../components/common/Note';
 import { ViewHeader, SecSrc, type SourceLinkItem } from '../components/common/ViewHeader';
-import { KpiCard, KpiDetailItems, KpiSpendQuoteDetail, KpiPlaceholder, KpiSection, KpiSubValue, QuoteSalesValue } from '../components/charts/KpiCard';
+import { KpiCard, KpiDetailItems, KpiPlaceholder, KpiSection, KpiSubValue, QuoteSalesValue } from '../components/charts/KpiCard';
 import { originGroupCounts } from '../utils/quoteOrigin';
 import { colTip } from '../utils/columnTips';
 import { GODOMALL_ORDERS, salesInMonths, salesInRange } from '../data/godomallOrders';
 import { MultiChart } from '../components/charts/MultiChart';
 import { ChartTableToggle } from '../components/common/SegmentedControl';
 import { useChartTableMode } from '../hooks/useChartTableMode';
+import { RepKpiCard } from '../components/quotes/RepKpiCard';
 import { TrendTable } from '../components/quotes/TrendTable';
 import { CategoryBarChart } from '../components/charts/CategoryBarChart';
 import { SourceBarChart } from '../components/charts/SourceBarChart';
@@ -194,7 +195,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const quoteYears = yearsOf(stats.quotes.map((r) => r.month));
   const allSpend = sumBy(data.spend, (r) => r.cost);
   const allQuotes = sumBy(stats.quotes, (r) => r.count);
-  const { spend: cpaSpend, quotes: cpaQuotes, cpa: allCpa } = cpaSince(data.spend, stats.quotes, starts.cpaFrom);
+  const { spend: cpaSpend, cpa: allCpa } = cpaSince(data.spend, stats.quotes, starts.cpaFrom);
 
   // 연도 합계: 1월~선택 연도 최신 달을 전년 같은 달들과 비교한다. CPA 는 전체 기간과 같은 기준으로 계산한다
   const lastYrMonths = sameMonthsLastYear(months);
@@ -210,7 +211,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const ytdCpa = cpaIn(months);
   const ytdValidMonths = months.filter((mo) => mo >= starts.cpaFrom);
   const ytdCpaSpend = sumBy(data.spend.filter(inMonths(ytdValidMonths)), (r) => r.cost);
-  const ytdAdQuotes = sumBy(stats.quotes.filter(inMonths(ytdValidMonths)), (r) => r.count);
 
   // 견적 카드에 함께 보여 줄 고도몰 판매 건수 (판매 현황와 같은 결제완료 기준). 수집 범위 밖의 달은 '–'
   // 일·기간을 고르면 견적도 그 기간만 세므로 판매도 일별 값으로 센다
@@ -243,7 +243,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const convOf = (pred: (mo: string) => boolean) => {
     const rows = data.spend.filter((r) => r.type === 'SA' && pred(r.month));
     const conv = sumBy(rows, (r) => r.conv);
-    const cost = sumBy(rows, (r) => r.cost);
     const cpcOf = (list: SpendRow[]) => {
       const clk = sumBy(list, (r) => r.clk);
       return clk > 0 ? Math.round(sumBy(list, (r) => r.cost) / clk) : 0;
@@ -254,34 +253,26 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       cpcGoogle: cpcOf(rows.filter((r) => r.media === 'Google')),
       has: rows.length > 0,
       conv,
-      convCost: conv > 0 ? cost / conv : 0,
-      naver: sumBy(rows.filter((r) => r.media === 'Naver'), (r) => r.conv),
-      google: sumBy(rows.filter((r) => r.media === 'Google'), (r) => r.conv),
     };
   };
   const convCur = convOf(allPeriod ? () => true : yearTotal ? (mo) => months.includes(mo) : (mo) => mo === curM);
   const convPv = allPeriod ? null : convOf(yearTotal ? (mo) => lastYrMonths.includes(mo) : (mo) => mo === pv);
-  const convDetail = convCur.conv > 0 ? (
-    <KpiDetailItems
-      items={[
-        ['전환당 비용', `${fmt(convCur.convCost)}원`],
-        ['네이버', convCur.naver],
-        ['구글', convCur.google],
-      ]}
-    />
-  ) : (
-    <KpiDetailItems items={[['전환당 비용', '0원'], ['네이버', convCur.naver], ['구글', convCur.google]]} />
-  );
-  const convCard = (label: string, cmpLabel?: string) => (
-    <KpiCard
-      to="keywords"
-      label={<span data-tip={colTip('광고전환')} data-tip-desc="">{label}</span>}
-      value={convCur.has ? `${fmt(convCur.conv)}건` : '–'}
-      cur={cmpLabel && convCur.has ? convCur.conv : null}
-      prev={cmpLabel && convPv?.has ? convPv.conv : null}
-      cmpLabel={cmpLabel}
-      sub="검색광고(SA) 기준"
-      detail={convDetail}
+  /** CPA 카드 보조 줄 — 견적 건수는 옆 카드에 있어 광고전환을 보인다 (2026-12-16 사용자 결정). CPA 를 내는 달만 센다 */
+  const cpaDetail = (spend: number, pred: (mo: string) => boolean) => {
+    const c = convOf((mo) => mo >= starts.cpaFrom && pred(mo));
+    return <KpiDetailItems items={[['광고비', fmtWon(spend)], ['광고전환', c.has ? `${fmt(c.conv)}건` : '–']]} />;
+  };
+
+  // 최다 접수 담당자 — 견적 현황 화면과 같은 카드
+  const repRowsIn = (pred: (mo: string) => boolean) => stats.quotesRaw.filter((r) => !!r.date && pred(r.date.slice(0, 7)));
+  const repCard = (
+    <RepKpiCard
+      to="quotes"
+      label={`${allPeriod ? '전체' : yearTotal ? yearLabel : curCaption} 최다 접수 담당자`}
+      rows={allPeriod ? stats.quotesRaw : repRowsIn(yearTotal ? (mo) => months.includes(mo) : (mo) => mo === curM)}
+      prevRows={allPeriod || hideYearCmp ? null : repRowsIn(yearTotal ? (mo) => lastYrMonths.includes(mo) : (mo) => mo === pv)}
+      cmpLabel={yearTotal ? yearCmp : cmp}
+      withAverage={!allPeriod}
     />
   );
 
@@ -450,11 +441,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               }
               value={`${fmt(allCpa)}원`}
               sub={`${dotYm(starts.cpaFrom)} 이후 기준`}
-              detail={<KpiSpendQuoteDetail spend={cpaSpend} quotes={cpaQuotes} />}
+              detail={cpaDetail(cpaSpend, () => true)}
             />
             {cpcCard('전체 평균 CPC')}
             {sourceCard}
-            {convCard('전체 광고전환')}
+            {repCard}
           </>
         ) : yearTotal ? (
           <>
@@ -491,11 +482,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               cur={ytdCpa || null}
               prev={lastYrMonths[0] >= starts.cpaFrom ? cpaIn(lastYrMonths) : null}
               cmpLabel={yearCmp}
-              detail={<KpiSpendQuoteDetail spend={ytdCpaSpend} quotes={ytdAdQuotes} />}
+              detail={cpaDetail(ytdCpaSpend, (mo) => months.includes(mo))}
             />
             {cpcCard(`${yearLabel} 평균 CPC`, yearCmp)}
             {sourceCard}
-            {convCard(`${yearLabel} 광고전환`, yearCmp)}
+            {repCard}
           </>
         ) : (
           <>
@@ -532,11 +523,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           cur={curCpa || null}
           prev={pvCpa || null}
           cmpLabel={cmp}
-          detail={<KpiSpendQuoteDetail spend={curSpendTot} quotes={curAdQuotes} />}
+          detail={cpaDetail(curSpendTot, (mo) => mo === curM)}
         />
         {cpcCard(`${curCaption} 평균 CPC`, cmp)}
         {sourceCard}
-        {convCard(`${curCaption} 광고전환`, cmp)}
+        {repCard}
           </>
         )}
         {surveyCard}
