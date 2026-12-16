@@ -39,6 +39,27 @@ interface ProposalThreadModalProps {
 /** 답글이 이보다 많으면 최근 것만 보이고 나머지는 '이전 대화 보기'로 접는다 */
 const RECENT_REPLIES = 3;
 
+/** 대화 한 줄 — 답글, 또는 상태를 바꾼 기록(path: 거쳐 온 상태) */
+interface ThreadEntry {
+  reply: ProposalReply;
+  path?: ProposalStatus[];
+}
+
+/** 같은 사람이 연달아 바꾼 상태는 한 줄로 합친다 ('검토 중 → 반영 → 검토 중', 시각은 마지막). 제안은 늘 대기로 시작한다 */
+const threadEntries = (replies: ProposalReply[]): ThreadEntry[] => {
+  const entries: ThreadEntry[] = [];
+  let status: ProposalStatus = 'open';
+  for (const reply of replies) {
+    const last = entries[entries.length - 1];
+    if (!reply.status || reply.body) entries.push({ reply });
+    else if (last?.path && last.reply.author_name === reply.author_name && last.reply.author_team === reply.author_team)
+      entries[entries.length - 1] = { reply, path: [...last.path, reply.status] };
+    else entries.push({ reply, path: [status, reply.status] });
+    status = reply.status || status;
+  }
+  return entries;
+};
+
 /** 제안 하나의 대화 창 — 제안 당시 수치 · 처리 상태 · 의견과 답글 (유튜브 댓글 모양, 2026-12-16 사용자 요청) */
 export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, proposal: p, onClose, onWriteNew }) => {
   const { user, can } = useAuth();
@@ -50,7 +71,8 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   /** 답글 칸을 눌러 펼친 상태 — 접혀 있으면 한 줄만 보인다 */
   const [writing, setWriting] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  const hidden = showAll || p.replies.length <= RECENT_REPLIES + 1 ? 0 : p.replies.length - RECENT_REPLIES;
+  const entries = threadEntries(p.replies);
+  const hidden = showAll || entries.length <= RECENT_REPLIES + 1 ? 0 : entries.length - RECENT_REPLIES;
   /** 고치는 중인 글 — 제안은 0, 답글은 답글 번호 */
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null);
   const { busy, error, run } = useSubmit<ProposalResponse>();
@@ -98,12 +120,6 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
     };
   }, [idle]);
 
-  /** 상태 기록마다 바로 앞 상태 ('반영 → 검토 중' 표시용) — 제안은 늘 대기로 시작한다 */
-  const before = new Map<number, ProposalStatus>();
-  p.replies.reduce<ProposalStatus>((prev, r) => {
-    before.set(r.id, prev);
-    return r.status || prev;
-  }, 'open');
 
   const saveEdit = async () => {
     const body = editing?.text.trim();
@@ -122,14 +138,6 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
 
   const post = (x: Proposal | ProposalReply, replyId: number) => {
     const menu = x.mine && !!x.body && editing?.id !== replyId;
-    const changed = replyId ? (x as ProposalReply).status : null;
-    // 상태를 바꾼 기록은 댓글이 아니라 한 줄로
-    if (changed && !x.body)
-      return (
-        <p key={replyId} className="proposal-log">
-          {x.author_name || '이름 없음'} · 상태 변경: {statusOf(before.get(replyId) ?? 'open').label} → <b>{statusOf(changed).label}</b> · {proposalTime(x.created_at)}
-        </p>
-      );
     return (
       <article key={replyId} className={`proposal-post${replyId ? ' is-reply' : ''}${menu ? ' is-mine' : ''}`}>
         <Avatar name={x.author_name} size="sm" />
@@ -208,7 +216,17 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
               />
             </div>
           )}
-          {p.replies.slice(hidden).map((r) => post(r, r.id))}
+          {entries.slice(hidden).map(({ reply: r, path }) =>
+            path ? (
+              // 상태를 바꾼 기록은 댓글이 아니라 한 줄로
+              <p key={r.id} className="proposal-log">
+                {r.author_name || '이름 없음'} · {path.slice(0, -1).map((s) => `${statusOf(s).label} → `)}
+                <b>{statusOf(path[path.length - 1]).label}</b> · {proposalTime(r.created_at)}
+              </p>
+            ) : (
+              post(r, r.id)
+            ),
+          )}
         </div>
         {error && <Notice tone="error">{error}</Notice>}
         <form
