@@ -83,8 +83,6 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   const [picked, setPicked] = useState<ProposalStatus | null>(null);
   const status = picked ?? p.status;
   const [reply, setReply] = useState('');
-  /** 답글 칸을 눌러 펼친 상태 — 접혀 있으면 한 줄만 보인다 */
-  const [writing, setWriting] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const entries = threadEntries(p.replies);
   const hiddenEntries = showAll || entries.length <= RECENT_REPLIES + 1 ? 0 : entries.length - RECENT_REPLIES;
@@ -111,14 +109,10 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   // 누른 버튼이 사라질 때 키보드 위치를 잃지 않게 옮겨 둘 곳
   const threadRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const quietFocus = useRef(false);
-  /** 답글 칸을 접고 포커스만 입력칸에 둔다 (펼치지 않음) */
+  /** 쓰던 답글을 비우고 포커스는 입력칸에 둔다 */
   const closeReply = () => {
     setReply('');
-    setWriting(false);
-    quietFocus.current = true;
     formRef.current?.querySelector('textarea')?.focus();
-    quietFocus.current = false;
   };
   const closeEdit = () => {
     setEditing(null);
@@ -128,6 +122,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
     const open = () => setAnswering({ id: r.id, topId, text: mentionOf(r), mention: mentionOf(r) });
     if (answerBody && answering?.id !== r.id) guard(open);
     else if (answering?.id !== r.id) open();
+    else if (!answerBody) closeAnswer(); // 빈 칸이면 한 번 더 눌러 닫는다
   };
   const closeAnswer = () => {
     setAnswering(null);
@@ -151,12 +146,12 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
       </>
     );
   };
-  // 비어 있는 답글 칸은 다른 곳으로 가면 접는다 — blur 때 접으면 누르던 버튼이 밀려 클릭이 빗나가므로 누르기가 끝난 뒤에
-  const idle = writing && !reply.trim();
+  // 답글 밑에 연 칸은 비어 있으면 취소 버튼이 없으므로 다른 곳으로 가면 닫는다 ('답글' 버튼은 openAnswer 가 맡는다)
+  const idleAnswer = answering && !answerBody ? answering.id : 0;
   useEffect(() => {
-    if (!idle) return;
+    if (!idleAnswer) return;
     const onLeave = (e: Event) => {
-      if (!formRef.current?.contains(e.target as Node)) setWriting(false);
+      if (!(e.target as Element).closest?.('.proposal-reply.is-reply, .proposal-answer')) setAnswering((a) => (a?.id === idleAnswer ? null : a));
     };
     document.addEventListener('click', onLeave);
     document.addEventListener('keyup', onLeave);
@@ -164,8 +159,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
       document.removeEventListener('click', onLeave);
       document.removeEventListener('keyup', onLeave);
     };
-  }, [idle]);
-
+  }, [idleAnswer]);
 
   const saveEdit = async () => {
     const body = editing?.text.trim();
@@ -243,14 +237,16 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
       <Avatar name={user?.name || user?.email} size="sm" />
       <div className="proposal-comment-box">
         <ProposalTextarea compact focusOnMount label="답글" rows={1} value={answering.text} onChange={(text) => setAnswering({ ...answering, text })} placeholder="답글 추가..." />
-        <div className="proposal-actions">
-          <Button type="button" size="sm" className="proposal-comment-cancel" disabled={busy} onClick={closeAnswer}>
-            취소
-          </Button>
-          <Button type="submit" size="sm" variant="primary" disabled={!answerBody || busy} data-btn="proposal-answer-save">
-            {acting === 'reply' ? '등록 중...' : '등록'}
-          </Button>
-        </div>
+        {answerBody && (
+          <div className="proposal-actions">
+            <Button type="button" size="sm" className="proposal-comment-cancel" disabled={busy} onClick={closeAnswer}>
+              취소
+            </Button>
+            <Button type="submit" size="sm" variant="primary" disabled={busy} data-btn="proposal-answer-save">
+              {acting === 'reply' ? '등록 중...' : '등록'}
+            </Button>
+          </div>
+        )}
       </div>
     </form>
   );
@@ -328,15 +324,14 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
           {/* 위 댓글들과 같은 모양(이름 첫 글자) — 사진은 이 크기에서 흐려 보여 쓰지 않는다 */}
           <Avatar name={user?.name || user?.email} size="sm" />
           <div className="proposal-comment-box">
-            <div onFocus={() => !quietFocus.current && setWriting(true)} onClick={() => setWriting(true)} onInput={() => setWriting(true)}>
-              <ProposalTextarea compact label="답글" rows={1} value={reply} onChange={setReply} placeholder="답글 추가..." />
-            </div>
-            {writing && (
+            <ProposalTextarea compact label="답글" rows={1} value={reply} onChange={setReply} placeholder="답글 추가..." />
+            {/* 글을 쓰기 시작해야 버튼이 나온다 */}
+            {reply.trim() && (
               <div className="proposal-actions">
                 <Button type="button" size="sm" className="proposal-comment-cancel" disabled={busy} onClick={closeReply}>
                   취소
                 </Button>
-                <Button type="submit" size="sm" variant="primary" disabled={!reply.trim() || busy} data-btn="proposal-reply">
+                <Button type="submit" size="sm" variant="primary" disabled={busy} data-btn="proposal-reply">
                   {acting === 'reply' ? '등록 중...' : '등록'}
                 </Button>
               </div>
