@@ -62,8 +62,7 @@ const threadEntries = (replies: ProposalReply[]): ThreadEntry[] => {
 
 /** 제안 하나의 대화 창 — 제안 당시 수치 · 처리 상태 · 의견과 답글 (유튜브 댓글 모양, 2026-12-16 사용자 요청) */
 export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, proposal: p, onClose, onWriteNew }) => {
-  const { user, can } = useAuth();
-  const canStatus = can('proposalStatus');
+  const canStatus = useAuth().can('proposalStatus');
   /** 고르기만 하고 아직 저장하지 않은 처리 상태 — 저장 버튼을 눌러야 기록된다 */
   const [picked, setPicked] = useState<ProposalStatus | null>(null);
   const status = picked ?? p.status;
@@ -233,7 +232,6 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
         {error && <Notice tone="error">{error}</Notice>}
         <form
           ref={formRef}
-          className="proposal-reply"
           onSubmit={async (e) => {
             e.preventDefault();
             if (reply.trim() && !busy && (await send({ action: 'reply', id: p.id, body: reply.trim() }))) {
@@ -241,7 +239,6 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
             }
           }}
         >
-          <Avatar src={user?.avatarUrl} name={user?.name || user?.email} size="sm" />
           <div className="proposal-comment-box">
             <div onFocus={() => !quietFocus.current && setWriting(true)} onClick={() => setWriting(true)} onInput={() => setWriting(true)}>
               <ProposalTextarea compact label="답글" rows={1} value={reply} onChange={setReply} placeholder="답글 추가" />
