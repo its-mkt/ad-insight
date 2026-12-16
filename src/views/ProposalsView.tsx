@@ -10,6 +10,7 @@ import { fmt } from '../utils/format';
 import { KpiCard, KpiSection } from '../components/charts/KpiCard';
 import { Button } from '../components/common/Button';
 import { Card } from '../components/common/Card';
+import { IconLabel } from '../components/common/IconLabel';
 import { MediaPill } from '../components/common/MediaPill';
 import { Muted } from '../components/common/Muted';
 import { Notice } from '../components/common/Notice';
@@ -131,11 +132,9 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
                   {paged.pageRows.map((p) => (
                     <tr key={p.id} className="proposal-row" onClick={() => setOpenId(p.id)}>
                       <td>
-                        {p.media && <MediaPill media={p.media} iconOnly size="0.875rem" />}{' '}
-                        <button type="button" className="proposal-open" data-btn="proposal-open">
-                          {targetName(p)}
-                        </button>{' '}
-                        <Muted small>{targetOf(p).label}</Muted>
+                        <button type="button" className="proposal-open" data-btn="proposal-open" title={targetName(p)}>
+                          <IconLabel icon={p.media && <MediaPill media={p.media} iconOnly size="0.875rem" />} title={<b>{targetName(p)}</b>} sub={`(${targetOf(p).label})`} />
+                        </button>
                       </td>
                       <td>{kindLabel(p.kind)}</td>
                       <TextTd value={p.body} />

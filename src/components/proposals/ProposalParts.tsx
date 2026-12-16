@@ -2,6 +2,7 @@ import React, { useId } from 'react';
 import { fmt } from '../../utils/format';
 import { mediaKo } from '../../utils/constants';
 import { PROPOSAL_MAX_TEXT, statusOf, targetName, targetOf, type ProposalSnapshot, type ProposalStatus, type ProposalTarget } from '../../lib/proposals';
+import { IconLabel } from '../common/IconLabel';
 import { MediaPill } from '../common/MediaPill';
 import { Muted } from '../common/Muted';
 import { StatusBadge } from '../common/StatusBadge';
@@ -19,16 +20,14 @@ export const ProposalTd: React.FC<{ children?: React.ReactNode }> = ({ children 
 
 /** 처리 상태 뱃지 */
 export const ProposalStatusBadge: React.FC<{ status: ProposalStatus }> = ({ status }) => (
-  <StatusBadge level={statusOf(status).level}>{statusOf(status).label}</StatusBadge>
+  <StatusBadge level={statusOf(status).level} size="sm">{statusOf(status).label}</StatusBadge>
 );
 
 /** 창 위쪽 대상 이름 + 매체·캠페인·광고그룹 (오른쪽 끝에 children) */
 export const ProposalKeyword: React.FC<{ target: ProposalTarget; children?: React.ReactNode }> = ({ target, children }) => (
   <div className="proposal-keyword">
     <div>
-      <b>
-        {target.media && <MediaPill media={target.media} iconOnly size="0.875rem" />} {targetName(target)}
-      </b>
+      <IconLabel icon={target.media && <MediaPill media={target.media} iconOnly size="0.875rem" />} title={<b>{targetName(target)}</b>} />
       <Muted as="p" small>
         {[targetOf(target).label, target.media && mediaKo(target.media), [target.campaign, target.adgroup].filter((n) => n && n !== targetName(target)).join(' › ')].filter(Boolean).join(' · ')}
       </Muted>

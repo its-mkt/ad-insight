@@ -3111,10 +3111,15 @@ td > .its-empty {
 #tbProposals {
   table-layout: fixed;
   width: 100%;
-  min-width: 69rem;
+  min-width: 67rem;
 
   .col-pp-status {
-    width: 8rem;
+    width: 6rem;
+  }
+
+  // its-ui 의 표 안 뱃지 최소 너비(6.5rem)는 두세 글자 상태에 너무 길다 — 네 상태가 같은 너비가 될 만큼만
+  td.its-center .its-status {
+    min-width: 3.75rem;
   }
 
   .col-pp-keyword {
@@ -3258,12 +3263,14 @@ col.col-proposal {
 }
 
 .proposal-open {
+  display: inline-flex;
+  max-width: 100%;
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
-  font-weight: 700;
+  text-align: left;
   cursor: pointer;
 }
 
