@@ -33,7 +33,7 @@ export const SearchKeywordTable: React.FC<SearchKeywordTableProps> = ({ keywords
         {KEYWORD_COLS.map((c) => (
           <col key={c.key} className={SKW_COL_CLASS[c.key]} />
         ))}
-        {proposalCell && <col className="col-skw-proposal" />}
+        {proposalCell && <col className="col-proposal" />}
       </colgroup>
       <thead>
         <tr>

@@ -7,8 +7,10 @@ import { ctrText, fmt, sumBy } from '../../utils/format';
 import { TableFootnote } from '../common/TableFootnote';
 import { useSort } from '../../hooks/useSort';
 import { SortableTh } from '../common/SortableTh';
+import { Th } from '../common/Th';
 import { Card } from '../common/Card';
 import { useKeywordProposals } from '../proposals/KeywordProposals';
+import { ProposalTd } from '../proposals/ProposalParts';
 import { AdApiSource } from '../common/ExtLink';
 import { NumShareTd, NumTd, TotalRow, TreeChildRow, TreeParentRow, childLabelOf } from '../common/TableRows';
 import { LIST_LIMIT, ShowMoreButton } from '../common/MoreButton';
@@ -152,6 +154,7 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
           {showAd && <col className="col-eff-quotes" />}
           {showAd && <col className="col-eff-cpa" />}
           <col className="col-eff-cost" />
+          {proposals.cell && <col className="col-proposal" />}
         </colgroup>
         <thead>
           <tr>
@@ -164,6 +167,7 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
             {showAd && th('광고 유입 견적', 'adQuotes')}
             {showAd && th('광고 유입 CPA', 'adCpa')}
             {th('광고비', 'cost')}
+            {proposals.cell && <Th className="its-center">제안</Th>}
           </tr>
         </thead>
         <tbody>
@@ -175,7 +179,6 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
               <React.Fragment key={parentKey}>
                 <TreeParentRow
                   label={parentKey}
-                  action={proposalCell(parentKey, { cost, clk, conv, quotes })}
                   childCount={hasChildren ? items.length : 0}
                   open={isOpen}
                   onToggle={() => toggleParent(parentKey)}
@@ -188,15 +191,11 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
                   {showAd && <NumTd value={adQuotes || null} unit="건" />}
                   {showAd && <NumTd>{cpaStr(adCpa)}</NumTd>}
                   <NumShareTd value={cost} unit="원" total={totSpend} shareTitle="전체 광고비 중 비중" />
+                  {proposals.cell && <ProposalTd>{proposalCell(parentKey, { cost, clk, conv, quotes })}</ProposalTd>}
                 </TreeParentRow>
 
                 {hasChildren && isOpen && items.map((item) => (
-                  <TreeChildRow
-                    key={item.k}
-                    label={childLabelOf(item.k, parentKey)}
-                    // '공통'은 1차 이름과 키가 같아 1차 줄의 버튼을 쓴다
-                    action={item.k !== parentKey && proposalCell(item.k, item)}
-                  >
+                  <TreeChildRow key={item.k} label={childLabelOf(item.k, parentKey)}>
                     <NumTd value={item.clk} />
                     <NumTd value={item.conv} />
                     <NumTd>{convRateStr(item.quotes, item.clk)}</NumTd>
@@ -205,6 +204,8 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
                     {showAd && <NumTd value={item.adQuotes || null} unit="건" />}
                     {showAd && <NumTd>{cpaStr(item.adCpa)}</NumTd>}
                     <NumShareTd value={item.cost} unit="원" total={cost} shareTitle="1차 카테고리 광고비 중 비중" />
+                    {/* '공통'은 1차 이름과 키가 같아 1차 줄의 버튼을 쓴다 */}
+                    {proposals.cell && <ProposalTd>{item.k !== parentKey && proposalCell(item.k, item)}</ProposalTd>}
                   </TreeChildRow>
                 ))}
               </React.Fragment>
@@ -219,6 +220,7 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
             {showAd && <NumTd value={totAdQuotes} unit="건" />}
             {showAd && <NumTd>{cpaStr(totAdCost > 0 && totAdQuotes ? totAdCost / totAdQuotes : null)}</NumTd>}
             <NumShareTd value={totSpend} unit="원" total={totSpend} />
+            {proposals.cell && <ProposalTd />}
           </TotalRow>
         </tbody>
       </table>

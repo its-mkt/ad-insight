@@ -7,8 +7,10 @@ import { adStatKey, displayAdTitle, getCreativeImages, hasUnavailableImage, MEDI
 import { ctrText, fmt } from '../../utils/format';
 import { useSort } from '../../hooks/useSort';
 import { SortableTh } from '../common/SortableTh';
+import { Th } from '../common/Th';
 import { Card } from '../common/Card';
 import { useKeywordProposals } from '../proposals/KeywordProposals';
+import { ProposalTd } from '../proposals/ProposalParts';
 import type { ProposalSubject } from '../../lib/proposals';
 import { EmptyState } from '../common/EmptyState';
 import { AdApiSource, ExtLink } from '../common/ExtLink';
@@ -391,7 +393,7 @@ const CreativeItem: React.FC<{
     <>
       <ExpandableRow canOpen={hasDetail} open={open} onToggle={() => setOpen((v) => !v)}>
         <td>
-          <div className={`cr-meta${rowProposal ? ' has-action' : ''}`}>
+          <div className="cr-meta">
             {/* 행 전체를 눌러 펼친다. 제목 버튼은 키보드 조작용 — 눌림은 행으로 올라가 한 번만 처리된다 */}
             {hasDetail ? (
               <ExpandToggle className="cr-title cr-title-btn" data-btn="cr-title" open={open} controls={detailId} chevron={false}>
@@ -400,7 +402,6 @@ const CreativeItem: React.FC<{
             ) : (
               <span className="cr-title">{titleContent}</span>
             )}
-            {rowProposal && <span onClick={(e) => e.stopPropagation()}>{rowProposal}</span>}
           </div>
         </td>
         <td className="its-center">
@@ -416,10 +417,11 @@ const CreativeItem: React.FC<{
           )}
         </td>
         <MetricCells stat={stat} loading={loading} />
+        {proposalCell && <ProposalTd>{rowProposal}</ProposalTd>}
       </ExpandableRow>
       {hasDetail && (
         <tr className="cr-detail-row" id={detailId} hidden={!open}>
-          <td colSpan={COLS}>
+          <td colSpan={COLS + (proposalCell ? 1 : 0)}>
             <div className="cr-detail">
               {hasUnavailable && (
                 <DetailGroup label="미리보기 불가">
@@ -522,6 +524,7 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
                 {METRICS.map((m) => (
                   <col key={m.key} className={`col-cr-${m.key}`} />
                 ))}
+                {proposals.cell && <col className="col-proposal" />}
               </colgroup>
               <thead>
                 <tr>
@@ -541,6 +544,7 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
                       {m.label}
                     </SortableTh>
                   ))}
+                  {proposals.cell && <Th className="its-center">제안</Th>}
                 </tr>
               </thead>
               <tbody>
@@ -550,6 +554,7 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
                 <TotalRow className="cr-total" label={<TotalCountLabel count={rows.length} unit="개 광고그룹" />}>
                   <td />
                   <MetricCells stat={totalStat} loading={loading} />
+                  {proposals.cell && <ProposalTd />}
                 </TotalRow>
               </tbody>
             </table>

@@ -10,6 +10,13 @@ import { StatusBadge } from '../common/StatusBadge';
 export const proposalTime = (iso: string): string =>
   new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16).replace(/-/g, '.');
 
+/** 광고 표 맨 끝 '제안' 칸 — 안의 버튼을 눌러도 줄은 펼쳐지지 않는다. 제안할 대상이 없는 줄(합계 등)은 비워 둔다 */
+export const ProposalTd: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+  <td className="its-center" onClick={children ? (e) => e.stopPropagation() : undefined}>
+    {children}
+  </td>
+);
+
 /** 처리 상태 뱃지 */
 export const ProposalStatusBadge: React.FC<{ status: ProposalStatus }> = ({ status }) => (
   <StatusBadge level={statusOf(status).level}>{statusOf(status).label}</StatusBadge>

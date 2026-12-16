@@ -18,6 +18,7 @@ import { Card } from '../common/Card';
 import { AdApiSource } from '../common/ExtLink';
 import { NumShareTd, NumTd, TotalCountLabel, TotalRow, EmptyRow } from '../common/TableRows';
 import { Muted } from '../common/Muted';
+import { ProposalTd } from '../proposals/ProposalParts';
 import type { ProposalSubject } from '../../lib/proposals';
 import { GroupAccordionRow, GroupChildRow } from '../common/GroupAccordionRow';
 import { koText, sortRows, sortThProps } from '../../utils/sortRows';
@@ -38,7 +39,7 @@ interface KeywordAccordionTableProps {
   title?: string;
   /** 매체 로고와 키워드의 입찰가·품질지수까지 보여 준다 (검색 결과) */
   detailed?: boolean;
-  /** 펼친 광고그룹·키워드 이름 옆에 둘 것 (개선 제안 버튼) */
+  /** 광고그룹·키워드 줄 끝 '제안' 칸 (개선 제안 버튼) — 없으면 칸을 두지 않는다 */
   proposalCell?: (k: ProposalSubject) => React.ReactNode;
 }
 
@@ -345,11 +346,12 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
             <col className="col-kw-conv" />
             <col className="col-kw-cpc" />
             <col className="col-kw-cost" />
+            {proposalCell && <col className="col-proposal" />}
           </colgroup>
           {type === 'DA' ? (
             <tbody>
               <EmptyRow
-                colSpan={7}
+                colSpan={proposalCell ? 8 : 7}
                 message="디스플레이 광고(DA)는 키워드 입찰을 진행하지 않습니다."
                 description="타겟팅 배너로 운영되어 키워드 목록이 없습니다."
               />
@@ -365,11 +367,12 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                   <Th className="its-num">광고전환</Th>
                   <Th className="its-num">평균 CPC</Th>
                   <Th className="its-num">광고비</Th>
+                  {proposalCell && <Th className="its-center">제안</Th>}
                 </tr>
               </thead>
               <tbody>
                 <EmptyRow
-                  colSpan={7}
+                  colSpan={proposalCell ? 8 : 7}
                   message={
                     media === 'Google'
                       ? '수집된 Google 검색광고 키워드가 없습니다.'
@@ -393,6 +396,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                       {label}
                     </SortableTh>
                   ))}
+                  {proposalCell && <Th className="its-center">제안</Th>}
                 </tr>
               </thead>
               <tbody>
@@ -434,18 +438,13 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                         <NumTd value={grpConv} />
                         <NumTd value={cpc(g.cost, grpClk)} unit="원" />
                         <NumShareTd value={g.cost} unit="원" total={kwTotal.cost} bold shareTitle="표 전체 광고비 중 비중" />
+                        {proposalCell && (
+                          <ProposalTd>
+                            {proposalCell({ target: 'adgroup', media: g.media, campaign: g.campaign, adgroup: g.adgroup, keyword: '', cost: g.cost, imp: grpImp, clk: grpClk, conv: grpConv })}
+                          </ProposalTd>
+                        )}
                       </GroupAccordionRow>
 
-                      {isOpen && proposalCell && (
-                        <tr className="its-group-child-row">
-                          <td className="its-group-child-label" colSpan={7}>
-                            <b>광고그룹 전체</b>
-                            <span className="kw-proposal">
-                              {proposalCell({ target: 'adgroup', media: g.media, campaign: g.campaign, adgroup: g.adgroup, keyword: '', cost: g.cost, imp: grpImp, clk: grpClk, conv: grpConv })}
-                            </span>
-                          </td>
-                        </tr>
-                      )}
                       {isOpen &&
                         sortedKws.map((k, ki) => (
                           <GroupChildRow
@@ -458,7 +457,6 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                                     {[k.bid > 0 && `입찰가 ${fmt(k.bid)}원`, k.quality > 0 && `품질지수 ${k.quality}`].filter(Boolean).join(' · ')}
                                   </Muted>
                                 )}
-                                {proposalCell && <span className="kw-proposal">{proposalCell(k)}</span>}
                               </>
                             }
                           >
@@ -468,6 +466,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                             <NumTd value={k.conv} />
                             <NumTd value={cpc(k.cost, k.clk)} unit="원" />
                             <NumShareTd value={k.cost} unit="원" total={g.cost} shareTitle="광고그룹 광고비 중 비중" />
+                            {proposalCell && <ProposalTd>{proposalCell(k)}</ProposalTd>}
                           </GroupChildRow>
                         ))}
 
@@ -485,12 +484,13 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                           <NumTd value={rest.conv} />
                           <NumTd value={rest.clk > 0 ? rest.cost / rest.clk : undefined} unit="원" />
                           <NumShareTd value={rest.cost} unit="원" total={g.cost} shareTitle="광고그룹 광고비 중 비중" />
+                          {proposalCell && <ProposalTd />}
                         </GroupChildRow>
                       )}
 
                       {isOpen && remainCount > 0 && (
                         <tr className="kw-more-row">
-                          <td colSpan={7}>
+                          <td colSpan={proposalCell ? 8 : 7}>
                             <MoreButton
                               label={isKwExpanded ? '상위 10개만 보기' : `키워드 더보기 (+${remainCount}개)`}
                               open={isKwExpanded}
@@ -510,6 +510,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                   <NumTd value={kwTotal.conv} />
                   <NumTd value={cpc(kwTotal.cost, kwTotal.clk)} unit="원" />
                   <NumShareTd value={kwTotal.cost} unit="원" total={kwTotal.cost} bold />
+                  {proposalCell && <ProposalTd />}
                 </TotalRow>
               </tbody>
             </>
