@@ -221,7 +221,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
         >
           <Avatar src={user?.avatarUrl} name={user?.name || user?.email} size="sm" />
           <div className="proposal-post-main" onFocus={() => !quietFocus.current && setWriting(true)} onClick={() => setWriting(true)} onInput={() => setWriting(true)}>
-            <ProposalTextarea compact label="답글" rows={1} value={reply} onChange={setReply} placeholder="답글 추가" help={writing ? '전 직원이 볼 수 있습니다. 고객사 이름과 연락처는 적지 마세요.' : undefined} />
+            <ProposalTextarea compact label="답글" rows={1} value={reply} onChange={setReply} placeholder="답글 추가" />
           </div>
           {writing && (
             <div className="proposal-actions">
