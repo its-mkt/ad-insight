@@ -1,0 +1,92 @@
+import React, { useId } from 'react';
+import { fmt } from '../../utils/format';
+import { mediaKo } from '../../utils/constants';
+import { PROPOSAL_MAX_TEXT, statusOf, type ProposalSnapshot, type ProposalStatus, type ProposalTarget } from '../../lib/proposals';
+import { MediaPill } from '../common/MediaPill';
+import { Muted } from '../common/Muted';
+import { StatusBadge } from '../common/StatusBadge';
+
+/** 글 쓴 시각 — '2026.12.15 14:20' (한국 시간) */
+export const proposalTime = (iso: string): string =>
+  new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16).replace(/-/g, '.');
+
+/** 처리 상태 뱃지 */
+export const ProposalStatusBadge: React.FC<{ status: ProposalStatus }> = ({ status }) => (
+  <StatusBadge level={statusOf(status).level}>{statusOf(status).label}</StatusBadge>
+);
+
+/** 창 위쪽 키워드 이름 + 매체·캠페인·광고그룹 (오른쪽 끝에 children) */
+export const ProposalKeyword: React.FC<{ target: ProposalTarget; children?: React.ReactNode }> = ({ target, children }) => (
+  <div className="proposal-keyword">
+    <div>
+      <b>
+        <MediaPill media={target.media} iconOnly size="0.875rem" /> {target.keyword}
+      </b>
+      <Muted as="p" small>
+        {[mediaKo(target.media), [target.campaign, target.adgroup].filter(Boolean).join(' › ')].filter(Boolean).join(' · ')}
+      </Muted>
+    </div>
+    {children}
+  </div>
+);
+
+/** 제안과 함께 저장한 수치 */
+export const ProposalSnapshotBox: React.FC<{ label: string; snapshot: ProposalSnapshot }> = ({ label, snapshot: s }) => (
+  <div className="proposal-snapshot">
+    <p className="proposal-label">
+      {label} ({s.period})
+    </p>
+    <dl>
+      {[
+        ['광고비', `${fmt(s.cost)}원`],
+        ['클릭', `${fmt(s.clk)}회`],
+        ['광고전환', `${fmt(s.conv)}건`],
+        ['평균 CPC', s.clk > 0 ? `${fmt(s.cost / s.clk)}원` : '–'],
+      ].map(([k, v]) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+);
+
+interface ProposalTextareaProps {
+  /** 입력칸 위 이름표 */
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  /** 처음 보일 줄 수 (기본 2) */
+  rows?: number;
+  placeholder?: string;
+  /** 입력칸 아래 흐린 도움말 */
+  help?: string;
+}
+
+/** 이름표 + 여러 줄 입력칸 */
+export const ProposalTextarea: React.FC<ProposalTextareaProps> = ({ label, value, onChange, rows = 2, placeholder, help }) => {
+  const id = useId();
+  return (
+    <div>
+      <label className="proposal-label" htmlFor={id}>
+        {label}
+      </label>
+      <textarea
+        id={id}
+        className="its-input its-textarea"
+        rows={rows}
+        maxLength={PROPOSAL_MAX_TEXT}
+        value={value}
+        placeholder={placeholder}
+        aria-describedby={help ? `${id}-help` : undefined}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {help && (
+        <Muted as="p" small>
+          <span id={`${id}-help`}>{help}</span>
+        </Muted>
+      )}
+    </div>
+  );
+};

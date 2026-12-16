@@ -30,6 +30,7 @@ import { TableFootnote } from '../components/common/TableFootnote';
 import { AdApiSource } from '../components/common/ExtLink';
 import { colTip } from '../utils/columnTips';
 import { BREAKDOWN_LIMIT, INQUIRY_WEB, breakdownOf, type KeywordSort } from '../components/search/searchHelpers';
+import { useKeywordProposals } from '../components/proposals/KeywordProposals';
 import { SearchKeywordTable } from '../components/search/SearchKeywordTable';
 import { SearchQuoteBreakdown } from '../components/search/SearchQuoteBreakdown';
 import { SearchQuoteDetailRow, SearchQuoteTable } from '../components/search/SearchQuoteTable';
@@ -209,6 +210,9 @@ export const SearchView: React.FC<SearchViewProps> = ({
     : yearTotal
       ? yearRangeLabel(selectedMonth)
       : ymLabel(selectedMonth);
+
+  // 키워드 탭의 개선 제안 버튼·창
+  const proposals = useKeywordProposals(data.site ?? 'itket', periodLabel);
 
   if (!query || !result) {
     return (
@@ -666,7 +670,8 @@ export const SearchView: React.FC<SearchViewProps> = ({
 
         {activeTab === 'keywords' && (
           <>
-            <SearchKeywordTable keywords={result.keywords} limit={limit} sortKey={kKey} order={kOrd} onSort={kSort} />
+            <SearchKeywordTable keywords={result.keywords} limit={limit} sortKey={kKey} order={kOrd} onSort={kSort} proposalCell={proposals.cell} />
+            {proposals.modals}
             <ShowMoreButton noun="키워드" total={counts.keywords} expanded={showAll} onToggle={() => setShowAll((v) => !v)} />
             <TableFootnote
               unit="원·회"

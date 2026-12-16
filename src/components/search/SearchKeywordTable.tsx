@@ -20,10 +20,12 @@ interface SearchKeywordTableProps {
   order: SortOrder;
   /** 머리글을 눌러 정렬을 바꿀 때 */
   onSort: (key: KeywordSort) => void;
+  /** 줄 끝 '제안' 칸 (개선 제안 버튼) — 없으면 칸을 두지 않는다 */
+  proposalCell?: (k: KeywordRow) => React.ReactNode;
 }
 
 /** 검색 결과 '키워드' 탭의 표 */
-export const SearchKeywordTable: React.FC<SearchKeywordTableProps> = ({ keywords, limit, sortKey: kKey, order: kOrd, onSort: kSort }) => (
+export const SearchKeywordTable: React.FC<SearchKeywordTableProps> = ({ keywords, limit, sortKey: kKey, order: kOrd, onSort: kSort, proposalCell }) => (
   <div className="its-table-wrap">
     <table className="its-table-hover" id="tbSearchKeywords">
       <colgroup>
@@ -31,6 +33,7 @@ export const SearchKeywordTable: React.FC<SearchKeywordTableProps> = ({ keywords
         {KEYWORD_COLS.map((c) => (
           <col key={c.key} className={SKW_COL_CLASS[c.key]} />
         ))}
+        {proposalCell && <col className="col-skw-proposal" />}
       </colgroup>
       <thead>
         <tr>
@@ -40,6 +43,7 @@ export const SearchKeywordTable: React.FC<SearchKeywordTableProps> = ({ keywords
               {c.label}
             </SortableTh>
           ))}
+          {proposalCell && <Th className="its-center">제안</Th>}
         </tr>
       </thead>
       <tbody>
@@ -64,6 +68,7 @@ export const SearchKeywordTable: React.FC<SearchKeywordTableProps> = ({ keywords
               <NumTd value={k.conv} />
               <NumTd value={k.clk > 0 ? Math.round(k.cost / k.clk) : null} unit="원" />
               <NumTd value={k.cost} unit="원" />
+              {proposalCell && <td className="its-center">{proposalCell(k)}</td>}
             </tr>
           ))}
       </tbody>

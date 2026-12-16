@@ -4,9 +4,10 @@ import { SegmentedControl, type SegmentOption } from '../common/SegmentedControl
 import { SITE_ENABLED } from '../../utils/route';
 import { useAuth } from '../../context/AuthContext';
 import { isPermissionView, VIEW_PERMISSION } from '../../lib/permissions';
-import { Activity, AppWindow, ChartColumnIncreasing, ChartLine, ClipboardList, Database, DollarSign, FileText, LayoutGrid, Mail, MonitorSmartphone, Search, ShoppingCart, SmilePlus, UserCog, type LucideIcon } from 'lucide-react';
+import { Activity, AppWindow, ChartColumnIncreasing, ChartLine, ClipboardList, Database, DollarSign, FileText, LayoutGrid, Mail, MessageSquareText, MonitorSmartphone, Search, ShoppingCart, SmilePlus, UserCog, type LucideIcon } from 'lucide-react';
 import { AppSidebar, LiveStatus, NavItem as ItsNavItem, NavSection } from '@its-mkt/its-ui';
 import { useMembers } from '../../hooks/useMembers';
+import { useProposals } from '../../hooks/useProposals';
 import { Button } from '../common/Button';
 
 interface SidebarProps {
@@ -63,6 +64,8 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'survey', label: '고객 설문', icon: SmilePlus },
       { id: 'cat-efficiency', label: '카테고리 효율', icon: ChartLine },
       { id: 'keywords', label: '키워드 · 소재', icon: Search },
+      // 키워드에 남긴 제안·답글·처리 상태 (2026-12-16)
+      { id: 'proposals', label: '개선 제안', icon: MessageSquareText },
     ],
   },
   {
@@ -99,9 +102,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSiteChange,
   preview,
 }) => {
-  const { can } = useAuth();
+  const { can, canView, user } = useAuth();
   // 계정 관리 메뉴 옆 승인 대기 건수 — 계정 관리 권한이 있을 때만 명단을 받는다
   const { pending } = useMembers(can('members'));
+  // 개선 제안 메뉴 옆 미처리(대기·검토 중) 건수
+  const { open: openProposals } = useProposals(site, canView && !preview && user ? user.id : '');
+  const countOf = (id: ViewId): number | undefined => (id === 'members' ? pending : id === 'proposals' ? openProposals : undefined);
   // 운영 · 관리 — 등급에 있는 화면만 (권한 표는 lib/permissions)
   const adminItems = ADMIN_NAV_ITEMS.filter((item) => isPermissionView(item.id) && can(VIEW_PERMISSION[item.id]));
   const live = status === 'live';
@@ -117,8 +123,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon={item.icon}
       label={item.label}
       active={currentView === item.id}
-      count={item.id === 'members' ? pending : undefined}
-      title={item.id === 'members' && pending > 0 ? `승인 대기 ${pending}건` : undefined}
+      count={countOf(item.id)}
+      title={item.id === 'members' && pending > 0 ? `승인 대기 ${pending}건` : item.id === 'proposals' && openProposals > 0 ? `미처리 ${openProposals}건` : undefined}
       onClick={() => onNavigate(item.id)}
     />
   );

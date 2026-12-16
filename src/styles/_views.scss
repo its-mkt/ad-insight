@@ -1745,6 +1745,10 @@ td > .its-empty {
   width: 100%;
   min-width: 59rem;
 
+  &:has(.col-skw-proposal) {
+    min-width: 66rem;
+  }
+
   .col-skw-count {
     width: var(--col-count);
   }
@@ -1759,6 +1763,10 @@ td > .its-empty {
 
   .col-skw-cost {
     width: var(--col-amount);
+  }
+
+  .col-skw-proposal {
+    width: 7rem;
   }
 
   .search-sub-line {
@@ -3101,4 +3109,184 @@ td > .its-empty {
     font-weight: 600;
   }
 
+}
+
+// ── 개선 제안 (views/ProposalsView · components/proposals) ──
+#tbProposals {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 62rem;
+
+  .col-pp-status {
+    width: 8rem;
+  }
+
+  .col-pp-keyword {
+    width: 13rem;
+  }
+
+  .col-pp-kind {
+    width: 7rem;
+  }
+
+  .col-pp-author {
+    width: 10rem;
+  }
+
+  .col-pp-count {
+    width: var(--col-count-compact);
+  }
+
+  .col-pp-time {
+    width: 9.5rem;
+  }
+}
+
+.proposal-row {
+  cursor: pointer;
+}
+
+.proposal-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.proposal-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.125rem;
+  margin-top: 1rem;
+  text-align: left;
+
+  p,
+  .its-notice {
+    margin: 0;
+  }
+
+  .its-textarea {
+    width: 100%;
+    margin-bottom: 0.375rem;
+  }
+
+  .proposal-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--ink2);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+}
+
+.proposal-keyword {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+
+  b {
+    font-size: 1.125rem;
+  }
+
+  > :last-child:not(:first-child) {
+    flex: none;
+  }
+}
+
+.proposal-snapshot {
+  padding: 0.875rem 1rem;
+  background: var(--bg);
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+
+    @include mixins.mobile {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  dt {
+    color: var(--sub);
+    font-size: 0.8125rem;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 700;
+  }
+}
+
+.proposal-hint {
+  color: var(--warn);
+  font-size: 0.875rem;
+}
+
+.proposal-post {
+  position: relative;
+
+  &.is-reply {
+    padding-left: 1.25rem;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--h-32);
+    font-size: 0.875rem;
+  }
+
+  // 내 글 관리(톱니) — 좁은 화면에서 다음 줄로 밀리지 않게 오른쪽 위에 고정
+  &.is-mine header {
+    padding-right: 2.75rem;
+  }
+
+  > p {
+    margin-top: 0.5rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+.proposal-menu {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.proposal-edit {
+  margin-top: 0.75rem;
+}
+
+.proposal-kind {
+  margin-left: auto;
+  color: var(--acc);
+  font-weight: 700;
+}
+
+.proposal-status,
+.proposal-reply {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.proposal-status .its-segmented {
+  margin-bottom: 0.5rem;
+}
+
+.proposal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
 }

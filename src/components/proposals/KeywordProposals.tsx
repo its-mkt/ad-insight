@@ -1,0 +1,77 @@
+import React, { useMemo, useState } from 'react';
+import { MessageSquarePlus, MessageSquareText } from 'lucide-react';
+import type { KeywordRow, SiteId } from '../../types/dashboard';
+import { useAuth } from '../../context/AuthContext';
+import { useProposals } from '../../hooks/useProposals';
+import { isOpenProposal, proposalKey, statusOf, type Proposal } from '../../lib/proposals';
+import { Button } from '../common/Button';
+import { ProposalThreadModal } from './ProposalThreadModal';
+import { ProposalWriteModal } from './ProposalWriteModal';
+
+/**
+ * 키워드 표에 붙이는 개선 제안 — 줄마다 놓을 버튼(cell)과 창(modals)을 돌려준다.
+ * 볼 수 없는 계정(로그인 전 미리보기)이거나 목록을 받지 못했으면 cell 이 없어 표에 칸을 두지 않는다
+ */
+export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?: (k: KeywordRow) => React.ReactNode; modals: React.ReactNode } {
+  const { user, canView } = useAuth();
+  const { rows } = useProposals(site, canView && user ? user.id : '');
+  const [writing, setWriting] = useState<KeywordRow | null>(null);
+  /** 열어 둔 제안과 그 키워드 줄 */
+  const [opened, setOpened] = useState<{ id: number; row: KeywordRow } | null>(null);
+  // 키워드마다 보여 줄 제안 하나 — 처리 전 제안이 먼저, 없으면 가장 최근 것 (목록은 최근 순)
+  const byKey = useMemo(() => {
+    const map = new Map<string, Proposal>();
+    (rows || []).forEach((p) => {
+      const key = proposalKey(p);
+      const prev = map.get(key);
+      if (!prev || (!isOpenProposal(prev) && isOpenProposal(p))) map.set(key, p);
+    });
+    return map;
+  }, [rows]);
+  const proposal = opened && rows?.find((p) => p.id === opened.id);
+
+  const cell = (k: KeywordRow) => {
+    const p = byKey.get(proposalKey(k));
+    return p ? (
+      <Button size="sm" icon={MessageSquareText} data-btn="proposal-open" aria-label={`${k.keyword} 제안 보기 (${statusOf(p.status).label})`} onClick={() => setOpened({ id: p.id, row: k })}>
+        {statusOf(p.status).label}
+      </Button>
+    ) : (
+      <Button size="sm" variant="link" icon={MessageSquarePlus} data-btn="proposal-write" aria-label={`${k.keyword} 제안하기`} onClick={() => setWriting(k)}>
+        제안하기
+      </Button>
+    );
+  };
+
+  return {
+    cell: rows ? cell : undefined,
+    modals: (
+      <>
+        {writing && (
+          <ProposalWriteModal
+            site={site}
+            target={writing}
+            snapshot={{ period: periodLabel, cost: Math.round(writing.cost), imp: writing.imp, clk: writing.clk, conv: writing.conv, bid: writing.bid }}
+            onClose={() => setWriting(null)}
+            onCreated={(id) => {
+              setOpened({ id, row: writing });
+              setWriting(null);
+            }}
+          />
+        )}
+        {opened && proposal && (
+          <ProposalThreadModal
+            key={proposal.id}
+            site={site}
+            proposal={proposal}
+            onClose={() => setOpened(null)}
+            onWriteNew={() => {
+              setWriting(opened.row);
+              setOpened(null);
+            }}
+          />
+        )}
+      </>
+    ),
+  };
+}
