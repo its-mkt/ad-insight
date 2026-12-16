@@ -3352,9 +3352,35 @@ col.col-proposal {
   display: grid;
   gap: 0.875rem;
 
-  .its-more-btn {
-    justify-self: start;
-    margin-left: 1.875rem;
+  // 제안 → 답글 연결선: 제안 프로필 아래에서 내려와 답글마다 꺾여 들어가고, 마지막 답글에서 끝난다
+  > * {
+    position: relative;
+  }
+
+  > :has(~ .is-reply)::after,
+  > .is-reply::before {
+    content: '';
+    position: absolute;
+    top: -0.875rem; // 위 글과의 간격까지 잇는다
+    left: -1.25rem; // 제안 프로필의 가운데
+    border-left: 1px solid var(--line2);
+    pointer-events: none;
+  }
+
+  > :has(~ .is-reply)::after {
+    bottom: 0;
+  }
+
+  > .proposal-post:not(.is-reply)::after {
+    top: 1.5rem;
+    left: 0.625rem;
+  }
+
+  > .is-reply::before {
+    width: 1rem;
+    height: 1.5rem; // 간격 + 답글 프로필의 가운데까지
+    border-bottom: 1px solid var(--line2);
+    border-bottom-left-radius: 0.5rem;
   }
 
   // 키보드 위치를 옮겨 두는 자리일 뿐 누르는 것이 아니라 테두리는 그리지 않는다
@@ -3400,6 +3426,11 @@ col.col-proposal {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
+}
+
+// '이전 대화 보기' 줄
+.proposal-more {
+  margin-left: 1.875rem;
 }
 
 // 처리 상태를 바꾼 기록 한 줄

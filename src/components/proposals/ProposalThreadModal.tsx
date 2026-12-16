@@ -197,14 +197,16 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
         <div className="proposal-thread" ref={threadRef} tabIndex={-1}>
           {post(p, 0)}
           {hidden > 0 && (
-            <MoreButton
-              label={`이전 대화 ${hidden}개 보기`}
-              dataBtn="proposal-replies-more"
-              onClick={() => {
-                setShowAll(true);
-                threadRef.current?.focus();
-              }}
-            />
+            <div className="proposal-more">
+              <MoreButton
+                label={`이전 대화 ${hidden}개 보기`}
+                dataBtn="proposal-replies-more"
+                onClick={() => {
+                  setShowAll(true);
+                  threadRef.current?.focus();
+                }}
+              />
+            </div>
           )}
           {p.replies.slice(hidden).map((r) => post(r, r.id))}
         </div>
