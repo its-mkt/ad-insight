@@ -3483,14 +3483,6 @@ col.col-proposal {
   font-size: 0.8125rem;
 }
 
-// 상태 고르기 + 저장 한 줄
-.proposal-status-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
 // 이름표 + 안내(저장 전 표시) 한 줄
 .proposal-status-head {
   display: flex;
