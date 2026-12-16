@@ -101,23 +101,23 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
             <div className="its-table-wrap">
               <table className="its-table-hover" id="tbProposals">
                 <colgroup>
-                  <col className="col-pp-status" />
                   <col className="col-pp-keyword" />
                   <col className="col-pp-kind" />
                   <col />
-                  <col className="col-pp-author" />
                   <col className="col-pp-count" />
+                  <col className="col-pp-author" />
                   <col className="col-pp-time" />
+                  <col className="col-pp-status" />
                 </colgroup>
                 <thead>
                   <tr>
-                    <Th className="its-center">상태</Th>
                     <Th>대상</Th>
                     <Th>제안</Th>
                     <Th>의견</Th>
+                    <Th className="its-center">답글</Th>
                     <Th>작성자</Th>
-                    <Th className="its-num">답글</Th>
                     <Th className="its-num">작성일</Th>
+                    <Th className="its-center">상태</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -130,9 +130,6 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
                   )}
                   {paged.pageRows.map((p) => (
                     <tr key={p.id} className="proposal-row" onClick={() => setOpenId(p.id)}>
-                      <td className="its-center">
-                        <ProposalStatusBadge status={p.status} />
-                      </td>
                       <td>
                         {p.media && <MediaPill media={p.media} iconOnly size="0.875rem" />}{' '}
                         <button type="button" className="proposal-open" data-btn="proposal-open">
@@ -142,11 +139,14 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
                       </td>
                       <td>{kindLabel(p.kind)}</td>
                       <TextTd value={p.body} />
+                      <td className="its-center">{p.replies.filter((r) => r.body).length || '–'}</td>
                       <td>
                         {p.author_name} <Muted small>{p.author_team}</Muted>
                       </td>
-                      <NumTd value={p.replies.filter((r) => r.body).length || null} />
                       <NumTd>{proposalTime(p.created_at)}</NumTd>
+                      <td className="its-center">
+                        <ProposalStatusBadge status={p.status} />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
