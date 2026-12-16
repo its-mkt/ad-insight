@@ -48,7 +48,7 @@ import { snapshotOf, sumOf } from '../utils/stibeeStats';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { loadSitePayload } from '../analytics/hooks/useDashboardData';
 import { visitorsIn } from '../utils/ga4Visitors';
-import { ga4VisitorsOf } from '../utils/ga4Source';
+import { ga4ConvRateOf } from '../utils/ga4Source';
 import { useShowMore } from '../hooks/useShowMore';
 
 interface OverviewViewProps {
@@ -336,19 +336,19 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const [topSrc, secondSrc] = srcItems.filter((s) => s.k !== '기타');
   // 유입 경로가 처음 기록된 달 — 그 전 견적은 순위에 들지 않는다 (비교가 없는 연도·전체 보기에 보인다)
   const srcFrom = firstMonth(srcRaw.filter((r) => r.date && r.source && r.source !== '미수집').map((r) => r.date.slice(0, 7)));
-  // 방문자는 GA4 가 달 단위로만 세고 달끼리 더할 수 없어 한 달 보기에만 보인다. 값이 없으면 2위 매체로 대신한다 (2026-12-16 사용자 결정)
-  const monthView = !allPeriod && !yearTotal && !period;
-  const srcVisitors = monthView && topSrc ? ga4VisitorsOf(ga4Months?.[curM]?.sources, topSrc.k) : null;
+  // 전환율은 유입 · 전환 표와 같은 GA4 값 — 유입 경로가 기록된 달만 센다. 달 단위 값이라 일·기간 보기와 값이 없는 매체는 2위 매체로 대신한다 (2026-12-16 사용자 결정)
+  const srcMonths = (allPeriod ? Object.keys(ga4Months ?? {}) : yearTotal ? months : [curM]).filter((mo) => !!srcFrom && mo >= srcFrom);
+  const srcRate = !period && topSrc ? ga4ConvRateOf(srcMonths.map((mo) => ga4Months?.[mo]), topSrc.k) : null;
   const srcSecond: [string, string] = [topSrc && secondSrc?.count === topSrc.count ? '공동 1위' : '2위', secondSrc ? `${secondSrc.k} ${fmt(secondSrc.count ?? 0)}건` : '–'];
   const srcDetail: [string, string][] = [
     ['비중', topSrc ? `${topSrc.v}%` : '–'],
-    ...(srcVisitors !== null ? [['방문자', `${fmt(srcVisitors)}명`] as [string, string]] : monthView && !ga4Months ? [] : [srcSecond]),
+    ...(srcRate !== null ? [['전환율', `${srcRate.toFixed(1)}%`] as [string, string]] : !period && !ga4Months ? [] : [srcSecond]),
   ];
   // 누르면 유입 매체별 방문·전환을 보는 유입 · 전환 화면으로 (2026-12-16 사용자 결정 — 이 카드는 견적 건수, 그 화면은 GA4 방문 기준)
   const sourceCard = (
     <KpiCard
       to="analytics"
-      label={<span data-tip="견적이 가장 많이 들어온 유입 경로입니다. 전화문의와 경로 기록이 없는 견적은 빼고 셉니다. 방문자는 이 경로로 사이트에 들어온 사람 수입니다 (GA4 기준)" data-tip-desc="">{kpiCaption} 유입 매체 1위</span>}
+      label={<span data-tip="견적이 가장 많이 들어온 유입 경로입니다. 전화문의와 경로 기록이 없는 견적은 빼고 셉니다. 전환율은 이 경로로 들어온 방문(세션) 중 견적 요청·회원가입·주문까지 간 비율입니다 (GA4 기준)" data-tip-desc="">{kpiCaption} 유입 매체 1위</span>}
       value={topSrc ? <KpiSubValue main={topSrc.k} sub={` ${fmt(topSrc.count ?? 0)}건`} /> : '–'}
       cur={srcHasPrev && topSrc ? topSrc.count ?? null : null}
       prev={srcHasPrev && topSrc ? topSrc.prevCount || null : null}

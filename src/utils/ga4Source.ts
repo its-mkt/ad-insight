@@ -1,4 +1,6 @@
 import { GA4_SOURCE_LABELS } from '../data/ga4OrderSources';
+import type { MonthData } from '../analytics/types/analytics';
+import { tracksEstimate } from '../analytics/utils/metrics';
 import { AI_ANSWER_SOURCE } from './quoteOrigin';
 
 /**
@@ -57,13 +59,25 @@ export function ga4SourceLabel(raw: string): string {
 }
 
 /**
- * 화면 이름(구글(광고) 등)에 해당하는 GA4 방문자 수 — 유입 · 전환 표의 그 줄과 같은 값.
- * 같은 이름이 여러 줄로 나뉘면 방문자가 겹쳐 더할 수 없으므로, 한 줄이 대부분(90% 이상)일 때만 그 줄 값을 주고 아니면 null
+ * 화면 이름(구글(광고) 등)에 해당하는 GA4 전환율(%) — 유입 · 전환 표의 '전환율' 과 같은 계산(견적·가입·주문 전환 세션 ÷ 전체 세션).
+ * 세션은 더할 수 있는 값이라 같은 이름으로 나뉜 줄과 여러 달을 합쳐서 낸다. 그 이름의 세션이 없으면 null.
+ * 견적 완료를 전환으로 세지 않는 사이트(온코어)는 견적이 있어도 0% 로 보이므로 null
  */
-export function ga4VisitorsOf(sources: { sessionSourceMedium: string; activeUsers: number }[] | undefined, label: string): number | null {
-  const users = (sources ?? []).filter((r) => ga4SourceLabel(r.sessionSourceMedium) === label).map((r) => r.activeUsers);
-  const top = Math.max(0, ...users);
-  return top > 0 && top >= users.reduce((a, b) => a + b, 0) * 0.9 ? top : null;
+export function ga4ConvRateOf(months: (MonthData | undefined)[], label: string): number | null {
+  if (!tracksEstimate(months)) return null;
+  let sessions = 0;
+  let conversions = 0;
+  months.forEach((m) => {
+    // 전환 수집이 없는 달은 세션만 더해지면 전환율이 낮아지므로 함께 뺀다
+    const byMedium = m?.conv?.byMedium;
+    if (!m || !byMedium) return;
+    const names = new Set((m.sources ?? []).filter((r) => ga4SourceLabel(r.sessionSourceMedium) === label).map((r) => r.sessionSourceMedium));
+    (m.sources ?? []).forEach((r) => { if (names.has(r.sessionSourceMedium)) sessions += r.sessions; });
+    (m.conv?.defs?.map((d) => d.id) ?? Object.keys(byMedium)).forEach((id) =>
+      (byMedium[id] ?? []).forEach((r) => { if (names.has(r.k)) conversions += r.s; })
+    );
+  });
+  return sessions > 0 ? (conversions / sessions) * 100 : null;
 }
 
 /** GA4 기본 채널 그룹 → 화면 이름 */
