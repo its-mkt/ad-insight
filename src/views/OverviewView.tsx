@@ -30,7 +30,6 @@ import { GODOMALL_ORDERS, salesInMonths, salesInRange } from '../data/godomallOr
 import { MultiChart } from '../components/charts/MultiChart';
 import { ChartTableToggle } from '../components/common/SegmentedControl';
 import { useChartTableMode } from '../hooks/useChartTableMode';
-import { RepKpiCard } from '../components/quotes/RepKpiCard';
 import { TrendTable } from '../components/quotes/TrendTable';
 import { CategoryBarChart } from '../components/charts/CategoryBarChart';
 import { SourceBarChart } from '../components/charts/SourceBarChart';
@@ -48,6 +47,7 @@ import { overallAvg, scoreText, surveyWindowsOf } from '../utils/surveyStats';
 import { snapshotOf, sumOf } from '../utils/stibeeStats';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { loadSitePayload } from '../analytics/hooks/useDashboardData';
+import { visitorsIn } from '../utils/ga4Visitors';
 import { ga4VisitorsOf } from '../utils/ga4Source';
 import { useShowMore } from '../hooks/useShowMore';
 
@@ -263,16 +263,25 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     return <KpiDetailItems items={[['광고비', fmtWon(spend)], ['광고전환', c.has ? `${fmt(c.conv)}건` : '–']]} />;
   };
 
-  // 최다 접수 담당자 — 견적 현황 화면과 같은 카드
-  const repRowsIn = (pred: (mo: string) => boolean) => stats.quotesRaw.filter((r) => !!r.date && pred(r.date.slice(0, 7)));
-  const repCard = (
-    <RepKpiCard
-      to="quotes"
-      label={`${allPeriod ? '전체' : yearTotal ? yearLabel : curCaption} 최다 접수 담당자`}
-      rows={allPeriod ? stats.quotesRaw : repRowsIn(yearTotal ? (mo) => months.includes(mo) : (mo) => mo === curM)}
-      prevRows={allPeriod || hideYearCmp ? null : repRowsIn(yearTotal ? (mo) => lastYrMonths.includes(mo) : (mo) => mo === pv)}
-      cmpLabel={yearTotal ? yearCmp : cmp}
-      withAverage={!allPeriod}
+  // 사이트 방문자 — 유입 · 전환 화면의 방문자 KPI 와 같은 일별 방문자 합 (GA4, 달별 값을 받는 동안은 자리표시)
+  const visitors = visitorsIn(ga4Months ?? {}, {
+    months: allPeriod ? Object.keys(ga4Months ?? {}) : yearTotal ? months : [curM],
+    prevMonths: allPeriod || hideYearCmp ? undefined : yearTotal ? lastYrMonths : [pv],
+    range: period?.range,
+    prevRange: period?.prevRange,
+  });
+  const visitorCard = !ga4Months ? (
+    <SkelKpi />
+  ) : (
+    <KpiCard
+      to="analytics"
+      label={<span data-tip="날마다 사이트에 들어온 사람 수를 더한 값입니다 (GA4 기준). 같은 사람이 다른 날 또 오면 다시 셉니다" data-tip-desc="">{allPeriod ? '전체' : yearTotal ? yearLabel : curCaption} 사이트 방문자</span>}
+      value={visitors.cur !== null ? `${fmt(visitors.cur)}명` : '–'}
+      cur={visitors.prev !== null ? visitors.cur : null}
+      prev={visitors.prev}
+      cmpLabel={visitors.prev !== null ? (yearTotal ? yearCmp : cmp) : undefined}
+      sub={visitors.days ? `GA4 수집 ${fmt(visitors.days)}일 기준` : undefined}
+      detail={<KpiDetailItems items={[['일평균', visitors.cur !== null ? `${fmt(Math.round(visitors.cur / visitors.days))}명` : '–']]} />}
     />
   );
 
@@ -444,8 +453,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               detail={cpaDetail(cpaSpend, () => true)}
             />
             {cpcCard('전체 평균 CPC')}
+            {visitorCard}
             {sourceCard}
-            {repCard}
           </>
         ) : yearTotal ? (
           <>
@@ -485,8 +494,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               detail={cpaDetail(ytdCpaSpend, (mo) => months.includes(mo))}
             />
             {cpcCard(`${yearLabel} 평균 CPC`, yearCmp)}
+            {visitorCard}
             {sourceCard}
-            {repCard}
           </>
         ) : (
           <>
@@ -526,8 +535,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           detail={cpaDetail(curSpendTot, (mo) => mo === curM)}
         />
         {cpcCard(`${curCaption} 평균 CPC`, cmp)}
+        {visitorCard}
         {sourceCard}
-        {repCard}
           </>
         )}
         {surveyCard}
