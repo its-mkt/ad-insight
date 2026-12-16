@@ -56,6 +56,16 @@ export function ga4SourceLabel(raw: string): string {
   return kind === '링크' ? `${source.replace(/^(www|m)\./, '')}(링크)` : raw;
 }
 
+/**
+ * 화면 이름(구글(광고) 등)에 해당하는 GA4 방문자 수 — 유입 · 전환 표의 그 줄과 같은 값.
+ * 같은 이름이 여러 줄로 나뉘면 방문자가 겹쳐 더할 수 없으므로, 한 줄이 대부분(90% 이상)일 때만 그 줄 값을 주고 아니면 null
+ */
+export function ga4VisitorsOf(sources: { sessionSourceMedium: string; activeUsers: number }[] | undefined, label: string): number | null {
+  const users = (sources ?? []).filter((r) => ga4SourceLabel(r.sessionSourceMedium) === label).map((r) => r.activeUsers);
+  const top = Math.max(0, ...users);
+  return top > 0 && top >= users.reduce((a, b) => a + b, 0) * 0.9 ? top : null;
+}
+
 /** GA4 기본 채널 그룹 → 화면 이름 */
 const CHANNEL_LABELS: Record<string, string> = {
   Direct: '직접',
