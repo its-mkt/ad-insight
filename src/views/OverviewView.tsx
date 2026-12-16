@@ -331,9 +331,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const [topSrc, secondSrc] = srcItems.filter((s) => s.k !== '기타');
   // 유입 경로가 처음 기록된 달 — 그 전 견적은 순위에 들지 않는다 (비교가 없는 연도·전체 보기에 보인다)
   const srcFrom = firstMonth(srcRaw.filter((r) => r.date && r.source && r.source !== '미수집').map((r) => r.date.slice(0, 7)));
+  // 누르면 유입 매체별 방문·전환을 보는 유입 · 전환 화면으로 (2026-12-16 사용자 결정 — 이 카드는 견적 건수, 그 화면은 GA4 방문 기준)
   const sourceCard = (
     <KpiCard
-      to="quotes"
+      to="analytics"
       label={<span data-tip="견적이 가장 많이 들어온 유입 경로입니다. 전화문의와 경로 기록이 없는 견적은 빼고 셉니다" data-tip-desc="">{kpiCaption} 유입 매체 1위</span>}
       value={topSrc ? <KpiSubValue main={topSrc.k} sub={` ${fmt(topSrc.count ?? 0)}건`} /> : '–'}
       cur={srcHasPrev && topSrc ? topSrc.count ?? null : null}
