@@ -23,7 +23,7 @@ import { View } from '../components/common/View';
 import { PendingTag } from '../components/common/Muted';
 import { ViewNote } from '../components/common/Note';
 import { ViewHeader, SecSrc, type SourceLinkItem } from '../components/common/ViewHeader';
-import { KpiCard, KpiDetailItems, KpiSpendQuoteDetail, KpiPlaceholder, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
+import { KpiCard, KpiDetailItems, KpiSpendQuoteDetail, KpiPlaceholder, KpiSection, KpiSubValue, QuoteSalesValue } from '../components/charts/KpiCard';
 import { originGroupCounts } from '../utils/quoteOrigin';
 import { colTip } from '../utils/columnTips';
 import { GODOMALL_ORDERS, salesInMonths, salesInRange } from '../data/godomallOrders';
@@ -42,6 +42,9 @@ import { cpaInMonths, cpaSince } from '../utils/cpa';
 import { cat1Stats, categoryInsights, keywordInsights, summaryInsight, INSIGHT_FOOT_CAT_KW, type InsightTotals } from '../utils/insights';
 import { InsightPanel } from '../components/common/InsightPanel';
 import { isClosedAiPeriod } from '../utils/aiFacts';
+import { SkelKpi } from '../components/common/SkeletonView';
+import { overallAvg, scoreText, surveyWindowsOf } from '../utils/surveyStats';
+import { snapshotOf, sumOf } from '../utils/stibeeStats';
 import { useShowMore } from '../hooks/useShowMore';
 
 interface OverviewViewProps {
@@ -63,7 +66,10 @@ interface OverviewViewProps {
   compare?: MonthToDateCompare;
   /** 연도 합계의 진행 중인 달을 작년 같은 날짜까지로 자르지 못해 전년 비교를 숨긴다 (useDayPeriodData) */
   noYearCompare?: boolean;
-  /** 진행 중인 달을 전월 같은 날짜와 비교할 때의 기준 */
+  /** 보여 줄 수 있는 마지막 날 (뷰어는 어제) — 설문 비교 범위를 이 날짜까지로 자른다 */
+  lastDay: string;
+  /** 최신 자료를 받는 중 (캐시엔 스티비 값이 없을 수 있음) — 구독자 칸에 자리표시 */
+  pending?: boolean;
 }
 
 const OVERVIEW_SOURCES: SourceLinkItem[] = [
@@ -85,6 +91,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   period,
   compare,
   noYearCompare = false,
+  lastDay,
+  pending = false,
 }) => {
   // 견적은 건수·CPA 모두 아이티켓에 다른 사이트(zbyhp·cadkorea)·전화문의를 더한 값으로 센다 (2026-11-06 사용자 결정)
   const stats = useQuoteStats(data);
@@ -226,12 +234,19 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const spendIn = (list: string[]) => catSum(categoryMap, data.spend.filter(inMonths(list)), (r) => r.cost);
   const catSpendCur = allPeriod ? catSum(categoryMap, data.spend, (r) => r.cost) : yearTotal ? spendIn(months) : catsMap(curM);
 
-  // 광고전환 KPI — 키워드·소재 화면의 기본 보기(전체 매체 · 검색광고 SA)와 같은 기준이라 눌러서 가면 같은 숫자가 보인다
+  // 광고전환·평균 CPC KPI — 키워드·소재 화면의 기본 보기(전체 매체 · 검색광고 SA)와 같은 기준이라 눌러서 가면 같은 숫자가 보인다
   const convOf = (pred: (mo: string) => boolean) => {
     const rows = data.spend.filter((r) => r.type === 'SA' && pred(r.month));
     const conv = sumBy(rows, (r) => r.conv);
     const cost = sumBy(rows, (r) => r.cost);
+    const cpcOf = (list: SpendRow[]) => {
+      const clk = sumBy(list, (r) => r.clk);
+      return clk > 0 ? Math.round(sumBy(list, (r) => r.cost) / clk) : 0;
+    };
     return {
+      cpc: cpcOf(rows),
+      cpcNaver: cpcOf(rows.filter((r) => r.media === 'Naver')),
+      cpcGoogle: cpcOf(rows.filter((r) => r.media === 'Google')),
       has: rows.length > 0,
       conv,
       convCost: conv > 0 ? cost / conv : 0,
@@ -265,6 +280,21 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     />
   );
 
+  /** 평균 CPC — 광고전환과 같은 검색광고(SA) 기준 (키워드·소재 화면의 CPC 와 같은 값) */
+  const wonText = (v: number) => (v ? `${fmt(v)}원` : '–');
+  const cpcCard = (label: string, cmpLabel?: string) => (
+    <KpiCard
+      to="keywords"
+      label={<span data-tip={colTip('평균 CPC')} data-tip-desc="">{label}</span>}
+      value={wonText(convCur.cpc)}
+      cur={cmpLabel ? convCur.cpc || null : null}
+      prev={cmpLabel ? convPv?.cpc || null : null}
+      cmpLabel={cmpLabel}
+      sub="검색광고(SA) 기준"
+      detail={<KpiDetailItems items={[['네이버', wonText(convCur.cpcNaver)], ['구글', wonText(convCur.cpcGoogle)]]} />}
+    />
+  );
+
   const fullList = buildCategoryBarItems(
     catSpendCur,
     allPeriod ? {} : yearTotal ? spendIn(lastYrMonths) : catsMap(pv),
@@ -294,6 +324,64 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   // 비교 기간에 유입 경로 기록이 하나도 없으면(기록 시작 전) 0% 와 비교하지 않고 비교를 숨긴다 — 긴 기간의 직전 기간 등
   const srcHasPrev = !!srcCompareLabel && !!srcPrev?.items.length;
   const srcItems = srcHasPrev && srcPrev ? withSourceCompare(srcCur.items, srcPrev.items) : srcCur.items;
+
+  // 아랫줄 KPI 이름 앞에 붙는 기간
+  const kpiCaption = allPeriod ? '전체' : yearTotal ? yearLabel : curCaption;
+  // 유입 매체 1위 — 아래 '유입 매체 비중' 과 같은 값 (경로가 확인된 견적 기준). 여러 경로를 묶은 '기타'는 순위에서 뺀다
+  const [topSrc, secondSrc] = srcItems.filter((s) => s.k !== '기타');
+  // 유입 경로가 처음 기록된 달 — 그 전 견적은 순위에 들지 않는다 (비교가 없는 연도·전체 보기에 보인다)
+  const srcFrom = firstMonth(srcRaw.filter((r) => r.date && r.source && r.source !== '미수집').map((r) => r.date.slice(0, 7)));
+  const sourceCard = (
+    <KpiCard
+      to="quotes"
+      label={<span data-tip="견적이 가장 많이 들어온 유입 경로입니다. 전화문의와 경로 기록이 없는 견적은 빼고 셉니다" data-tip-desc="">{kpiCaption} 유입 매체 1위</span>}
+      value={topSrc ? <KpiSubValue main={topSrc.k} sub={` ${fmt(topSrc.count ?? 0)}건`} /> : '–'}
+      cur={srcHasPrev && topSrc ? topSrc.count ?? null : null}
+      prev={srcHasPrev && topSrc ? topSrc.prevCount || null : null}
+      cmpLabel={srcHasPrev ? srcCompareLabel : undefined}
+      sub={srcFrom ? `유입 경로 기록 ${dotYm(srcFrom)}~` : undefined}
+      detail={<KpiDetailItems items={[['비중', topSrc ? `${topSrc.v}%` : '–'], [topSrc && secondSrc?.count === topSrc.count ? '공동 1위' : '2위', secondSrc ? `${secondSrc.k} ${fmt(secondSrc.count ?? 0)}건` : '–']]} />}
+    />
+  );
+
+  // 고객 설문 응답 — 설문은 날짜를 옮기지 않은 원본에서 고른다 (고객 설문 화면과 같은 계산)
+  const survey = (monthly ?? data).quoteSurvey;
+  const surveyWin = surveyWindowsOf({ selectedMonth: curM, allPeriod, yearTotal, range: period?.range, lastDay });
+  const surveyCur = survey.filter((r) => surveyWin.inCur(r.date));
+  const surveyPrev = surveyWin.inPrev ? survey.filter((r) => surveyWin.inPrev?.(r.date)).length : null;
+  const surveyCard = (
+    <KpiCard
+      to="survey"
+      label={`${kpiCaption} 고객 설문 응답`}
+      value={survey.length ? `${fmt(surveyCur.length)}건` : '–'}
+      cur={survey.length && surveyPrev !== null ? surveyCur.length : null}
+      prev={survey.length ? surveyPrev : null}
+      cmpLabel={survey.length ? surveyWin.cmpLabel : undefined}
+      detail={<KpiDetailItems items={[['종합 만족도', scoreText(overallAvg(surveyCur))]]} />}
+    />
+  );
+
+  // 뉴스레터 구독자 — 월말(진행 중인 달은 마지막 수집일) 값. 연도 합계·전체 기간은 더할 수 없는 값이라 수집한 마지막 달로 보인다
+  const stibeeDaily = (monthly ?? data).stibee.daily;
+  const subsBase = period ? period.range.to.slice(0, 7) : curM;
+  const subsMonth = allPeriod || yearTotal ? stibeeDaily.reduce((m, r) => (r.date.slice(0, 7) <= subsBase && r.date.slice(0, 7) > m ? r.date.slice(0, 7) : m), '') || subsBase : subsBase;
+  const subsSnap = snapshotOf(stibeeDaily, subsMonth);
+  const subsPrev = snapshotOf(stibeeDaily, prevM(subsMonth));
+  const subsDay = [...subsSnap.values()].reduce((m, r) => (r.date > m ? r.date : m), '');
+  const subsFirst = stibeeDaily.reduce((m, r) => (!m || r.date < m ? r.date : m), '');
+  const subsCard = pending && !stibeeDaily.length ? (
+    <SkelKpi />
+  ) : (
+    <KpiCard
+      to="newsletter"
+      label={`${mLabel(subsMonth)} 뉴스레터 구독자`}
+      value={subsSnap.size ? `${fmt(sumOf(subsSnap, 'subscribed'))}명` : '–'}
+      cur={subsSnap.size && subsPrev.size ? sumOf(subsSnap, 'subscribed') : null}
+      prev={subsSnap.size && subsPrev.size ? sumOf(subsPrev, 'subscribed') : null}
+      cmpLabel={subsPrev.size ? '전월 말' : undefined}
+      detail={<KpiDetailItems items={[subsSnap.size || !subsFirst ? ['기준일', subsDay ? subsDay.slice(5).replace('-', '.') : '–'] : ['수집 시작', subsFirst.replace(/-/g, '.')]]} />}
+    />
+  );
 
   // 자동 인사이트: KPI 카드와 같은 합계로 요약하고, CPA 를 낼 수 있는 달만으로 카테고리·키워드 추천을 만든다
   const insightTotals: InsightTotals = allPeriod
@@ -329,6 +417,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         status={status}
       />
 
+      {/* 윗줄은 비용·성과, 아랫줄은 유입·고객 (2026-12-16 사용자 결정으로 4장 → 8장) */}
       <KpiSection id="kpiOverview">
         {allPeriod ? (
           <>
@@ -349,6 +438,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               sub={`${dotYm(starts.cpaFrom)} 이후 기준`}
               detail={<KpiSpendQuoteDetail spend={cpaSpend} quotes={cpaQuotes} />}
             />
+            {cpcCard('전체 평균 CPC')}
+            {sourceCard}
             {convCard('전체 광고전환')}
           </>
         ) : yearTotal ? (
@@ -388,6 +479,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               cmpLabel={yearCmp}
               detail={<KpiSpendQuoteDetail spend={ytdCpaSpend} quotes={ytdAdQuotes} />}
             />
+            {cpcCard(`${yearLabel} 평균 CPC`, yearCmp)}
+            {sourceCard}
             {convCard(`${yearLabel} 광고전환`, yearCmp)}
           </>
         ) : (
@@ -427,9 +520,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           cmpLabel={cmp}
           detail={<KpiSpendQuoteDetail spend={curSpendTot} quotes={curAdQuotes} />}
         />
+        {cpcCard(`${curCaption} 평균 CPC`, cmp)}
+        {sourceCard}
         {convCard(`${curCaption} 광고전환`, cmp)}
           </>
         )}
+        {surveyCard}
+        {subsCard}
       </KpiSection>
 
       <InsightPanel

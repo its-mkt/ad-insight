@@ -21,6 +21,7 @@ import { showToast } from '../components/common/Toast';
 import { StibeeReportDrop, type StibeeReportRead } from '../components/newsletter/StibeeReportDrop';
 import { StibeeUploadModal } from '../components/newsletter/StibeeUploadModal';
 import { StibeeGuideModal } from '../components/newsletter/StibeeGuideModal';
+import { snapshotOf, sumOf } from '../utils/stibeeStats';
 import { byClicks, sortedCounts, suggestStibeeList } from '../utils/stibeeReport';
 import { EXTERNAL_LINKS } from '../utils/constants';
 import { useAuth } from '../context/AuthContext';
@@ -43,19 +44,6 @@ const NEWSLETTER_SOURCES: SourceLinkItem[] = [
   { label: '스티비 이메일 리포트', href: EXTERNAL_LINKS.stibeeEmails },
   { label: '하루 1번 자동 수집' },
 ];
-
-/** 달 끝(그 달의 마지막 수집일)까지의 주소록별 마지막 값 — 그 달에 수집한 날이 없으면 그 달은 비운다 */
-const snapshotOf = (rows: StibeeDailyRow[], month: string): Map<string, StibeeDailyRow> => {
-  const out = new Map<string, StibeeDailyRow>();
-  rows.forEach((r) => {
-    if (r.date.slice(0, 7) !== month) return;
-    const had = out.get(r.listId);
-    if (!had || r.date > had.date) out.set(r.listId, r);
-  });
-  return out;
-};
-
-const sumOf = (snap: Map<string, StibeeDailyRow>, k: 'subscribed' | 'unsubscribed' | 'ready' | 'archived'): number => sumBy([...snap.values()], (r) => r[k]);
 
 /** 오픈율·클릭률 — 스티비 리포트와 같이 발송 성공 대비, 소수 한 자리 */
 const rateText = (v: number, delivered: number): string => (delivered > 0 ? `${((v / delivered) * 100).toFixed(1)}%` : '–');

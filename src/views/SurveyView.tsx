@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import type { DashboardData, QuoteSurveyRow, SyncStatus } from '../types/dashboard';
-import { fmt, isOpenPeriod, mLabel, pctLabel, prevM } from '../utils/format';
+import { fmt, isOpenPeriod, mLabel, pctLabel } from '../utils/format';
 import { useQuoteStats } from '../hooks/useQuoteStats';
 import { useAuth } from '../context/AuthContext';
 import { useChartTableMode } from '../hooks/useChartTableMode';
 import { originOf } from '../utils/quoteOrigin';
-import { dayPeriodOf, inDayRange, lastYearDay, sameRangeLastMonth, type DayRange } from '../utils/dayRange';
+import { dayPeriodOf, type DayRange } from '../utils/dayRange';
 import { dotYm, monthsUpTo, yearsOf } from '../utils/allPeriod';
 import {
   isLowResponse,
@@ -15,6 +15,7 @@ import {
   scoreText,
   SURVEY_LOW_SCORE,
   SURVEY_QUESTIONS,
+  surveyWindowsOf,
 } from '../utils/surveyStats';
 import { View } from '../components/common/View';
 import { ViewHeader, SecSrc, type SourceLinkItem } from '../components/common/ViewHeader';
@@ -53,9 +54,6 @@ const SURVEY_SOURCES: SourceLinkItem[] = [
   { label: '아이티켓 고도몰 견적 목록 (응답률 분모)', href: EXTERNAL_LINKS.itketEstimateList },
   { label: '1시간 자동 동기화' },
 ];
-
-/** 날짜(YYYY-MM-DD)가 기간에 드는지 — 기간이 없으면(전체 기간 비교) 늘 거짓 */
-type DayTest = ((day: string) => boolean) | null;
 
 /** 고객 설문 — 아이티켓 견적 신청서 설문 창의 별점·응답률·개선 의견 */
 /** 화면 탭 — 응답자(기본)·추이와 별점 분포. 주소 ?tab= 에 남긴다 (유입 · 전환 화면과 같은 방식) */
@@ -98,32 +96,7 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
   const thisMonth = lastDay.slice(0, 7);
   const period = dayRange ? dayPeriodOf(dayRange) : null;
 
-  // 지금 기간과 비교 기간 — 일·기간은 전월 같은 날짜, 진행 중인 달은 전월 1일~같은 날짜, 마감된 달은 전월 전체,
-  // 연도 합계는 작년 같은 달들(진행 중인 달이 들어 있으면 작년 같은 날짜까지), 전체 기간은 비교하지 않는다
-  const inCur: (day: string) => boolean = period
-    ? (d) => inDayRange(d, period.range)
-    : allPeriod
-      ? () => true
-      : yearTotal
-        ? (d) => d.startsWith(yr) && d.slice(0, 7) <= curM
-        : (d) => d.startsWith(curM);
-  const inPrev: DayTest = period
-    ? (d) => inDayRange(d, period.prevRange)
-    : allPeriod
-      ? null
-      : yearTotal
-        ? (() => {
-            const py = String(+yr - 1);
-            const until = curM === thisMonth ? lastYearDay(lastDay) : `${py}-${curM.slice(5, 7)}-31`;
-            return (d: string) => d.startsWith(py) && d <= until;
-          })()
-        : curM === thisMonth
-          ? (() => {
-              const r = sameRangeLastMonth({ from: `${curM}-01`, to: lastDay });
-              return (d: string) => inDayRange(d, r);
-            })()
-          : (d) => d.startsWith(prevM(curM));
-  const cmpLabel = allPeriod ? undefined : period ? period.cmpLabel : yearTotal ? '전년 동기' : curM === thisMonth ? '전월 동기간' : '전월';
+  const { inCur, inPrev, cmpLabel } = surveyWindowsOf({ selectedMonth: curM, allPeriod, yearTotal, range: dayRange, lastDay });
   const kpiLabel = period ? period.label : allPeriod ? '전체 기간' : yearTotal ? `${yr}년` : mLabel(curM);
 
   const curRows = survey.filter((r) => inCur(r.date));

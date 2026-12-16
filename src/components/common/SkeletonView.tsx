@@ -7,6 +7,8 @@ export { SkelBar, SkelRows, SkelTable, SkelChartCard, SkelList, type SkelBarProp
 const Bar = SkelBar;
 
 interface SkeletonViewProps {
+  /** KPI 자리 수 (기본 4) */
+  kpis?: number;
   /** 화면 제목은 데이터 없이도 알 수 있으므로 그대로 보여 준다 */
   title: string;
   /** dashboard: KPI + 차트 2개 + 표 / table: 표 위주 화면 (키워드 · 데이터 연결) */
@@ -44,7 +46,7 @@ export const SkelTableCard: React.FC<{
 const TableCard = SkelTableCard;
 
 /** 첫 데이터가 오기 전(캐시 없음) 실제 화면과 같은 틀로 회색 자리표시를 보여 준다 */
-export const SkeletonView: React.FC<SkeletonViewProps> = ({ title, variant = 'dashboard' }) => (
+export const SkeletonView: React.FC<SkeletonViewProps> = ({ title, variant = 'dashboard', kpis = 4 }) => (
   <div className="view on skel-view" aria-busy>
     <span className="its-sr-only" role="status">
       {title} 데이터를 불러오는 중입니다.
@@ -57,7 +59,7 @@ export const SkeletonView: React.FC<SkeletonViewProps> = ({ title, variant = 'da
       {variant === 'dashboard' && (
         <>
           <KpiSection>
-            {Array.from({ length: 4 }, (_, i) => (
+            {Array.from({ length: kpis }, (_, i) => (
               <SkelKpi key={i} />
             ))}
           </KpiSection>

@@ -1,4 +1,51 @@
 import type { QuoteSurveyRow } from '../types/dashboard';
+import { dayPeriodOf, inDayRange, lastYearDay, sameRangeLastMonth, type DayRange } from './dayRange';
+import { prevM } from './format';
+
+/** 날짜(YYYY-MM-DD)가 기간에 드는지 — 비교할 기간이 없으면(전체 기간) null */
+type DayTest = ((day: string) => boolean) | null;
+
+/**
+ * 설문을 날짜로 고르는 지금 기간과 비교 기간 (고객 설문 화면·종합 요약 KPI 공용) — 일·기간은 전월 같은 날짜, 진행 중인 달은 전월 1일~같은 날짜,
+ * 마감된 달은 전월 전체, 연도 합계는 작년 같은 달들(진행 중인 달이 들어 있으면 작년 같은 날짜까지), 전체 기간은 비교하지 않는다
+ * @param lastDay 보여 줄 수 있는 마지막 날 (뷰어는 어제)
+ */
+export function surveyWindowsOf({ selectedMonth: curM, allPeriod, yearTotal, range, lastDay }: {
+  selectedMonth: string;
+  allPeriod?: boolean;
+  yearTotal?: boolean;
+  range?: DayRange | null;
+  lastDay: string;
+}): { inCur: (day: string) => boolean; inPrev: DayTest; cmpLabel?: string } {
+  const yr = curM.slice(0, 4);
+  const thisMonth = lastDay.slice(0, 7);
+  const period = range ? dayPeriodOf(range) : null;
+  const inCur: (day: string) => boolean = period
+    ? (d) => inDayRange(d, period.range)
+    : allPeriod
+      ? () => true
+      : yearTotal
+        ? (d) => d.startsWith(yr) && d.slice(0, 7) <= curM
+        : (d) => d.startsWith(curM);
+  const inPrev: DayTest = period
+    ? (d) => inDayRange(d, period.prevRange)
+    : allPeriod
+      ? null
+      : yearTotal
+        ? (() => {
+            const py = String(+yr - 1);
+            const until = curM === thisMonth ? lastYearDay(lastDay) : `${py}-${curM.slice(5, 7)}-31`;
+            return (d: string) => d.startsWith(py) && d <= until;
+          })()
+        : curM === thisMonth
+          ? (() => {
+              const r = sameRangeLastMonth({ from: `${curM}-01`, to: lastDay });
+              return (d: string) => inDayRange(d, r);
+            })()
+          : (d) => d.startsWith(prevM(curM));
+  const cmpLabel = allPeriod ? undefined : period ? period.cmpLabel : yearTotal ? '전년 동기' : curM === thisMonth ? '전월 동기간' : '전월';
+  return { inCur, inPrev, cmpLabel };
+}
 
 /** 설문 문항 — 시트 열 이름(편의성·견적만족도·재이용의향)이 아니라 실제 설문 창의 문항으로 부른다 */
 export const SURVEY_QUESTIONS = [

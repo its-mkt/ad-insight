@@ -461,6 +461,7 @@ export const App: React.FC = () => {
               {oncorePending && <OncoreView status={status} />}
               {(isLoading || dayPending) && !oncorePending && (
                 <SkeletonView
+                  kpis={currentView === 'overview' ? 8 : 4}
                   title={VIEW_TITLES[currentView]}
                   variant={currentView === 'keywords' ? 'table' : 'dashboard'}
                 />
@@ -474,6 +475,8 @@ export const App: React.FC = () => {
                   allPeriod={allPeriod}
                   yearTotal={yearTotal}
                   onSearchName={searchFromName}
+                  lastDay={guestCutDay ?? todayKey()}
+                  pending={!fresh && !syncFailed}
                 />
               )}
               {viewShown && currentView === 'ads' && (
