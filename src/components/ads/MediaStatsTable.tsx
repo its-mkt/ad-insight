@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { toggledSet } from '../../utils/toggleSet';
-import type { SpendRow } from '../../types/dashboard';
+import type { SiteId, SpendRow } from '../../types/dashboard';
 import { ctrText, fmt } from '../../utils/format';
 import { EXTERNAL_LINKS, MEDIA_KO } from '../../utils/constants';
 import { useSort } from '../../hooks/useSort';
 import { Card } from '../common/Card';
+import { useKeywordProposals } from '../proposals/KeywordProposals';
+import { ProposalTd } from '../proposals/ProposalParts';
 import { SortableTh } from '../common/SortableTh';
 import { NumTd, TotalCountLabel, TotalRow, TreeChildRow, TreeParentRow, EmptyRow } from '../common/TableRows';
 import { MediaPill } from '../common/MediaPill';
@@ -128,7 +130,7 @@ const DeltaCells: React.FC<{ s: Stat; p: Stat; total: number; prevTotal: number 
 };
 
 /** 표 열 너비 — 이름 칸 + COLS 순서 (+ 광고비 증감 칸) */
-const StatCols: React.FC<{ withDelta?: boolean }> = ({ withDelta }) => (
+const StatCols: React.FC<{ withDelta?: boolean; withProposal?: boolean }> = ({ withDelta, withProposal }) => (
   <colgroup>
     <col />
     <col className="col-ms-count" />
@@ -140,6 +142,7 @@ const StatCols: React.FC<{ withDelta?: boolean }> = ({ withDelta }) => (
     <col className="col-ms-amount" />
     <col className="col-ms-rate" />
     {withDelta && <col className="col-ms-rate" />}
+    {withProposal && <col className="col-proposal" />}
   </colgroup>
 );
 
@@ -285,6 +288,8 @@ export const MediaCompareTable: React.FC<CompareProps> = ({ rows, prevRows, cmpL
 };
 
 interface MediaStatsTableProps {
+  /** 개선 제안을 저장할 사이트 */
+  site: SiteId;
   /** 매체 코드 — 'Naver' | 'Google' */
   media: 'Naver' | 'Google';
   /** 구분 — search: 키워드 검색광고(SA, 쇼핑검색 제외, 기본), shopping: 네이버 쇼핑검색, display: 디스플레이(DA) */
@@ -309,6 +314,7 @@ interface MediaStatsTableProps {
 
 /** 매체 하나(또는 네이버 쇼핑검색)의 광고 성과 표 — 캠페인 줄을 누르면 광고그룹이 펼쳐진다 */
 export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
+  site,
   media,
   segment = 'search',
   rows,
@@ -324,6 +330,7 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
   const { sortKey, sortOrder } = sort;
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [showAll, setShowAll] = useState(false);
+  const proposals = useKeywordProposals(site, periodLabel);
   const withDelta = !!prevRows;
   const label =
     segment === 'shopping' ? '네이버 쇼핑검색' : segment === 'display' ? `${MEDIA_KO[media]} 디스플레이(DA)` : `${MEDIA_KO[media]} 검색광고(SA)`;
@@ -373,7 +380,7 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
   const toggle = (key: string) =>
     setOpen((prev) => toggledSet(prev, key));
 
-  const colCount = withDelta ? 10 : 9;
+  const colCount = 9 + (withDelta ? 1 : 0) + (proposals.cell ? 1 : 0);
   const id = cardId || (segment === 'shopping' ? 'media-stats-naver-shopping' : `media-stats-${media.toLowerCase()}`);
 
   return (
@@ -389,9 +396,10 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
       subtitle={<>({periodLabel} · 캠페인 {fmt(camps.length)}개)</>}
       tools={tools}
     >
+      {proposals.modals}
       {tabs}
       <table className={`its-table-hover media-stats-table${withDelta ? ' with-delta' : ''}`}>
-        <StatCols withDelta={withDelta} />
+        <StatCols withDelta={withDelta} withProposal={!!proposals.cell} />
         <thead>
           <tr>
             <SortableTh sortKey="name" {...sortThProps(sort)}>
@@ -403,6 +411,7 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
               </SortableTh>
             ))}
             {withDelta && <Th className="its-num">광고비 증감</Th>}
+            {proposals.cell && <Th className="its-center">제안</Th>}
           </tr>
         </thead>
         <tbody>
@@ -432,12 +441,16 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
                     >
                       <StatCells s={c} total={total.cost} />
                       {withDelta && <NumTd><DeltaSpan a={c.cost} b={c.prevCost} /></NumTd>}
+                      {proposals.cell && <ProposalTd>{c.name && proposals.cell({ ...c, target: 'campaign', media, campaign: c.name, adgroup: '', keyword: '' })}</ProposalTd>}
                     </TreeParentRow>
                     {isOpen &&
                       sortList(c.groups).map((g) => (
                         <TreeChildRow key={g.name} label={g.name || '(이름 없음)'}>
                           <StatCells s={g} total={total.cost} />
                           {withDelta && <NumTd><DeltaSpan a={g.cost} b={g.prevCost} /></NumTd>}
+                          {proposals.cell && (
+                            <ProposalTd>{g.name && proposals.cell({ ...g, target: 'adgroup', media, campaign: c.name, adgroup: g.name, keyword: '' })}</ProposalTd>
+                          )}
                         </TreeChildRow>
                       ))}
                   </React.Fragment>
@@ -446,6 +459,7 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
               <TotalRow label={<TotalCountLabel count={camps.length} unit="개 캠페인" />}>
                 <StatCells s={total} total={total.cost} bold />
                 {withDelta && <NumTd><DeltaSpan a={total.cost} b={prevTotal.cost} /></NumTd>}
+                {proposals.cell && <ProposalTd />}
               </TotalRow>
             </>
           )}

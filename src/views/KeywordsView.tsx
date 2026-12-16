@@ -21,6 +21,7 @@ import {
   useCategoryFilterState,
 } from '../components/common/CategoryFilter';
 import { PeriodNavSlot } from '../components/common/PeriodNav';
+import { useKeywordProposals } from '../components/proposals/KeywordProposals';
 import { KeywordAccordionTable } from '../components/keywords/KeywordAccordionTable';
 import { AdCreativesList } from '../components/keywords/AdCreativesList';
 import { KpiCard, KpiDetailItems, KpiSection } from '../components/charts/KpiCard';
@@ -110,6 +111,9 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
     // pass 는 media·type 으로만 정해진다
   }, [data.spend, data.keywords, media, type, selectedMonth, allPeriod, yearTotal, period]);
   const { mo, periodMonths, inPeriod, rows, kwFirstMonth, allGroups } = base;
+
+  // 펼친 키워드 옆 개선 제안 버튼·창 — 함께 저장하는 기간은 표에 보이는 기간
+  const proposals = useKeywordProposals(data.site ?? 'itket', allPeriod ? '전체 기간' : yearTotal ? yearRangeLabel(mo) : ymLabel(mo));
 
   if (!data.keywords.length && !data.spend.length) {
     return (
@@ -329,6 +333,7 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
         </PeriodNavSlot>
       </div>
 
+      {proposals.modals}
       {shownView === 'keyword' && (
         <KeywordAccordionTable
           topGroups={topGroups}
@@ -340,11 +345,12 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
           type={type}
           kwTabIdx={kwTabIdx}
           onChangeTab={setKwTabIdx}
+          proposalCell={proposals.cell}
         />
       )}
 
       {shownView === 'creative' && (type === 'SA' || adGroups.length > 0) && (
-        <AdCreativesList groups={adGroups} stats={adStats} loading={isSyncing} periodLabel={periodLabel} media={media} type={type} />
+        <AdCreativesList site={data.site ?? 'itket'} groups={adGroups} stats={adStats} loading={isSyncing} periodLabel={periodLabel} media={media} type={type} />
       )}
       <SecSrc sources={KEYWORDS_SOURCES} />
     </View>

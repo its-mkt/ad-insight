@@ -2,12 +2,16 @@ import React, { useEffect, useId, useMemo, useState } from 'react';
 import { useStepMore } from '../../hooks/useShowMore';
 import { createPortal } from 'react-dom';
 import { Images } from 'lucide-react';
-import type { AdGroupCreatives, AdRow } from '../../types/dashboard';
+import type { SiteId, AdGroupCreatives, AdRow } from '../../types/dashboard';
 import { adStatKey, displayAdTitle, getCreativeImages, hasUnavailableImage, MEDIA_COLOR_VARS, type AdStat } from '../../utils/creativeImage';
 import { ctrText, fmt } from '../../utils/format';
 import { useSort } from '../../hooks/useSort';
 import { SortableTh } from '../common/SortableTh';
+import { Th } from '../common/Th';
 import { Card } from '../common/Card';
+import { useKeywordProposals } from '../proposals/KeywordProposals';
+import { ProposalTd } from '../proposals/ProposalParts';
+import type { ProposalSubject } from '../../lib/proposals';
 import { EmptyState } from '../common/EmptyState';
 import { AdApiSource, ExtLink } from '../common/ExtLink';
 import { SkelBar, SkelTable } from '../common/SkeletonView';
@@ -20,6 +24,8 @@ import { GoogleLogo, NaverLogo } from '../common/MediaPill';
 import { koText, sortRows, sortThProps } from '../../utils/sortRows';
 
 interface AdCreativesListProps {
+  /** 개선 제안을 저장할 사이트 */
+  site: SiteId;
   groups: AdGroupCreatives[];
   /** `${media}\u0001${adId}` → 기준월 성과 */
   stats: Record<string, AdStat>;
@@ -352,7 +358,9 @@ const CreativeItem: React.FC<{
   row: GroupRow;
   stats: Record<string, AdStat>;
   loading: boolean;
-}> = ({ row, stats, loading }) => {
+  /** 개선 제안 버튼 (볼 수 없는 계정이면 없음) */
+  proposalCell?: (s: ProposalSubject) => React.ReactNode;
+}> = ({ row, stats, loading, proposalCell }) => {
   const { group, stat, imageCount, hasUnavailable } = row;
   const [open, setOpen] = useState(false);
   const [showAllAds, setShowAllAds] = useState(false);
@@ -361,6 +369,11 @@ const CreativeItem: React.FC<{
   const top = ads[0];
   const statOf = (a: AdRow) => stats[adStatKey(a.media, a.adId)];
   const multi = ads.length > 1;
+  const subject = (s?: AdStat) => ({ media: group.media, campaign: group.campaign, adgroup: group.adgroup, cost: s?.cost || 0, imp: s?.imp || 0, clk: s?.clk || 0, conv: s?.conv || 0 });
+  const adProposal = (a: AdRow) =>
+    proposalCell?.({ ...subject(statOf(a)), target: 'creative', keyword: adTexts(a).titles[0] || `${group.adgroup} 소재`, match: a.adId });
+  // 소재가 하나면 그 소재에, 여럿이면 광고그룹에 — 소재별 버튼은 펼친 상세에 있다
+  const rowProposal = multi ? proposalCell?.({ ...subject(stat), target: 'adgroup', keyword: '' }) : adProposal(top);
   const hasDetail = multi || hasUnavailable || singleHasDetail(top);
   // 확장소재 이미지는 광고그룹에 걸려 소재마다 같은 경우가 많다 — 모두 같으면 한 번만 보여 준다
   const imageSets = ads.map((a) => getCreativeImages(a).join(' '));
@@ -404,10 +417,11 @@ const CreativeItem: React.FC<{
           )}
         </td>
         <MetricCells stat={stat} loading={loading} />
+        {proposalCell && <ProposalTd>{rowProposal}</ProposalTd>}
       </ExpandableRow>
       {hasDetail && (
         <tr className="cr-detail-row" id={detailId} hidden={!open}>
-          <td colSpan={COLS}>
+          <td colSpan={COLS + (proposalCell ? 1 : 0)}>
             <div className="cr-detail">
               {hasUnavailable && (
                 <DetailGroup label="미리보기 불가">
@@ -432,6 +446,7 @@ const CreativeItem: React.FC<{
                               {AD_TYPES[a.adType].label}
                             </span>
                           )}
+                          {adProposal(a)}
                         </span>
                         <Metrics stat={statOf(a)} loading={loading} />
                       </div>
@@ -456,6 +471,7 @@ const CreativeItem: React.FC<{
 const PAGE = 10;
 
 export const AdCreativesList: React.FC<AdCreativesListProps> = ({
+  site,
   groups,
   stats,
   loading,
@@ -465,6 +481,7 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
 }) => {
   const sort = useSort<SortKey>('cost');
   const { sortKey, sortOrder } = sort;
+  const proposals = useKeywordProposals(site, periodLabel);
   const rows = useMemo(() => {
     const list: GroupRow[] = groups.map((group) => ({
       group,
@@ -496,6 +513,7 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
         </>
       }
     >
+      {proposals.modals}
       {groups.length > 0 ? (
         <>
           <div className="cr-scroll">
@@ -506,6 +524,7 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
                 {METRICS.map((m) => (
                   <col key={m.key} className={`col-cr-${m.key}`} />
                 ))}
+                {proposals.cell && <col className="col-proposal" />}
               </colgroup>
               <thead>
                 <tr>
@@ -525,15 +544,17 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
                       {m.label}
                     </SortableTh>
                   ))}
+                  {proposals.cell && <Th className="its-center">제안</Th>}
                 </tr>
               </thead>
               <tbody>
                 {shown.map((r) => (
-                  <CreativeItem key={r.group.key} row={r} stats={stats} loading={loading} />
+                  <CreativeItem key={r.group.key} row={r} stats={stats} loading={loading} proposalCell={proposals.cell} />
                 ))}
                 <TotalRow className="cr-total" label={<TotalCountLabel count={rows.length} unit="개 광고그룹" />}>
                   <td />
                   <MetricCells stat={totalStat} loading={loading} />
+                  {proposals.cell && <ProposalTd />}
                 </TotalRow>
               </tbody>
             </table>

@@ -2,7 +2,7 @@ import React from 'react';
 import { KpiCard as ItsKpiCard, KpiSubValue, KpiDetailItems, type KpiCardProps as ItsKpiCardProps } from '@its-mkt/its-ui';
 import type { ViewId } from '../../types/dashboard';
 import { VIEW_TITLES } from '../../utils/constants';
-import { navigateTo, parseRoute, routePath } from '../../utils/route';
+import { viewLinkProps } from '../common/ViewLink';
 import { fmt, fmtWon, pct } from '../../utils/format';
 
 // 지표 카드 묶음·보조 값·보조 줄·빈 카드는 its-ui 것을 그대로 쓴다 (클래스 .its-kpi-section · .its-kpi-card)
@@ -19,6 +19,9 @@ const VIEW_TIPS: Partial<Record<ViewId, string>> = {
   quotes: '월별 접수 견적을 카테고리, 담당자별로 나눠 보고 유입 매체와 접수처 비중을 볼 수 있습니다.',
   'cat-efficiency': '카테고리별 광고비, 클릭, 총 접수 견적, 견적전환율, CPA를 비교해 효율이 좋은 카테고리를 볼 수 있습니다.',
   keywords: '광고그룹별 키워드의 광고비, 클릭, 전환과 운영 중인 소재를 볼 수 있습니다.',
+  analytics: '유입 매체별 방문과 전환(GA4 기준), 페이지별 성과, 실시간 접속을 볼 수 있습니다.',
+  survey: '견적 신청서 설문의 만족도 별점, 응답률, 개선 의견을 볼 수 있습니다.',
+  newsletter: '주소록별 구독자와 신규 구독, 발송한 뉴스레터의 오픈율과 클릭률을 볼 수 있습니다.',
 };
 
 /**
@@ -27,19 +30,11 @@ const VIEW_TIPS: Partial<Record<ViewId, string>> = {
  */
 export const KpiCard: React.FC<KpiCardProps> = ({ to, ...rest }) => {
   if (!to) return <ItsKpiCard {...rest} />;
-  const href = routePath(parseRoute().site, to);
   return (
     <ItsKpiCard
       {...rest}
-      href={href}
+      {...viewLinkProps(to)}
       tip={`${VIEW_TITLES[to]}에서 자세히 보기|${VIEW_TIPS[to] ?? '눌러서 관련 화면으로 이동합니다.'}`}
-      onClick={(e) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
-        e.preventDefault();
-        navigateTo(href);
-        // 화면이 바뀐 뒤 새 화면의 맨 위부터 보이게 한다
-        window.scrollTo({ top: 0 });
-      }}
     />
   );
 };

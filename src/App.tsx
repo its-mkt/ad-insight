@@ -8,6 +8,7 @@ import { siteConnected, useDashboardData } from './hooks/useDashboardData';
 import { useCellOverflowTitle } from './hooks/useCellOverflowTitle';
 import { Sidebar } from './components/Layout/Sidebar';
 import { Header } from './components/Layout/Header';
+import { SyncStatus } from './components/Layout/SyncStatus';
 import { AppShell, TipHost, useSearchHotkey } from '@its-mkt/its-ui';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { Notice } from './components/common/Notice';
@@ -25,6 +26,7 @@ import { CatEfficiencyView } from './views/CatEfficiencyView';
 import { KeywordsView } from './views/KeywordsView';
 import { QuotesView } from './views/QuotesView';
 import { PurchasesView } from './views/PurchasesView';
+import { ProposalsView } from './views/ProposalsView';
 import { SurveyView } from './views/SurveyView';
 import { NewsletterView } from './views/NewsletterView';
 import { DevicesView } from './views/DevicesView';
@@ -355,13 +357,7 @@ export const App: React.FC = () => {
         sidebar={
         <Sidebar
           currentView={currentView}
-          status={status}
-          updated={data.updated}
-          sources={data.sources}
-          isSyncing={isSyncing}
-          syncFailed={syncFailed}
           onNavigate={(v) => handleNavigate(v)}
-          onReload={load}
           site={site}
           onSiteChange={changeSite}
           preview={preview}
@@ -388,14 +384,19 @@ export const App: React.FC = () => {
                 </button>
               ) : undefined
             }
+            syncStatus={
+              preview ? undefined : (
+                <SyncStatus status={status} updated={data.updated} sources={data.sources} isSyncing={isSyncing} syncFailed={syncFailed} onReload={load} />
+              )
+            }
             themeMode={themeMode}
             onThemeMode={handleThemeMode}
             onLogin={openLogin}
             onSearch={preview ? openPreviewLogin : () => setSearchOpen(true)}
             onExport={canExport ? () => setExportOpen(true) : undefined}
           />
-          {/* 데이터 연결·계정 관리는 기간과 상관없는 화면이라 기간 바를 두지 않는다 */}
-          {currentView !== 'data' && currentView !== 'members' && !oncorePending && (
+          {/* 데이터 연결·계정 관리·개선 제안은 기간과 상관없는 화면이라 기간 바를 두지 않는다 */}
+          {currentView !== 'data' && currentView !== 'members' && currentView !== 'proposals' && !oncorePending && (
             <PeriodNav
               years={availableYears}
               selectedYear={selectedYear}
@@ -460,6 +461,7 @@ export const App: React.FC = () => {
               {oncorePending && <OncoreView status={status} />}
               {(isLoading || dayPending) && !oncorePending && (
                 <SkeletonView
+                  kpis={currentView === 'overview' ? 8 : 4}
                   title={VIEW_TITLES[currentView]}
                   variant={currentView === 'keywords' ? 'table' : 'dashboard'}
                 />
@@ -473,6 +475,8 @@ export const App: React.FC = () => {
                   allPeriod={allPeriod}
                   yearTotal={yearTotal}
                   onSearchName={searchFromName}
+                  lastDay={guestCutDay ?? todayKey()}
+                  pending={!fresh && !syncFailed}
                 />
               )}
               {viewShown && currentView === 'ads' && (
@@ -505,6 +509,7 @@ export const App: React.FC = () => {
                   yearTotal={yearTotal}
                 />
               )}
+              {viewShown && currentView === 'proposals' && <ProposalsView site={site} status={status} keywords={baseData.keywords} />}
               {viewShown && currentView === 'quotes' && (
                 <QuotesView noYearCompare={noYearCompare} onSearchName={searchFromName} monthly={period || mtdData ? baseData : undefined} period={period} compare={mtdCompare}
                   data={viewData}

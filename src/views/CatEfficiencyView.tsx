@@ -35,7 +35,7 @@ import { CatEfficiencyTable } from '../components/cat-efficiency/CatEfficiencyTa
 import { ShowMoreButton } from '../components/common/MoreButton';
 import { Card } from '../components/common/Card';
 import { EmptyState } from '../components/common/EmptyState';
-import { cmpLabelOf, compareMonthsOf, dotYm, inMonths, periodMonthsOf, periodStartsOf, yearRangeLabel } from '../utils/allPeriod';
+import { cmpLabelOf, compareMonthsOf, dotYm, inMonths, periodMonthsOf, periodStartsOf, yearRangeLabel, ymLabel } from '../utils/allPeriod';
 import { useQuoteStats } from '../hooks/useQuoteStats';
 import { adQuoteFirstMonth, isAdQuoteSource } from '../utils/quoteOrigin';
 import { InsightPanel } from '../components/common/InsightPanel';
@@ -407,6 +407,8 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
 
       {tab === 'table' && (
         <CatEfficiencyTable
+          site={data.site ?? 'itket'}
+          proposalPeriod={allPeriod || yearTotal || period ? periodLabel : ymLabel(curM)}
           catData={catData}
           periodLabel={periodLabel}
           totSpend={totSpend}

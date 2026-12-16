@@ -21,9 +21,9 @@ interface SourceBarChartProps {
   colorTop?: number;
   /** 건수 열의 머리글 */
   countLabel?: string;
+  /** 건수 단위 (기본 건) — 방문처럼 회로 세는 값 */
+  countUnit?: string;
 }
-
-const countText = (n: number) => `${n.toLocaleString('ko-KR')}건`;
 
 /**
  * 유입 매체 비중 — 순위형 가로 막대 (its-ui RankBars, 매체가 많아 도넛·누적 막대보다 순위·값이 잘 읽힌다).
@@ -40,7 +40,9 @@ export const SourceBarChart: React.FC<SourceBarChartProps> = ({
   itemColors = false,
   colorTop,
   countLabel = '건수',
+  countUnit = '건',
 }) => {
+  const countText = (n: number) => `${n.toLocaleString('ko-KR')}${countUnit}`;
   const compare = !!compareLabel;
   const byKey = new Map(items.map((s) => [s.k, s]));
   // 0건 항목은 숨긴다 (건수가 있으면 건수로) — 비교 모드에서 비교 기간에만 값이 있는 항목은 줄어든 걸 보이도록 남긴다
@@ -57,7 +59,7 @@ export const SourceBarChart: React.FC<SourceBarChartProps> = ({
   const columns: RankBarsColumn[] | undefined = compare
     ? undefined
     : [
-        { label: countLabel, width: '2.25rem', render: (it) => (byKey.get(it.key)?.count != null ? countText(byKey.get(it.key)!.count!) : '') },
+        { label: countLabel, width: countUnit === '건' ? '2.25rem' : '4rem', render: (it) => (byKey.get(it.key)?.count != null ? countText(byKey.get(it.key)!.count!) : '') },
         { label: '점유율', render: (it) => pctLabel(it.value), strong: true },
       ];
   return (

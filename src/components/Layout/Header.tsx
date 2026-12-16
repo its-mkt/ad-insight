@@ -11,6 +11,8 @@ interface HeaderProps {
   titleDetail?: string;
   /** 제목 오른쪽 값 옆에 둘 버튼 (예: 검색어 즐겨찾기) */
   titleAction?: React.ReactNode;
+  /** 수집 상태 (Layout/SyncStatus) — 내보내기 버튼 왼쪽. 로그인 전에는 두지 않는다 */
+  syncStatus?: React.ReactNode;
   /** 지금 고른 테마 (프로필 메뉴 표시용) */
   themeMode?: ThemeMode;
   /** 프로필 메뉴에서 테마를 고를 때 (없으면 메뉴에 테마 줄을 두지 않는다) */
@@ -24,10 +26,10 @@ interface HeaderProps {
 }
 
 /**
- * 앱 헤더 (its-ui AppHeader) — "광고 & 견적 대시보드 / 지금 화면" 제목, 오른쪽 검색·프로필.
+ * 앱 헤더 (its-ui AppHeader) — "광고 & 견적 대시보드 / 지금 화면" 제목, 오른쪽 수집 상태·내보내기·검색·프로필.
  * 휴대폰 메뉴 버튼은 AppHeader 가 AppShell 의 사이드바를 보고 스스로 그린다
  */
-export const Header: React.FC<HeaderProps> = ({ title, titleDetail, titleAction, themeMode, onThemeMode, onLogin, onSearch, onExport }) => (
+export const Header: React.FC<HeaderProps> = ({ title, titleDetail, titleAction, syncStatus, themeMode, onThemeMode, onLogin, onSearch, onExport }) => (
   <AppHeader
     titlePrefix="광고 & 견적 대시보드"
     title={
@@ -43,6 +45,7 @@ export const Header: React.FC<HeaderProps> = ({ title, titleDetail, titleAction,
     }
     actions={
       <>
+        {syncStatus}
         {onExport && (
           // 아이콘만으로는 업로드·공유로 읽힐 수 있어 PC 는 "내보내기" 글자를 함께 (휴대폰 배치는 아이콘만 — _layout.scss .btn-export)
           <Button icon={SquareArrowRightExit} className="btn-export" id="btn-export" data-btn="export-excel" aria-label="내보내기 (엑셀·PDF)" title="내보내기 (엑셀·PDF)" onClick={onExport}>

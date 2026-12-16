@@ -475,7 +475,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
         </>
       )}
 
-      {tab === 'campaign' && <MediaStatsTabs rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />}
+      {tab === 'campaign' && <MediaStatsTabs site={data.site ?? 'itket'} rows={statsRows} prevRows={statsPrev} cmpLabel={statsCmp} periodLabel={statsLabel} />}
       <SecSrc sources={ADS_SOURCES} />
     </View>
   );
