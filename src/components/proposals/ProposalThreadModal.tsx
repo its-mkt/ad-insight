@@ -42,6 +42,9 @@ const RECENT_REPLIES = 3;
 export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, proposal: p, onClose, onWriteNew }) => {
   const { user, can } = useAuth();
   const canStatus = can('proposalStatus');
+  /** 고르기만 하고 아직 저장하지 않은 처리 상태 — 저장 버튼을 눌러야 기록된다 */
+  const [picked, setPicked] = useState<ProposalStatus | null>(null);
+  const status = picked ?? p.status;
   const [reply, setReply] = useState('');
   /** 답글 칸을 눌러 펼친 상태 — 접혀 있으면 한 줄만 보인다 */
   const [writing, setWriting] = useState(false);
@@ -55,6 +58,11 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   const saveEdit = async () => {
     const body = editing?.text.trim();
     if (editing && body && (await send({ action: 'edit', id: p.id, reply_id: editing.id || undefined, body }))) setEditing(null);
+  };
+  const saveStatus = async () => {
+    if (!(await send({ action: 'status', id: p.id, status }))) return;
+    setPicked(null);
+    showToast(`처리 상태를 저장했습니다. (${statusOf(status).label})`);
   };
   const remove = async (replyId: number) => {
     if (!(await send({ action: 'delete', id: p.id, reply_id: replyId || undefined }))) return;
@@ -128,10 +136,13 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
               size="sm"
               aria-label="처리 상태"
               options={PROPOSAL_STATUSES.map(({ value, label }) => ({ value, label, disabled: busy }))}
-              value={p.status}
-              onChange={(status) => status !== p.status && void send({ action: 'status', id: p.id, status })}
+              value={status}
+              onChange={setPicked}
             />
-            <Muted small>기록용 · 실제 광고는 바뀌지 않음</Muted>
+            <Button size="sm" variant="primary" data-btn="proposal-status-save" disabled={busy || status === p.status} onClick={() => void saveStatus()}>
+              저장
+            </Button>
+            <Muted small>실제 광고는 바뀌지 않음</Muted>
           </div>
         )}
         <div className="proposal-thread">
