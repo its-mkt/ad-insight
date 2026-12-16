@@ -66,8 +66,6 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'survey', label: '고객 설문', icon: SmilePlus },
       { id: 'cat-efficiency', label: '카테고리 효율', icon: ChartLine },
       { id: 'keywords', label: '키워드 · 소재', icon: Search },
-      // 키워드에 남긴 제안·답글·처리 상태 (2026-12-16)
-      { id: 'proposals', label: '개선 제안', icon: MessageSquareText },
     ],
   },
   {
@@ -83,8 +81,10 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-/** 운영 · 관리 메뉴 — 최고 관리자·관리자에게 보인다 (견적 데이터 관리는 최고 관리자만) */
+/** 운영 · 관리 메뉴 — 개선 제안은 모든 등급, 나머지는 등급에 있는 화면만 보인다 (권한 표는 lib/permissions) */
 const ADMIN_NAV_ITEMS: NavItem[] = [
+  // 광고에 남긴 제안·답글·처리 상태 — 뷰어에게는 이 메뉴 하나만 보인다 (2026-12-16)
+  { id: 'proposals', label: '개선 제안', icon: MessageSquareText },
   { id: 'data', label: '데이터 연결', icon: Database },
   { id: 'admin', label: '견적 데이터 관리', icon: ClipboardList },
   { id: 'members', label: '계정 관리', icon: UserCog },
@@ -114,8 +114,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   useVisiblePolling(() => void reloadProposals(site), 5 * 60 * 1000, { enabled: !!proposalUser, onVisible: false, restartKey: `${site}|${proposalUser}` });
   const proposalTitle = [fresh.size > 0 && `새 글 ${fresh.size}건`, openProposals > 0 && `미처리 ${openProposals}건`].filter(Boolean).join(' · ');
   const countOf = (id: ViewId): number | undefined => (id === 'members' ? pending : id === 'proposals' ? openProposals : undefined);
-  // 운영 · 관리 — 등급에 있는 화면만 (권한 표는 lib/permissions)
-  const adminItems = ADMIN_NAV_ITEMS.filter((item) => isPermissionView(item.id) && can(VIEW_PERMISSION[item.id]));
+  // 운영 · 관리 — 권한이 필요 없는 화면(개선 제안)은 늘, 나머지는 등급에 있는 화면만
+  const adminItems = ADMIN_NAV_ITEMS.filter((item) => !isPermissionView(item.id) || can(VIEW_PERMISSION[item.id]));
   const live = status === 'live';
   // 데이터는 있지만 마지막 동기화가 실패 — 받아 둔 시각의 데이터를 그대로 보여 주되, 최신이 아님을 알린다
   const stale = live && !!syncFailed;
@@ -224,7 +224,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {g.items.map(navButton)}
         </NavSection>
       ))}
-      {/* 운영 · 관리는 등급에 있는 화면만 보인다 (주소로 들어오는 경우는 App 에서 막는다) */}
+      {/* 운영 · 관리는 개선 제안 + 등급에 있는 화면만 보인다 (주소로 들어오는 경우는 App 에서 막는다) */}
       {adminItems.length > 0 && (
         <NavSection title="운영 · 관리" className="toc">
           {adminItems.map(navButton)}
