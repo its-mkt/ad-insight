@@ -3490,9 +3490,6 @@ col.col-proposal {
 }
 
 .proposal-reply {
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-
   // 쓰는 동안 입력칸 오른쪽에 취소 · 등록 (휴대폰은 좁아 아래 줄)
   &:has(.proposal-actions) {
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -3514,8 +3511,6 @@ col.col-proposal {
 
 .proposal-actions.proposal-foot {
   margin-top: 0;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
 }
 
 // 고르고 아직 저장하지 않은 처리 상태
