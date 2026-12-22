@@ -110,6 +110,7 @@
 
     .its-kpi-card .its-kpi-card-label {
       grid-area: 1 / 1;
+      align-self: start; // 큰 값의 아래선에 맞추면 보조 값 쪽으로 처져 보여 위에 붙인다
       font-size: 0.875rem;
     }
 
