@@ -355,7 +355,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
 
     body = (
       <>
-        <KpiSection id="usage-kpis">
+        <KpiSection id="usage-kpis" cmpLabel={cmpLabel}>
           <KpiCard
             label="방문"
             value={`${fmt(visits)}회`}

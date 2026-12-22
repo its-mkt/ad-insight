@@ -316,7 +316,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
         status={status}
       />
 
-      <KpiSection id="kpiQuotes">
+      <KpiSection id="kpiQuotes" cmpLabel={allPeriod ? undefined : yearTotal ? yearCmp : cmp} longLabel={yearTotal || !!period}>
         {allPeriod ? (
           <>
             <KpiCard label="전체 누적 견적/판매" value={<QuoteSalesValue quotes={allTotal} sales={allSales} />} sub={`${dotYm(firstM)} ~ ${dotYm(curM)}`} detail={allSiteDetail} />

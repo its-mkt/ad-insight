@@ -437,7 +437,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
       <ViewHeader title={`"${query}" ${TITLE}`} highlight={query} description={DESCRIPTION} status={status} />
 
       {sourceScope ? (
-        <KpiSection id="kpiSearch">
+        <KpiSection id="kpiSearch" cmpLabel={cmpLabel} longLabel={yearTotal || !!dayRange}>
           <KpiCard
             label={`${kpiPeriod} 총 견적/판매`}
             value={<QuoteSalesValue quotes={result.quotes.length} sales={periodSales} />}
@@ -480,7 +480,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
           />
         </KpiSection>
       ) : (
-      <KpiSection id="kpiSearch">
+      <KpiSection id="kpiSearch" cmpLabel={cmpLabel} longLabel={yearTotal || !!dayRange}>
         <KpiCard
           label={`${kpiPeriod} 광고비`}
           value={`${fmt(result.cost)}원`}

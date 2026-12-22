@@ -20,7 +20,7 @@ import { useQuoteStats } from '../hooks/useQuoteStats';
 import { CompareLegend } from '../components/common/Legend';
 import { activeMonthsOf, cmpCaptionOf, type DayPeriod, type MonthToDateCompare } from '../utils/dayRange';
 import { View } from '../components/common/View';
-import { Muted, PendingTag } from '../components/common/Muted';
+import { PendingTag } from '../components/common/Muted';
 import { ViewNote } from '../components/common/Note';
 import { ViewHeader, SecSrc, type SourceLinkItem } from '../components/common/ViewHeader';
 import { KpiCard, KpiDetailItems, KpiPlaceholder, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
@@ -226,9 +226,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   // 월별 표에서 기간 바로 고른 달의 열 번호 (months 는 1월~기준월)
   const activeColumns = activeMonthsOf({ allPeriod, yearTotal, period, curM }).map((m) => months.indexOf(m)).filter((i) => i >= 0);
   const yearCmp = hideYearCmp ? undefined : '전년 동기';
-  // 휴대폰 KPI 목록은 비교 기준을 줄마다 적지 않고 아래에 한 번만 보인다 — 기준이 다른 칸은 kpi-cmp-own 으로 그 칸에 남긴다
   const kpiCmp = allPeriod ? undefined : yearTotal ? yearCmp : cmp;
-  const kpiNote = [!allPeriod && !period && curM === THIS_M && '진행 중', kpiCmp && `증감은 ${kpiCmp} 대비`].filter(Boolean).join(' · ');
   const yearLabel = yearRangeLabel(curM);
   const quotesIn = (list: string[]) => sumBy(stats.quotes.filter(inMonths(list)), (r) => r.count);
   const cpaIn = (list: string[]) => cpaInMonths(data.spend, stats.quotes, list, starts.cpaFrom);
@@ -375,7 +373,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const sourceCard = (
     <KpiCard
       to="analytics"
-      className="kpi-cmp-own kpi-cmp-below"
+      className="kpi-cmp-below"
       label={<span data-tip="견적이 가장 많이 들어온 유입 경로입니다. 전화문의와 경로 기록이 없는 견적은 빼고 셉니다. 전환율은 이 경로로 들어온 방문(세션) 중 견적 요청·회원가입·주문까지 간 비율입니다 (GA4 기준)" data-tip-desc="">{kpiCaption} 유입 매체 1위</span>}
       value={topSrc?.k ?? '–'}
       cur={srcHasPrev && topSrc ? topSrc.count ?? null : null}
@@ -394,7 +392,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const surveyCard = (
     <KpiCard
       to="survey"
-      className={surveyWin.cmpLabel === kpiCmp ? undefined : 'kpi-cmp-own'}
       label={`${kpiCaption} 고객 설문 응답`}
       value={survey.length ? `${fmt(surveyCur.length)}건` : '–'}
       cur={survey.length && surveyPrev !== null ? surveyCur.length : null}
@@ -417,7 +414,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   ) : (
     <KpiCard
       to="newsletter"
-      className="kpi-cmp-own"
       label={`${mLabel(subsMonth)} 뉴스레터 구독자`}
       value={subsSnap.size ? `${fmt(sumOf(subsSnap, 'subscribed'))}명` : '–'}
       cur={subsSnap.size && subsPrev.size ? sumOf(subsSnap, 'subscribed') : null}
@@ -472,7 +468,21 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       />
 
       {/* 윗줄은 비용·성과, 아랫줄은 유입·고객 (2026-12-16 사용자 결정으로 4장 → 8장) */}
-      <KpiSection id="kpiOverview" className={`kpi-list${yearTotal || period ? ' kpi-long-label' : ''}${kpiOpen ? '' : ' kpi-folded'}`}>
+      <KpiSection
+        id="kpiOverview"
+        className={kpiOpen ? undefined : 'kpi-folded'}
+        cmpLabel={kpiCmp}
+        pending={!allPeriod && !period && curM === THIS_M}
+        longLabel={yearTotal || !!period}
+        more={
+          <MoreButton
+            label={kpiOpen ? '접기' : `지표 더보기 (+${KPI_FOLDED_COUNT}개)`}
+            open={kpiOpen}
+            onClick={() => setKpiOpen((v) => !v)}
+            dataBtn="overview-kpi-more"
+          />
+        }
+      >
         {allPeriod ? (
           <>
             <KpiCard to="ads"
@@ -582,15 +592,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         {surveyCard}
         {subsCard}
       </KpiSection>
-      <div className="kpi-more">
-        {kpiNote && <Muted small>{kpiNote}</Muted>}
-        <MoreButton
-          label={kpiOpen ? '접기' : `지표 더보기 (+${KPI_FOLDED_COUNT}개)`}
-          open={kpiOpen}
-          onClick={() => setKpiOpen((v) => !v)}
-          dataBtn="overview-kpi-more"
-        />
-      </div>
 
       <InsightPanel
         name="overview"

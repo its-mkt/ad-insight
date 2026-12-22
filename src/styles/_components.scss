@@ -57,10 +57,17 @@
     justify-content: space-between;
     margin: -0.25rem 0 0.75rem;
 
-    // 비교 기준 글자가 없는 보기(전체 기간)에서는 버튼만 가운데
+    // 안내 글자가 없는 보기(전체 기간)에서는 버튼만 가운데
     > .its-more-btn:only-child {
       margin: 0 auto;
     }
+  }
+}
+
+// 유입 · 전환 화면은 KPI 를 section 으로 한 번 더 감싸 아래 간격이 겹친다 — 다른 화면과 같은 간격으로
+.view .analytics-kpi-slot > section {
+  @include mixins.mobile {
+    margin-bottom: 0;
   }
 }
 
@@ -77,9 +84,9 @@
   }
 }
 
-/* 휴대폰에서 KPI 를 카드 대신 한 상자 안의 목록으로 보이기 — KpiSection 에 className="kpi-list" (PC 는 카드 그대로).
+/* 휴대폰에서 KPI 를 카드 대신 한 상자 안의 목록으로 보이기 — 모든 화면 공통, .kpi-list 는 공용 KpiSection (charts/KpiCard) 이 붙인다 (PC 는 카드 그대로).
    첫 줄은 이름 · 증감 · 큰 값, 둘째 줄은 보조 값이 한 줄을 다 쓴다. 증감 색은 글자에만 남긴다.
-   비교 기준("전월 동기간")은 목록 아래 .kpi-more 에 한 번만 적고, 기준이 다른 칸은 .kpi-cmp-own 으로 남긴다 */
+   비교 기준("전월 동기간")은 목록 아래 .kpi-more 에 한 번만 적고, 기준이 다른 칸은 KpiCard 가 .kpi-cmp-own 을 붙여 남긴다 */
 .its-kpi-section.kpi-list {
   @include mixins.mobile {
     display: flex; // 카드 수에 따른 열 나누기 규칙과 겹치지 않게 grid 대신 세로로 쌓는다
@@ -91,7 +98,7 @@
     > .its-kpi-card {
       position: relative;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-columns: minmax(0, 1fr) auto fit-content(60%); // 값이 긴 글자(카테고리·담당자 이름)여도 이름 자리를 남긴다
       gap: 0.375rem 0.5rem;
       align-items: baseline;
       padding: 0.875rem;
@@ -104,11 +111,11 @@
     .its-kpi-card .its-kpi-card-label {
       grid-area: 1 / 1;
       font-size: 0.875rem;
+    }
 
-      // "(진행 중)" 은 좁은 휴대폰(360px)에서 이름을 꺾어 목록 아래 안내 줄(.kpi-more)에 적는다
-      .its-muted {
-        display: none;
-      }
+    // "(진행 중)" 은 좁은 휴대폰(360px)에서 이름을 꺾어 목록 아래 안내 줄(.kpi-more)에 적는다
+    &.kpi-pending .its-kpi-card-label :is(.its-muted, .kpi-pending-word) {
+      display: none;
     }
 
     &.kpi-long-label .its-kpi-card .its-kpi-card-label {
@@ -143,9 +150,18 @@
       grid-area: 2 / 2 / auto / -1;
     }
 
-    &.kpi-long-label > .its-kpi-card:not(.kpi-cmp-below):has(> .its-kpi-card-delta) > .its-kpi-card-detail,
     > .kpi-cmp-own:not(.kpi-cmp-below):has(> .its-kpi-card-delta) > .its-kpi-card-detail {
       grid-column: 1;
+    }
+
+    // 이름이 긴 보기는 큰 값의 폭과 상관없이 증감 자리만 비우고 보조 값이 나머지를 쓴다
+    &.kpi-long-label > .its-kpi-card:not(.kpi-cmp-own) > .its-kpi-card-delta {
+      grid-column: 1 / -1;
+      justify-self: end;
+    }
+
+    &.kpi-long-label > .its-kpi-card:not(.kpi-cmp-own):has(> .its-kpi-card-delta) > .its-kpi-card-detail {
+      padding-right: 4.5rem;
     }
 
     &.kpi-long-label > .kpi-cmp-below > .its-kpi-card-delta,
@@ -157,13 +173,29 @@
     .its-kpi-card-sub {
       grid-area: 3 / 1 / auto / -1;
     }
-  }
-}
 
-/* KPI 5개 묶음 — 휴대폰 2열 배치에서 마지막 카드가 반 칸만 쓰고 혼자 남지 않게 한 줄을 다 쓴다 */
-.its-kpi-section > :nth-child(5):last-child {
-  @include mixins.mobile {
-    grid-column: 1 / -1;
+    > .its-kpi-card:not(:has(> .its-kpi-card-detail)) > .its-kpi-card-sub {
+      grid-row: 2;
+    }
+
+    // 자리표시(SkelKpi) — 실제 줄과 같은 자리·높이
+    > .skel-kpi {
+      grid-template-rows: 1.625rem 1.125rem;
+      align-items: center;
+
+      > :nth-child(1) {
+        grid-area: 1 / 1;
+      }
+
+      > :nth-child(2) {
+        grid-area: 1 / 3;
+        min-width: 6rem;
+      }
+
+      > :nth-child(3) {
+        grid-area: 2 / 1;
+      }
+    }
   }
 }
 

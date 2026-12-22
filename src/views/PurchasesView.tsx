@@ -183,7 +183,7 @@ export const PurchasesView: React.FC<PurchasesViewProps> = ({ status, selectedMo
     <View name="purchases" title={TITLE}>
       <ViewHeader title={TITLE} description="고도몰 기준 판매 건수" status={status} />
 
-      <KpiSection id="kpiPurchases">
+      <KpiSection id="kpiPurchases" cmpLabel={allPeriod ? undefined : yearTotal ? ytdCmp().cmpLabel : partial ? '전월 동기간' : '전월'} pending={!allPeriod && !yearTotal && partial}>
         {allPeriod ? (
           <>
             <KpiCard label="전체 기간 판매 건수" value={hasOrders ? countText(totalOf(ALL_MONTHS)) : PENDING} sub={hasOrders ? `${ALL_MONTHS[0]} ~ ${ALL_MONTHS[ALL_MONTHS.length - 1]}` : undefined} />

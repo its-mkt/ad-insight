@@ -191,7 +191,7 @@ export const NewsletterView: React.FC<NewsletterViewProps> = ({ data, status, se
       <ViewHeader title="뉴스레터 구독 현황" description="스티비 주소록별 구독자 · 신규 구독 · 발송 성과(오픈율 · 클릭률)" status={status} />
 
       {/* KPI — 앞 두 장은 주소록별 구독자, 뒤 두 장은 뉴스레터 발송 성과 (2026-12-08). 구독 대기 · 자동 삭제는 주소록 표에 */}
-      <KpiSection id="kpiNewsletter">
+      <KpiSection id="kpiNewsletter" cmpLabel="전월">
         {loading ? (
           Array.from({ length: 4 }, (_, i) => <SkelKpi key={i} />)
         ) : (
