@@ -466,7 +466,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       />
 
       {/* 윗줄은 비용·성과, 아랫줄은 유입·고객 (2026-12-16 사용자 결정으로 4장 → 8장) */}
-      <KpiSection id="kpiOverview" className={kpiOpen ? undefined : 'kpi-folded'}>
+      <KpiSection id="kpiOverview" className={kpiOpen ? 'kpi-list' : 'kpi-list kpi-folded'}>
         {allPeriod ? (
           <>
             <KpiCard to="ads"
