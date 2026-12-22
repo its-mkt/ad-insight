@@ -275,7 +275,7 @@ export const AdsView: React.FC<AdsViewProps> = ({ data, status, selectedMonth, a
         status={status}
       />
 
-      <KpiSection id="kpiAds">
+      <KpiSection id="kpiAds" cmpLabel={allPeriod ? undefined : yearTotal ? yearCmp : cmp} pending={!allPeriod && !period && curM === THIS_M} longLabel={yearTotal || !!period}>
         {allPeriod ? (
           <>
             <KpiCard

@@ -39,24 +39,6 @@
     }
   }
 
-  .its-segmented {
-    display: flex;
-    overflow-x: auto;
-    scrollbar-width: none;
-    max-width: 100%;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
-
-    button {
-      flex: none;
-      height: var(--h-48);
-      padding: 0 0.75rem;
-      font-size: 1rem;
-    }
-  }
-
   .grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;

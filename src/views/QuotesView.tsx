@@ -33,7 +33,7 @@ import { useChartTableMode } from '../hooks/useChartTableMode';
 import { View } from '../components/common/View';
 import { ViewNote } from '../components/common/Note';
 import { ViewHeader, SecSrc, type SourceLinkItem } from '../components/common/ViewHeader';
-import { KpiCard, KpiDetailItems, KpiSubValue, KpiSpendQuoteDetail, KpiPlaceholder, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
+import { CpaLabel, KpiCard, KpiDetailItems, OriginCountsDetail, KpiSubValue, KpiSpendQuoteDetail, KpiPlaceholder, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
 import { GODOMALL_ORDERS, salesInMonths, salesInRange } from '../data/godomallOrders';
 import { MultiChart } from '../components/charts/MultiChart';
 import { SourceBarChart } from '../components/charts/SourceBarChart';
@@ -169,7 +169,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
     <RepKpiCard label={label} rows={rows} prevRows={prevRows} cmpLabel={yearTotal ? '전년 동기' : cmp} withAverage={withAverage} />
   );
 
-  const siteBreak = (rows: QuoteRawRow[]): React.ReactNode => <KpiDetailItems items={originGroupCounts(rows, data.site)} />;
+  const siteBreak = (rows: QuoteRawRow[]): React.ReactNode => <OriginCountsDetail items={originGroupCounts(rows, data.site)} />;
   const curSiteDetail = siteBreak(quotesRaw.filter((r) => r.date?.slice(0, 7) === curM));
   const allSiteDetail = siteBreak(quotesRaw);
 
@@ -316,12 +316,12 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
         status={status}
       />
 
-      <KpiSection id="kpiQuotes">
+      <KpiSection id="kpiQuotes" cmpLabel={allPeriod ? undefined : yearTotal ? yearCmp : cmp} longLabel={yearTotal || !!period}>
         {allPeriod ? (
           <>
             <KpiCard label="전체 누적 견적/판매" value={<QuoteSalesValue quotes={allTotal} sales={allSales} />} sub={`${dotYm(firstM)} ~ ${dotYm(curM)}`} detail={allSiteDetail} />
             <KpiCard to="cat-efficiency"
-              label={<>견적당 광고비 (CPA)</>}
+              label={<><CpaLabel /></>}
               value={allCpa ? `${fmt(allCpa)}원` : '–'}
               sub={`${dotYm(starts.cpaFrom)} 이후 기준`}
               detail={<KpiSpendQuoteDetail spend={cpaSpend} quotes={cpaQuotesCount} />}
@@ -352,7 +352,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
           />
         )}
         <KpiCard to="cat-efficiency"
-          label={<>{kpiLabel} 견적당 광고비 (CPA)</>}
+          label={<>{kpiLabel} <CpaLabel /></>}
           value={kpiCpa ? `${fmt(kpiCpa)}원` : '–'}
           cur={kpiCpa || null}
           prev={kpiPrevCpa}

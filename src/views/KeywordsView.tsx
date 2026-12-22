@@ -232,7 +232,7 @@ export const KeywordsView: React.FC<KeywordsViewProps> = ({
         status={status}
       />
 
-      <KpiSection id="kpiKeywords">
+      <KpiSection id="kpiKeywords" cmpLabel={cmpLabel}>
         <KpiCard
           label="광고비"
           value={`${fmt(totalCost)}원`}

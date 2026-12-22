@@ -23,7 +23,7 @@ import { View } from '../components/common/View';
 import { PendingTag } from '../components/common/Muted';
 import { ViewNote } from '../components/common/Note';
 import { ViewHeader, SecSrc, type SourceLinkItem } from '../components/common/ViewHeader';
-import { KpiCard, KpiDetailItems, KpiPlaceholder, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
+import { CpaLabel, KpiCard, KpiDetailItems, OriginCountsDetail, KpiPlaceholder, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
 import { originGroupCounts } from '../utils/quoteOrigin';
 import { colTip } from '../utils/columnTips';
 import { GODOMALL_ORDERS, salesInMonths, salesInRange } from '../data/godomallOrders';
@@ -35,6 +35,7 @@ import { CategoryBarChart } from '../components/charts/CategoryBarChart';
 import { SourceBarChart } from '../components/charts/SourceBarChart';
 import { categoryKeyScope, formatSourceScope } from '../utils/search';
 import { TabBar, TabButton } from '../components/common/TabButton';
+import { MoreButton } from '../components/common/MoreButton';
 import { ViewLink } from '../components/common/ViewLink';
 import { TopKeywordsCard } from '../components/overview/TopKeywordsCard';
 import { SurveySummaryCard } from '../components/overview/SurveySummaryCard';
@@ -99,6 +100,9 @@ const OVERVIEW_TABS: { id: OverviewTab; label: string }[] = [
 ];
 const OVERVIEW_TAB_IDS = OVERVIEW_TABS.map((t) => t.id);
 
+/** 휴대폰 배치에서 접었을 때 보이지 않는 KPI 수 — 8장 중 핵심 4장(광고비·견적/판매·CPA·방문자)만 보인다. 고르는 자리는 _components.scss 의 .kpi-folded */
+const KPI_FOLDED_COUNT = 4;
+
 export const OverviewView: React.FC<OverviewViewProps> = ({
   data,
   categoryMap,
@@ -122,6 +126,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const [tab, goTab] = useUrlTab(OVERVIEW_TAB_IDS);
   // 유입 매체 1위 카드의 방문자 수 — 유입 · 전환 화면과 같은 GA4 달별 값 (받지 못하면 빈 값)
   const ga4Months = useAsyncData(() => loadSitePayload(data.site ?? 'itket').then((r) => r.data?.months ?? {}), [data.site]);
+  // 휴대폰에서만 핵심 4장 외의 KPI 를 접어 둔다 (2026-12-22 사용자 결정) — 휴대폰 배치(768px 이하)보다 넓으면 늘 모두 보인다
+  const [kpiOpen, setKpiOpen] = React.useState(false);
   const [trendMode, setTrendMode] = useChartTableMode('table'); // 처음 보기는 표 (2026-12-09 사용자 결정)
 
   if (!hasSpend && !hasQuotes) {
@@ -220,6 +226,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   // 월별 표에서 기간 바로 고른 달의 열 번호 (months 는 1월~기준월)
   const activeColumns = activeMonthsOf({ allPeriod, yearTotal, period, curM }).map((m) => months.indexOf(m)).filter((i) => i >= 0);
   const yearCmp = hideYearCmp ? undefined : '전년 동기';
+  const kpiCmp = allPeriod ? undefined : yearTotal ? yearCmp : cmp;
   const yearLabel = yearRangeLabel(curM);
   const quotesIn = (list: string[]) => sumBy(stats.quotes.filter(inMonths(list)), (r) => r.count);
   const cpaIn = (list: string[]) => cpaInMonths(data.spend, stats.quotes, list, starts.cpaFrom);
@@ -236,7 +243,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const allSales = salesInMonths(Object.keys(GODOMALL_ORDERS).filter((mo) => mo >= quotesFrom));
 
   // 사이트별 견적 건수 breakdown — quotesExtra(어드민)가 있을 때만 의미 있다
-  const siteBreak = (rows: QuoteRawRow[]): React.ReactNode => <KpiDetailItems items={originGroupCounts(rows, data.site)} />;
+  const siteBreak = (rows: QuoteRawRow[]): React.ReactNode => <OriginCountsDetail items={originGroupCounts(rows, data.site)} />;
   const curSiteDetail = siteBreak(stats.quotesRaw.filter((r) => r.date?.slice(0, 7) === curM));
   const ytdSiteDetail = siteBreak(stats.quotesRaw.filter((r) => r.date?.slice(0, 4) === yr && r.date.slice(0, 7) <= curM)); // 1~기준월만
   const allSiteDetail = siteBreak(stats.quotesRaw);
@@ -366,6 +373,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const sourceCard = (
     <KpiCard
       to="analytics"
+      className="kpi-cmp-below"
       label={<span data-tip="견적이 가장 많이 들어온 유입 경로입니다. 전화문의와 경로 기록이 없는 견적은 빼고 셉니다. 전환율은 이 경로로 들어온 방문(세션) 중 견적 요청·회원가입·주문까지 간 비율입니다 (GA4 기준)" data-tip-desc="">{kpiCaption} 유입 매체 1위</span>}
       value={topSrc?.k ?? '–'}
       cur={srcHasPrev && topSrc ? topSrc.count ?? null : null}
@@ -460,7 +468,21 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       />
 
       {/* 윗줄은 비용·성과, 아랫줄은 유입·고객 (2026-12-16 사용자 결정으로 4장 → 8장) */}
-      <KpiSection id="kpiOverview">
+      <KpiSection
+        id="kpiOverview"
+        className={kpiOpen ? undefined : 'kpi-folded'}
+        cmpLabel={kpiCmp}
+        pending={!allPeriod && !period && curM === THIS_M}
+        longLabel={yearTotal || !!period}
+        more={
+          <MoreButton
+            label={kpiOpen ? '접기' : `지표 더보기 (+${KPI_FOLDED_COUNT}개)`}
+            open={kpiOpen}
+            onClick={() => setKpiOpen((v) => !v)}
+            dataBtn="overview-kpi-more"
+          />
+        }
+      >
         {allPeriod ? (
           <>
             <KpiCard to="ads"
@@ -473,7 +495,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <KpiCard to="cat-efficiency"
               label={
                 <>
-                  견적당 광고비 (CPA)
+                  <CpaLabel />
                 </>
               }
               value={`${fmt(allCpa)}원`}
@@ -512,7 +534,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <KpiCard to="cat-efficiency"
               label={
                 <>
-                  {yearLabel} 견적당 광고비 (CPA)
+                  {yearLabel} <CpaLabel />
                 </>
               }
               value={ytdCpa ? `${fmt(ytdCpa)}원` : '–'}
@@ -553,7 +575,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <KpiCard to="cat-efficiency"
           label={
             <>
-              {curCaption} 견적당 광고비 (CPA)
+              {curCaption} <CpaLabel />
             </>
           }
           value={curCpa > 0 ? `${fmt(curCpa)}원` : '–'}

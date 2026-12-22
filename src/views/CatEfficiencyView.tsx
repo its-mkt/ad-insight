@@ -302,7 +302,7 @@ export const CatEfficiencyView: React.FC<CatEfficiencyViewProps> = ({
         status={status}
       />
 
-      <KpiSection id="kpiCatEff">
+      <KpiSection id="kpiCatEff" cmpLabel={cmpLabel} longLabel={yearTotal || !!period}>
         <KpiCard
           label="최다 집행 카테고리"
           value={topSpendCat?.k || '–'}

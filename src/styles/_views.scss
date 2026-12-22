@@ -1471,8 +1471,9 @@ tr.kw-more-row td {
   .grid.grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  // 글자를 숨긴 아이콘 버튼 — 데스크톱 버튼 높이와 같은 정사각형. 헤더 버튼은 its-ui 가 2.25rem 으로 따로 정한다
   .its-btn.ic {
-    width: 2.25rem;
+    width: var(--h-32);
     padding: 0;
     justify-content: center;
 
@@ -1509,19 +1510,6 @@ tr.kw-more-row td {
   :root {
     --its-th: calc(var(--hdr-btn) + 1rem + 1px);
   }
-  // 아이콘 버튼은 헤더 버튼과 같은 크기(--hdr-btn) — 아이콘 크기는 데스크톱 그대로 둔다
-  .its-btn.ic {
-    width: var(--hdr-btn);
-    height: var(--hdr-btn);
-    padding: 0;
-    justify-content: center;
-    border-radius: 0;
-
-    // 버튼 글자만 숨긴다 — 안쪽 아바타 이니셜(span)은 남긴다
-    > span {
-      display: none;
-    }
-  }
   .period-nav-bar {
     padding: 0.5rem 1rem;
     flex-wrap: wrap;
@@ -1556,8 +1544,11 @@ tr.kw-more-row td {
     padding: 1rem;
     margin-bottom: 0.75rem;
 
+    // 카드 자체가 가로로 밀리므로 좌우 여백을 padding 대신 투명 테두리(기본 1px + 1rem)로 준다 —
+    // padding 이면 밀려난 글자가 고정된 첫 열 왼쪽 여백으로 비친다. 테두리는 스크롤 영역 밖이라 여백 안쪽에서 잘린다
     &.its-table-wrap {
-      padding: 1rem;
+      padding: 1rem 0;
+      border-inline-width: calc(1rem + 1px);
     }
   }
   .grid,
@@ -1582,6 +1573,10 @@ tr.kw-more-row td {
   table.its-table-hover thead th:first-child {
     background: var(--bg);
   }
+  // 머리글이 두 줄인 표(기기 × 유입 채널) — 둘째 줄의 첫 칸은 표의 첫 열이 아니므로 고정하지 않는다
+  table.its-table-hover thead tr + tr th:first-child {
+    position: static;
+  }
   table.its-table-hover tbody td:first-child {
     background: var(--card);
   }
@@ -1604,27 +1599,7 @@ tr.kw-more-row td {
     flex-basis: 12rem;
   }
 
-  // 기간 조작부(‹ 연·월 › 달력) — 화면 전체 숫자를 바꾸는 손가락 조작이라 헤더 버튼(--hdr-btn)과 같은 높이로 키운다 (2rem=28px 는 누르기 어렵다)
-  .period-nav-bar {
-    .its-month-picker,
-    .its-date-picker {
-      height: var(--hdr-btn);
-    }
-    .its-month-picker .its-month-picker-step {
-      width: var(--hdr-btn);
-    }
-    .its-date-picker .its-date-picker-trigger {
-      min-width: var(--hdr-btn);
-    }
-    .period-nav-left > .its-btn.ic {
-      width: var(--hdr-btn);
-      height: var(--hdr-btn);
-    }
-  }
-  .its-pagination .its-pagination-btn {
-    min-width: 2.5rem;
-    height: 2.5rem;
-  }
+  // 기간 조작부·페이지 버튼·아이콘 버튼은 휴대폰에서도 데스크톱 크기 그대로 둔다 — 누르는 영역은 its-ui 의 touch-target 이 44px 로 넓힌다
 
   // 데이터 연결 · 무결성 검증 표 — 좁은 화면에서 26rem 고정 열이 잘리고 상세 열만 길게 접혀 줄이 비어 보인다.
   // 줄마다 [검증 항목 · 결과] 윗줄, [대조 수치·상세] 아랫줄의 카드형으로 바꾼다
@@ -2191,10 +2166,10 @@ td > .its-empty {
 
 
 // 계정별 이용 — 담당자·아이디·회사·부서·등급 칸. 부서는 남는 폭을 쓰고(그룹웨어 부서명이 길다), 글자가 넘치면 말줄임 (마우스를 올리면 전체)
-// 숫자 칸(페이지뷰·총 이용시간·평균 이용시간·마지막 접속)은 이 표만 공통 너비보다 조금씩 넓힌다 (2026-12-03 '이용한 날' 칸을 빼며)
+// 숫자 칸(페이지뷰·총 이용시간·마지막 접속)은 이 표만 공통 너비보다 조금씩 넓힌다 (2026-12-03 '이용한 날' 칸을 빼며)
 .usage-table.usage-accounts {
-  // 고정 칸 49rem(소속 본부 10rem 포함) + 숫자 칸(넓힌 몫 5rem 포함) + 소속 부서 칸 최소 6rem
-  min-width: calc(49rem + var(--col-count) + 2 * var(--col-duration) + var(--col-date) + 5rem + 6rem);
+  // 고정 칸 49rem(소속 본부 10rem 포함) + 숫자 칸(넓힌 몫 3.5rem 포함) + 소속 부서 칸 최소 6rem
+  min-width: calc(49rem + var(--col-count) + var(--col-duration) + var(--col-date) + 3.5rem + 6rem);
 
   .col-us-count {
     width: calc(var(--col-count) + 1rem);
@@ -2225,6 +2200,11 @@ td > .its-empty {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+
+// 지금 보는 중 — 계정별 표보다 숫자 칸(첫 접속)이 하나 많아 그 폭(--col-count + 1rem)만큼 최소 폭을 더한다. 모자라면 소속 부서 칸이 0 이 되어 머리글이 등급과 겹친다
+.usage-table.usage-accounts.usage-online {
+  min-width: calc(49rem + 2 * var(--col-count) + var(--col-duration) + var(--col-date) + 4.5rem + 6rem);
 }
 
 // 이메일 인증번호 2단계 — 보낸 주소 안내·인증번호 칸·다시 보내기/이메일 바꾸기

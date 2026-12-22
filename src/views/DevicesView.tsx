@@ -238,7 +238,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({ status, selectedMonth,
     <View name="devices" title={TITLE}>
       <ViewHeader title={TITLE} description="PC·모바일·태블릿별 방문, 견적·주문 전환, 광고 성과와 판매를 한 화면에 봅니다" status={status} />
 
-      <KpiSection id="kpiDevices">
+      <KpiSection id="kpiDevices" cmpLabel={cmpLabel} pending={partial}>
         {KPI_DEVICES.map((d) => {
           // GA4 값을 받는 동안은 공용 자리표시 (값·보조 줄을 '수집 전'으로 잘못 보이지 않게)
           if (loading) return <SkelKpi key={d} />;

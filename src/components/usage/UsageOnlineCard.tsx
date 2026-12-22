@@ -16,7 +16,7 @@ import { useAuth } from '../../context/AuthContext';
 /** 목록을 다시 받는 간격 — 화면은 보는 동안 1분마다 기록을 보낸다 */
 const REFRESH_MS = 60 * 1000;
 
-/** 머리글로 고르는 정렬 — [내림차순, 오름차순] 설명. 처음은 아래 계정별 표와 같은 등급 순 */
+/** 머리글로 고르는 정렬 — [내림차순, 오름차순] 설명. 처음은 등급 순 */
 const ONLINE_SORT = {
   role: ['등급 높은 순', '등급 낮은 순'],
   firstAt: ['늦게 들어온 순', '먼저 들어온 순'],
@@ -70,7 +70,7 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
       {rows === undefined ? (
         <SkelTable rows={2} />
       ) : (
-        // 칸·너비는 아래 계정별 표(.usage-accounts)와 똑같이 — 10칸 모두 같은 너비라 위아래 표의 칸 경계가 한 줄로 맞는다 (소속 부서는 남는 폭)
+        // 칸 너비는 아래 계정별 표(.usage-accounts)와 같게 — 첫 접속 칸이 하나 더 있어 최소 폭은 .usage-online 에서 그만큼 넓힌다 (소속 부서는 남는 폭)
         <table className="its-table-hover usage-table usage-accounts usage-online">
           <colgroup>
             <col className="col-us-name" />
@@ -129,7 +129,7 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
                 );
               })
             ) : (
-              <EmptyRow colSpan={9} message="지금 보고 있는 직원이 없습니다." />
+              <EmptyRow colSpan={10} message="지금 보고 있는 직원이 없습니다." />
             )}
           </tbody>
         </table>

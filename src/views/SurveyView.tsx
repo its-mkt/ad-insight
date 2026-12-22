@@ -151,7 +151,7 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
         status={status}
       />
 
-      <KpiSection id="kpiSurvey">
+      <KpiSection id="kpiSurvey" cmpLabel={cmpLabel} longLabel={!!period}>
         <KpiCard
           label={`${kpiLabel} 설문 응답`}
           value={`${fmt(curRows.length)}건`}
