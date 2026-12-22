@@ -58,6 +58,19 @@
   }
 }
 
+/* 휴대폰에서는 링크 카드의 ↗ 를 빼고 그 자리를 이름에 쓴다 — 카드 전체가 링크인 것은 그대로 (2026-12-22 사용자 요청) */
+.its-kpi-card.link {
+  @include mixins.mobile {
+    .its-kpi-card-link-icon {
+      display: none;
+    }
+
+    .its-kpi-card-label {
+      padding-right: 0;
+    }
+  }
+}
+
 /* 휴대폰에서 KPI 를 카드 대신 한 상자 안의 목록으로 보이기 — KpiSection 에 className="kpi-list" (PC 는 카드 그대로).
    왼쪽은 이름·보조 값, 오른쪽은 큰 값·증감. 증감 색은 글자에만 남긴다 */
 .its-kpi-section.kpi-list {
@@ -74,7 +87,7 @@
       grid-template-columns: minmax(0, 1fr) auto;
       gap: 0.125rem 0.5rem;
       align-items: baseline;
-      padding: 0.625rem 2rem 0.625rem 0.75rem;
+      padding: 0.625rem 0.75rem;
       background: none;
       border: 0;
       // 줄 사이 선 — 순서(order)를 바꿔도 맞게 위쪽 선을 1px 올려 첫 줄 것은 상자 테두리와 겹친다
@@ -83,7 +96,6 @@
 
     .its-kpi-card-label {
       grid-area: 1 / 1;
-      padding-right: 0;
     }
 
     .its-kpi-card-value {
@@ -111,11 +123,6 @@
     // 전체 기간 보기의 "구글 2025.01~ · 네이버 …" 처럼 긴 기준 글자는 아래 한 줄을 다 쓴다
     .its-kpi-card-sub {
       grid-area: 3 / 1 / auto / -1;
-    }
-
-    .its-kpi-card-link-icon {
-      top: 0.75rem;
-      right: 0.625rem;
     }
   }
 }
