@@ -115,10 +115,17 @@
     }
   }
 
-  // 메뉴(☰) 버튼 — 옆 헤더 아이콘(검색·프로필)과 같은 크기. 위 .its-btn 높이와 .its-btn.ic 너비보다 우선하게 .its-btn 을 함께 적는다
+  // 메뉴(☰) 버튼 — 옆 헤더 아이콘(검색·내보내기)처럼 테두리 없이 같은 크기. 위 .its-btn 모양과 .its-btn.ic 너비보다 우선하게 .its-btn 을 함께 적는다
   .its-btn.its-app-header-menu {
     width: var(--hdr-btn);
     height: var(--hdr-btn);
+    background: transparent;
+    border-color: transparent;
+
+    &:hover {
+      background: var(--accbg);
+      border-color: transparent;
+    }
   }
 
   // 내보내기 버튼 (Layout/Header) — 아이콘 + "내보내기" 글자. 옆 아이콘 버튼(검색)처럼 테두리 없이, 휴대폰 배치는 아이콘만
