@@ -34,8 +34,15 @@
   }
 }
 
-/* 휴대폰에서 KPI 앞 4개만 보이기 (종합 요약) — 접힘은 .kpi-folded, 펼치는 버튼 줄은 .kpi-more */
-.its-kpi-section.kpi-folded > :nth-child(n + 5) {
+/* 휴대폰에서 KPI 핵심 4개만 먼저 보이기 (종합 요약 8개 묶음) — 광고비·견적/판매·CPA·사이트 방문자(5번째).
+   나머지(4번째 평균 CPC, 6번째부터)는 뒤로 보내고 .kpi-folded 면 숨긴다. 펼치는 버튼 줄은 .kpi-more */
+.its-kpi-section:has(> :nth-child(8):last-child) > :is(:nth-child(4), :nth-child(n + 6)) {
+  @include mixins.mobile {
+    order: 1;
+  }
+}
+
+.its-kpi-section.kpi-folded:has(> :nth-child(8):last-child) > :is(:nth-child(4), :nth-child(n + 6)) {
   @include mixins.mobile {
     display: none;
   }

@@ -100,7 +100,7 @@ const OVERVIEW_TABS: { id: OverviewTab; label: string }[] = [
 ];
 const OVERVIEW_TAB_IDS = OVERVIEW_TABS.map((t) => t.id);
 
-/** 휴대폰 배치에서 접었을 때 보이지 않는 KPI 수 — 8장 중 앞 4장만 보인다 (_components.scss 의 .kpi-folded 와 함께 바꾼다) */
+/** 휴대폰 배치에서 접었을 때 보이지 않는 KPI 수 — 8장 중 핵심 4장(광고비·견적/판매·CPA·방문자)만 보인다. 고르는 자리는 _components.scss 의 .kpi-folded */
 const KPI_FOLDED_COUNT = 4;
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
@@ -126,7 +126,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const [tab, goTab] = useUrlTab(OVERVIEW_TAB_IDS);
   // 유입 매체 1위 카드의 방문자 수 — 유입 · 전환 화면과 같은 GA4 달별 값 (받지 못하면 빈 값)
   const ga4Months = useAsyncData(() => loadSitePayload(data.site ?? 'itket').then((r) => r.data?.months ?? {}), [data.site]);
-  // 휴대폰에서만 KPI 뒤 4장을 접어 둔다 (2026-12-22 사용자 결정) — 휴대폰 배치(768px 이하)보다 넓으면 늘 모두 보인다
+  // 휴대폰에서만 핵심 4장 외의 KPI 를 접어 둔다 (2026-12-22 사용자 결정) — 휴대폰 배치(768px 이하)보다 넓으면 늘 모두 보인다
   const [kpiOpen, setKpiOpen] = React.useState(false);
   const [trendMode, setTrendMode] = useChartTableMode('table'); // 처음 보기는 표 (2026-12-09 사용자 결정)
 
