@@ -1544,8 +1544,11 @@ tr.kw-more-row td {
     padding: 1rem;
     margin-bottom: 0.75rem;
 
+    // 카드 자체가 가로로 밀리므로 좌우 여백을 padding 대신 투명 테두리(기본 1px + 1rem)로 준다 —
+    // padding 이면 밀려난 글자가 고정된 첫 열 왼쪽 여백으로 비친다. 테두리는 스크롤 영역 밖이라 여백 안쪽에서 잘린다
     &.its-table-wrap {
-      padding: 1rem;
+      padding: 1rem 0;
+      border-inline-width: calc(1rem + 1px);
     }
   }
   .grid,
@@ -1561,18 +1564,10 @@ tr.kw-more-row td {
   table.its-table-hover th {
     white-space: nowrap;
   }
-  // 카드 자체가 가로로 밀리는 표는 첫 열을 카드 안쪽 여백(1rem)까지 당겨 고정한다 — 여백에 서면 왼쪽 틈으로 밀려난 옆 칸 글자가 비친다.
-  // 카드 안에 스크롤 틀이 따로 있으면 여백이 없으므로 0
-  .its-table-wrap {
-    --sticky-left: 0;
-  }
-  .its-card.its-table-wrap {
-    --sticky-left: -1rem;
-  }
   table.its-table-hover th:first-child,
   table.its-table-hover td:first-child {
     position: sticky;
-    left: var(--sticky-left, 0);
+    left: 0;
     z-index: 1;
   }
   table.its-table-hover thead th:first-child {
