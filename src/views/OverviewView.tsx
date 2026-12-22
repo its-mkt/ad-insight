@@ -228,6 +228,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const yearCmp = hideYearCmp ? undefined : '전년 동기';
   // 휴대폰 KPI 목록은 비교 기준을 줄마다 적지 않고 아래에 한 번만 보인다 — 기준이 다른 칸은 kpi-cmp-own 으로 그 칸에 남긴다
   const kpiCmp = allPeriod ? undefined : yearTotal ? yearCmp : cmp;
+  const kpiNote = [!allPeriod && !period && curM === THIS_M && '진행 중', kpiCmp && `증감은 ${kpiCmp} 대비`].filter(Boolean).join(' · ');
   const yearLabel = yearRangeLabel(curM);
   const quotesIn = (list: string[]) => sumBy(stats.quotes.filter(inMonths(list)), (r) => r.count);
   const cpaIn = (list: string[]) => cpaInMonths(data.spend, stats.quotes, list, starts.cpaFrom);
@@ -582,7 +583,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         {subsCard}
       </KpiSection>
       <div className="kpi-more">
-        {kpiCmp && <Muted small>증감은 {kpiCmp} 대비</Muted>}
+        {kpiNote && <Muted small>{kpiNote}</Muted>}
         <MoreButton
           label={kpiOpen ? '접기' : `지표 더보기 (+${KPI_FOLDED_COUNT}개)`}
           open={kpiOpen}

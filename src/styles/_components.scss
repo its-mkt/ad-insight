@@ -101,8 +101,18 @@
       box-shadow: 0 -1px 0 var(--line);
     }
 
-    .its-kpi-card-label {
+    .its-kpi-card .its-kpi-card-label {
       grid-area: 1 / 1;
+      font-size: 0.875rem;
+
+      // "(진행 중)" 은 좁은 휴대폰(360px)에서 이름을 꺾어 목록 아래 안내 줄(.kpi-more)에 적는다
+      .its-muted {
+        display: none;
+      }
+    }
+
+    &.kpi-long-label .its-kpi-card .its-kpi-card-label {
+      font-size: 0.8125rem;
     }
 
     .its-kpi-card-value {
