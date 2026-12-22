@@ -12,7 +12,7 @@ import { adStatKey, groupAdsByAdgroup, type AdStat } from '../utils/creativeImag
 import { View } from '../components/common/View';
 import { ViewNote } from '../components/common/Note';
 import { ViewHeader } from '../components/common/ViewHeader';
-import { CpaLabel, KpiCard, KpiDetailItems, KpiSpendQuoteDetail, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
+import { CpaLabel, KpiCard, KpiDetailItems, OriginCountsDetail, KpiSpendQuoteDetail, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
 import { originGroupCounts, SOURCE_UNTRACKED_LABEL } from '../utils/quoteOrigin';
 import { MultiChart } from '../components/charts/MultiChart';
 import { ChartTableToggle } from '../components/common/SegmentedControl';
@@ -350,7 +350,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
     .filter(([k, v]) => v > 0 || k !== '메타') // 집행이 없어도 구글·네이버는 0 으로 보여 준다
     .map(([k, v]): [string, string] => [k, fmtWon(v)]);
   // 견적 카드 하단: 접수처별 건수
-  const siteDetail = <KpiDetailItems items={originGroupCounts(result.quotes, data.site)} />;
+  const siteDetail = <OriginCountsDetail items={originGroupCounts(result.quotes, data.site)} />;
   // 견적 카드의 추정 CPA 기준 — 매체·유입 경로 검색은 추적 기간이 달라 계산하지 않는다
   const cpaLabel = dayRange && !dayCovered ? '일별 광고비 수집 전 기간은 계산하지 않음' : result.cpaHidden ? '매체·유입 경로 검색은 계산하지 않음' : `${dotYm(cpaFrom)} 이후 기준`;
 

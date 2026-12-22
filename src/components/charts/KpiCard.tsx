@@ -5,6 +5,7 @@ import { VIEW_TITLES } from '../../utils/constants';
 import { Muted } from '../common/Muted';
 import { viewLinkProps } from '../common/ViewLink';
 import { fmt, fmtWon, pct } from '../../utils/format';
+import { PHONE_ORIGIN_GROUP } from '../../utils/quoteOrigin';
 
 // 지표 카드 보조 값·보조 줄·빈 카드는 its-ui 것을 그대로 쓴다 (클래스 .its-kpi-section · .its-kpi-card)
 export { KpiSubValue, KpiDetailItems, KpiPlaceholder } from '@its-mkt/its-ui';
@@ -23,7 +24,7 @@ export const KpiSection: React.FC<{
   cmpLabel?: string;
   /** 진행 중인 기간 — 휴대폰에서 이름 뒤 "(진행 중)" 을 빼고 목록 아래에 적는다 */
   pending?: boolean;
-  /** 이름이 긴 보기(연간·일·기간) — 휴대폰에서 이름을 조금 작게, 증감을 둘째 줄에 둔다 */
+  /** 이름이 긴 보기(연간·일·기간) — 휴대폰에서 이름을 조금 작게 보인다 */
   longLabel?: boolean;
   /** 휴대폰 목록 아래 오른쪽에 둘 것 (더보기 버튼) */
   more?: React.ReactNode;
@@ -90,6 +91,23 @@ export const QuoteSalesValue: React.FC<{
   /** 같은 기간 고도몰 판매 건수 (수집 범위 밖이면 null) */
   sales: number | null;
 }> = ({ quotes, sales }) => <KpiSubValue main={`${fmt(quotes)}건`} sub={`/${sales === null ? '–' : `${fmt(sales)}건`}`} />;
+
+/** 견적 카드 보조 줄 — 접수처별 건수 (originGroupCounts). KpiDetailItems 와 같은 모양이고, 휴대폰 목록에서는 한 줄에 들어가게 '전화/톡플러스' 를 '전화/톡' 으로 줄인다 */
+export const OriginCountsDetail: React.FC<{
+  /** [접수처, 건수] 목록 */
+  items: [string, number][];
+}> = ({ items }) => (
+  <>
+    {items.map(([name, count], i) => (
+      <React.Fragment key={name}>
+        {i > 0 && <i>|</i>}
+        <p>
+          {name === PHONE_ORIGIN_GROUP ? <>전화/톡<span className="kpi-label-extra">플러스</span></> : name} <b>{fmt(count)}</b>
+        </p>
+      </React.Fragment>
+    ))}
+  </>
+);
 
 /** CPA 카드 보조 줄 — "광고비 N원 | 견적 N건" */
 export const KpiSpendQuoteDetail: React.FC<{
