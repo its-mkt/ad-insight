@@ -1,6 +1,6 @@
 import React from 'react';
 import { AppHeader } from '@its-mkt/its-ui';
-import { Search, SquareArrowRightExit } from 'lucide-react';
+import { Download, Search } from 'lucide-react';
 import { HeaderProfileMenu } from './HeaderProfileMenu';
 import { Button } from '../common/Button';
 import type { ThemeMode } from '../../utils/theme';
@@ -47,8 +47,8 @@ export const Header: React.FC<HeaderProps> = ({ title, titleDetail, titleAction,
       <>
         {syncStatus}
         {onExport && (
-          // 아이콘만으로는 업로드·공유로 읽힐 수 있어 PC 는 "내보내기" 글자를 함께 (휴대폰 배치는 아이콘만 — _layout.scss .btn-export)
-          <Button icon={SquareArrowRightExit} className="btn-export" id="btn-export" data-btn="export-excel" aria-label="내보내기 (엑셀·PDF)" title="내보내기 (엑셀·PDF)" onClick={onExport}>
+          // 내보내기 창의 받기 버튼과 같은 아이콘. PC 는 "내보내기" 글자를 함께 (휴대폰 배치는 아이콘만 — _layout.scss .btn-export)
+          <Button icon={Download} className="btn-export" id="btn-export" data-btn="export-excel" aria-label="내보내기 (엑셀·PDF)" title="내보내기 (엑셀·PDF)" onClick={onExport}>
             <span className="btn-export-label">내보내기</span>
           </Button>
         )}
