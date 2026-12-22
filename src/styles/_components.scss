@@ -53,8 +53,14 @@
 
   @include mixins.mobile {
     display: flex;
-    justify-content: center;
+    align-items: center;
+    justify-content: space-between;
     margin: -0.25rem 0 0.75rem;
+
+    // 비교 기준 글자가 없는 보기(전체 기간)에서는 버튼만 가운데
+    > .its-more-btn:only-child {
+      margin: 0 auto;
+    }
   }
 }
 
@@ -72,7 +78,8 @@
 }
 
 /* 휴대폰에서 KPI 를 카드 대신 한 상자 안의 목록으로 보이기 — KpiSection 에 className="kpi-list" (PC 는 카드 그대로).
-   왼쪽은 이름·보조 값, 오른쪽은 큰 값·증감. 증감 색은 글자에만 남긴다 */
+   첫 줄은 이름 · 증감 · 큰 값, 둘째 줄은 보조 값이 한 줄을 다 쓴다. 증감 색은 글자에만 남긴다.
+   비교 기준("전월 동기간")은 목록 아래 .kpi-more 에 한 번만 적고, 기준이 다른 칸은 .kpi-cmp-own 으로 남긴다 */
 .its-kpi-section.kpi-list {
   @include mixins.mobile {
     display: flex; // 카드 수에 따른 열 나누기 규칙과 겹치지 않게 grid 대신 세로로 쌓는다
@@ -84,7 +91,7 @@
     > .its-kpi-card {
       position: relative;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) auto auto;
       gap: 0.125rem 0.5rem;
       align-items: baseline;
       padding: 0.625rem 0.75rem;
@@ -99,25 +106,41 @@
     }
 
     .its-kpi-card-value {
-      grid-area: 1 / 2;
+      grid-area: 1 / 3;
       margin: 0;
       line-height: 1.3;
       text-align: right;
     }
 
     .its-kpi-card-detail {
-      grid-area: 2 / 1;
+      grid-area: 2 / 1 / auto / -1;
       margin: 0;
+      column-gap: 0.25rem; // 접수처가 많은 견적 칸도 한 줄에 들어가게
     }
 
     .its-kpi-card-delta {
-      grid-area: 2 / 2;
+      grid-area: 1 / 2;
       text-align: right;
     }
 
-    // 증감이 없는 칸(연간·전체 기간 등)은 보조 값이 오른쪽 빈자리까지 쓴다
-    > .its-kpi-card:not(:has(> .its-kpi-card-delta)) > .its-kpi-card-detail {
-      grid-column: 1 / -1;
+    > .its-kpi-card:not(.kpi-cmp-own) .its-kpi-card-delta small {
+      display: none;
+    }
+
+    // 비교 기준을 함께 적는 칸과 이름이 긴 보기(연간·일·기간, .kpi-long-label) — 증감은 둘째 줄 오른쪽, 보조 값이 길면(.kpi-cmp-below) 그 아랫줄
+    &.kpi-long-label > .its-kpi-card > .its-kpi-card-delta,
+    > .kpi-cmp-own > .its-kpi-card-delta {
+      grid-area: 2 / 2 / auto / -1;
+    }
+
+    &.kpi-long-label > .its-kpi-card:not(.kpi-cmp-below):has(> .its-kpi-card-delta) > .its-kpi-card-detail,
+    > .kpi-cmp-own:not(.kpi-cmp-below):has(> .its-kpi-card-delta) > .its-kpi-card-detail {
+      grid-column: 1;
+    }
+
+    &.kpi-long-label > .kpi-cmp-below > .its-kpi-card-delta,
+    > .kpi-cmp-below > .its-kpi-card-delta {
+      grid-area: 3 / 1 / auto / -1;
     }
 
     // 전체 기간 보기의 "구글 2025.01~ · 네이버 …" 처럼 긴 기준 글자는 아래 한 줄을 다 쓴다
