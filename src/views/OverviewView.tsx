@@ -23,7 +23,7 @@ import { View } from '../components/common/View';
 import { PendingTag } from '../components/common/Muted';
 import { ViewNote } from '../components/common/Note';
 import { ViewHeader, SecSrc, type SourceLinkItem } from '../components/common/ViewHeader';
-import { KpiCard, KpiDetailItems, KpiPlaceholder, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
+import { CpaLabel, KpiCard, KpiDetailItems, KpiPlaceholder, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
 import { originGroupCounts } from '../utils/quoteOrigin';
 import { colTip } from '../utils/columnTips';
 import { GODOMALL_ORDERS, salesInMonths, salesInRange } from '../data/godomallOrders';
@@ -495,7 +495,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <KpiCard to="cat-efficiency"
               label={
                 <>
-                  견적당 광고비 (CPA)
+                  <CpaLabel />
                 </>
               }
               value={`${fmt(allCpa)}원`}
@@ -534,7 +534,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <KpiCard to="cat-efficiency"
               label={
                 <>
-                  {yearLabel} 견적당 광고비 (CPA)
+                  {yearLabel} <CpaLabel />
                 </>
               }
               value={ytdCpa ? `${fmt(ytdCpa)}원` : '–'}
@@ -575,7 +575,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <KpiCard to="cat-efficiency"
           label={
             <>
-              {curCaption} 견적당 광고비 (CPA)
+              {curCaption} <CpaLabel />
             </>
           }
           value={curCpa > 0 ? `${fmt(curCpa)}원` : '–'}

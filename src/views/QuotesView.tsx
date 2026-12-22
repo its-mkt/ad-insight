@@ -33,7 +33,7 @@ import { useChartTableMode } from '../hooks/useChartTableMode';
 import { View } from '../components/common/View';
 import { ViewNote } from '../components/common/Note';
 import { ViewHeader, SecSrc, type SourceLinkItem } from '../components/common/ViewHeader';
-import { KpiCard, KpiDetailItems, KpiSubValue, KpiSpendQuoteDetail, KpiPlaceholder, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
+import { CpaLabel, KpiCard, KpiDetailItems, KpiSubValue, KpiSpendQuoteDetail, KpiPlaceholder, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
 import { GODOMALL_ORDERS, salesInMonths, salesInRange } from '../data/godomallOrders';
 import { MultiChart } from '../components/charts/MultiChart';
 import { SourceBarChart } from '../components/charts/SourceBarChart';
@@ -321,7 +321,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
           <>
             <KpiCard label="전체 누적 견적/판매" value={<QuoteSalesValue quotes={allTotal} sales={allSales} />} sub={`${dotYm(firstM)} ~ ${dotYm(curM)}`} detail={allSiteDetail} />
             <KpiCard to="cat-efficiency"
-              label={<>견적당 광고비 (CPA)</>}
+              label={<><CpaLabel /></>}
               value={allCpa ? `${fmt(allCpa)}원` : '–'}
               sub={`${dotYm(starts.cpaFrom)} 이후 기준`}
               detail={<KpiSpendQuoteDetail spend={cpaSpend} quotes={cpaQuotesCount} />}
@@ -352,7 +352,7 @@ export const QuotesView: React.FC<QuotesViewProps> = ({ data, status, isSyncing 
           />
         )}
         <KpiCard to="cat-efficiency"
-          label={<>{kpiLabel} 견적당 광고비 (CPA)</>}
+          label={<>{kpiLabel} <CpaLabel /></>}
           value={kpiCpa ? `${fmt(kpiCpa)}원` : '–'}
           cur={kpiCpa || null}
           prev={kpiPrevCpa}

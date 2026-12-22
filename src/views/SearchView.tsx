@@ -12,7 +12,7 @@ import { adStatKey, groupAdsByAdgroup, type AdStat } from '../utils/creativeImag
 import { View } from '../components/common/View';
 import { ViewNote } from '../components/common/Note';
 import { ViewHeader } from '../components/common/ViewHeader';
-import { KpiCard, KpiDetailItems, KpiSpendQuoteDetail, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
+import { CpaLabel, KpiCard, KpiDetailItems, KpiSpendQuoteDetail, KpiSection, QuoteSalesValue } from '../components/charts/KpiCard';
 import { originGroupCounts, SOURCE_UNTRACKED_LABEL } from '../utils/quoteOrigin';
 import { MultiChart } from '../components/charts/MultiChart';
 import { ChartTableToggle } from '../components/common/SegmentedControl';
@@ -500,7 +500,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
           detail={siteDetail}
         />
         <KpiCard
-          label={`${kpiPeriod} 견적당 광고비 (CPA)`}
+          label={<>{kpiPeriod} <CpaLabel /></>}
           value={result.cpa ? `${fmt(result.cpa)}원` : '–'}
           cur={result.cpa || null}
           prev={prevResult?.cpa || null}

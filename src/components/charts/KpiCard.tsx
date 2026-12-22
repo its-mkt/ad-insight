@@ -80,6 +80,9 @@ export const KpiCard: React.FC<KpiCardProps> = ({ to, className, ...props }) => 
   );
 };
 
+/** CPA 카드 이름 "견적당 광고비 (CPA)" — 휴대폰 목록에서는 이름이 꺾이지 않게 뜻이 같은 "(CPA)" 를 뺀다 (앞에 기간을 붙여 쓴다) */
+export const CpaLabel: React.FC = () => <>견적당 광고비<span className="kpi-label-extra"> (CPA)</span></>;
+
 /** 견적 카드 값 — "견적 48건/판매 3건" 꼴로, 판매 건수는 흐리게. 판매 값이 없으면 '–' */
 export const QuoteSalesValue: React.FC<{
   /** 견적 건수 */
