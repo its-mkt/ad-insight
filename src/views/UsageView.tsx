@@ -114,7 +114,7 @@ interface UsageViewProps {
 }
 
 /** 직원 이용 현황 — 방문(기기당 하루 1회)·페이지뷰·이용시간. 로그인한 관리자만 보고, 기간은 상단 기간 선택을 따른다 */
-// 상세 이용 표마다 머리글을 눌러 정렬한다 (2026-12-03 사용자 요청). 처음 정렬은 탭마다 예전 순서 그대로, 계정별만 등급 순
+// 상세 이용 표마다 머리글을 눌러 정렬한다 (2026-12-03 사용자 요청). 처음 정렬은 탭마다 예전 순서 그대로, 계정별은 마지막 접속 최근 순 (2026-12-22 사용자 요청)
 // 정렬 설명 — [내림차순, 오름차순]. 카드 제목 '(기간 · 정렬)' 에 보인다
 const PV = ['페이지뷰 많은 순', '페이지뷰 적은 순'] as const;
 const SEC = ['이용시간 긴 순', '이용시간 짧은 순'] as const;
@@ -131,7 +131,7 @@ const byUsage = (x: { pageviews: number; seconds: number }, y: { pageviews: numb
 export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod = false, yearTotal = false, dayRange = null, campaigns = [] }) => {
   const [openCats, setOpenCats] = useState<Set<string>>(new Set());
   const [openAccounts, setOpenAccounts] = useState<Set<string>>(new Set());
-  const accountSort = useSort<keyof typeof ACCOUNT_SORT>('role');
+  const accountSort = useSort<keyof typeof ACCOUNT_SORT>('lastAt');
   const viewSort = useSort<keyof typeof VIEW_SORT>('pageviews');
   const campaignSort = useSort<keyof typeof CAMPAIGN_SORT>('checks');
   const categorySort = useSort<keyof typeof CATEGORY_SORT>('picks');
