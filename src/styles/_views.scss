@@ -1471,8 +1471,9 @@ tr.kw-more-row td {
   .grid.grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  // 글자를 숨긴 아이콘 버튼 — 데스크톱 버튼 높이와 같은 정사각형. 헤더 버튼은 its-ui 가 2.25rem 으로 따로 정한다
   .its-btn.ic {
-    width: 2.25rem;
+    width: var(--h-32);
     padding: 0;
     justify-content: center;
 
@@ -1508,19 +1509,6 @@ tr.kw-more-row td {
   // 휴대폰 헤더 높이 = 버튼(--hdr-btn) + 위아래 여백 0.5rem×2 + 아래 테두리 1px. 기간 조작 바(top)·토스트 위치도 이 값을 따른다
   :root {
     --its-th: calc(var(--hdr-btn) + 1rem + 1px);
-  }
-  // 아이콘 버튼은 헤더 버튼과 같은 크기(--hdr-btn) — 아이콘 크기는 데스크톱 그대로 둔다
-  .its-btn.ic {
-    width: var(--hdr-btn);
-    height: var(--hdr-btn);
-    padding: 0;
-    justify-content: center;
-    border-radius: 0;
-
-    // 버튼 글자만 숨긴다 — 안쪽 아바타 이니셜(span)은 남긴다
-    > span {
-      display: none;
-    }
   }
   .period-nav-bar {
     padding: 0.5rem 1rem;
@@ -1604,27 +1592,7 @@ tr.kw-more-row td {
     flex-basis: 12rem;
   }
 
-  // 기간 조작부(‹ 연·월 › 달력) — 화면 전체 숫자를 바꾸는 손가락 조작이라 헤더 버튼(--hdr-btn)과 같은 높이로 키운다 (2rem=28px 는 누르기 어렵다)
-  .period-nav-bar {
-    .its-month-picker,
-    .its-date-picker {
-      height: var(--hdr-btn);
-    }
-    .its-month-picker .its-month-picker-step {
-      width: var(--hdr-btn);
-    }
-    .its-date-picker .its-date-picker-trigger {
-      min-width: var(--hdr-btn);
-    }
-    .period-nav-left > .its-btn.ic {
-      width: var(--hdr-btn);
-      height: var(--hdr-btn);
-    }
-  }
-  .its-pagination .its-pagination-btn {
-    min-width: 2.5rem;
-    height: 2.5rem;
-  }
+  // 기간 조작부·페이지 버튼·아이콘 버튼은 휴대폰에서도 데스크톱 크기 그대로 둔다 — 누르는 영역은 its-ui 의 touch-target 이 44px 로 넓힌다
 
   // 데이터 연결 · 무결성 검증 표 — 좁은 화면에서 26rem 고정 열이 잘리고 상세 열만 길게 접혀 줄이 비어 보인다.
   // 줄마다 [검증 항목 · 결과] 윗줄, [대조 수치·상세] 아랫줄의 카드형으로 바꾼다
