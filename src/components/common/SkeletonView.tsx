@@ -58,7 +58,7 @@ export const SkeletonView: React.FC<SkeletonViewProps> = ({ title, variant = 'da
     <div aria-hidden="true">
       {variant === 'dashboard' && (
         <>
-          <KpiSection>
+          <KpiSection className="kpi-folded">
             {Array.from({ length: kpis }, (_, i) => (
               <SkelKpi key={i} />
             ))}

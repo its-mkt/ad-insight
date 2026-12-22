@@ -35,6 +35,7 @@ import { CategoryBarChart } from '../components/charts/CategoryBarChart';
 import { SourceBarChart } from '../components/charts/SourceBarChart';
 import { categoryKeyScope, formatSourceScope } from '../utils/search';
 import { TabBar, TabButton } from '../components/common/TabButton';
+import { MoreButton } from '../components/common/MoreButton';
 import { ViewLink } from '../components/common/ViewLink';
 import { TopKeywordsCard } from '../components/overview/TopKeywordsCard';
 import { SurveySummaryCard } from '../components/overview/SurveySummaryCard';
@@ -99,6 +100,9 @@ const OVERVIEW_TABS: { id: OverviewTab; label: string }[] = [
 ];
 const OVERVIEW_TAB_IDS = OVERVIEW_TABS.map((t) => t.id);
 
+/** 휴대폰 배치에서 접었을 때 보이지 않는 KPI 수 — 8장 중 앞 4장만 보인다 (_components.scss 의 .kpi-folded 와 함께 바꾼다) */
+const KPI_FOLDED_COUNT = 4;
+
 export const OverviewView: React.FC<OverviewViewProps> = ({
   data,
   categoryMap,
@@ -122,6 +126,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const [tab, goTab] = useUrlTab(OVERVIEW_TAB_IDS);
   // 유입 매체 1위 카드의 방문자 수 — 유입 · 전환 화면과 같은 GA4 달별 값 (받지 못하면 빈 값)
   const ga4Months = useAsyncData(() => loadSitePayload(data.site ?? 'itket').then((r) => r.data?.months ?? {}), [data.site]);
+  // 휴대폰에서만 KPI 뒤 4장을 접어 둔다 (2026-12-22 사용자 결정) — 휴대폰 배치(768px 이하)보다 넓으면 늘 모두 보인다
+  const [kpiOpen, setKpiOpen] = React.useState(false);
   const [trendMode, setTrendMode] = useChartTableMode('table'); // 처음 보기는 표 (2026-12-09 사용자 결정)
 
   if (!hasSpend && !hasQuotes) {
@@ -460,7 +466,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       />
 
       {/* 윗줄은 비용·성과, 아랫줄은 유입·고객 (2026-12-16 사용자 결정으로 4장 → 8장) */}
-      <KpiSection id="kpiOverview">
+      <KpiSection id="kpiOverview" className={kpiOpen ? undefined : 'kpi-folded'}>
         {allPeriod ? (
           <>
             <KpiCard to="ads"
@@ -570,6 +576,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         {surveyCard}
         {subsCard}
       </KpiSection>
+      <div className="kpi-more">
+        <MoreButton
+          label={kpiOpen ? '접기' : `지표 더보기 (+${KPI_FOLDED_COUNT}개)`}
+          open={kpiOpen}
+          onClick={() => setKpiOpen((v) => !v)}
+          dataBtn="overview-kpi-more"
+        />
+      </div>
 
       <InsightPanel
         name="overview"

@@ -34,6 +34,23 @@
   }
 }
 
+/* 휴대폰에서 KPI 앞 4개만 보이기 (종합 요약) — 접힘은 .kpi-folded, 펼치는 버튼 줄은 .kpi-more */
+.its-kpi-section.kpi-folded > :nth-child(n + 5) {
+  @include mixins.mobile {
+    display: none;
+  }
+}
+
+.kpi-more {
+  display: none;
+
+  @include mixins.mobile {
+    display: flex;
+    justify-content: center;
+    margin: -0.25rem 0 0.75rem;
+  }
+}
+
 /* KPI 5개 묶음 — 휴대폰 2열 배치에서 마지막 카드가 반 칸만 쓰고 혼자 남지 않게 한 줄을 다 쓴다 */
 .its-kpi-section > :nth-child(5):last-child {
   @include mixins.mobile {
