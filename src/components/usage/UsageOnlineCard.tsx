@@ -70,7 +70,7 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
       {rows === undefined ? (
         <SkelTable rows={2} />
       ) : (
-        // 칸·너비는 아래 계정별 표(.usage-accounts)와 똑같이 — 10칸 모두 같은 너비라 위아래 표의 칸 경계가 한 줄로 맞는다 (소속 부서는 남는 폭)
+        // 칸 너비는 아래 계정별 표(.usage-accounts)와 같게 — 첫 접속 칸이 하나 더 있어 최소 폭은 .usage-online 에서 그만큼 넓힌다 (소속 부서는 남는 폭)
         <table className="its-table-hover usage-table usage-accounts usage-online">
           <colgroup>
             <col className="col-us-name" />
@@ -129,7 +129,7 @@ export function UsageOnlineCard({ accountInfo }: UsageOnlineCardProps) {
                 );
               })
             ) : (
-              <EmptyRow colSpan={9} message="지금 보고 있는 직원이 없습니다." />
+              <EmptyRow colSpan={10} message="지금 보고 있는 직원이 없습니다." />
             )}
           </tbody>
         </table>

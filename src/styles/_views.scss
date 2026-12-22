@@ -2195,6 +2195,11 @@ td > .its-empty {
   }
 }
 
+// 지금 보는 중 — 계정별 표보다 숫자 칸(첫 접속)이 하나 많아 그 폭(--col-count + 1rem)만큼 최소 폭을 더한다. 모자라면 소속 부서 칸이 0 이 되어 머리글이 등급과 겹친다
+.usage-table.usage-accounts.usage-online {
+  min-width: calc(49rem + 2 * var(--col-count) + var(--col-duration) + var(--col-date) + 4.5rem + 6rem);
+}
+
 // 이메일 인증번호 2단계 — 보낸 주소 안내·인증번호 칸·다시 보내기/이메일 바꾸기
 .its-card.its-modal {
   p.gate-code-sent {
