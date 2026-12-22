@@ -49,6 +49,12 @@ interface AccountInfo {
   role: string;
 }
 
+/** 광고 인사이트를 운영하는 부서 — 늘 1위라 '가장 많이 본 부서' 집계에서 뺀다 (2026-12-22 사용자 결정) */
+const OPERATOR_TEAM = '마케팅팀';
+/** 그룹웨어 부서 칸에 들어 있는 임원 직책 — 팀이 아니라 한 사람이라 부서 순위에서 뺀다 */
+const EXEC_TEAMS = ['대표이사', '부사장'];
+const TOP_TEAM_LABEL = `가장 많이 본 부서 (${OPERATOR_TEAM} 제외)`;
+
 /** 이 일수를 넘는 기간은 그래프·표를 월 단위로 묶는다 */
 const DAILY_MAX_DAYS = 62;
 
@@ -235,7 +241,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
     body = (
       <>
         <KpiSection>
-          {['방문', '이용 기기', '페이지뷰', '총 이용시간'].map((l) => (
+          {['방문', '페이지뷰', '총 이용시간', TOP_TEAM_LABEL].map((l) => (
             <SkelKpi key={l} />
           ))}
         </KpiSection>
@@ -268,19 +274,25 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
     const prevSeconds = prev ? sumBy(prev.daily, (d) => d.seconds) : 0;
     // 비교 기간이 수집 시작 전이면 비교하지 않는다
     const hasPrev = !!prev && !!prevRange && !!cur.since && cur.since <= prevRange.to;
-    const activeDays = cur.daily.filter((d) => d.visits > 0).length;
-    // 이용 기기 보조 줄 — PC·태블릿·모바일은 늘 보이고, 기기 종류를 기록하기 전 기록은 '미수집' 으로 (있을 때만)
+    // 방문 보조 줄의 기기 대수 — PC·모바일은 늘 보이고, 태블릿과 기기 종류를 기록하기 전 기록('미수집')은 있을 때만
     const kinds = cur.deviceKinds;
     const kindItems: [string, string][] = kinds
       ? [
-          ['PC', `${fmt(kinds.pc)}대`] as [string, string],
-          ['태블릿', `${fmt(kinds.tablet)}대`] as [string, string],
-          ['모바일', `${fmt(kinds.mobile)}대`] as [string, string],
-        ].concat(kinds.unknown > 0 ? [['미수집', `${fmt(kinds.unknown)}대`]] : [])
+          ['PC', `${fmt(kinds.pc)}대`],
+          ['모바일', `${fmt(kinds.mobile)}대`],
+          ...(kinds.tablet > 0 ? [['태블릿', `${fmt(kinds.tablet)}대`] as [string, string]] : []),
+          ...(kinds.unknown > 0 ? [['미수집', `${fmt(kinds.unknown)}대`] as [string, string]] : []),
+        ]
       : [];
 
     // 계정별 표에 쓰는 계정 — 필터를 거친 것만. 필터 선택지는 이 기간 전체 계정에서
     const accountRows = (Array.isArray(cur.accounts) ? cur.accounts : []).map((acc) => ({ a: acc, info: accountInfo(acc) }));
+    // 부서별 페이지뷰 (많은 순) — 로그인해서 부서를 아는 이용만, 운영 부서와 임원 직책은 뺀다
+    const pvByTeam = new Map<string, number>();
+    accountRows.forEach(({ a, info }) => {
+      if (info.team && info.team !== OPERATOR_TEAM && !EXEC_TEAMS.includes(info.team)) pvByTeam.set(info.team, (pvByTeam.get(info.team) ?? 0) + a.pageviews);
+    });
+    const [topTeam, secondTeam] = [...pvByTeam].filter(([, pv]) => pv > 0).sort((x, y) => y[1] - x[1]);
     const { rows: shownAccounts, companies: companyOpts, divisions: divisionOpts, teams: teamOpts } = orgFilterOf(accountRows, (r) => r.info, acc);
     const roleOpts = [...new Set(accountRows.map((r) => r.info.role).filter(Boolean))].sort((x, y) => roleLabelRank(y) - roleLabelRank(x));
     // 계정별 표 합계 줄 — 보이는 계정만 더한다
@@ -350,15 +362,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
             cur={visits}
             prev={hasPrev ? prevVisits : null}
             cmpLabel={cmpLabel}
-            detail={<KpiDetailItems items={[['하루 평균', spanDays ? `${(visits / spanDays).toFixed(1)}회` : '–'], ['이용한 날', `${activeDays}일`]]} />}
-          />
-          <KpiCard
-            label="이용 기기"
-            value={`${fmt(cur.devices)}대`}
-            cur={cur.devices}
-            prev={hasPrev && prev ? prev.devices : null}
-            cmpLabel={cmpLabel}
-            detail={kindItems.length > 0 && <KpiDetailItems items={kindItems} />}
+            detail={<KpiDetailItems items={[['하루 평균', spanDays ? `${(visits / spanDays).toFixed(1)}회` : '–'], ...kindItems]} />}
           />
           <KpiCard
             label="페이지뷰"
@@ -374,6 +378,15 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
             cur={seconds}
             prev={hasPrev ? prevSeconds : null}
             cmpLabel={cmpLabel}
+          />
+          <KpiCard
+            label={TOP_TEAM_LABEL}
+            value={topTeam ? topTeam[0] : '–'}
+            detail={
+              topTeam && (
+                <KpiDetailItems items={[['페이지뷰', `${fmt(topTeam[1])}회`], ...(secondTeam ? [[`2위 ${secondTeam[0]}`, `${fmt(secondTeam[1])}회`] as [string, string]] : [])]} />
+              )
+            }
           />
         </KpiSection>
         {tools}
