@@ -120,11 +120,11 @@ const PV = ['페이지뷰 많은 순', '페이지뷰 적은 순'] as const;
 const SEC = ['이용시간 긴 순', '이용시간 짧은 순'] as const;
 const LAST = ['최근 접속 순', '오래된 접속 순'] as const;
 const VISITS = ['방문 많은 순', '방문 적은 순'] as const;
-const ACCOUNT_SORT = { role: ['등급 높은 순', '등급 낮은 순'], pageviews: PV, seconds: SEC, avg: ['평균 이용시간 긴 순', '평균 이용시간 짧은 순'], lastAt: LAST } as const;
-const VIEW_SORT = { visits: VISITS, pageviews: PV, seconds: SEC, avg: ['평균 이용시간 긴 순', '평균 이용시간 짧은 순'] } as const;
+const ACCOUNT_SORT = { role: ['등급 높은 순', '등급 낮은 순'], pageviews: PV, seconds: SEC, lastAt: LAST } as const;
+const VIEW_SORT = { visits: VISITS, pageviews: PV, seconds: SEC } as const;
 const CAMPAIGN_SORT = { checks: ['많이 확인한 순', '적게 확인한 순'], devices: ['기기 많은 순', '기기 적은 순'], lastAt: ['최근 확인 순', '오래된 확인 순'] } as const;
-const CATEGORY_SORT = { visits: VISITS, picks: ['많이 고른 순', '적게 고른 순'], seconds: ['필터 이용시간 긴 순', '필터 이용시간 짧은 순'], perPick: ['선택당 이용 긴 순', '선택당 이용 짧은 순'] } as const;
-const DAILY_SORT = { date: ['최근부터', '오래된 것부터'], visits: VISITS, pageviews: PV, seconds: SEC, perVisit: ['방문당 이용 긴 순', '방문당 이용 짧은 순'] } as const;
+const CATEGORY_SORT = { visits: VISITS, picks: ['많이 고른 순', '적게 고른 순'], seconds: ['필터 이용시간 긴 순', '필터 이용시간 짧은 순'] } as const;
+const DAILY_SORT = { date: ['최근부터', '오래된 것부터'], visits: VISITS, pageviews: PV, seconds: SEC } as const;
 /** 같은 값이면 페이지뷰 많은 순, 그다음 이용시간 긴 순 */
 const byUsage = (x: { pageviews: number; seconds: number }, y: { pageviews: number; seconds: number }) => y.pageviews - x.pageviews || y.seconds - x.seconds;
 
@@ -235,7 +235,7 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
     body = (
       <>
         <KpiSection>
-          {['방문', '이용 기기', '페이지뷰', '평균 이용시간'].map((l) => (
+          {['방문', '이용 기기', '페이지뷰', '총 이용시간'].map((l) => (
             <SkelKpi key={l} />
           ))}
         </KpiSection>
@@ -268,8 +268,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
     const prevSeconds = prev ? sumBy(prev.daily, (d) => d.seconds) : 0;
     // 비교 기간이 수집 시작 전이면 비교하지 않는다
     const hasPrev = !!prev && !!prevRange && !!cur.since && cur.since <= prevRange.to;
-    const avgSec = visits ? seconds / visits : 0;
-    const prevAvgSec = prevVisits ? prevSeconds / prevVisits : 0;
     const activeDays = cur.daily.filter((d) => d.visits > 0).length;
     // 이용 기기 보조 줄 — PC·태블릿·모바일은 늘 보이고, 기기 종류를 기록하기 전 기록은 '미수집' 으로 (있을 때만)
     const kinds = cur.deviceKinds;
@@ -309,23 +307,23 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
       shownAccounts,
       ({ a, info }) => {
         const k = accountSort.sortKey;
-        return k === 'role' ? roleLabelRank(info.role) : k === 'lastAt' ? a.lastAt : k === 'avg' ? (a.pageviews ? a.seconds / a.pageviews : null) : a[k];
+        return k === 'role' ? roleLabelRank(info.role) : k === 'lastAt' ? a.lastAt : a[k];
       },
       accountSort.sortOrder,
       (x, y) => byUsage(x.a, y.a)
     );
-    const sortedViews = sortRows(cur.views, (v) => (viewSort.sortKey === 'avg' ? (v.pageviews ? v.seconds / v.pageviews : null) : v[viewSort.sortKey]), viewSort.sortOrder, byUsage);
+    const sortedViews = sortRows(cur.views, (v) => v[viewSort.sortKey], viewSort.sortOrder, byUsage);
     const campaignRows = cur.searches ? campaignUsageOf(cur.searches, campaigns) : [];
     const sortedCampaigns = sortRows(campaignRows, (x) => x[campaignSort.sortKey], campaignSort.sortOrder, (x, y) => y.checks - x.checks);
     const sortedCategories = sortRows(
       cur.categoryGroups,
-      (g) => (categorySort.sortKey === 'perPick' ? (g.picks && g.seconds ? g.seconds / g.picks : null) : g[categorySort.sortKey]),
+      (g) => g[categorySort.sortKey],
       categorySort.sortOrder,
       (x, y) => y.picks - x.picks
     );
     const sortedBuckets = sortRows(
       buckets,
-      (d) => (dailySort.sortKey === 'perVisit' ? (d.visits ? d.seconds / d.visits : null) : d[dailySort.sortKey]),
+      (d) => d[dailySort.sortKey],
       dailySort.sortOrder,
       (x, y) => y.date.localeCompare(x.date)
     );
@@ -371,12 +369,11 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
             detail={<KpiDetailItems items={[['방문당', visits ? `${(pageviews / visits).toFixed(1)}회` : '–']]} />}
           />
           <KpiCard
-            label="평균 이용시간"
-            value={durationText(avgSec)}
-            cur={avgSec || null}
-            prev={hasPrev && prevAvgSec ? prevAvgSec : null}
+            label="총 이용시간"
+            value={durationText(seconds)}
+            cur={seconds}
+            prev={hasPrev ? prevSeconds : null}
             cmpLabel={cmpLabel}
-            detail={<KpiDetailItems items={[['총 이용', durationText(seconds)]]} />}
           />
         </KpiSection>
         {tools}
@@ -400,7 +397,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                     <col className="col-us-count" />
                     <col className="col-us-count" />
                     <col className="col-us-duration" />
-                    <col className="col-us-duration" />
                   </colgroup>
                   <thead>
                     <tr>
@@ -408,7 +404,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <SortableTh {...sortThProps(viewSort)} sortKey="visits" className="its-num" tip="방문|그 화면을 연 기기 수를 날마다 더한 값 (같은 기기는 하루 1회)">방문</SortableTh>
                       <SortableTh {...sortThProps(viewSort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
                       <SortableTh {...sortThProps(viewSort)} sortKey="seconds" className="its-num">총 이용시간</SortableTh>
-                      <SortableTh {...sortThProps(viewSort)} sortKey="avg" className="its-num" tip="평균 이용시간|총 이용시간 ÷ 페이지뷰 (화면을 한 번 열 때 평균)">평균 이용시간</SortableTh>
                     </tr>
                   </thead>
                   <tbody>
@@ -427,7 +422,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                             <NumTd value={v.visits} unit="회" />
                             <NumTd value={v.pageviews} unit="회" />
                             <NumTd>{durationText(v.seconds)}</NumTd>
-                            <NumTd>{v.pageviews ? durationText(v.seconds / v.pageviews) : '–'}</NumTd>
                           </TreeParentRow>
                           {/* 펼친 줄은 그 계정의 이 화면 이용 — 방문은 기기 기준이라 계정 줄에는 없다 */}
                           {isOpen &&
@@ -436,7 +430,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                                 <NumTd value={null} />
                                 <NumTd value={u.pageviews} unit="회" />
                                 <NumTd>{durationText(u.seconds)}</NumTd>
-                                <NumTd>{u.pageviews ? durationText(u.seconds / u.pageviews) : '–'}</NumTd>
                               </TreeChildRow>
                             ))}
                         </React.Fragment>
@@ -466,7 +459,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                     <col className="col-us-role" />
                     <col className="col-us-count" />
                     <col className="col-us-duration" />
-                    <col className="col-us-duration" />
                     <col className="col-us-date" />
                   </colgroup>
                   <thead>
@@ -479,7 +471,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <SortableTh {...sortThProps(accountSort)} sortKey="role" tip={`등급|계정 관리에 정해진 등급\n${ROLE_TIP}`}>등급</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="seconds" className="its-num">총 이용시간</SortableTh>
-                      <SortableTh {...sortThProps(accountSort)} sortKey="avg" className="its-num" tip="평균 이용시간|총 이용시간 ÷ 페이지뷰 (화면을 한 번 열 때 평균)">평균 이용시간</SortableTh>
                       <SortableTh {...sortThProps(accountSort)} sortKey="lastAt" className="its-num" tip="마지막 접속|그 계정의 마지막 기록 시각 (한국 시간)">마지막 접속</SortableTh>
                     </tr>
                   </thead>
@@ -504,7 +495,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                             <td>{info.role ? <RoleName label={info.role} /> : '–'}</td>
                             <NumTd value={a.pageviews} unit="회" bold />
                             <NumTd>{durationText(a.seconds)}</NumTd>
-                            <NumTd>{a.pageviews ? durationText(a.seconds / a.pageviews) : '–'}</NumTd>
                             <NumTd>{lastAtText(a.lastAt)}</NumTd>
                           </TreeParentRow>
                           {isOpen &&
@@ -512,7 +502,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                               <TreeChildRow key={v.view} label={viewTitle(v.view)} labelColSpan={6}>
                                 <NumTd value={v.pageviews} unit="회" />
                                 <NumTd>{durationText(v.seconds)}</NumTd>
-                                <NumTd>{v.pageviews ? durationText(v.seconds / v.pageviews) : '–'}</NumTd>
                                 <NumTd value={null} />
                               </TreeChildRow>
                             ))}
@@ -522,12 +511,9 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                     {/* 합계 — 지금 보이는(필터를 거친) 계정만. 본부·부서로 거르면 그 소속 합계가 된다 (2026-12-07, 소속별 탭 대신) */}
                     {shownAccounts.length > 1 && (
                       <TotalRow label={<TotalCountLabel count={shownAccounts.length} unit="명" />}>
-                        <td colSpan={5}>
-                          <Muted small>1인 평균 이용 {durationText(accTotal.seconds / shownAccounts.length)}</Muted>
-                        </td>
+                        <td colSpan={5} />
                         <NumTd value={accTotal.pageviews} unit="회" bold />
                         <NumTd>{durationText(accTotal.seconds)}</NumTd>
-                        <NumTd>{accTotal.pageviews ? durationText(accTotal.seconds / accTotal.pageviews) : '–'}</NumTd>
                         <NumTd>{lastAtText(accTotal.lastAt)}</NumTd>
                       </TotalRow>
                     )}
@@ -611,7 +597,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                     <col className="col-us-count" />
                     <col className="col-us-count" />
                     <col className="col-us-duration" />
-                    <col className="col-us-duration" />
                   </colgroup>
                   <thead>
                     <tr>
@@ -619,7 +604,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <SortableTh {...sortThProps(categorySort)} sortKey="visits" className="its-num" tip="방문|그 카테고리를 고른 기기 수를 날마다 더한 값 (같은 기기는 하루 1회)">방문</SortableTh>
                       <SortableTh {...sortThProps(categorySort)} sortKey="picks" className="its-num" tip="선택|카테고리 필터(카테고리 효율·키워드·견적 목록)로 고르거나, 표에서 카테고리 줄을 펼치거나, 카테고리로 검색한 횟수">선택</SortableTh>
                       <SortableTh {...sortThProps(categorySort)} sortKey="seconds" className="its-num" tip="필터 이용시간|카테고리 필터를 그 카테고리로 둔 채 실제로 본 시간 (줄 펼침·카테고리 검색은 시간을 세지 않음)">필터 이용시간</SortableTh>
-                      <SortableTh {...sortThProps(categorySort)} sortKey="perPick" className="its-num" tip="선택당 이용|필터 이용시간 ÷ 선택">선택당 이용</SortableTh>
                     </tr>
                   </thead>
                   <tbody>
@@ -643,7 +627,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                             <NumTd value={g.visits} unit="회" />
                             <NumTd value={g.picks} unit="회" bold />
                             <NumTd>{durationText(g.seconds)}</NumTd>
-                            <NumTd>{g.picks && g.seconds ? durationText(g.seconds / g.picks) : '–'}</NumTd>
                           </TreeParentRow>
                           {hasSubCats &&
                             isOpen &&
@@ -652,7 +635,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                                 <NumTd value={c.visits} unit="회" />
                                 <NumTd value={c.picks} unit="회" />
                                 <NumTd>{durationText(c.seconds)}</NumTd>
-                                <NumTd>{c.picks && c.seconds ? durationText(c.seconds / c.picks) : '–'}</NumTd>
                               </TreeChildRow>
                             ))}
                           {hasTeams &&
@@ -674,7 +656,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                                 <NumTd value={t.visits} unit="회" />
                                 <NumTd value={t.picks} unit="회" />
                                 <NumTd>{durationText(t.seconds)}</NumTd>
-                                <NumTd>{t.picks && t.seconds ? durationText(t.seconds / t.picks) : '–'}</NumTd>
                               </TreeChildRow>
                             ))}
                         </React.Fragment>
@@ -698,7 +679,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                   <col className="col-us-count" />
                   <col className="col-us-count" />
                   <col className="col-us-duration" />
-                  <col className="col-us-duration" />
                 </colgroup>
                 <thead>
                   <tr>
@@ -706,12 +686,11 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                     <SortableTh {...sortThProps(dailySort)} sortKey="visits" className="its-num" tip="방문|그날 접속한 기기 수 (같은 기기는 하루 1회, 월은 날마다 더한 값)">방문</SortableTh>
                     <SortableTh {...sortThProps(dailySort)} sortKey="pageviews" className="its-num">페이지뷰</SortableTh>
                     <SortableTh {...sortThProps(dailySort)} sortKey="seconds" className="its-num">이용시간</SortableTh>
-                    <SortableTh {...sortThProps(dailySort)} sortKey="perVisit" className="its-num" tip="방문당 이용|이용시간 ÷ 방문">방문당 이용</SortableTh>
                   </tr>
                 </thead>
                 <tbody>
                   {buckets.length === 0 && (
-                    <EmptyRow colSpan={5} message="이 기간에 기록된 방문이 없습니다." />
+                    <EmptyRow colSpan={4} message="이 기간에 기록된 방문이 없습니다." />
                   )}
                   {sortedBuckets.map((d) => (
                     <tr key={d.date}>
@@ -719,7 +698,6 @@ export const UsageView: React.FC<UsageViewProps> = ({ selectedMonth, allPeriod =
                       <NumTd value={d.visits || null} unit="회" />
                       <NumTd value={d.pageviews || null} unit="회" />
                       <NumTd>{durationText(d.seconds)}</NumTd>
-                      <NumTd>{d.visits ? durationText(d.seconds / d.visits) : '–'}</NumTd>
                     </tr>
                   ))}
                 </tbody>
