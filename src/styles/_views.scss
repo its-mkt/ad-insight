@@ -3110,7 +3110,8 @@ td > .its-empty {
 }
 
 // ── 개선 제안 (views/ProposalsView · components/proposals) ──
-#tbProposals {
+#tbProposals,
+#tbProposalMemos {
   table-layout: fixed;
   width: 100%;
   min-width: 67rem;
@@ -3142,6 +3143,25 @@ td > .its-empty {
 
   .col-pp-time {
     width: 9.5rem;
+  }
+}
+
+// 칸이 셋뿐이라 덜 넓어도 된다
+#tbProposalMemos {
+  min-width: 42rem;
+
+  // 휴대폰은 밀지 않아도 메모가 먼저 보이게 대상 칸을 줄인다
+  @include mixins.mobile {
+    min-width: 34rem;
+
+    .col-pp-keyword {
+      width: 9rem;
+    }
+
+    // 대상 종류는 눌러서 연 창에 나온다
+    .its-icon-label-sub {
+      display: none;
+    }
   }
 }
 

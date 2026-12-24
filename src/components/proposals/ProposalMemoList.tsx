@@ -46,7 +46,7 @@ const ProposalMemoModal: React.FC<{ site: SiteId; target: ProposalMemoRow; onClo
 /** 의견 · 메모 화면의 '내 메모' 탭 — 내가 쓴 메모만 최근 수정순으로 모아 본다 (2026-12-24 사용자 요청) */
 export const ProposalMemoList: React.FC<ProposalMemoListProps> = ({ site, memos, pageSize, onOpenProposal }) => {
   const [opened, setOpened] = useState<ProposalMemoRow | null>(null);
-  const list = sortRows(memos, (m) => m.updated_at, 'desc');
+  const list = sortRows(memos, (m) => m.updated_at || null, 'desc');
   const paged = usePagedRows(list, site, pageSize);
   return (
     <>
@@ -75,7 +75,7 @@ export const ProposalMemoList: React.FC<ProposalMemoListProps> = ({ site, memos,
                     </button>
                   </td>
                   <TextTd value={m.body} />
-                  <NumTd>{proposalTime(m.updated_at)}</NumTd>
+                  <NumTd>{m.updated_at ? proposalTime(m.updated_at) : '–'}</NumTd>
                 </tr>
               ))}
             </tbody>
