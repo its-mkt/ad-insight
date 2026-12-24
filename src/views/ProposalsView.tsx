@@ -141,11 +141,8 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
               site={site}
               memos={[...memos.values()]}
               pageSize={PAGE_SIZE}
-              onOpenProposal={(m) => {
-                const p = write.find(m);
-                if (p) setOpenId(p.id);
-                return !!p;
-              }}
+              find={write.find}
+              onOpenProposal={(p) => setOpenId(p.id)}
             />
           )}
           {!memoTab && (

@@ -111,7 +111,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
     return ok;
   };
 
-  const memo = useProposalMemo(site, p, () => threadRef.current?.focus({ preventScroll: true }));
+  const memo = useProposalMemo(site, p, { onDone: () => threadRef.current?.focus({ preventScroll: true }) });
 
   // 저장하지 않은 글·상태가 있으면 닫기 전에 묻는다
   const original = editing && (editing.id ? p.replies.find((r) => r.id === editing.id)?.body : p.body);

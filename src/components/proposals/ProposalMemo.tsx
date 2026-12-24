@@ -24,12 +24,12 @@ interface ProposalMemo {
 
 /**
  * 제안 창(쓰기·대화)의 '내 메모' — 쓴 사람에게만 보이는 한 칸 (2026-12-24 사용자 요청). 제안이 아니라 대상에 붙어 제안을 올리지 않아도 쓸 수 있다.
- * 답글·의견과 헷갈리지 않게 바탕을 깔고 '나만 보임' 을 늘 적는다. onSaved 는 저장 뒤 키보드 위치를 옮길 때
+ * 답글·의견과 헷갈리지 않게 바탕을 깔고 '나만 보임' 을 늘 적는다. onDone 은 저장·취소로 쓰기를 마친 뒤 할 일(키보드 위치 옮기기·창 닫기), editing 이면 바로 고치는 상태로 연다
  */
-export function useProposalMemo(site: SiteId, target: ProposalTarget, onSaved?: () => void): ProposalMemo {
+export function useProposalMemo(site: SiteId, target: ProposalTarget, { onDone, editing }: { onDone?: () => void; editing?: boolean } = {}): ProposalMemo {
   const memo = useMemoOf(target);
   /** 쓰는 중인 글 — 쓰고 있지 않으면 null */
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string | null>(editing ? memo || '' : null);
   const { busy, error, run, reset } = useSubmit<ProposalResponse>();
   if (memo === undefined) return { add: null, box: null, dirty: false, flush: async () => true };
 
@@ -42,7 +42,7 @@ export function useProposalMemo(site: SiteId, target: ProposalTarget, onSaved?: 
   };
   const save = async (body: string) => {
     if (!(await send(body))) return;
-    onSaved?.();
+    onDone?.();
     showToast(body ? '메모를 저장했습니다. (나만 보임)' : '메모를 지웠습니다.');
   };
 
@@ -86,6 +86,7 @@ export function useProposalMemo(site: SiteId, target: ProposalTarget, onSaved?: 
                 onClick={() => {
                   setDraft(null);
                   reset();
+                  onDone?.();
                 }}
               >
                 취소
