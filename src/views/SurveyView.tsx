@@ -1,5 +1,4 @@
 import React from 'react';
-import { CopyButton } from '@its-mkt/its-ui';
 import { useUrlTab } from '../hooks/useUrlTab';
 import type { DashboardData, QuoteSurveyRow, SyncStatus } from '../types/dashboard';
 import { fmt, isOpenPeriod, mLabel, pctLabel } from '../utils/format';
@@ -208,6 +207,8 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
         />
       </KpiSection>
 
+      {reportLine && <p className="survey-report" id="surveyReport">{reportLine}</p>}
+
       <InsightPanel
         name="survey"
         aiPage="고객 설문"
@@ -217,14 +218,6 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
         basis={kpiLabel}
         foot={INSIGHT_FOOT_SURVEY}
       />
-
-      {reportLine && (
-        <div className="survey-report" id="surveyReport">
-          <span className="survey-report-label">주간 보고용</span>
-          <span className="survey-report-text">{reportLine}</span>
-          <CopyButton value={reportLine} size="sm" aria-label="주간 보고 문장 복사" toast="보고 문장을 복사했습니다" data-btn="copy-survey-report" />
-        </div>
-      )}
 
       <ViewNote>
         ※ 견적 신청서 설문 응답 · 5점 만점 · 응답률 = 응답 ÷ 견적 신청
