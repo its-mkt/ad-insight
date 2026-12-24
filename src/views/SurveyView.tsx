@@ -16,6 +16,7 @@ import {
   scoreText,
   SURVEY_LOW_SCORE,
   SURVEY_QUESTIONS,
+  surveyReportOf,
   surveyWindowsOf,
 } from '../utils/surveyStats';
 import { View } from '../components/common/View';
@@ -143,6 +144,11 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
     openDay: aiOpenDay({ selectedMonth, allPeriod, yearTotal, dayRange }),
   });
 
+  // 주간 보고용 한 줄 — 고른 연도의 응답 전체(달을 바꿔도 같은 값), 전체 기간 보기만 모든 응답 (2026-12-24 사용자 지시). 마케팅 동의는 응답자 정보에만 있어 원문 권한이 있을 때만 만든다
+  const reportYear = dayRange ? dayRange.to.slice(0, 4) : yr;
+  const inReport = (r: { date: string }) => allPeriod || r.date.startsWith(reportYear);
+  const report = canRaw && !rawPending && data.quoteSurveyPeople.length ? surveyReportOf(data.site === 'oncore' ? '온코어' : '아이티켓', survey.filter(inReport), data.quoteSurveyPeople.filter(inReport)) : null;
+
   return (
     <View name="survey" title="고객 설문">
       <ViewHeader
@@ -202,6 +208,22 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
           }
         />
       </KpiSection>
+
+      {/* 드래그해 복사하면 보고 문장 그대로 붙도록 기호까지 글자로 둔다 */}
+      {report && (
+        <p className="survey-report" id="surveyReport">
+          <strong>{report.title}</strong> : {report.period} (
+          {report.items.map(([label, value], i) => (
+            <React.Fragment key={label}>
+              {i > 0 && ' / '}
+              <span className="survey-report-item">
+                {label} : <b>{value}</b>
+              </span>
+            </React.Fragment>
+          ))}
+          )
+        </p>
+      )}
 
       <InsightPanel
         name="survey"

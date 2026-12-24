@@ -77,7 +77,7 @@ interface ProposalTextareaProps {
   help?: string;
   /** 댓글 칸 모양 — 이름표를 숨기고 밑줄만, 쓰는 만큼 늘어난다 */
   compact?: boolean;
-  /** 나타날 때 글 끝에 커서를 둔다 — '고치기' 처럼 눌러서 연 칸에만 */
+  /** 나타날 때 글 끝에 커서를 둔다 — '수정' 처럼 눌러서 연 칸에만 */
   focusOnMount?: boolean;
   /** Enter 를 누르면 할 일 (줄바꿈은 Shift+Enter). 댓글 칸(compact)은 주지 않아도 폼을 보낸다 */
   onEnter?: () => void;
@@ -93,7 +93,7 @@ export const ProposalTextarea: React.FC<ProposalTextareaProps> = ({ label, value
   const left = PROPOSAL_MAX_TEXT - value.length;
   useEffect(() => {
     if (!focusOnMount) return;
-    // 고치기 메뉴가 닫히며 포커스를 되돌린 다음에
+    // 수정 메뉴가 닫히며 포커스를 되돌린 다음에
     const t = setTimeout(() => {
       const el = ref.current;
       el?.focus();

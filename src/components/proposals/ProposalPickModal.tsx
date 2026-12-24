@@ -22,14 +22,14 @@ interface ProposalPickModalProps {
   onPick: (k: KeywordRow) => void;
 }
 
-/** 개선 제안 화면의 '제안하기' — 어느 키워드에 남길지 먼저 고른다 (광고비 많은 순) */
+/** 의견 · 메모 화면의 '의견 남기기' — 어느 키워드에 남길지 먼저 고른다 (광고비 많은 순) */
 export const ProposalPickModal: React.FC<ProposalPickModalProps> = ({ keywords, periodLabel, onClose, onPick }) => {
   const [text, setText] = useState('');
   const all = useMemo(() => mergeKeywordMonths(keywords.filter((k) => k.keyword)).sort((a, b) => b.cost - a.cost || b.clk - a.clk), [keywords]);
   const q = norm(text);
   const hits = q ? all.filter((k) => norm(`${k.keyword} ${k.campaign} ${k.adgroup}`).includes(q)) : all;
   return (
-    <Modal open onClose={onClose} title="어떤 키워드에 제안할까요?" size="lg" className="proposal-modal">
+    <Modal open onClose={onClose} title="어떤 키워드에 의견을 남길까요?" size="lg" className="proposal-modal">
       <div className="proposal-body">
         <TextInput icon="search" value={text} onChange={(e) => setText(e.target.value)} onClear={() => setText('')} placeholder="키워드·캠페인 이름 (예: 레노버)" aria-label="키워드 찾기" autoFocus />
         <Muted as="p" small>

@@ -27,6 +27,7 @@ import { Notice } from '../common/Notice';
 import { SegmentedControl } from '../common/SegmentedControl';
 import { showToast } from '../common/Toast';
 import { TextInput } from '../common/TextInput';
+import { useProposalMemo } from './ProposalMemo';
 import { ProposalKeyword, ProposalSnapshotBox, ProposalStatusBadge, ProposalTextarea, proposalTime } from './ProposalParts';
 import { useDiscardGuard } from './useDiscardGuard';
 
@@ -110,9 +111,11 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
     return ok;
   };
 
+  const memo = useProposalMemo(site, p, { onDone: () => threadRef.current?.focus({ preventScroll: true }) });
+
   // 저장하지 않은 글·상태가 있으면 닫기 전에 묻는다
   const original = editing && (editing.id ? p.replies.find((r) => r.id === editing.id)?.body : p.body);
-  const { guard, dialog } = useDiscardGuard(!!reply.trim() || !!answerBody || status !== p.status || (!!editing && editing.text !== original));
+  const { guard, dialog } = useDiscardGuard(!!reply.trim() || !!answerBody || status !== p.status || (!!editing && editing.text !== original) || memo.dirty);
 
   // 누른 버튼이 사라질 때 키보드 위치를 잃지 않게 옮겨 둘 곳
   const threadRef = useRef<HTMLDivElement>(null);
@@ -184,7 +187,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   };
   const remove = async (replyId: number) => {
     if (!(await send({ action: 'delete', id: p.id, reply_id: replyId || undefined }))) return;
-    showToast(replyId ? '답글을 지웠습니다.' : '제안을 지웠습니다.');
+    showToast(replyId ? '답글을 삭제했습니다.' : '의견을 삭제했습니다.');
     if (!replyId) onClose();
   };
 
@@ -202,10 +205,10 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
               <span className="proposal-menu">
                 <ActionMenu
                   icon={MoreHorizontal}
-                  aria-label={replyId ? '내 답글 관리' : '내 제안 관리'}
+                  aria-label={replyId ? '내 답글 관리' : '내 의견 관리'}
                   items={[
-                    { key: 'edit', label: '고치기', onSelect: () => setEditing({ id: replyId, text: x.body }) },
-                    { key: 'delete', label: '지우기', danger: true, confirmLabel: '한 번 더 누르면 지웁니다', onSelect: () => void remove(replyId) },
+                    { key: 'edit', label: '수정', onSelect: () => setEditing({ id: replyId, text: x.body }) },
+                    { key: 'delete', label: '삭제', danger: true, confirmLabel: '한 번 더 누르면 삭제', onSelect: () => void remove(replyId) },
                   ]}
                 />
               </span>
@@ -214,7 +217,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
           {!replyId && <p className="proposal-kind">{kindLabel(p.kind)} 제안</p>}
           {editing?.id === replyId ? (
             <div className="proposal-edit">
-              <ProposalTextarea focusOnMount label="내용 고치기" rows={3} value={editing.text} onChange={(text) => setEditing({ id: replyId, text })} onEnter={replyId ? () => void saveEdit() : undefined} />
+              <ProposalTextarea focusOnMount label="내용 수정" rows={3} value={editing.text} onChange={(text) => setEditing({ id: replyId, text })} onEnter={replyId ? () => void saveEdit() : undefined} />
               <div className="proposal-actions">
                 <Button size="sm" onClick={closeEdit} disabled={busy}>
                   취소
@@ -264,13 +267,17 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   );
 
   return (
-    <Modal open onClose={() => guard(onClose)} title="개선 제안" size="lg" className="proposal-modal">
+    <Modal open onClose={() => guard(onClose)} title="의견" size="lg" className="proposal-modal">
       <div className="proposal-body">
         <ProposalKeyword target={p}>
           {/* 상태를 바꿀 수 있으면 아래 단추가 지금 상태를 보여 준다 */}
-          {!canStatus && <ProposalStatusBadge status={p.status} />}
+          <div className="proposal-keyword-end">
+            {!canStatus && <ProposalStatusBadge status={p.status} />}
+            {memo.add}
+          </div>
         </ProposalKeyword>
-        <ProposalSnapshotBox label="제안 당시 수치" snapshot={p.snapshot} />
+        {memo.box}
+        <ProposalSnapshotBox label="의견 등록 당시 수치" snapshot={p.snapshot} />
         {canStatus && (
           <div className="proposal-status">
             <div className="proposal-status-head">
@@ -371,7 +378,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
           <div className="proposal-actions proposal-foot">
             {onWriteNew && !isOpenProposal(p) && (
               <Button type="button" onClick={() => guard(onWriteNew)} disabled={busy}>
-                이 {targetOf(p).label}에 새 제안
+                이 {targetOf(p).label}에 새 의견
               </Button>
             )}
             {canStatus && (

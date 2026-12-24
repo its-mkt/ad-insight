@@ -6,7 +6,7 @@ import { supabase, SUPABASE_URL } from './supabase';
 import { readJSON, writeJSON } from '../utils/storage';
 
 /**
- * 개선 제안 — 키워드·광고그룹·캠페인·소재·카테고리에 남기는 제안·답글·처리 상태 (서버 함수 supabase/functions/proposals, 표 supabase/proposals.sql).
+ * 개선 제안 (화면 이름은 '의견', 2026-12-24 사용자 결정 — 코드·주소·표 이름은 proposals 그대로) — 키워드·광고그룹·캠페인·소재·카테고리에 남기는 제안·답글·처리 상태 (서버 함수 supabase/functions/proposals, 표 supabase/proposals.sql).
  * 요청마다 바뀐 목록 전체를 돌려받는다. 권한은 서버가 확인한다 (상태 변경은 에디터·마스터, 고치기·지우기는 본인 글)
  */
 export type ProposalKind = 'stop' | 'bid' | 'budget' | 'edit' | 'keep' | 'etc';
@@ -86,11 +86,15 @@ export interface Proposal extends Post, ProposalTarget {
   snapshot: ProposalSnapshot;
   replies: ProposalReply[];
 }
+/** 내 메모 — 제안이 아니라 대상(키워드·광고그룹 등)에 붙어, 제안이 없어도 쓰고 새 제안을 써도 이어진다. 나에게만 온다 */
+export type ProposalMemoRow = ProposalTarget & { body: string; updated_at: string };
 
 export const targetOf = (t: ProposalTarget) => PROPOSAL_TARGETS[t.target || 'keyword'];
 /** 대상의 이름 */
 export const targetName = (t: ProposalTarget): string => t.keyword || t.adgroup || t.campaign;
-/** 같은 대상이면 같은 키 — 소재는 문구가 바뀌어도 소재 ID 로 찾는다 */
+/** 표의 행 등에서 대상을 가리키는 칸만 — 서버로 보낼 때 */
+export const targetFields = ({ target = 'keyword', media, campaign, adgroup, keyword, match }: ProposalTarget): ProposalTarget => ({ target, media, campaign, adgroup, keyword, match: match || '' });
+/** 같은 대상이면 같은 키 — 소재는 문구가 바뀌어도 소재 ID 로 찾는다 (서버 함수 memoKey 와 같은 규칙) */
 export const proposalKey = (k: ProposalTarget): string =>
   (k.target === 'creative' && k.match ? ['creative', k.media, k.match] : [k.target || 'keyword', k.media, k.campaign.trim(), k.adgroup.trim(), k.keyword, k.match || '']).join('\u0001');
 
@@ -99,6 +103,7 @@ export type ProposalRequest =
   | { action: 'create'; kind: ProposalKind; body: string; keyword: ProposalTarget; snapshot: ProposalSnapshot }
   | { action: 'reply'; id: number; body: string; parent_id?: number }
   | { action: 'status'; id: number; status: ProposalStatus; body?: string }
+  | { action: 'memo'; keyword: ProposalTarget; body: string }
   | { action: 'edit'; id: number; reply_id?: number; body: string }
   | { action: 'delete'; id: number; reply_id?: number };
 
@@ -106,12 +111,14 @@ export interface ProposalResponse {
   /** 새로 만들거나 바꾼 제안 번호 */
   id?: number;
   rows?: Proposal[];
+  /** 내 메모 전부 — 서버가 메모를 지원하지 않거나 읽지 못했으면 없다 */
+  memos?: ProposalMemoRow[];
   error?: string;
 }
 
 const ERROR_TEXT: Record<string, string> = {
   forbidden: '권한이 없습니다. 다시 로그인한 뒤 시도해 주세요.',
-  not_found: '이미 지워진 제안입니다.',
+  not_found: '이미 삭제된 의견입니다.',
   bad_request: '내용을 확인해 주세요.',
   network: '연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
 };
@@ -153,6 +160,8 @@ export const PROPOSALS_LOCAL: boolean = import.meta.env.DEV && import.meta.env.V
 async function localRequest(site: SiteId, req: ProposalRequest): Promise<ProposalResponse> {
   const key = `adi:dev-proposals:${site}`;
   let rows = readJSON<Proposal[]>(key, []);
+  const memoKey = `adi:dev-proposal-memos:${site}`;
+  let memos = readJSON<ProposalMemoRow[]>(memoKey, []);
   const author = await authorOf();
   const post = (body: string) => ({ id: Date.now(), body, author_name: author.name || '로컬 사용자', author_team: author.team, created_at: new Date().toISOString(), edited_at: null, mine: true });
   let id = 'id' in req ? req.id : undefined;
@@ -163,7 +172,11 @@ async function localRequest(site: SiteId, req: ProposalRequest): Promise<Proposa
     rows = [p, ...rows];
   } else if (req.action === 'reply') patch((p) => ({ ...p, replies: [...p.replies, { ...post(req.body), status: null, parent_id: req.parent_id ?? null }] }));
   else if (req.action === 'status') patch((p) => ({ ...p, status: req.status, replies: [...p.replies, { ...post(req.body || ''), status: req.status }] }));
-  else if (req.action === 'edit') {
+  else if (req.action === 'memo') {
+    memos = memos.filter((m) => proposalKey(m) !== proposalKey(req.keyword));
+    if (req.body) memos.push({ ...req.keyword, body: req.body, updated_at: new Date().toISOString() });
+    writeJSON(memoKey, memos);
+  } else if (req.action === 'edit') {
     const edit = { body: req.body, edited_at: new Date().toISOString() };
     patch((p) => (req.reply_id ? { ...p, replies: p.replies.map((r) => (r.id === req.reply_id ? { ...r, ...edit } : r)) } : { ...p, ...edit }));
   } else if (req.action === 'delete') {
@@ -171,5 +184,5 @@ async function localRequest(site: SiteId, req: ProposalRequest): Promise<Proposa
     else rows = rows.filter((p) => p.id !== id);
   }
   if (req.action !== 'list') writeJSON(key, rows);
-  return { id, rows };
+  return { id, rows, memos };
 }

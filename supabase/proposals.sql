@@ -44,6 +44,23 @@ create table if not exists public.keyword_proposal_replies (
 );
 create index if not exists keyword_proposal_replies_idx on public.keyword_proposal_replies (proposal_id, created_at);
 
+-- 내 메모 — 대상(키워드·광고그룹 등)마다 사람별로 한 칸, 제안이 없어도 쓴다. 서버 함수가 본인 것만 골라 보낸다 (2026-12-24)
+create table if not exists public.keyword_proposal_memos (
+  site text not null check (site in ('itket', 'oncore')),
+  author_id text not null,                       -- 확인된 계정 (gw:아이디 또는 Supabase uid)
+  target_key text not null,                      -- 같은 대상인지 가리는 값 (서버 함수 memoKey)
+  target text not null check (target in ('keyword', 'adgroup', 'campaign', 'creative', 'category')), -- 아래 대상 칸은 keyword_proposals 와 같다
+  media text not null default '',
+  campaign text not null default '',
+  adgroup text not null default '',
+  keyword text not null default '',
+  match text not null default '',
+  body text not null check (char_length(body) between 1 and 500),
+  updated_at timestamptz not null default now(),
+  primary key (author_id, site, target_key)
+);
+
 alter table public.keyword_proposals enable row level security;
 alter table public.keyword_proposal_replies enable row level security;
-revoke all on public.keyword_proposals, public.keyword_proposal_replies from anon, authenticated;
+alter table public.keyword_proposal_memos enable row level security;
+revoke all on public.keyword_proposals, public.keyword_proposal_replies, public.keyword_proposal_memos from anon, authenticated;

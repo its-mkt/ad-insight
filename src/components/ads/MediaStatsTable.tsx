@@ -411,7 +411,7 @@ export const MediaStatsTable: React.FC<MediaStatsTableProps> = ({
               </SortableTh>
             ))}
             {withDelta && <Th className="its-num">광고비 증감</Th>}
-            {proposals.cell && <Th className="its-center">제안</Th>}
+            {proposals.cell && <Th className="its-center">의견</Th>}
           </tr>
         </thead>
         <tbody>

@@ -367,7 +367,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                   <Th className="its-num">광고전환</Th>
                   <Th className="its-num">평균 CPC</Th>
                   <Th className="its-num">광고비</Th>
-                  {proposalCell && <Th className="its-center">제안</Th>}
+                  {proposalCell && <Th className="its-center">의견</Th>}
                 </tr>
               </thead>
               <tbody>
@@ -396,7 +396,7 @@ export const KeywordAccordionTable: React.FC<KeywordAccordionTableProps> = ({
                       {label}
                     </SortableTh>
                   ))}
-                  {proposalCell && <Th className="its-center">제안</Th>}
+                  {proposalCell && <Th className="its-center">의견</Th>}
                 </tr>
               </thead>
               <tbody>

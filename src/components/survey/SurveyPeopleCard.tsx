@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { QuoteSurveyOpinionRow, QuoteSurveyPersonRow } from '../../types/dashboard';
 import { fmt } from '../../utils/format';
-import { SURVEY_LOW_SCORE, SURVEY_QUESTIONS, SURVEY_SCORES, type SurveyQuestionKey } from '../../utils/surveyStats';
+import { marketingAgreed as agreed, SURVEY_LOW_SCORE, SURVEY_QUESTIONS, SURVEY_SCORES, type SurveyQuestionKey } from '../../utils/surveyStats';
 import { koText, sortRows, sortThProps, type SortValue } from '../../utils/sortRows';
 import { useSort } from '../../hooks/useSort';
 import { Card } from '../common/Card';
@@ -32,9 +32,6 @@ type ScoreFilter = typeof ALL | `${(typeof SURVEY_SCORES)[number]}`;
 const NO_SCORE_FILTER: Record<SurveyQuestionKey, ScoreFilter> = { site: ALL, ease: ALL, revisit: ALL };
 /** 문항 하나의 별점이 거르기에 맞는지 */
 const matchesScore = (v: number | null, f: ScoreFilter) => f === ALL || v === Number(f);
-
-/** 마케팅 수신 동의 — '동의'로 시작하는 값만 ('미동의'·'미동의(추첨)' 은 아님) */
-const agreed = (r: QuoteSurveyPersonRow) => r.marketing.startsWith('동의');
 
 /** 응답자 줄 + 같은 응답의 개선 의견 (없으면 빈 글자) */
 interface PersonWithOpinion extends QuoteSurveyPersonRow {
