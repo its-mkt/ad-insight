@@ -3146,7 +3146,23 @@ td > .its-empty {
   }
 }
 
-// 칸이 셋뿐이라 덜 넓어도 된다
+// '전체' 탭에 섞인 내 메모 줄 — 창의 메모 칸(.proposal-memo)과 같은 색
+.proposal-row.is-memo {
+  > td {
+    background: color-mix(in srgb, var(--accbg) 60%, transparent);
+  }
+
+  &:hover > td {
+    background: var(--accbg);
+  }
+
+  .proposal-memo-kind {
+    color: var(--accink);
+    font-weight: 600;
+  }
+}
+
+// 칸이 적어 덜 넓어도 된다
 #tbProposalMemos {
   min-width: 46rem;
 
