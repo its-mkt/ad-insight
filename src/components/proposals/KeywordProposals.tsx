@@ -15,7 +15,7 @@ import { ProposalWriteModal } from './ProposalWriteModal';
  */
 export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?: (k: ProposalSubject) => React.ReactNode; start: (k: ProposalSubject) => void; modals: React.ReactNode } {
   const { user, canView } = useAuth();
-  const { rows } = useProposals(site, canView && user ? user.id : '');
+  const { rows, unread } = useProposals(site, canView && user ? user.id : '');
   const [writing, setWriting] = useState<ProposalSubject | null>(null);
   /** 열어 둔 제안과 그 키워드 줄 */
   const [opened, setOpened] = useState<{ id: number; row: ProposalSubject } | null>(null);
@@ -36,8 +36,8 @@ export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?:
     const status = p && statusOf(p.status);
     return p && status ? (
       <Tip content={`${status.label} · ${status.desc}`}>
-        <Button size="sm" icon={MessageSquareText} className={`proposal-btn is-${p.status}`} data-btn="proposal-open" aria-label={`${targetName(k)} 제안 보기 (${status.label})`} onClick={() => setOpened({ id: p.id, row: k })}>
-          보기
+        <Button size="sm" icon={MessageSquareText} className={`proposal-btn has-proposal${unread.has(p.id) ? ' is-unread' : ''}`} data-btn="proposal-open" aria-label={`${targetName(k)} 의견 보기 (${status.label}${unread.has(p.id) ? ', 새 글 있음' : ''})`} onClick={() => setOpened({ id: p.id, row: k })}>
+          의견
         </Button>
       </Tip>
     ) : (
