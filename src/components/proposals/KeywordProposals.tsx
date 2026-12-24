@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { MessageSquare, MessageSquarePlus } from 'lucide-react';
+import { MessageSquarePlus, MessageSquareText } from 'lucide-react';
 import type { SiteId } from '../../types/dashboard';
 import { useAuth } from '../../context/AuthContext';
 import { useProposals } from '../../hooks/useProposals';
@@ -39,7 +39,7 @@ export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?:
     const active = !!p && (isOpenProposal(p) || isNew);
     return p && status ? (
       <Tip content={`${status.label} · ${status.desc}`}>
-        <Button size="sm" icon={active ? MessageSquare : MessageSquarePlus} className={`proposal-btn${active ? ' has-proposal' : ''}${isNew ? ' is-unread' : ''}`} data-btn="proposal-open" aria-label={`${targetName(k)} 의견 보기 (${status.label}${isNew ? ', 새 글 있음' : ''})`} onClick={() => setOpened({ id: p.id, row: k })}>
+        <Button size="sm" icon={active ? MessageSquareText : MessageSquarePlus} className={`proposal-btn${active ? ' has-proposal' : ''}${isNew ? ' is-unread' : ''}`} data-btn="proposal-open" aria-label={`${targetName(k)} 의견 보기 (${status.label}${isNew ? ', 새 글 있음' : ''})`} onClick={() => setOpened({ id: p.id, row: k })}>
           의견
         </Button>
       </Tip>
