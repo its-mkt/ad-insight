@@ -1,4 +1,5 @@
 import React from 'react';
+import { CopyButton } from '@its-mkt/its-ui';
 import { useUrlTab } from '../hooks/useUrlTab';
 import type { DashboardData, QuoteSurveyRow, SyncStatus } from '../types/dashboard';
 import { fmt, isOpenPeriod, mLabel, pctLabel } from '../utils/format';
@@ -16,6 +17,7 @@ import {
   scoreText,
   SURVEY_LOW_SCORE,
   SURVEY_QUESTIONS,
+  surveyReportLine,
   surveyWindowsOf,
 } from '../utils/surveyStats';
 import { View } from '../components/common/View';
@@ -143,6 +145,9 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
     openDay: aiOpenDay({ selectedMonth, allPeriod, yearTotal, dayRange }),
   });
 
+  // 주간 보고용 한 줄 — 고른 기간과 상관없이 늘 전체 누적. 마케팅 동의는 응답자 정보에만 있어 원문 권한이 있을 때만 만든다
+  const reportLine = canRaw && !rawPending && data.quoteSurveyPeople.length ? surveyReportLine(data.site === 'oncore' ? '온코어' : '아이티켓', survey, data.quoteSurveyPeople) : '';
+
   return (
     <View name="survey" title="고객 설문">
       <ViewHeader
@@ -212,6 +217,14 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
         basis={kpiLabel}
         foot={INSIGHT_FOOT_SURVEY}
       />
+
+      {reportLine && (
+        <div className="survey-report" id="surveyReport">
+          <span className="survey-report-label">주간 보고용</span>
+          <span className="survey-report-text">{reportLine}</span>
+          <CopyButton value={reportLine} size="sm" aria-label="주간 보고 문장 복사" toast="보고 문장을 복사했습니다" data-btn="copy-survey-report" />
+        </div>
+      )}
 
       <ViewNote>
         ※ 견적 신청서 설문 응답 · 5점 만점 · 응답률 = 응답 ÷ 견적 신청

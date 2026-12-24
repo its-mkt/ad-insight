@@ -1075,6 +1075,31 @@ tr.kw-more-row td {
   margin-bottom: 1rem;
 }
 
+// 주간 보고에 붙여 넣는 설문 결과 한 줄 + 복사 버튼 — AI 요약 아래 (전체 기간 누적)
+.survey-report {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 0.875rem;
+
+  .survey-report-label {
+    flex: none;
+    color: var(--sub);
+  }
+
+  .survey-report-text {
+    min-width: 0;
+  }
+
+  @include mixins.mobile {
+    flex-wrap: wrap;
+  }
+}
+
 // 견적문의/전화문의 전환 — 머리말과 카드 사이
 .admin-channel {
   margin-bottom: 1rem;

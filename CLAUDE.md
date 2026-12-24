@@ -27,6 +27,7 @@
 | 화면 제목·설명 | `ViewHeader` (its-ui `Heading accent` 변환기), 출처 줄 `SecSrc` |
 | "지금 진행 중" 상태 줄 (동기화 중·승인 자동 확인 중) | its-ui `LiveStatus` (가운데 홀로 놓이면 `pill`) |
 | 화면 위 "※ 기준·집계 방식" 안내 | `ViewNote` |
+| 고객 설문의 주간 보고용 한 줄 + 복사 | `surveyReportLine` (`utils/surveyStats`) — 고른 기간과 상관없이 전체 누적, %는 별점 평균의 5점 만점 환산(소수점 버림), 문항 이름은 보고 문구 그대로. 마케팅 동의가 응답자 정보에만 있어 원문 권한(`raw`)이 있을 때만 보인다. KPI 카드에는 %를 넣지 않는다 (2026-12-24 사용자 요청) |
 | 박스 + 제목(+보조 제목) | `Card` (`name`, `title`, `subtitle`, `tableWrap`, 제목 줄 오른쪽 끝 도구 `tools`) — 부제는 괄호 안에 `(2026년 12월 · 13건)` 처럼 기간 먼저, 항목은 ` · ` 로 잇는다 (2026-12-03 전 화면 통일) |
 | KPI 카드 / 묶음 / 데이터 없음 | `KpiCard`, `KpiSection`, `KpiPlaceholder` (`charts/KpiCard`) — 휴대폰 배치에서는 `KpiSection` 이 모든 화면을 목록형으로 바꾼다(2026-12-22). 카드들이 함께 쓰는 비교 기준은 `cmpLabel`, 진행 중인 기간은 `pending`, 이름이 긴 연간·기간 보기는 `longLabel` 로 넘긴다 (목록 아래에 한 번만 적힘, 기준이 다른 카드는 자동으로 그 줄에 남음) |
 | 증감(▲▼) 표시 | `DeltaSpan` (비중처럼 %p 차이는 `points`), 카드는 `KpiCard` |

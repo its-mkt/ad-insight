@@ -1,6 +1,6 @@
-import type { QuoteSurveyRow } from '../types/dashboard';
+import type { QuoteSurveyPersonRow, QuoteSurveyRow } from '../types/dashboard';
 import { dayPeriodOf, inDayRange, lastYearDay, sameRangeLastMonth, type DayRange } from './dayRange';
-import { prevM } from './format';
+import { fmt, prevM } from './format';
 
 /** 날짜(YYYY-MM-DD)가 기간에 드는지 — 비교할 기간이 없으면(전체 기간) null */
 type DayTest = ((day: string) => boolean) | null;
@@ -87,6 +87,30 @@ export const isLowResponse = (r: ScoreRow): boolean => SURVEY_QUESTIONS.some((q)
 
 /** 점수 글자 — '4.62점', 없으면 '–' */
 export const scoreText = (v: number | null, unit = '점'): string => (v == null ? '–' : `${v.toFixed(2)}${unit}`);
+
+/** 마케팅 수신 동의 — '동의'로 시작하는 값만 ('미동의'·'미동의(추첨)' 은 아님) */
+export const marketingAgreed = (r: Pick<QuoteSurveyPersonRow, 'marketing'>): boolean => r.marketing.startsWith('동의');
+
+/** 별점 평균 → 5점 만점 환산 %(소수점 버림) — 주간 보고 문장 전용, 기존 보고 숫자와 같은 방식 */
+const reportPct = (v: number | null): string => (v == null ? '–' : `${Math.floor(Math.round(v * 20 * 1e6) / 1e6)}%`);
+
+/**
+ * 매주 보고에 붙여 넣는 설문 결과 한 줄 (2026-12-24 사용자 요청) — 첫 응답일부터 마지막 응답일까지 누적.
+ * 문항 이름은 화면 이름이 아니라 보고에 써 온 시트 열 이름(편의성·견적 만족도·재이용의향)을 그대로 쓴다. 응답이 없으면 ''
+ */
+export function surveyReportLine(siteName: string, rows: QuoteSurveyRow[], people: Pick<QuoteSurveyPersonRow, 'marketing'>[]): string {
+  if (!rows.length) return '';
+  const days = rows.map((r) => r.date).sort();
+  const dot = (day: string) => day.slice(2).replace(/-/g, '.');
+  const items = [
+    `참여 인원 : ${fmt(rows.length)}명`,
+    `편의성 : ${reportPct(questionAvg(rows, 'site'))}`,
+    `견적 만족도 : ${reportPct(questionAvg(rows, 'ease'))}`,
+    `재이용의향 : ${reportPct(questionAvg(rows, 'revisit'))}`,
+    `마케팅 동의 : ${fmt(people.filter(marketingAgreed).length)}명`,
+  ];
+  return `${siteName} 고객 설문조사 결과 : ${dot(days[0])} ~ ${dot(days[days.length - 1])} (${items.join(' / ')})`;
+}
 
 /** 응답률(%) — 분모가 없으면 null */
 export const responseRate = (responses: number, quotes: number): number | null =>
