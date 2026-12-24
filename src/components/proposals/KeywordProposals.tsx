@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { MessageSquarePlus, MessageSquareText } from 'lucide-react';
+import { MessageSquare, MessageSquarePlus } from 'lucide-react';
 import type { SiteId } from '../../types/dashboard';
 import { useAuth } from '../../context/AuthContext';
 import { useProposals } from '../../hooks/useProposals';
@@ -34,9 +34,12 @@ export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?:
   const cell = (k: ProposalSubject) => {
     const p = byKey.get(proposalKey(k));
     const status = p && statusOf(p.status);
+    const isNew = !!p && unread.has(p.id);
+    // 강조는 처리 전이거나 안 읽은 글이 있을 때만 — 반영·보류로 끝난 제안은 읽고 나면 제안 전과 같은 모양 (누르면 지난 대화가 열린다)
+    const active = !!p && (isOpenProposal(p) || isNew);
     return p && status ? (
       <Tip content={`${status.label} · ${status.desc}`}>
-        <Button size="sm" icon={MessageSquareText} className={`proposal-btn has-proposal${unread.has(p.id) ? ' is-unread' : ''}`} data-btn="proposal-open" aria-label={`${targetName(k)} 의견 보기 (${status.label}${unread.has(p.id) ? ', 새 글 있음' : ''})`} onClick={() => setOpened({ id: p.id, row: k })}>
+        <Button size="sm" icon={active ? MessageSquare : MessageSquarePlus} className={`proposal-btn${active ? ' has-proposal' : ''}${isNew ? ' is-unread' : ''}`} data-btn="proposal-open" aria-label={`${targetName(k)} 의견 보기 (${status.label}${isNew ? ', 새 글 있음' : ''})`} onClick={() => setOpened({ id: p.id, row: k })}>
           의견
         </Button>
       </Tip>
