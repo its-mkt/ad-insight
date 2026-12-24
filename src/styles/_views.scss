@@ -1078,8 +1078,23 @@ tr.kw-more-row td {
 // 주간 보고에 쓰는 설문 결과 한 줄 — KPI 바로 아래 (고른 연도 전체)
 .survey-report {
   margin: 0 0 1rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--sub);
   font-size: 0.875rem;
-  font-weight: 500;
+  line-height: 1.6;
+
+  strong,
+  b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  // 휴대폰에서 줄이 바뀔 때 이름과 값이 갈라지지 않게
+  .survey-report-item {
+    white-space: nowrap;
+  }
 }
 
 // 견적문의/전화문의 전환 — 머리말과 카드 사이

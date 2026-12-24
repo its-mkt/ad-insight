@@ -94,22 +94,32 @@ export const marketingAgreed = (r: Pick<QuoteSurveyPersonRow, 'marketing'>): boo
 /** 별점 평균 → 5점 만점 환산 %(소수점 버림) — 주간 보고 문장 전용, 기존 보고 숫자와 같은 방식 */
 const reportPct = (v: number | null): string => (v == null ? '–' : `${Math.floor(Math.round(v * 20 * 1e6) / 1e6)}%`);
 
+/** 주간 보고 한 줄의 조각 — 이어 붙이면 '제목 : 기간 (이름 : 값 / …)' */
+export interface SurveyReport {
+  title: string;
+  period: string;
+  items: [label: string, value: string][];
+}
+
 /**
  * 매주 보고에 붙여 넣는 설문 결과 한 줄 (2026-12-24 사용자 요청) — 넘긴 응답의 첫날부터 마지막 날까지 (화면은 고른 연도의 응답만 넘긴다).
- * 문항 이름은 화면 이름이 아니라 보고에 써 온 시트 열 이름(편의성·견적 만족도·재이용의향)을 그대로 쓴다. 응답이 없으면 ''
+ * 문항 이름은 화면 이름이 아니라 보고에 써 온 시트 열 이름(편의성·견적 만족도·재이용의향)을 그대로 쓴다. 응답이 없으면 null
  */
-export function surveyReportLine(siteName: string, rows: QuoteSurveyRow[], people: Pick<QuoteSurveyPersonRow, 'marketing'>[]): string {
-  if (!rows.length) return '';
+export function surveyReportOf(siteName: string, rows: QuoteSurveyRow[], people: Pick<QuoteSurveyPersonRow, 'marketing'>[]): SurveyReport | null {
+  if (!rows.length) return null;
   const days = rows.map((r) => r.date).sort();
   const dot = (day: string) => day.slice(2).replace(/-/g, '.');
-  const items = [
-    `참여 인원 : ${fmt(rows.length)}명`,
-    `편의성 : ${reportPct(questionAvg(rows, 'site'))}`,
-    `견적 만족도 : ${reportPct(questionAvg(rows, 'ease'))}`,
-    `재이용의향 : ${reportPct(questionAvg(rows, 'revisit'))}`,
-    `마케팅 동의 : ${fmt(people.filter(marketingAgreed).length)}명`,
-  ];
-  return `${siteName} 고객 설문조사 결과 : ${dot(days[0])} ~ ${dot(days[days.length - 1])} (${items.join(' / ')})`;
+  return {
+    title: `${siteName} 고객 설문조사 결과`,
+    period: `${dot(days[0])} ~ ${dot(days[days.length - 1])}`,
+    items: [
+      ['참여 인원', `${fmt(rows.length)}명`],
+      ['편의성', reportPct(questionAvg(rows, 'site'))],
+      ['견적 만족도', reportPct(questionAvg(rows, 'ease'))],
+      ['재이용의향', reportPct(questionAvg(rows, 'revisit'))],
+      ['마케팅 동의', `${fmt(people.filter(marketingAgreed).length)}명`],
+    ],
+  };
 }
 
 /** 응답률(%) — 분모가 없으면 null */
