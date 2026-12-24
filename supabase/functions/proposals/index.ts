@@ -104,7 +104,7 @@ async function listOf(db: Db, site: string, me: Actor) {
 
 /** 이 사이트의 내 메모 (내 것만) — 못 읽으면 undefined. 제안 목록은 그대로 보이고, 화면은 메모 칸을 숨긴다 (빈 칸으로 알고 덮어쓰지 않게) */
 async function memosOf(db: Db, site: string, me: Actor) {
-  const { data, error } = await db.from('keyword_proposal_memos').select('target, media, campaign, adgroup, keyword, match, body').eq('site', site).eq('author_id', me.id).order('updated_at', { ascending: false }).limit(1000);
+  const { data, error } = await db.from('keyword_proposal_memos').select('target, media, campaign, adgroup, keyword, match, body, updated_at').eq('site', site).eq('author_id', me.id).order('updated_at', { ascending: false }).limit(1000);
   if (error) console.error('proposals memo', String(error.message).slice(0, 300));
   return error ? undefined : data;
 }

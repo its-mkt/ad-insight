@@ -167,7 +167,7 @@ export const CatEfficiencyTable: React.FC<CatEfficiencyTableProps> = ({
             {showAd && th('광고 유입 견적', 'adQuotes')}
             {showAd && th('광고 유입 CPA', 'adCpa')}
             {th('광고비', 'cost')}
-            {proposals.cell && <Th className="its-center">제안</Th>}
+            {proposals.cell && <Th className="its-center">의견</Th>}
           </tr>
         </thead>
         <tbody>

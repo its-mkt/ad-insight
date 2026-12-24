@@ -544,7 +544,7 @@ export const AdCreativesList: React.FC<AdCreativesListProps> = ({
                       {m.label}
                     </SortableTh>
                   ))}
-                  {proposals.cell && <Th className="its-center">제안</Th>}
+                  {proposals.cell && <Th className="its-center">의견</Th>}
                 </tr>
               </thead>
               <tbody>

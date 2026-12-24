@@ -187,7 +187,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   };
   const remove = async (replyId: number) => {
     if (!(await send({ action: 'delete', id: p.id, reply_id: replyId || undefined }))) return;
-    showToast(replyId ? '답글을 지웠습니다.' : '제안을 지웠습니다.');
+    showToast(replyId ? '답글을 지웠습니다.' : '의견을 지웠습니다.');
     if (!replyId) onClose();
   };
 
@@ -205,7 +205,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
               <span className="proposal-menu">
                 <ActionMenu
                   icon={MoreHorizontal}
-                  aria-label={replyId ? '내 답글 관리' : '내 제안 관리'}
+                  aria-label={replyId ? '내 답글 관리' : '내 의견 관리'}
                   items={[
                     { key: 'edit', label: '고치기', onSelect: () => setEditing({ id: replyId, text: x.body }) },
                     { key: 'delete', label: '지우기', danger: true, confirmLabel: '한 번 더 누르면 지웁니다', onSelect: () => void remove(replyId) },
@@ -267,7 +267,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   );
 
   return (
-    <Modal open onClose={() => guard(onClose)} title="개선 제안" size="lg" className="proposal-modal">
+    <Modal open onClose={() => guard(onClose)} title="의견" size="lg" className="proposal-modal">
       <div className="proposal-body">
         <ProposalKeyword target={p}>
           {/* 상태를 바꿀 수 있으면 아래 단추가 지금 상태를 보여 준다 */}
@@ -277,7 +277,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
           </div>
         </ProposalKeyword>
         {memo.box}
-        <ProposalSnapshotBox label="제안 당시 수치" snapshot={p.snapshot} />
+        <ProposalSnapshotBox label="의견 등록 당시 수치" snapshot={p.snapshot} />
         {canStatus && (
           <div className="proposal-status">
             <div className="proposal-status-head">
@@ -378,7 +378,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
           <div className="proposal-actions proposal-foot">
             {onWriteNew && !isOpenProposal(p) && (
               <Button type="button" onClick={() => guard(onWriteNew)} disabled={busy}>
-                이 {targetOf(p).label}에 새 제안
+                이 {targetOf(p).label}에 새 의견
               </Button>
             )}
             {canStatus && (

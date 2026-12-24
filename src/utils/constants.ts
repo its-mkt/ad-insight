@@ -87,7 +87,7 @@ export const VIEW_TITLES: Record<ViewId, string> = {
   analytics: '유입 · 전환',
   'cat-efficiency': '카테고리 효율',
   keywords: '키워드 · 소재',
-  proposals: '개선 제안',
+  proposals: '의견 · 메모',
   search: '검색 결과',
   data: '데이터 연결',
   admin: '견적 데이터 관리',

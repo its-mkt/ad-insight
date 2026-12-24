@@ -75,7 +75,7 @@ const NAV_GROUPS: NavGroup[] = [
 /** 운영 · 관리 메뉴 — 개선 제안은 모든 등급, 나머지는 등급에 있는 화면만 보인다 (권한 표는 lib/permissions) */
 const ADMIN_NAV_ITEMS: NavItem[] = [
   // 광고에 남긴 제안·답글·처리 상태 — 뷰어에게는 이 메뉴 하나만 보인다 (2026-12-16)
-  { id: 'proposals', label: '개선 제안', icon: MessageSquareText },
+  { id: 'proposals', label: '의견 · 메모', icon: MessageSquareText },
   { id: 'data', label: '데이터 연결', icon: Database },
   { id: 'admin', label: '견적 데이터 관리', icon: ClipboardList },
   { id: 'members', label: '계정 관리', icon: UserCog },

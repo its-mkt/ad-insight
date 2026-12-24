@@ -43,7 +43,7 @@ export const SearchKeywordTable: React.FC<SearchKeywordTableProps> = ({ keywords
               {c.label}
             </SortableTh>
           ))}
-          {proposalCell && <Th className="its-center">제안</Th>}
+          {proposalCell && <Th className="its-center">의견</Th>}
         </tr>
       </thead>
       <tbody>

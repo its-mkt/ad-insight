@@ -3,7 +3,7 @@ import { MessageSquarePlus, MessageSquareText } from 'lucide-react';
 import type { SiteId } from '../../types/dashboard';
 import { useAuth } from '../../context/AuthContext';
 import { useProposals } from '../../hooks/useProposals';
-import { isOpenProposal, proposalKey, statusOf, targetName, type Proposal, type ProposalSubject } from '../../lib/proposals';
+import { isOpenProposal, proposalKey, statusOf, targetName, type Proposal, type ProposalSubject, type ProposalTarget } from '../../lib/proposals';
 import { Button, type ButtonProps } from '../common/Button';
 import { Tip } from '../common/Tooltip';
 import { ProposalThreadModal } from './ProposalThreadModal';
@@ -39,10 +39,10 @@ const ProposalTipButton: React.FC<ButtonProps & { tip: string }> = ({ tip, onCli
 };
 
 /**
- * 광고 표에 붙이는 개선 제안 (키워드·광고그룹·캠페인·소재·카테고리) — 줄마다 놓을 버튼(cell)과 창(modals), 키워드를 골라 바로 여는 start 를 돌려준다.
+ * 광고 표에 붙이는 개선 제안 (키워드·광고그룹·캠페인·소재·카테고리) — 줄마다 놓을 버튼(cell)과 창(modals), 키워드를 골라 바로 여는 start, 그 대상의 제안을 찾는 find 를 돌려준다.
  * 볼 수 없는 계정(로그인 전 미리보기)이거나 목록을 받지 못했으면 cell 이 없어 표에 칸을 두지 않는다
  */
-export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?: (k: ProposalSubject) => React.ReactNode; start: (k: ProposalSubject) => void; modals: React.ReactNode } {
+export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?: (k: ProposalSubject) => React.ReactNode; find: (k: ProposalTarget) => Proposal | undefined; start: (k: ProposalSubject) => void; modals: React.ReactNode } {
   const { user, canView } = useAuth();
   const { rows, memos, unread } = useProposals(site, canView && user ? user.id : '');
   const [writing, setWriting] = useState<ProposalSubject | null>(null);
@@ -87,6 +87,7 @@ export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?:
 
   return {
     start,
+    find: (k) => byKey.get(proposalKey(k)),
     cell: rows ? cell : undefined,
     modals: (
       <>

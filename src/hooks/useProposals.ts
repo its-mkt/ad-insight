@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { SiteId } from '../types/dashboard';
-import { isOpenProposal, proposalKey, requestProposals, type Proposal, type ProposalRequest, type ProposalResponse, type ProposalTarget } from '../lib/proposals';
+import { isOpenProposal, proposalKey, requestProposals, type Proposal, type ProposalMemoRow, type ProposalRequest, type ProposalResponse, type ProposalTarget } from '../lib/proposals';
 import { readJSON, writeJSON } from '../utils/storage';
 
 interface ProposalsState {
@@ -9,7 +9,7 @@ interface ProposalsState {
   /** 아직 받지 않았으면 null */
   rows: Proposal[] | null;
   /** 대상(proposalKey) → 내 메모. 받지 못했으면 null — 화면이 메모 칸을 숨긴다 */
-  memos: Map<string, string> | null;
+  memos: Map<string, ProposalMemoRow> | null;
   error: string;
   /** 제안 번호 → 마지막으로 읽은 글 번호, 열어 봤지만 답글이 없었으면 0 (이 브라우저에만 저장) */
   seen: Record<number, number>;
@@ -62,7 +62,7 @@ export async function sendProposal(site: SiteId, req: ProposalRequest): Promise<
   if (res.rows) {
     applied = order;
     // 메모만 읽지 못했으면 받아 둔 메모를 그대로 둔다 (쓰는 중인 칸이 사라지지 않게)
-    setState({ rows: res.rows, error: '', memos: res.memos ? new Map(res.memos.map((m) => [proposalKey(m), m.body])) : state.memos });
+    setState({ rows: res.rows, error: '', memos: res.memos ? new Map(res.memos.map((m) => [proposalKey(m), m])) : state.memos });
   } else if (req.action === 'list') setState({ error: res.error || '' });
   return res;
 }
@@ -82,7 +82,7 @@ export const reloadProposals = (site: SiteId): Promise<ProposalResponse> => send
 /** 이 대상에 내가 쓴 메모 — 없으면 '', 메모를 쓸 수 없으면 undefined */
 export function useMemoOf(target: ProposalTarget): string | undefined {
   const { memos } = useSyncExternalStore(subscribe, getSnapshot);
-  return memos ? memos.get(proposalKey(target)) || '' : undefined;
+  return memos ? memos.get(proposalKey(target))?.body || '' : undefined;
 }
 
 /** 개선 제안 목록. userId 가 비어 있으면(볼 수 없는 계정) 받지 않는다 */
