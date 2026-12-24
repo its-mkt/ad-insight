@@ -118,7 +118,7 @@ export interface ProposalResponse {
 
 const ERROR_TEXT: Record<string, string> = {
   forbidden: '권한이 없습니다. 다시 로그인한 뒤 시도해 주세요.',
-  not_found: '이미 지워진 의견입니다.',
+  not_found: '이미 삭제된 의견입니다.',
   bad_request: '내용을 확인해 주세요.',
   network: '연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
 };

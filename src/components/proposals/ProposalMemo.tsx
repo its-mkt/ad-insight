@@ -43,7 +43,7 @@ export function useProposalMemo(site: SiteId, target: ProposalTarget, { onDone, 
   const save = async (body: string) => {
     if (!(await send(body))) return;
     onDone?.();
-    showToast(body ? '메모를 저장했습니다. (나만 보임)' : '메모를 지웠습니다.');
+    showToast(body ? '메모를 저장했습니다. (나만 보임)' : '메모를 삭제했습니다.');
   };
 
   return {
@@ -66,8 +66,8 @@ export function useProposalMemo(site: SiteId, target: ProposalTarget, { onDone, 
                 icon={MoreHorizontal}
                 aria-label="내 메모 관리"
                 items={[
-                  { key: 'edit', label: '고치기', onSelect: () => setDraft(memo) },
-                  { key: 'delete', label: '지우기', danger: true, confirmLabel: '한 번 더 누르면 지웁니다', onSelect: () => void save('') },
+                  { key: 'edit', label: '수정', onSelect: () => setDraft(memo) },
+                  { key: 'delete', label: '삭제', danger: true, confirmLabel: '한 번 더 누르면 삭제', onSelect: () => void save('') },
                 ]}
               />
             </span>

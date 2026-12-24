@@ -30,7 +30,7 @@ interface ProposalMemoListProps {
   onOpenProposal: (p: Proposal) => void;
 }
 
-/** 메모만 있는 창 — 의견이 없는 대상을 누르거나, 줄 끝 메뉴의 '고치기'(editing, 저장·취소하면 닫힌다) */
+/** 메모만 있는 창 — 의견이 없는 대상을 누르거나, 줄 끝 메뉴의 '수정'(editing, 저장·취소하면 닫힌다) */
 const ProposalMemoModal: React.FC<{ site: SiteId; target: ProposalMemoRow; editing: boolean; hasProposal: boolean; onClose: () => void }> = ({ site, target, editing, hasProposal, onClose }) => {
   const memo = useProposalMemo(site, target, editing ? { editing, onDone: onClose } : {});
   const { guard, dialog } = useDiscardGuard(memo.dirty);
@@ -60,7 +60,7 @@ export const ProposalMemoList: React.FC<ProposalMemoListProps> = ({ site, memos,
   };
   const remove = async (m: ProposalMemoRow) => {
     const { error } = await sendProposal(site, { action: 'memo', keyword: targetFields(m), body: '' });
-    showToast(error || '메모를 지웠습니다.', error ? 'error' : undefined);
+    showToast(error || '메모를 삭제했습니다.', error ? 'error' : undefined);
   };
   const list = sortRows(memos, (m) => m.updated_at || null, 'desc');
   const paged = usePagedRows(list, site, pageSize);
@@ -100,8 +100,8 @@ export const ProposalMemoList: React.FC<ProposalMemoListProps> = ({ site, memos,
                       icon={MoreHorizontal}
                       aria-label={`${targetName(m)} 메모 관리`}
                       items={[
-                        { key: 'edit', label: '고치기', onSelect: () => setOpened({ memo: m, editing: true }) },
-                        { key: 'delete', label: '지우기', danger: true, confirmLabel: '한 번 더 누르면 지웁니다', onSelect: () => void remove(m) },
+                        { key: 'edit', label: '수정', onSelect: () => setOpened({ memo: m, editing: true }) },
+                        { key: 'delete', label: '삭제', danger: true, confirmLabel: '한 번 더 누르면 삭제', onSelect: () => void remove(m) },
                       ]}
                     />
                   </td>

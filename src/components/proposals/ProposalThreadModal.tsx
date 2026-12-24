@@ -187,7 +187,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   };
   const remove = async (replyId: number) => {
     if (!(await send({ action: 'delete', id: p.id, reply_id: replyId || undefined }))) return;
-    showToast(replyId ? '답글을 지웠습니다.' : '의견을 지웠습니다.');
+    showToast(replyId ? '답글을 삭제했습니다.' : '의견을 삭제했습니다.');
     if (!replyId) onClose();
   };
 
@@ -207,8 +207,8 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
                   icon={MoreHorizontal}
                   aria-label={replyId ? '내 답글 관리' : '내 의견 관리'}
                   items={[
-                    { key: 'edit', label: '고치기', onSelect: () => setEditing({ id: replyId, text: x.body }) },
-                    { key: 'delete', label: '지우기', danger: true, confirmLabel: '한 번 더 누르면 지웁니다', onSelect: () => void remove(replyId) },
+                    { key: 'edit', label: '수정', onSelect: () => setEditing({ id: replyId, text: x.body }) },
+                    { key: 'delete', label: '삭제', danger: true, confirmLabel: '한 번 더 누르면 삭제', onSelect: () => void remove(replyId) },
                   ]}
                 />
               </span>
@@ -217,7 +217,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
           {!replyId && <p className="proposal-kind">{kindLabel(p.kind)} 제안</p>}
           {editing?.id === replyId ? (
             <div className="proposal-edit">
-              <ProposalTextarea focusOnMount label="내용 고치기" rows={3} value={editing.text} onChange={(text) => setEditing({ id: replyId, text })} onEnter={replyId ? () => void saveEdit() : undefined} />
+              <ProposalTextarea focusOnMount label="내용 수정" rows={3} value={editing.text} onChange={(text) => setEditing({ id: replyId, text })} onEnter={replyId ? () => void saveEdit() : undefined} />
               <div className="proposal-actions">
                 <Button size="sm" onClick={closeEdit} disabled={busy}>
                   취소
