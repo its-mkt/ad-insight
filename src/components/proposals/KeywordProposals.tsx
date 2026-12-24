@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useProposals } from '../../hooks/useProposals';
 import { isOpenProposal, proposalKey, statusOf, targetName, type Proposal, type ProposalSubject } from '../../lib/proposals';
 import { Button } from '../common/Button';
+import { Tip } from '../common/Tooltip';
 import { ProposalThreadModal } from './ProposalThreadModal';
 import { ProposalWriteModal } from './ProposalWriteModal';
 
@@ -32,10 +33,13 @@ export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?:
 
   const cell = (k: ProposalSubject) => {
     const p = byKey.get(proposalKey(k));
-    return p ? (
-      <Button size="sm" icon={MessageSquareText} className={`proposal-btn is-${p.status}`} data-btn="proposal-open" aria-label={`${targetName(k)} 제안 보기 (${statusOf(p.status).label})`} onClick={() => setOpened({ id: p.id, row: k })}>
-        {statusOf(p.status).label}
-      </Button>
+    const status = p && statusOf(p.status);
+    return p && status ? (
+      <Tip content={`${status.label} · ${status.desc}`}>
+        <Button size="sm" icon={MessageSquareText} className={`proposal-btn is-${p.status}`} data-btn="proposal-open" aria-label={`${targetName(k)} 제안 보기 (${status.label})`} onClick={() => setOpened({ id: p.id, row: k })}>
+          제안 보기
+        </Button>
+      </Tip>
     ) : (
       <Button size="sm" icon={MessageSquarePlus} className="proposal-btn" data-btn="proposal-write" aria-label={`${targetName(k)} 제안하기`} onClick={() => setWriting(k)}>
         제안하기
