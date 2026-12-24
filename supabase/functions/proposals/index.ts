@@ -71,10 +71,23 @@ const textOf = (v: unknown): string | null => {
   return s && s.length <= MAX_TEXT ? s : null;
 };
 
+type Target = Record<'target' | 'media' | 'campaign' | 'adgroup' | 'keyword' | 'match', string>;
+/** 화면이 보낸 대상 — 종류가 틀렸거나 꼭 있어야 하는 이름·매체가 없으면 null */
+const targetFrom = (v: unknown): Target | null => {
+  const k = (v || {}) as Record<string, unknown>;
+  const target = String(k.target || 'keyword');
+  const nameCol = Object.hasOwn(TARGET_NAME, target) ? TARGET_NAME[target] : '';
+  if (!nameCol || !str(k[nameCol], 200) || (target !== 'category' && !str(k.media, 20))) return null;
+  return { target, media: str(k.media, 20), campaign: str(k.campaign, 200), adgroup: str(k.adgroup, 200), keyword: str(k.keyword, 200), match: str(k.match, 40) };
+};
+/** 같은 대상이면 같은 값 — 화면 src/lib/proposals.ts 의 proposalKey 와 같은 규칙 */
+const memoKey = (t: Target): string =>
+  (t.target === 'creative' && t.match ? ['creative', t.media, t.match] : [t.target, t.media, t.campaign, t.adgroup, t.keyword, t.match]).join('\u0001');
+
 const P_COLS = 'id, target, media, campaign, adgroup, keyword, match, kind, status, body, snapshot, author_id, author_name, author_team, created_at, edited_at';
 const R_COLS = 'id, proposal_id, parent_id, body, status, author_id, author_name, author_team, created_at, edited_at';
 
-/** 사이트의 제안 목록 (최근 순, 답글은 오래된 순) — 작성자 아이디 대신 내 글인지(mine)만, 메모(memo)는 내 것만 보낸다 */
+/** 사이트의 제안 목록 (최근 순, 답글은 오래된 순) — 작성자 아이디 대신 내 글인지(mine)만 보낸다 */
 async function listOf(db: Db, site: string, me: Actor) {
   const { data: rows, error } = await db.from('keyword_proposals').select(P_COLS).eq('site', site).is('deleted_at', null).order('created_at', { ascending: false }).limit(LIST_LIMIT);
   if (error) throw error;
@@ -83,16 +96,17 @@ async function listOf(db: Db, site: string, me: Actor) {
     ? await db.from('keyword_proposal_replies').select(R_COLS).in('proposal_id', ids).is('deleted_at', null).order('id', { ascending: false }).limit(1000)
     : { data: [], error: null };
   if (rError) throw rError;
-  const { data: memos, error: mError } = ids.length
-    ? await db.from('keyword_proposal_memos').select('proposal_id, body').eq('author_id', me.id).in('proposal_id', ids)
-    : { data: [], error: null };
-  // 메모를 못 읽어도 제안 목록은 보인다 — memo 를 빼면 화면이 메모 칸을 숨긴다 (빈 칸으로 알고 덮어쓰지 않게)
-  if (mError) console.error('proposals memo', String(mError.message).slice(0, 300));
-  const memoOf = new Map((memos || []).map((m) => [m.proposal_id, m.body]));
   const mineOf = ({ author_id, ...r }: Record<string, unknown>) => ({ ...r, mine: author_id === me.id });
   const by = new Map<unknown, unknown[]>();
   for (const r of [...(replies || [])].reverse()) by.set(r.proposal_id, [...(by.get(r.proposal_id) || []), mineOf(r)]);
-  return (rows || []).map((r) => ({ ...mineOf(r), replies: by.get(r.id) || [], ...(mError ? {} : { memo: memoOf.get(r.id) || '' }) }));
+  return (rows || []).map((r) => ({ ...mineOf(r), replies: by.get(r.id) || [] }));
+}
+
+/** 이 사이트의 내 메모 (내 것만) — 못 읽으면 undefined. 제안 목록은 그대로 보이고, 화면은 메모 칸을 숨긴다 (빈 칸으로 알고 덮어쓰지 않게) */
+async function memosOf(db: Db, site: string, me: Actor) {
+  const { data, error } = await db.from('keyword_proposal_memos').select('target, media, campaign, adgroup, keyword, match, body').eq('site', site).eq('author_id', me.id).order('updated_at', { ascending: false }).limit(1000);
+  if (error) console.error('proposals memo', String(error.message).slice(0, 300));
+  return error ? undefined : data;
 }
 
 Deno.serve(async (req: Request) => {
@@ -125,30 +139,33 @@ Deno.serve(async (req: Request) => {
     let id = Number(b.id) || 0;
     if (b.action === 'create') {
       const body = textOf(b.body);
-      const k = (b.keyword || {}) as Record<string, unknown>;
+      const target = targetFrom(b.keyword);
       const s = (b.snapshot || {}) as Record<string, unknown>;
-      const target = String(k.target || 'keyword');
-      const nameCol = Object.hasOwn(TARGET_NAME, target) ? TARGET_NAME[target] : '';
-      if (!body || !KINDS.has(String(b.kind)) || !nameCol || !str(k[nameCol], 200) || (target !== 'category' && !str(k.media, 20))) return bad();
+      if (!body || !KINDS.has(String(b.kind)) || !target) return bad();
       const { data, error } = await db
         .from('keyword_proposals')
         .insert({
           site,
-          target,
-          media: str(k.media, 20),
-          campaign: str(k.campaign, 200),
-          adgroup: str(k.adgroup, 200),
-          keyword: str(k.keyword, 200),
-          match: str(k.match, 40),
+          ...target,
           kind: b.kind,
           body,
-          snapshot: { period: str(s.period, 60), cost: num(s.cost), imp: num(s.imp), clk: num(s.clk), conv: num(s.conv), bid: num(s.bid), ...(target === 'category' ? { quotes: num(s.quotes) } : {}) },
+          snapshot: { period: str(s.period, 60), cost: num(s.cost), imp: num(s.imp), clk: num(s.clk), conv: num(s.conv), bid: num(s.bid), ...(target.target === 'category' ? { quotes: num(s.quotes) } : {}) },
           ...author,
         })
         .select('id')
         .single();
       if (error) throw error;
       id = data.id;
+    } else if (b.action === 'memo') {
+      // 내 메모 저장 — 빈 글이면 지운다. 늘 확인된 내 계정의 칸만 다룬다
+      const target = targetFrom(b.keyword);
+      const body = String(b.body ?? '').trim();
+      if (!target || body.length > MAX_TEXT) return bad();
+      const mine = { site, author_id: me.id, target_key: memoKey(target) };
+      const r = body
+        ? await db.from('keyword_proposal_memos').upsert({ ...mine, ...target, body, updated_at: new Date().toISOString() }, { onConflict: 'author_id,site,target_key' })
+        : await db.from('keyword_proposal_memos').delete().match(mine);
+      if (r.error) throw r.error;
     } else if (b.action !== 'list') {
       // 아래 요청은 모두 이 사이트에 남아 있는 제안이어야 한다
       const { data: p, error } = await db.from('keyword_proposals').select('id, status, author_id').eq('id', id).eq('site', site).is('deleted_at', null).maybeSingle();
@@ -185,14 +202,6 @@ Deno.serve(async (req: Request) => {
           const r = await db.from('keyword_proposal_replies').insert({ proposal_id: id, status, body: reason, ...author });
           if (r.error) throw r.error;
         }
-      } else if (b.action === 'memo') {
-        // 내 메모 저장 — 빈 글이면 지운다. 늘 확인된 내 계정의 칸만 다룬다
-        const body = String(b.body ?? '').trim();
-        if (body.length > MAX_TEXT) return bad();
-        const r = body
-          ? await db.from('keyword_proposal_memos').upsert({ proposal_id: id, author_id: me.id, body, updated_at: new Date().toISOString() }, { onConflict: 'proposal_id,author_id' })
-          : await db.from('keyword_proposal_memos').delete().eq('proposal_id', id).eq('author_id', me.id);
-        if (r.error) throw r.error;
       } else if (b.action === 'edit' || b.action === 'delete') {
         // reply_id 가 있으면 답글, 없으면 제안 — 본인 글만. 상태를 바꾼 기록은 고치거나 지우지 않는다
         const replyId = Number(b.reply_id) || 0;
@@ -208,7 +217,8 @@ Deno.serve(async (req: Request) => {
         if (!done?.length) return json({ error: 'forbidden' }, 403, origin);
       } else return bad();
     }
-    return json({ id, rows: await listOf(db, site, me) }, 200, origin);
+    const [rows, memos] = await Promise.all([listOf(db, site, me), memosOf(db, site, me)]);
+    return json({ id, rows, memos }, 200, origin);
   } catch (e) {
     console.error('proposals error', String(b.action), String((e as { message?: string })?.message || e).slice(0, 300));
     return json({ error: 'server' }, 500, origin);

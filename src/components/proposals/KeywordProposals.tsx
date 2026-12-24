@@ -10,14 +10,15 @@ import { ProposalThreadModal } from './ProposalThreadModal';
 import { ProposalWriteModal } from './ProposalWriteModal';
 
 /**
- * 처리 상태 툴팁이 붙은 의견 버튼. 누르면 툴팁을 닫고, 대화 창을 닫을 때 버튼으로 돌아오는 포커스로는 다시 띄우지 않는다
+ * 처리 상태·내 메모 툴팁이 붙은 의견 버튼 (알릴 것이 없으면 툴팁도 없다). 누르면 툴팁을 닫고, 대화 창을 닫을 때 버튼으로 돌아오는 포커스로는 다시 띄우지 않는다
  * (마우스를 다시 올리거나, 다른 곳으로 옮겼다가 키보드로 돌아오면 다시 뜬다)
  */
 const ProposalTipButton: React.FC<ButtonProps & { tip: string }> = ({ tip, onClick, ...rest }) => {
   const [open, setOpen] = useState(false);
   const clicked = useRef(false);
+  // 빈 content 면 Tip 이 감싸지 않아 메모·제안이 생길 때 버튼이 새로 만들어진다 (창을 닫고 돌아올 포커스를 잃음) — 늘 감싸고 열지만 않는다
   return (
-    <Tip content={tip} open={open} onOpenChange={(next) => setOpen(next && !clicked.current)}>
+    <Tip content={tip || ' '} open={open && !!tip} onOpenChange={(next) => setOpen(next && !clicked.current)}>
       <Button
         {...rest}
         onClick={(e) => {
@@ -43,7 +44,7 @@ const ProposalTipButton: React.FC<ButtonProps & { tip: string }> = ({ tip, onCli
  */
 export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?: (k: ProposalSubject) => React.ReactNode; start: (k: ProposalSubject) => void; modals: React.ReactNode } {
   const { user, canView } = useAuth();
-  const { rows, unread } = useProposals(site, canView && user ? user.id : '');
+  const { rows, memos, unread } = useProposals(site, canView && user ? user.id : '');
   const [writing, setWriting] = useState<ProposalSubject | null>(null);
   /** 열어 둔 제안과 그 키워드 줄 */
   const [opened, setOpened] = useState<{ id: number; row: ProposalSubject } | null>(null);
@@ -62,17 +63,18 @@ export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?:
   const cell = (k: ProposalSubject) => {
     const p = byKey.get(proposalKey(k));
     const status = p && statusOf(p.status);
+    const memoTip = memos?.has(proposalKey(k)) ? '내 메모 있음' : '';
     const isNew = !!p && unread.has(p.id);
     // 강조는 처리 전이거나 안 읽은 글이 있을 때만 — 반영·보류로 끝난 제안은 읽고 나면 제안 전과 같은 모양 (누르면 지난 대화가 열린다)
     const active = !!p && (isOpenProposal(p) || isNew);
     return p && status ? (
-      <ProposalTipButton tip={`${status.label} · ${status.desc}`} size="sm" icon={active ? MessageSquareText : MessageSquarePlus} className={`proposal-btn${active ? ' has-proposal' : ''}${isNew ? ' is-unread' : ''}`} data-btn="proposal-open" aria-label={`${targetName(k)} 의견 보기 (${status.label}${isNew ? ', 새 글 있음' : ''})`} onClick={() => setOpened({ id: p.id, row: k })}>
+      <ProposalTipButton tip={[status.label, status.desc, memoTip].filter(Boolean).join(' · ')} size="sm" icon={active ? MessageSquareText : MessageSquarePlus} className={`proposal-btn${active ? ' has-proposal' : ''}${isNew ? ' is-unread' : ''}`} data-btn="proposal-open" aria-label={`${targetName(k)} 의견 보기 (${status.label}${isNew ? ', 새 글 있음' : ''}${memoTip && `, ${memoTip}`})`} onClick={() => setOpened({ id: p.id, row: k })}>
         의견
       </ProposalTipButton>
     ) : (
-      <Button size="sm" icon={MessageSquarePlus} className="proposal-btn" data-btn="proposal-write" aria-label={`${targetName(k)} 의견 남기기`} onClick={() => setWriting(k)}>
+      <ProposalTipButton tip={memoTip} size="sm" icon={MessageSquarePlus} className="proposal-btn" data-btn="proposal-write" aria-label={`${targetName(k)} 의견 남기기${memoTip && ` (${memoTip})`}`} onClick={() => setWriting(k)}>
         의견
-      </Button>
+      </ProposalTipButton>
     );
   };
 
