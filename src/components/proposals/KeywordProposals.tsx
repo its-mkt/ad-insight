@@ -1,13 +1,41 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { MessageSquarePlus, MessageSquareText } from 'lucide-react';
 import type { SiteId } from '../../types/dashboard';
 import { useAuth } from '../../context/AuthContext';
 import { useProposals } from '../../hooks/useProposals';
 import { isOpenProposal, proposalKey, statusOf, targetName, type Proposal, type ProposalSubject } from '../../lib/proposals';
-import { Button } from '../common/Button';
+import { Button, type ButtonProps } from '../common/Button';
 import { Tip } from '../common/Tooltip';
 import { ProposalThreadModal } from './ProposalThreadModal';
 import { ProposalWriteModal } from './ProposalWriteModal';
+
+/**
+ * 처리 상태 툴팁이 붙은 의견 버튼. 누르면 툴팁을 닫고, 대화 창을 닫을 때 버튼으로 돌아오는 포커스로는 다시 띄우지 않는다
+ * (마우스를 다시 올리거나, 다른 곳으로 옮겼다가 키보드로 돌아오면 다시 뜬다)
+ */
+const ProposalTipButton: React.FC<ButtonProps & { tip: string }> = ({ tip, onClick, ...rest }) => {
+  const [open, setOpen] = useState(false);
+  const clicked = useRef(false);
+  return (
+    <Tip content={tip} open={open} onOpenChange={(next) => setOpen(next && !clicked.current)}>
+      <Button
+        {...rest}
+        onClick={(e) => {
+          clicked.current = true;
+          setOpen(false);
+          onClick?.(e);
+        }}
+        onPointerEnter={() => {
+          clicked.current = false;
+        }}
+        onBlur={(e) => {
+          // 대화 창으로 옮겨 간 포커스는 곧 돌아오므로 그대로 막아 둔다
+          if (!e.relatedTarget?.closest('[role="dialog"]')) clicked.current = false;
+        }}
+      />
+    </Tip>
+  );
+};
 
 /**
  * 광고 표에 붙이는 개선 제안 (키워드·광고그룹·캠페인·소재·카테고리) — 줄마다 놓을 버튼(cell)과 창(modals), 키워드를 골라 바로 여는 start 를 돌려준다.
@@ -38,11 +66,9 @@ export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?:
     // 강조는 처리 전이거나 안 읽은 글이 있을 때만 — 반영·보류로 끝난 제안은 읽고 나면 제안 전과 같은 모양 (누르면 지난 대화가 열린다)
     const active = !!p && (isOpenProposal(p) || isNew);
     return p && status ? (
-      <Tip content={`${status.label} · ${status.desc}`}>
-        <Button size="sm" icon={active ? MessageSquareText : MessageSquarePlus} className={`proposal-btn${active ? ' has-proposal' : ''}${isNew ? ' is-unread' : ''}`} data-btn="proposal-open" aria-label={`${targetName(k)} 의견 보기 (${status.label}${isNew ? ', 새 글 있음' : ''})`} onClick={() => setOpened({ id: p.id, row: k })}>
-          의견
-        </Button>
-      </Tip>
+      <ProposalTipButton tip={`${status.label} · ${status.desc}`} size="sm" icon={active ? MessageSquareText : MessageSquarePlus} className={`proposal-btn${active ? ' has-proposal' : ''}${isNew ? ' is-unread' : ''}`} data-btn="proposal-open" aria-label={`${targetName(k)} 의견 보기 (${status.label}${isNew ? ', 새 글 있음' : ''})`} onClick={() => setOpened({ id: p.id, row: k })}>
+        의견
+      </ProposalTipButton>
     ) : (
       <Button size="sm" icon={MessageSquarePlus} className="proposal-btn" data-btn="proposal-write" aria-label={`${targetName(k)} 의견 남기기`} onClick={() => setWriting(k)}>
         의견
