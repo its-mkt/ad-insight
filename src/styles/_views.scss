@@ -3142,7 +3142,7 @@ td > .its-empty {
   }
 
   .col-pp-time {
-    width: 9.5rem;
+    width: 11.5rem; // 메모 줄은 날짜 앞에 '수정' 이 붙는다
   }
 }
 
@@ -3165,6 +3165,10 @@ td > .its-empty {
 // 칸이 적어 덜 넓어도 된다
 #tbProposalMemos {
   min-width: 46rem;
+
+  .col-pp-time {
+    width: 9.5rem;
+  }
 
   .col-pp-menu {
     width: 4rem;

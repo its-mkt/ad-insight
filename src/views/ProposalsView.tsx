@@ -208,7 +208,15 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
                           <TextTd value={p.body} />
                           <td className="its-center">–</td>
                           <td>나</td>
-                          <NumTd>{p.updated_at ? proposalTime(p.updated_at) : '–'}</NumTd>
+                          <NumTd>
+                            {p.updated_at ? (
+                              <>
+                                <Muted small>수정</Muted> {proposalTime(p.updated_at)}
+                              </>
+                            ) : (
+                              '–'
+                            )}
+                          </NumTd>
                           <td className="its-center">
                             <Muted small>나만 보임</Muted>
                           </td>
