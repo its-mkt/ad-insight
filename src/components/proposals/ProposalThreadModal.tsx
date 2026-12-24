@@ -27,6 +27,7 @@ import { Notice } from '../common/Notice';
 import { SegmentedControl } from '../common/SegmentedControl';
 import { showToast } from '../common/Toast';
 import { TextInput } from '../common/TextInput';
+import { ProposalMemo } from './ProposalMemo';
 import { ProposalKeyword, ProposalSnapshotBox, ProposalStatusBadge, ProposalTextarea, proposalTime } from './ProposalParts';
 import { useDiscardGuard } from './useDiscardGuard';
 
@@ -100,6 +101,8 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
   /** 답글에 답하는 중인 글 — id 는 답할 답글, topId 는 그 묶음의 맨 위 답글 번호 */
   const [answering, setAnswering] = useState<{ id: number; topId: number; text: string; mention: string } | null>(null);
   const answerBody = answering && answering.text.trim() !== answering.mention.trim() ? answering.text.trim() : '';
+  /** 쓰는 중인 내 메모 — 쓰고 있지 않으면 null */
+  const [memoDraft, setMemoDraft] = useState<string | null>(null);
   const { busy, error, run } = useSubmit<ProposalResponse>();
   /** 지금 보내는 일 — 누른 버튼에만 '처리 중' 을 보인다 */
   const [acting, setActing] = useState<ProposalRequest['action'] | null>(null);
@@ -112,7 +115,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
 
   // 저장하지 않은 글·상태가 있으면 닫기 전에 묻는다
   const original = editing && (editing.id ? p.replies.find((r) => r.id === editing.id)?.body : p.body);
-  const { guard, dialog } = useDiscardGuard(!!reply.trim() || !!answerBody || status !== p.status || (!!editing && editing.text !== original));
+  const { guard, dialog } = useDiscardGuard(!!reply.trim() || !!answerBody || status !== p.status || (!!editing && editing.text !== original) || (memoDraft !== null && memoDraft.trim() !== (p.memo || '')));
 
   // 누른 버튼이 사라질 때 키보드 위치를 잃지 않게 옮겨 둘 곳
   const threadRef = useRef<HTMLDivElement>(null);
@@ -181,6 +184,12 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
     setReason('');
     showLatest();
     showToast(`처리 상태를 저장했습니다. (${statusOf(status).label})`);
+  };
+  const saveMemo = async (body: string) => {
+    if (busy || !(await send({ action: 'memo', id: p.id, body }))) return;
+    setMemoDraft(null);
+    threadRef.current?.focus({ preventScroll: true });
+    showToast(body ? '메모를 저장했습니다. (나만 보임)' : '메모를 지웠습니다.');
   };
   const remove = async (replyId: number) => {
     if (!(await send({ action: 'delete', id: p.id, reply_id: replyId || undefined }))) return;
@@ -367,6 +376,7 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
             )}
           </div>
         </form>
+        {p.memo !== undefined && <ProposalMemo memo={p.memo} draft={memoDraft} onDraft={setMemoDraft} onSave={(body) => void saveMemo(body)} busy={busy} saving={acting === 'memo'} />}
         {(canStatus || (onWriteNew && !isOpenProposal(p))) && (
           <div className="proposal-actions proposal-foot">
             {onWriteNew && !isOpenProposal(p) && (

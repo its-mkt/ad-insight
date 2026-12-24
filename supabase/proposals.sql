@@ -44,6 +44,16 @@ create table if not exists public.keyword_proposal_replies (
 );
 create index if not exists keyword_proposal_replies_idx on public.keyword_proposal_replies (proposal_id, created_at);
 
+-- 내 메모 — 제안마다 사람별로 한 칸. 서버 함수가 본인 것만 골라 보낸다 (2026-12-24)
+create table if not exists public.keyword_proposal_memos (
+  proposal_id bigint not null references public.keyword_proposals (id) on delete cascade,
+  author_id text not null,                       -- 확인된 계정 (gw:아이디 또는 Supabase uid)
+  body text not null check (char_length(body) between 1 and 500),
+  updated_at timestamptz not null default now(),
+  primary key (proposal_id, author_id)
+);
+
 alter table public.keyword_proposals enable row level security;
 alter table public.keyword_proposal_replies enable row level security;
-revoke all on public.keyword_proposals, public.keyword_proposal_replies from anon, authenticated;
+alter table public.keyword_proposal_memos enable row level security;
+revoke all on public.keyword_proposals, public.keyword_proposal_replies, public.keyword_proposal_memos from anon, authenticated;

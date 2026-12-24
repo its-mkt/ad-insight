@@ -1,5 +1,6 @@
 // 개선 제안 — 키워드·광고그룹·캠페인·소재·카테고리에 남기는 제안·답글·처리 상태 (표: supabase/proposals.sql)
 // 작성·답글·열람은 대시보드를 보는 모든 등급, 상태 변경은 에디터·마스터. 고치기·지우기는 본인 글만.
+// 내 메모는 쓴 사람에게만 보낸다 — 다른 계정의 메모는 있는지도 알리지 않는다.
 // 등급은 수집기 웹앱 whoami 가 판정하고(ai-insight 와 같음), 작성자 아이디는 확인된 토큰에서만 얻는다. 이름·부서는 화면이 보낸 표시용 값이다.
 // 배포: supabase functions deploy proposals --no-verify-jwt   (그룹웨어 토큰은 Supabase JWT 가 아니라서)
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -73,7 +74,7 @@ const textOf = (v: unknown): string | null => {
 const P_COLS = 'id, target, media, campaign, adgroup, keyword, match, kind, status, body, snapshot, author_id, author_name, author_team, created_at, edited_at';
 const R_COLS = 'id, proposal_id, parent_id, body, status, author_id, author_name, author_team, created_at, edited_at';
 
-/** 사이트의 제안 목록 (최근 순, 답글은 오래된 순) — 작성자 아이디 대신 내 글인지(mine)만 보낸다 */
+/** 사이트의 제안 목록 (최근 순, 답글은 오래된 순) — 작성자 아이디 대신 내 글인지(mine)만, 메모(memo)는 내 것만 보낸다 */
 async function listOf(db: Db, site: string, me: Actor) {
   const { data: rows, error } = await db.from('keyword_proposals').select(P_COLS).eq('site', site).is('deleted_at', null).order('created_at', { ascending: false }).limit(LIST_LIMIT);
   if (error) throw error;
@@ -82,10 +83,16 @@ async function listOf(db: Db, site: string, me: Actor) {
     ? await db.from('keyword_proposal_replies').select(R_COLS).in('proposal_id', ids).is('deleted_at', null).order('id', { ascending: false }).limit(1000)
     : { data: [], error: null };
   if (rError) throw rError;
+  const { data: memos, error: mError } = ids.length
+    ? await db.from('keyword_proposal_memos').select('proposal_id, body').eq('author_id', me.id).in('proposal_id', ids)
+    : { data: [], error: null };
+  // 메모를 못 읽어도 제안 목록은 보인다 — memo 를 빼면 화면이 메모 칸을 숨긴다 (빈 칸으로 알고 덮어쓰지 않게)
+  if (mError) console.error('proposals memo', String(mError.message).slice(0, 300));
+  const memoOf = new Map((memos || []).map((m) => [m.proposal_id, m.body]));
   const mineOf = ({ author_id, ...r }: Record<string, unknown>) => ({ ...r, mine: author_id === me.id });
   const by = new Map<unknown, unknown[]>();
   for (const r of [...(replies || [])].reverse()) by.set(r.proposal_id, [...(by.get(r.proposal_id) || []), mineOf(r)]);
-  return (rows || []).map((r) => ({ ...mineOf(r), replies: by.get(r.id) || [] }));
+  return (rows || []).map((r) => ({ ...mineOf(r), replies: by.get(r.id) || [], ...(mError ? {} : { memo: memoOf.get(r.id) || '' }) }));
 }
 
 Deno.serve(async (req: Request) => {
@@ -178,6 +185,14 @@ Deno.serve(async (req: Request) => {
           const r = await db.from('keyword_proposal_replies').insert({ proposal_id: id, status, body: reason, ...author });
           if (r.error) throw r.error;
         }
+      } else if (b.action === 'memo') {
+        // 내 메모 저장 — 빈 글이면 지운다. 늘 확인된 내 계정의 칸만 다룬다
+        const body = String(b.body ?? '').trim();
+        if (body.length > MAX_TEXT) return bad();
+        const r = body
+          ? await db.from('keyword_proposal_memos').upsert({ proposal_id: id, author_id: me.id, body, updated_at: new Date().toISOString() }, { onConflict: 'proposal_id,author_id' })
+          : await db.from('keyword_proposal_memos').delete().eq('proposal_id', id).eq('author_id', me.id);
+        if (r.error) throw r.error;
       } else if (b.action === 'edit' || b.action === 'delete') {
         // reply_id 가 있으면 답글, 없으면 제안 — 본인 글만. 상태를 바꾼 기록은 고치거나 지우지 않는다
         const replyId = Number(b.reply_id) || 0;

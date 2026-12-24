@@ -3566,6 +3566,78 @@ col.col-proposal {
   margin-top: 0;
 }
 
+// 내 메모 — 쓴 사람에게만 보인다. 답글과 헷갈리지 않게 바탕을 깐다
+.proposal-memo {
+  position: relative;
+  padding: 0.75rem 1rem;
+  background: var(--bg);
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-bottom: 0.25rem;
+    font-size: 0.8125rem;
+  }
+
+  p {
+    max-height: 7.5rem;
+    overflow-y: auto;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    @include mixins.thin-scrollbar;
+  }
+
+  // 이름표는 위 제목이 대신하므로 화면 읽기 프로그램에만 남긴다
+  .proposal-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .proposal-actions {
+    margin-top: 0.375rem;
+  }
+}
+
+.proposal-memo-menu {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.375rem;
+
+  button {
+    border-color: transparent;
+    background: none;
+    color: var(--sub);
+
+    &:hover,
+    &:focus-visible,
+    &[data-state='open'] {
+      color: var(--ink);
+    }
+  }
+}
+
+// 메모가 없을 때 — 글자 버튼 한 줄
+.its-btn.proposal-memo-add {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sub);
+
+  &:hover,
+  &:focus-visible {
+    background: none;
+    color: var(--ink);
+  }
+}
+
 // 상태를 바꾸는 사유 — 상태를 바꿨을 때만 나온다
 .proposal-reason {
   width: 100%;

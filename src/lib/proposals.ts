@@ -85,6 +85,8 @@ export interface Proposal extends Post, ProposalTarget {
   status: ProposalStatus;
   snapshot: ProposalSnapshot;
   replies: ProposalReply[];
+  /** 내 메모 — 나에게만 온다. 없으면 '', 서버가 메모를 지원하지 않거나 읽지 못했으면 undefined (메모 칸을 숨긴다) */
+  memo?: string;
 }
 
 export const targetOf = (t: ProposalTarget) => PROPOSAL_TARGETS[t.target || 'keyword'];
@@ -99,6 +101,7 @@ export type ProposalRequest =
   | { action: 'create'; kind: ProposalKind; body: string; keyword: ProposalTarget; snapshot: ProposalSnapshot }
   | { action: 'reply'; id: number; body: string; parent_id?: number }
   | { action: 'status'; id: number; status: ProposalStatus; body?: string }
+  | { action: 'memo'; id: number; body: string }
   | { action: 'edit'; id: number; reply_id?: number; body: string }
   | { action: 'delete'; id: number; reply_id?: number };
 
@@ -163,6 +166,7 @@ async function localRequest(site: SiteId, req: ProposalRequest): Promise<Proposa
     rows = [p, ...rows];
   } else if (req.action === 'reply') patch((p) => ({ ...p, replies: [...p.replies, { ...post(req.body), status: null, parent_id: req.parent_id ?? null }] }));
   else if (req.action === 'status') patch((p) => ({ ...p, status: req.status, replies: [...p.replies, { ...post(req.body || ''), status: req.status }] }));
+  else if (req.action === 'memo') patch((p) => ({ ...p, memo: req.body }));
   else if (req.action === 'edit') {
     const edit = { body: req.body, edited_at: new Date().toISOString() };
     patch((p) => (req.reply_id ? { ...p, replies: p.replies.map((r) => (r.id === req.reply_id ? { ...r, ...edit } : r)) } : { ...p, ...edit }));
@@ -171,5 +175,5 @@ async function localRequest(site: SiteId, req: ProposalRequest): Promise<Proposa
     else rows = rows.filter((p) => p.id !== id);
   }
   if (req.action !== 'list') writeJSON(key, rows);
-  return { id, rows };
+  return { id, rows: rows.map((p) => ({ ...p, memo: p.memo ?? '' })) };
 }
