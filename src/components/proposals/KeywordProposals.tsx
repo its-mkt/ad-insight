@@ -37,12 +37,12 @@ export function useKeywordProposals(site: SiteId, periodLabel: string): { cell?:
     return p && status ? (
       <Tip content={`${status.label} · ${status.desc}`}>
         <Button size="sm" icon={MessageSquareText} className={`proposal-btn is-${p.status}`} data-btn="proposal-open" aria-label={`${targetName(k)} 제안 보기 (${status.label})`} onClick={() => setOpened({ id: p.id, row: k })}>
-          제안 보기
+          보기
         </Button>
       </Tip>
     ) : (
-      <Button size="sm" icon={MessageSquarePlus} className="proposal-btn" data-btn="proposal-write" aria-label={`${targetName(k)} 제안하기`} onClick={() => setWriting(k)}>
-        제안하기
+      <Button size="sm" icon={MessageSquarePlus} className="proposal-btn" data-btn="proposal-write" aria-label={`${targetName(k)} 의견 남기기`} onClick={() => setWriting(k)}>
+        의견
       </Button>
     );
   };
