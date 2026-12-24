@@ -18,14 +18,16 @@ interface ProposalMemoProps {
   saving: boolean;
 }
 
-/** 제안 대화 창의 '내 메모' — 쓴 사람에게만 보이는 한 칸 (2026-12-24 사용자 요청). 답글과 헷갈리지 않게 바탕을 깔고 '나만 보임' 을 늘 적는다 */
+/** 메모가 없을 때 대상 이름 오른쪽에 두는 버튼 */
+export const ProposalMemoAdd: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <Button type="button" size="sm" icon={Lock} data-btn="proposal-memo-add" aria-label="내 메모 추가 (나만 보임)" onClick={onClick}>
+    내 메모 추가
+  </Button>
+);
+
+/** 제안 대화 창의 '내 메모' — 쓴 사람에게만 보이는 한 칸, 대상 이름 바로 아래 (2026-12-24 사용자 요청). 답글과 헷갈리지 않게 바탕을 깔고 '나만 보임' 을 늘 적는다 */
 export const ProposalMemo: React.FC<ProposalMemoProps> = ({ memo, draft, onDraft, onSave, busy, saving }) => {
-  if (draft === null && !memo)
-    return (
-      <Button type="button" size="sm" icon={Lock} className="proposal-memo-add" data-btn="proposal-memo-add" onClick={() => onDraft('')}>
-        내 메모 추가 <Muted small>나만 보임</Muted>
-      </Button>
-    );
+  if (draft === null && !memo) return null;
   return (
     <section className="proposal-memo" aria-label="내 메모">
       <header>

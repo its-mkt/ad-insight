@@ -27,7 +27,7 @@ import { Notice } from '../common/Notice';
 import { SegmentedControl } from '../common/SegmentedControl';
 import { showToast } from '../common/Toast';
 import { TextInput } from '../common/TextInput';
-import { ProposalMemo } from './ProposalMemo';
+import { ProposalMemo, ProposalMemoAdd } from './ProposalMemo';
 import { ProposalKeyword, ProposalSnapshotBox, ProposalStatusBadge, ProposalTextarea, proposalTime } from './ProposalParts';
 import { useDiscardGuard } from './useDiscardGuard';
 
@@ -277,8 +277,12 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
       <div className="proposal-body">
         <ProposalKeyword target={p}>
           {/* 상태를 바꿀 수 있으면 아래 단추가 지금 상태를 보여 준다 */}
-          {!canStatus && <ProposalStatusBadge status={p.status} />}
+          <div className="proposal-keyword-end">
+            {!canStatus && <ProposalStatusBadge status={p.status} />}
+            {p.memo === '' && memoDraft === null && <ProposalMemoAdd onClick={() => setMemoDraft('')} />}
+          </div>
         </ProposalKeyword>
+        {p.memo !== undefined && <ProposalMemo memo={p.memo} draft={memoDraft} onDraft={setMemoDraft} onSave={(body) => void saveMemo(body)} busy={busy} saving={acting === 'memo'} />}
         <ProposalSnapshotBox label="제안 당시 수치" snapshot={p.snapshot} />
         {canStatus && (
           <div className="proposal-status">
@@ -376,7 +380,6 @@ export const ProposalThreadModal: React.FC<ProposalThreadModalProps> = ({ site, 
             )}
           </div>
         </form>
-        {p.memo !== undefined && <ProposalMemo memo={p.memo} draft={memoDraft} onDraft={setMemoDraft} onSave={(body) => void saveMemo(body)} busy={busy} saving={acting === 'memo'} />}
         {(canStatus || (onWriteNew && !isOpenProposal(p))) && (
           <div className="proposal-actions proposal-foot">
             {onWriteNew && !isOpenProposal(p) && (

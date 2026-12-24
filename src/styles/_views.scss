@@ -3316,6 +3316,12 @@ col.col-proposal {
   }
 }
 
+.proposal-keyword-end {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .proposal-snapshot {
   padding: 0.875rem 1rem;
   background: var(--bg);
@@ -3566,11 +3572,12 @@ col.col-proposal {
   margin-top: 0;
 }
 
-// 내 메모 — 쓴 사람에게만 보인다. 답글과 헷갈리지 않게 바탕을 깐다
+// 내 메모 — 쓴 사람에게만 보인다. 답글·수치 칸과 헷갈리지 않게 강조색 바탕을 깐다
 .proposal-memo {
   position: relative;
+  margin: 0; // section 공통 아래 여백을 없앤다
   padding: 0.75rem 1rem;
-  background: var(--bg);
+  background: var(--accbg);
 
   header {
     display: flex;
@@ -3620,21 +3627,6 @@ col.col-proposal {
     &[data-state='open'] {
       color: var(--ink);
     }
-  }
-}
-
-// 메모가 없을 때 — 글자 버튼 한 줄
-.its-btn.proposal-memo-add {
-  justify-self: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--sub);
-
-  &:hover,
-  &:focus-visible {
-    background: none;
-    color: var(--ink);
   }
 }
 
