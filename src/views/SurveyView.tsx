@@ -144,8 +144,10 @@ export const SurveyView: React.FC<SurveyViewProps> = ({ data, status, selectedMo
     openDay: aiOpenDay({ selectedMonth, allPeriod, yearTotal, dayRange }),
   });
 
-  // 주간 보고용 한 줄 — 고른 기간과 상관없이 늘 전체 누적. 마케팅 동의는 응답자 정보에만 있어 원문 권한이 있을 때만 만든다
-  const reportLine = canRaw && !rawPending && data.quoteSurveyPeople.length ? surveyReportLine(data.site === 'oncore' ? '온코어' : '아이티켓', survey, data.quoteSurveyPeople) : '';
+  // 주간 보고용 한 줄 — 고른 연도의 응답 전체(달을 바꿔도 같은 값), 전체 기간 보기만 모든 응답 (2026-12-24 사용자 지시). 마케팅 동의는 응답자 정보에만 있어 원문 권한이 있을 때만 만든다
+  const reportYear = dayRange ? dayRange.to.slice(0, 4) : yr;
+  const inReport = (r: { date: string }) => allPeriod || r.date.startsWith(reportYear);
+  const reportLine = canRaw && !rawPending && data.quoteSurveyPeople.length ? surveyReportLine(data.site === 'oncore' ? '온코어' : '아이티켓', survey.filter(inReport), data.quoteSurveyPeople.filter(inReport)) : '';
 
   return (
     <View name="survey" title="고객 설문">

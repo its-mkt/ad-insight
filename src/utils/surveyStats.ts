@@ -95,7 +95,7 @@ export const marketingAgreed = (r: Pick<QuoteSurveyPersonRow, 'marketing'>): boo
 const reportPct = (v: number | null): string => (v == null ? '–' : `${Math.floor(Math.round(v * 20 * 1e6) / 1e6)}%`);
 
 /**
- * 매주 보고에 붙여 넣는 설문 결과 한 줄 (2026-12-24 사용자 요청) — 첫 응답일부터 마지막 응답일까지 누적.
+ * 매주 보고에 붙여 넣는 설문 결과 한 줄 (2026-12-24 사용자 요청) — 넘긴 응답의 첫날부터 마지막 날까지 (화면은 고른 연도의 응답만 넘긴다).
  * 문항 이름은 화면 이름이 아니라 보고에 써 온 시트 열 이름(편의성·견적 만족도·재이용의향)을 그대로 쓴다. 응답이 없으면 ''
  */
 export function surveyReportLine(siteName: string, rows: QuoteSurveyRow[], people: Pick<QuoteSurveyPersonRow, 'marketing'>[]): string {
