@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Lock, MessageSquarePlus } from 'lucide-react';
+import { MessageSquarePlus } from 'lucide-react';
 import type { KeywordRow, SiteId, SyncStatus } from '../types/dashboard';
 import { useAuth } from '../context/AuthContext';
 import { reloadProposals, useProposals } from '../hooks/useProposals';
@@ -134,7 +134,7 @@ export const ProposalsView: React.FC<ProposalsViewProps> = ({ site, status, keyw
             {PROPOSAL_STATUSES.map((s) => (
               <TabButton key={s.value} active={tab === s.value} label={s.label} count={countOf(s.value)} onClick={() => setTab(s.value)} />
             ))}
-            {memos && <TabButton active={memoTab} label={<IconLabel icon={<Lock size="0.875rem" aria-hidden="true" />} title="내 메모" />} count={memos.size} onClick={() => setTab('memo')} />}
+            {memos && <TabButton active={memoTab} label="내 메모" count={memos.size} onClick={() => setTab('memo')} />}
           </TabBar>
           {memoTab && (
             <ProposalMemoList
